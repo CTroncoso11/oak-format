@@ -1,0 +1,74 @@
+pages "Gráficos con datos" [format: 3]
+
+dataset pedidos "Pedidos de prueba"
+  columns id number, producto text, ciudad text, pago text, total number, estado text, hora number, unidades number
+  row 1001, Zapatillas, Santiago, Tarjeta, 45990, pagado, 9, 1
+  row 1002, Polera, Temuco, Transferencia, 12990, pagado, 9, 2
+  row 1003, Mochila, Santiago, Tarjeta, 29990, rechazado, 10, 1
+  row 1004, Jeans, Arica, Efectivo, 24990, creado, 10, 1
+  row 1005, Zapatillas, Temuco, Tarjeta, 45990, enviado, 11, 1
+  row 1006, Polera, Santiago, Tarjeta, 12990, pagado, 11, 3
+  row 1007, Jeans, Santiago, Transferencia, 24990, enviado, 12, 1
+  row 1008, Mochila, Arica, Efectivo, 29990, creado, 12, 1
+  row 1009, Zapatillas, Santiago, Tarjeta, 45990, creado, 13, 1
+  row 1010, Polera, Arica, Transferencia, 12990, creado, 13, 2
+
+page barras "Barras"
+  chart bar
+  title "Barras"
+  data pedidos [by: producto, sum: total, split: pago]
+
+page horizontales "Barras horizontales"
+  chart hbar
+  title "Barras horizontales"
+  data pedidos [by: ciudad, sum: total]
+
+page apiladas "Barras apiladas"
+  chart stacked
+  title "Barras apiladas"
+  data pedidos [by: producto, sum: total, split: estado]
+
+page lineas "Líneas"
+  chart line
+  title "Líneas"
+  data pedidos [by: hora, sum: total]
+
+page areas "Áreas"
+  chart area
+  title "Áreas"
+  data pedidos [by: hora, sum: unidades]
+
+page torta "Torta"
+  chart pie
+  title "Torta"
+  data pedidos [by: producto, sum: total]
+
+page dona "Dona"
+  chart donut
+  title "Dona"
+  data pedidos [by: pago, sum: total]
+
+page combo "Barras y acumulado"
+  chart combo
+  title "Barras y acumulado"
+  data pedidos [by: hora, sum: total]
+
+page dispersion "Dispersión"
+  chart scatter
+  title "Dispersión"
+  data pedidos [x: hora, y: total, color: estado, size: unidades]
+
+page radar "Radar"
+  chart radar
+  title "Radar"
+  data pedidos [by: producto, sum: unidades, split: ciudad]
+
+page embudo "Embudo"
+  chart funnel
+  title "Embudo"
+  data pedidos [by: estado, steps: [creado, pagado, enviado]]
+
+page calor "Mapa de calor"
+  chart heatmap
+  title "Mapa de calor"
+  data pedidos [x: hora, y: ciudad, color: total]

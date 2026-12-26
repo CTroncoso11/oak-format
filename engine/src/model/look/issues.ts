@@ -8,6 +8,8 @@ import { PAINT_KEYS, paintOf } from './resolve.js';
 export interface LookIssue {
   path: (string | number)[];
   message: string;
+  /** The file is right as it is: it is told, and it does not stop anything. */
+  isHint?: true;
 }
 
 export const issueAt = (path: LookIssue['path'], message: string | undefined): LookIssue[] => (message === undefined ? [] : [{ path, message }]);

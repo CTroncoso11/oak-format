@@ -3,7 +3,7 @@ import { dataBox, esc, legendHtml, r, svgDoc, type LegendItem, type Point } from
 import { measure } from '../text.js';
 import { holdShadows, layoutGraph, warningsOf, type Box, type LayoutEdgeIn, type LayoutItem } from './graph.js';
 import { routeContext, routeFromContext, type Obstacle } from './route.js';
-import { checkEdgeEnds, edgeInputs, edgeLegend, prepareEdges, renderEdges } from './edges.js';
+import { checkEdgeEnds, edgeInputs, edgeLegend, prepareEdges, renderEdges, withMarks } from './edges.js';
 import { nodeGroup, withEffects } from './effects.js';
 import { center } from './geometry.js';
 import { straightLanding, turnIn, type Turns } from './turn.js';
@@ -89,7 +89,7 @@ export async function renderState(spec: StateSpec): Promise<RenderedDiagram> {
 
   const items = spec.states.flatMap(register);
   checkEdgeEnds(spec.transitions, new Set([...reg.states.keys(), ...reg.composites.keys()]));
-  const edges = prepareEdges(spec.transitions);
+  const edges = withMarks(prepareEdges(spec.transitions), spec);
   const inputs = edgeInputs(edges);
   const pinnedMode = !!spec.positions && Object.keys(spec.positions).length > 0;
   const placed = await layoutGraph(items, [...inputs, ...noteEdges], horizontal ? 'right' : 'down', spec.aspect, spec.positions);

@@ -1,10 +1,10 @@
 import { LOOK_NAME, isPaletteName } from '../../specs/color.js';
 import { iconHolders } from '../icons/holders.js';
 import { isOwnIcon } from '../icons/own.js';
-import { FORMAT_STYLES } from '../../specs/look.js';
 import { isObject, type Json, type JsonObject } from '../model.js';
 import { DEFINITION_KEYS } from './definitions.js';
-import { looksDefined } from './rules.js';
+import { firstDataUse } from './newer.js';
+import { FORMAT_DATA, FORMAT_STYLES, meantFormat } from './rules.js';
 import { inlinePages, lookElements, type LookElement } from './elements.js';
 import { SHADOW_DETAILS, isOwnMotion, type LookRole } from './table.js';
 
@@ -37,22 +37,28 @@ function newInAnimate({ animate }: JsonObject): LookElement['path'] | undefined 
   return ['animate', 'steps', at, ...(isObject(step) && step.actions !== undefined ? ['actions'] : [])];
 }
 
-/** The path of the first box that was meant as a definition. The file may be right, so it is told and never changed. */
-export function firstMeant(file: JsonObject): LookElement['path'] | undefined {
-  const box = lookElements(file).find(({ role, element }) => {
+/** A place of a file and the format that it needs. */
+export interface FormatUse {
+  path: LookElement['path'];
+  format: number;
+}
+
+/** The first box that was meant as a definition of a format after `known`. The file may be right, so it is told and never changed. */
+export function firstMeant(file: JsonObject, known = 1): FormatUse | undefined {
+  for (const { role, element, path } of lookElements(file)) {
     const label = element.label ?? element.title;
-    return role === 'node' && typeof element.id === 'string' && typeof label === 'string' && looksDefined(element.id, label);
-  });
-  if (box) return box.path;
+    const format = role === 'node' && typeof element.id === 'string' && typeof label === 'string' ? meantFormat(element.id, label) : undefined;
+    if (format !== undefined && format > known) return { path, format };
+  }
   for (const page of inlinePages(file)) {
-    const meant = firstMeant(page.diagram);
-    if (meant) return [...page.path, ...meant];
+    const meant = firstMeant(page.diagram, known);
+    if (meant) return { ...meant, path: [...page.path, ...meant.path] };
   }
   return undefined;
 }
 
-/** The path of the first thing of a diagram or a pages file that came with the format; undefined when it has none. */
-export function firstUse(file: JsonObject): LookElement['path'] | undefined {
+/** The path of the first thing of a diagram or a pages file that came with `format 2`; undefined when it has none. */
+function firstLookUse(file: JsonObject): LookElement['path'] | undefined {
   const definitions = DEFINITION_KEYS.find((key) => file[key] !== undefined);
   if (definitions) return [definitions];
   for (const item of lookElements(file)) {
@@ -64,14 +70,32 @@ export function firstUse(file: JsonObject): LookElement['path'] | undefined {
   const own = iconHolders(file).find(({ holder }) => isOwnIcon(holder.icon));
   if (own) return [...own.path, 'icon'];
   for (const page of inlinePages(file)) {
-    const use = firstUse(page.diagram);
+    const use = firstLookUse(page.diagram);
     if (use) return [...page.path, ...use];
   }
   return undefined;
 }
 
+function firstData(file: JsonObject): LookElement['path'] | undefined {
+  const own = firstDataUse(file);
+  if (own) return own;
+  for (const page of inlinePages(file)) {
+    const use = firstDataUse(page.diagram);
+    if (use) return [...page.path, ...use];
+  }
+  return undefined;
+}
+
+/** The first thing that needs the highest format of all that a diagram or a pages file uses after `known`; undefined when it has none. */
+export function firstUse(file: JsonObject, known = 1): FormatUse | undefined {
+  const data = known < FORMAT_DATA ? firstData(file) : undefined;
+  if (data) return { path: data, format: FORMAT_DATA };
+  const look = known < FORMAT_STYLES ? firstLookUse(file) : undefined;
+  return look && { path: look, format: FORMAT_STYLES };
+}
+
 /** The smallest format that can read a diagram or a pages file; undefined when it has nothing that needs one. */
-export const neededFormat = (diagram: JsonObject): number | undefined => (firstUse(diagram) ? FORMAT_STYLES : undefined);
+export const neededFormat = (diagram: JsonObject): number | undefined => firstUse(diagram)?.format;
 
 /** The file with this format on its root, next to its type. */
 export function withFormat(file: JsonObject, format: number): JsonObject {

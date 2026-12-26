@@ -7,7 +7,10 @@ import { architecture, flow, state } from './families/graph.js';
 import { gantt } from './families/gantt.js';
 import { sequence } from './families/sequence.js';
 import { classDiagram, er } from './families/structured.js';
-import { chart, gitgraph } from './families/simple.js';
+import { chart } from './families/chart.js';
+import { sankey } from './families/sankey.js';
+import { gitgraph } from './families/simple.js';
+import { topic } from './families/topic.js';
 import { mindmap, wireframe } from './families/trees.js';
 
 export { UnsupportedConversionError } from './document.js';
@@ -36,6 +39,8 @@ const FAMILIES: Record<string, Family> = {
   gitgraph,
   chart,
   wireframe,
+  sankey,
+  topic,
 };
 
 export function parseOak(text: string): OakResult {

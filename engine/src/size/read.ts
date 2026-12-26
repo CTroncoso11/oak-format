@@ -16,6 +16,7 @@ import type { NodePaint } from '../specs/common.js';
 import { DashSchema, EdgeLineSchema, EdgeWeightSchema, StatusSchema, type EdgeWeight, type Effects, type Status, type TextStyle } from '../specs/style.js';
 import { withTech } from '../tech.js';
 import type { ArchNode, ClassItem, ErEntity, FlowNode, StateNode } from '../types.js';
+import { readBoxContent } from './arch-content.js';
 
 /*
  * The nodes of a document as written, with what their size and their look depend on filled in as the schema does. The schema itself
@@ -52,7 +53,7 @@ export function readFlowNode(o: JsonObject): FlowNode {
 
 export function readArchNode(o: JsonObject): ArchNode {
   const words = withTech({ title: str(o.title), stereotype: str(o.stereotype), icon: str(o.icon) }, str(o.tech));
-  return { ...common(o), ...words, kind: oneOf(ARCH_KINDS, o.kind), lines: strings(o.lines), variant: oneOf(ARCH_VARIANTS, o.variant) ?? 'default', box3d: bool(o.box3d), width: num(o.width) };
+  return { ...common(o), ...words, kind: oneOf(ARCH_KINDS, o.kind), lines: strings(o.lines), variant: oneOf(ARCH_VARIANTS, o.variant) ?? 'default', box3d: bool(o.box3d), width: num(o.width), ...readBoxContent(o) };
 }
 
 export function readEntity(o: JsonObject): ErEntity {

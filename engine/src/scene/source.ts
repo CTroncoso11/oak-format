@@ -1,12 +1,16 @@
 import { ARROW_SPEEDS, TRAVELS } from '../model/kinds.js';
+import { contentTypeOf } from '../model/data/body/content.js';
 import { definitionsIn } from '../model/look/definitions.js';
 import { lookElements, type LookElement } from '../model/look/elements.js';
 import type { ResolvedDoc } from '../model/look/resolve.js';
 import { isOwnMotion, lookKeys, type LookRole } from '../model/look/table.js';
 import { isObject, type Json, type JsonObject } from '../model/model.js';
-import { pieceIndex, type PieceTarget } from '../model/scene/targets.js';
-import { AnimateSchema } from '../motion/types.js';
+import { messagesIn } from '../model/scene/messages.js';
+import { isPieceSequence, pieceIndex, type PieceTarget } from '../model/scene/targets.js';
+import { AnimateSchema, type AnimateSpec } from '../motion/types.js';
 import type { DiagramSpec } from '../types.js';
+import { scenariosIn, startDataOf, tapsIn } from './content/given.js';
+import { withTopicScene } from './content/topic.js';
 import type { SceneSource, SourcePiece } from './types.js';
 
 const isLine = (role: SourcePiece['role']): boolean => role === 'edge' || role === 'relation';
@@ -52,7 +56,9 @@ function piecesOf(diagram: JsonObject, elements: readonly LookElement[]): Source
     return found && found.role !== 'edge' && found.role !== 'relation' ? [pieceOf({ in: PLACE[found.role], id }, found)] : [];
   });
   const lines = elements.flatMap((item): SourcePiece[] => (isLine(item.role) ? [pieceOf({ in: 'edge', index: Number(item.path.at(-1)) }, item)] : []));
-  return [...named, ...lines];
+  // Their place among the messages is the `data-index` of their drawing.
+  const messages = isPieceSequence(diagram) ? messagesIn(diagram).map((message, index) => pieceOf({ in: 'edge', index }, { role: 'edge', ...message })) : [];
+  return [...named, ...lines, ...messages];
 }
 
 const movesAlone = ({ role, element }: LookElement): boolean => isOwnMotion(element.motion) || (isLine(role) && typeof element.carry === 'string');
@@ -60,15 +66,24 @@ const movesAlone = ({ role, element }: LookElement): boolean => isOwnMotion(elem
 const hasActions = (animate: unknown): boolean => isObject(animate) && Array.isArray(animate.steps) && animate.steps.some((step) => isObject(step) && Array.isArray(step.actions) && step.actions.length > 0);
 
 /** What a scene needs of a diagram with its final look; undefined when nothing in it uses one, and then nobody pays for it. */
-export function sceneSourceOf(diagram: DiagramSpec | ResolvedDoc): SceneSource | undefined {
-  if (!isObject(diagram)) return undefined;
+/** What a diagram plays when nobody asks for something else: a topic with an `animate`, the movement of its log. */
+export const animateOf = ({ type, animate }: Pick<DiagramSpec, 'type' | 'animate'>, source: SceneSource | undefined): AnimateSpec | undefined => (type === 'topic' && animate ? source?.animate : animate);
+
+export const sceneSourceOf = (diagram: DiagramSpec | ResolvedDoc): SceneSource | undefined => (isObject(diagram) ? withTopicScene(diagram, writtenSource(diagram)) : undefined);
+
+function writtenSource(diagram: JsonObject): SceneSource | undefined {
   const elements = lookElements(diagram);
-  if (!hasActions(diagram.animate) && !elements.some(movesAlone)) return undefined;
-  const { motions, packets, icons } = definitionsIn(diagram);
+  const [taps, scenarios] = [tapsIn(diagram), scenariosIn(diagram)];
+  if (!hasActions(diagram.animate) && !elements.some(movesAlone) && taps.length === 0 && scenarios.length === 0) return undefined;
+  const { motions, packets, icons, bodies } = definitionsIn(diagram);
   const animate = AnimateSchema.safeParse(diagram.animate);
+  const own = animate.success ? animate.data : {};
+  const data = startDataOf(diagram, [...(own.steps ?? []), ...taps, ...scenarios.flatMap(({ steps }) => steps)]);
   return {
     pieces: piecesOf(diagram, elements),
-    animate: animate.success ? animate.data : {},
+    animate: own,
     definitions: { ...(motions ? { motions } : {}), ...(packets ? { packets } : {}), ...(icons ? { icons } : {}) },
+    ...(bodies ? { bodyTypes: new Map(Object.entries(bodies).map(([name, body]) => [name, contentTypeOf(body)])) } : {}),
+    ...(data ? { data } : {}),
   };
 }

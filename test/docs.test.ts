@@ -53,10 +53,10 @@ function brokenLinks(page: DocPage): string[] {
 }
 
 describe('.oak examples of the docs', () => {
-  test('there are examples of the eleven types in both languages', () => {
+  test('there are examples of the thirteen types in both languages', () => {
     for (const lang of ['en', 'es']) {
       const types = new Set(right.filter(({ page }) => page.lang === lang).map(({ text }) => /\w+/.exec(text.replace(/^#.*$/gm, ''))?.[0]));
-      expect([...types].sort()).toEqual(['architecture', 'chart', 'class', 'er', 'flow', 'gantt', 'gitgraph', 'mindmap', 'pages', 'sequence', 'state', 'wireframe']);
+      expect([...types].sort()).toEqual(['architecture', 'chart', 'class', 'er', 'flow', 'gantt', 'gitgraph', 'mindmap', 'pages', 'sankey', 'sequence', 'state', 'topic', 'wireframe']);
     }
   });
 

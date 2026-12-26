@@ -10,6 +10,8 @@ type Place = Exclude<PieceRef['in'], 'edge'>;
 const PLACES: Readonly<Record<string, Place>> = { 'oak-node': 'node', 'oak-zone': 'zone', 'oak-lane': 'zone', 'oak-shape': 'shape' };
 /** A state with others inside is drawn as a zone, and it is a node. */
 const ALSO: Readonly<Record<Place, readonly Place[]>> = { node: ['node', 'zone'], zone: ['zone', 'node'], shape: ['shape'] };
+/** The group of a message of a sequence, inside the one that a person selects. */
+export const MESSAGE = 'oak-msg';
 const LABELS: readonly string[] = ['oak-elabel', 'oak-eend', 'oak-ecard'];
 
 export interface DrawnLine {
@@ -23,6 +25,7 @@ export class Parts {
   private readonly boxes = new Map<string, MarkupElement>();
   private readonly lines = new Map<number, MarkupElement>();
   private readonly labels = new Map<number, MarkupElement[]>();
+  private readonly lives = new Map<string, MarkupElement>();
   /** What holds the last connection, and that connection. */
   lastLine?: { parent: MarkupElement; line: MarkupElement };
 
@@ -30,23 +33,32 @@ export class Parts {
     this.read(svg);
   }
 
-  private read(parent: MarkupElement): void {
+  private read(parent: MarkupElement, holder = parent): void {
     for (const el of parent.children) {
       if (!isElement(el)) continue;
       const classes = classesOf(el);
       if (classes.includes('legend')) continue;
-      if (el.name === 'g') this.keep(el, classes, parent);
-      this.read(el);
+      if (el.name === 'g') this.keep(el, classes, parent, holder);
+      this.read(el, parent);
     }
   }
 
-  private keep(el: MarkupElement, classes: readonly string[], parent: MarkupElement): void {
+  private keep(el: MarkupElement, classes: readonly string[], parent: MarkupElement, holder: MarkupElement): void {
     const index = Number(attributeOf(el, 'data-index'));
     if (classes.includes('oak-edge')) {
       if (!this.lines.has(index)) this.lines.set(index, el);
       this.lastLine = { parent, line: el };
       return;
     }
+    if (classes.includes(MESSAGE)) {
+      this.lines.set(index, el);
+      this.labels.set(index, el.children.filter((child): child is MarkupElement => isElement(child) && hasClass(child, 'oak-msg-over')));
+      // The packets go over its whole group and not inside it.
+      this.lastLine = { parent: holder, line: parent };
+      return;
+    }
+    const life = attributeOf(el, 'data-life');
+    if (life !== undefined) this.lives.set(life, el);
     if (classes.some((name) => LABELS.includes(name))) {
       this.labels.set(index, [...(this.labels.get(index) ?? []), el]);
       return;
@@ -60,6 +72,11 @@ export class Parts {
 
   box(place: Place, id: string): MarkupElement | undefined {
     return ALSO[place].map((in_) => this.boxes.get(`${in_} ${id}`)).find((el) => el !== undefined);
+  }
+
+  /** The line under a participant of a sequence, by the path of that one. */
+  life(path: string): MarkupElement | undefined {
+    return this.lives.get(path);
   }
 
   line(index: number): DrawnLine | undefined {
@@ -133,7 +150,7 @@ export function bodyParts(drawing: MarkupElement): BodyParts {
 }
 
 /** The texts of a box; the label of its status has its own colours. */
-export const textsIn = (drawing: MarkupElement): MarkupElement[] => [...drawnIn(drawing)].filter((el) => el.name === 'text' && !hasClass(el, 'tgt'));
+export const textsIn = (drawing: MarkupElement): MarkupElement[] => [...drawnIn(drawing)].filter((el) => el.name === 'text' && !hasClass(el, 'tgt') && !hasClass(el, 'oak-ct'));
 
 const numberOf = (el: MarkupElement, name: string): number => Number(attributeOf(el, name) ?? 0);
 export const rectOf = (el: MarkupElement): Box => ({ x: numberOf(el, 'x'), y: numberOf(el, 'y'), width: numberOf(el, 'width'), height: numberOf(el, 'height') });

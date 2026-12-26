@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, normalize } from 'node:path';
 import { rolldown, type InputOptions, type OutputOptions, type RolldownOutput } from 'rolldown';
 import { ELK_CREDIT, ELK_WASM, ROOT, elkNodeModule, engine, iconShards, iconTable } from './engine.ts';
 import { librariesIn, writeNotices } from './notices.ts';
@@ -19,8 +19,11 @@ The parts made by other people keep their own licence: see THIRD_PARTY.md */`;
 export const ELK_NOTICE = `${OWN_NOTICE.replace('Apache-2.0', 'Apache-2.0 AND EPL-2.0').replace(/ \*\/$/, '')}
 It has code of ${ELK_CREDIT} */`;
 
-/** Files of the package that the others load by name, never inside them. */
-const LAZY = /^\.\/(?:draw|elk|elk-node|icons)\.js$/;
+const LAZY = /^\.\/(?:draw|elk|elk-node|icons|play|body)\.js$/;
+const OWN_CODE = join(ROOT, 'src');
+
+/** Files of the package that the others load by name, never inside them. The engine has files with some of these names. */
+const isLazy = (id: string, importer = ''): boolean => LAZY.test(id) && normalize(importer).startsWith(OWN_CODE);
 
 /** Engine code that reads or writes other formats: this package only knows .oak. */
 const IMPORTERS = /[\\/]src[\\/](?:convert|discover|drawio-import)[\\/]/;
@@ -72,9 +75,10 @@ export async function buildAll(): Promise<Built[]> {
   await mkdir(DIST, { recursive: true });
   const [built] = await Promise.all([
     Promise.all([
-      bundle('page', { input: { index: source('index.ts'), react: source('react.tsx') }, external: (id) => LAZY.test(id) || /^react(?:\/|$)/.test(id), plugins: [engine()] }, { format: 'es' }),
+      bundle('page', { input: { index: source('index.ts'), react: source('react.tsx') }, external: (id, importer) => isLazy(id, importer) || /^react(?:\/|$)/.test(id), plugins: [engine()] }, { format: 'es' }),
       bundle('draw', { input: { draw: source('draw.ts') }, plugins: [engine()] }, { format: 'es' }),
-      bundle('elk', { input: { elk: source('elk.ts') }, external: LAZY, plugins: [engine()] }, { format: 'es', postBanner: ELK_NOTICE }),
+      bundle('parts', { input: { play: source('play.ts'), body: source('body.ts') }, plugins: [engine()] }, { format: 'es' }),
+      bundle('elk', { input: { elk: source('elk.ts') }, external: isLazy, plugins: [engine()] }, { format: 'es', postBanner: ELK_NOTICE }),
       bundle('script', { input: { 'oak-format': source('script.ts') }, plugins: [scriptParts, engine(), asciiOnly] }, { format: 'iife', name: 'oak' }),
     ]),
     copyFile(ELK_WASM, join(DIST, 'elk.wasm')),

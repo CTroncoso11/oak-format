@@ -1,6 +1,7 @@
 import type { ChartSeries, ChartSpec, RenderedDiagram } from '../types.js';
-import { legendHtml, r, svgDoc, text, type Anchor, type LegendItem } from '../svg.js';
+import { legendHtml, r, svgDoc, text, type Anchor } from '../svg.js';
 import { measure, wrap } from '../text.js';
+import { chartTexts } from '../i18n/chart.js';
 import {
   CHART_TEXT,
   LabelPlacer,
@@ -8,69 +9,60 @@ import {
   baseline,
   drawCategories,
   ellipsize,
-  formatNumber,
   isPale,
   labelBox,
-  layoutCategories,
   niceDomain,
   part,
   seriesClass,
   unionBox,
   seriesGroup,
   valueFormatter,
-  withUnit,
-  type Domain,
 } from './chart-common.js';
-import { renderPie } from './chart-pie.js';
+import { BAR_GAP, drawBars, point } from './chart-bars.js';
+import { accumulatedMark, drawCombo } from './chart-combo.js';
+import { isBlankChart, resolveChart, type Datasets } from './chart-data.js';
+import {
+  WIDTH,
+  box,
+  categoriesFor,
+  clamp,
+  drawGridY,
+  fmtTick,
+  fmtValue,
+  line,
+  padOf,
+  scaleY,
+  ticksFor,
+  unitCaption,
+  valueAt,
+  type ChartBox,
+  type Drawing,
+  type Frame,
+  type HeldSpec,
+  type LegendMark,
+} from './chart-frame.js';
+import { drawFunnel } from './chart-funnel.js';
+import { drawHeatmap } from './chart-heatmap.js';
+import { drawPie, pieMarks } from './chart-pie.js';
+import { drawRadar, radarMarks } from './chart-radar.js';
+import { drawScatter, scatterMarks } from './chart-scatter.js';
+import { drawLang } from './lang.js';
 import type { Box } from './geometry.js';
 
-const PAD = 10;
-const WIDTH = 760;
+export type { ChartBox } from './chart-frame.js';
+
 const PLOT_H = 300;
-const BAR_GAP = 3;
 const DOT_R = 3.5;
 const DOT_BOX = 7;
 const MAX_CAT_W = 200;
-const SHORT_UNIT = 2;
 
-type Cartesian = Exclude<ChartSpec['kind'], 'pie' | 'donut'>;
+type Cartesian = 'bar' | 'stacked' | 'line' | 'area';
 
-interface Frame {
-  spec: ChartSpec;
-  domain: Domain;
-  fmt: (v: number) => string;
-  plot: Box;
-}
-
-const fmtTick = (d: Domain, v: number): string => formatNumber(v, d.decimals);
-
-function fmtValue(spec: ChartSpec, fmt: (v: number) => string, v: number): string {
-  const s = fmt(v);
-  return spec.unit && spec.unit.length <= SHORT_UNIT ? withUnit(s, spec.unit) : s;
-}
-
-const clamp = (d: Domain, v: number): number => Math.min(d.max, Math.max(d.min, v));
-const valueAt = (s: ChartSeries, i: number): number | undefined => s.values[i];
-
-function rect(cls: string, x: number, y: number, w: number, h: number, rx = 2): string {
-  return `<rect class="${cls}" x="${r(x)}" y="${r(y)}" width="${r(Math.max(0, w))}" height="${r(Math.max(0, h))}" rx="${Math.min(rx, w / 2, h / 2)}"/>`;
-}
-
-/** A bar or segment, selectable as `series.si.values.i`; `boxes` collects it for the series outline. */
-function point(si: number, i: number, cls: string, b: Box, boxes: Box[], rx?: number): string {
-  boxes.push(b);
-  return part(`series.${si}.values.${i}`, b, rect(cls, b.x, b.y, b.width, b.height, rx));
-}
-
-const box = (x: number, y: number, width: number, height: number): Box => ({ x, y, width: Math.max(0, width), height: Math.max(0, height) });
-
-const line = (cls: string, x1: number, y1: number, x2: number, y2: number): string =>
-  `<path class="${cls}" d="M${r(x1)} ${r(y1)}L${r(x2)} ${r(y2)}"/>`;
-
-function dataRange(spec: ChartSpec): { lo: number; hi: number } {
+function dataRange(spec: HeldSpec): { lo: number; hi: number } {
+  const held = spec.hold?.y ?? [];
   if (spec.kind === 'stacked') {
-    let lo = 0;
-    let hi = 0;
+    let lo = Math.min(0, ...held);
+    let hi = Math.max(0, ...held);
     spec.categories.forEach((_, i) => {
       let pos = 0;
       let neg = 0;
@@ -84,17 +76,13 @@ function dataRange(spec: ChartSpec): { lo: number; hi: number } {
     });
     return { lo, hi };
   }
-  const all = spec.series.flatMap((s) => s.values.slice(0, spec.categories.length));
+  const all = [...spec.series.flatMap((s) => s.values.slice(0, spec.categories.length)), ...held];
   if (all.length === 0) return { lo: 0, hi: 1 };
   const lo = Math.min(...all);
   const hi = Math.max(...all);
   const zero = spec.kind !== 'line' || Math.min(Math.abs(lo), Math.abs(hi)) < hi - lo;
   if (!zero) return { lo, hi };
   return { lo: Math.min(0, lo), hi: Math.max(0, hi) };
-}
-
-function unitCaption(spec: ChartSpec, x: number, y: number, anchor: Anchor): string {
-  return spec.unit ? text(x, y, spec.unit, 'ch-unit', anchor) : '';
 }
 
 /* ---------- Vertical charts: bar, stacked, line, area ---------- */
@@ -105,61 +93,9 @@ function minBand(spec: ChartSpec): number {
   return 40;
 }
 
-function drawGridY(f: Frame): string {
-  const { plot, domain } = f;
-  const yOf = (v: number): number => plot.y + ((domain.max - v) / (domain.max - domain.min)) * plot.height;
-  let out = '';
-  for (const t of domain.ticks) {
-    const y = yOf(t);
-    out += line(t === 0 ? 'ch-axis' : 'ch-grid', plot.x, y, plot.x + plot.width, y);
-    out += text(plot.x - 8, baseline(y, CHART_TEXT.tick), fmtTick(domain, t), 'ch-tick', 'end');
-  }
-  const zero = clamp(domain, 0);
-  if (!domain.ticks.includes(zero)) out += line('ch-axis', plot.x, yOf(zero), plot.x + plot.width, yOf(zero));
-  return out;
-}
-
-function drawBars(f: Frame, yOf: (v: number) => number, xs: number[], band: number, placer: LabelPlacer): string {
-  const { spec } = f;
-  const n = spec.series.length;
-  const group = band * (n > 1 ? 0.78 : 0.56);
-  const barW = Math.min(56, (group - (n - 1) * BAR_GAP) / n);
-  const groupW = n * barW + (n - 1) * BAR_GAP;
-  const y0 = yOf(clamp(f.domain, 0));
-  let bars = '';
-  let labels = '';
-  spec.series.forEach((s, si) => {
-    const cls = `ch-bar ${seriesClass(s, si)}`;
-    let g = '';
-    const boxes: Box[] = [];
-    xs.forEach((cx, i) => {
-      const v = valueAt(s, i);
-      if (v === undefined) return;
-      const x = cx - groupW / 2 + si * (barW + BAR_GAP);
-      const y = yOf(clamp(f.domain, v));
-      g += point(si, i, cls, box(x, Math.min(y, y0), barW, Math.abs(y0 - y)), boxes);
-      if (!spec.showValues) return;
-      const label = fmtValue(spec, f.fmt, v);
-      const yb = v >= 0 ? y - 5 : y + 13;
-      const lx = x + barW / 2;
-      if (placer.tryPlace(labelBox(lx, yb, label, CHART_TEXT.val, 'middle'))) {
-        labels += text(lx, yb, label, 'ch-val', 'middle');
-        return;
-      }
-      const inside = v >= 0 ? y + 13 : y - 5;
-      const fits = Math.abs(y0 - y) >= 18 && measure(label, CHART_TEXT.val) <= barW - 4;
-      if (fits && placer.tryPlace(labelBox(lx, inside, label, CHART_TEXT.val, 'middle'))) {
-        labels += text(lx, inside, label, isPale(s) ? 'ch-val ch-val-dark' : 'ch-val ch-val-in', 'middle');
-      }
-    });
-    bars += seriesGroup(si, boxes, g);
-  });
-  return bars + labels;
-}
-
 function drawStacked(f: Frame, yOf: (v: number) => number, xs: number[], band: number, placer: LabelPlacer): string {
   const { spec } = f;
-  const barW = Math.min(64, band * 0.58);
+  const barW = Math.max(1, Math.min(64, band * 0.58));
   const groups = spec.series.map(() => '');
   const boxes = spec.series.map((): Box[] => []);
   let labels = '';
@@ -265,63 +201,66 @@ function drawLines(f: Frame, yOf: (v: number) => number, xs: number[], placer: L
   return areas + lines + dots + labels;
 }
 
-function renderVertical(spec: ChartSpec, kind: Cartesian): RenderedDiagram {
+function renderVertical(spec: HeldSpec, kind: Cartesian, size?: ChartBox): Drawing {
   const range = dataRange(spec);
-  const domain = niceDomain(range.lo, range.hi, { min: spec.yMin, max: spec.yMax });
-  const fmt = valueFormatter(spec.series);
+  const pad = padOf(size);
+  const top = pad + (spec.unit ? 18 : 6) + (spec.showValues ? 10 : 0);
+  const domain = niceDomain(range.lo, range.hi, { min: spec.yMin, max: spec.yMax }, ticksFor(size && size.height - top - 30));
+  const fmt = valueFormatter(spec.series, spec);
   const tickW = Math.max(...domain.ticks.map((t) => measure(fmtTick(domain, t), CHART_TEXT.tick)));
-  const axisLeft = PAD + Math.max(tickW, spec.unit ? measure(spec.unit, CHART_TEXT.unit) - 8 : 0) + 10;
+  const axisLeft = pad + Math.max(tickW, spec.unit ? measure(spec.unit, CHART_TEXT.unit) - 8 : 0) + (size ? 8 : 10);
   const n = spec.categories.length;
-  const width = Math.max(WIDTH, axisLeft + n * minBand(spec) + PAD + 6);
-  let band = (width - axisLeft - PAD - 6) / n;
-  const cats = layoutCategories(spec.categories, band);
+  const width = size ? size.width : Math.max(WIDTH, axisLeft + n * minBand(spec) + pad + 6);
+  let band = (width - axisLeft - pad - 6) / n;
+  const cats = categoriesFor(spec.categories, band, size);
   const overhang = cats.mode === 'tilt' ? measure(cats.lines[0]?.[0] ?? '', CHART_TEXT.cat) * Math.cos((TILT * Math.PI) / 180) - band / 2 : 0;
-  const left = Math.max(axisLeft, PAD + overhang);
-  const plotW = width - left - PAD - 6;
+  const left = Math.max(axisLeft, pad + overhang);
+  const plotW = width - left - pad - 6;
   band = plotW / n;
-  const top = PAD + (spec.unit ? 18 : 6) + (spec.showValues ? 10 : 0);
-  const natural = top + PLOT_H + cats.height + PAD;
-  const height = spec.aspect ? Math.round(Math.max(top + 120 + cats.height + PAD, width / spec.aspect)) : natural;
-  const plot: Box = { x: left, y: top, width: plotW, height: height - top - cats.height - PAD };
+  const natural = top + PLOT_H + cats.height + pad;
+  const height = size ? size.height : spec.aspect ? Math.round(Math.max(top + 120 + cats.height + pad, width / spec.aspect)) : natural;
+  const plot: Box = { x: left, y: top, width: plotW, height: Math.max(10, height - top - cats.height - pad) };
   const f: Frame = { spec, domain, fmt, plot };
-  const yOf = (v: number): number => plot.y + ((domain.max - v) / (domain.max - domain.min)) * plot.height;
+  const yOf = scaleY(domain, plot);
   const xs = spec.categories.map((_, i) => plot.x + band * (i + 0.5));
   const placer = new LabelPlacer({ x: 0, y: 0, width, height: plot.y + plot.height + 2 });
 
-  let body = unitCaption(spec, PAD, PAD + 9, 'start') + drawGridY(f);
+  let body = unitCaption(spec, pad, pad + 9, 'start') + drawGridY(f);
   if (kind === 'bar') body += drawBars(f, yOf, xs, band, placer);
   else if (kind === 'stacked') body += drawStacked(f, yOf, xs, band, placer);
   else body += drawLines(f, yOf, xs, placer);
   body += drawCategories(cats, xs, plot.y + plot.height);
-  return { svg: svgDoc(width, height, body, { kind: 'chart' }), width, height, legend: seriesLegend(spec) };
+  return { width, height, body };
 }
 
 /* ---------- Horizontal bars ---------- */
 
-function renderHorizontal(spec: ChartSpec): RenderedDiagram {
+function renderHorizontal(spec: HeldSpec, size?: ChartBox): Drawing {
   const range = dataRange(spec);
-  const domain = niceDomain(range.lo, range.hi, { min: spec.yMin, max: spec.yMax });
-  const fmt = valueFormatter(spec.series);
+  const domain = niceDomain(range.lo, range.hi, { min: spec.yMin, max: spec.yMax }, ticksFor(size && size.width / 2));
+  const fmt = valueFormatter(spec.series, spec);
+  const pad = padOf(size);
+  const width = size ? size.width : WIDTH;
+  const maxCatW = size ? Math.min(MAX_CAT_W, width * 0.3) : MAX_CAT_W;
   const st = CHART_TEXT.cat;
-  const catLines = spec.categories.map((c) => wrap(c, MAX_CAT_W, st).slice(0, 2).map((l) => ellipsize(l, MAX_CAT_W, st)));
+  const catLines = spec.categories.map((c) => (size ? [ellipsize(c, maxCatW, st)] : wrap(c, maxCatW, st).slice(0, 2).map((l) => ellipsize(l, maxCatW, st))));
   const labelW = Math.max(...catLines.flat().map((l) => measure(l, st)));
   const n = spec.series.length;
-  const left = PAD + labelW + 12;
+  const left = pad + labelW + (size ? 8 : 12);
   const valuesW = spec.showValues
-    ? Math.max(...spec.series.flatMap((s) => s.values.map((v) => measure(fmtValue(spec, fmt, v), CHART_TEXT.val)))) + 8
+    ? Math.max(...[...spec.series.flatMap((s) => s.values), ...(spec.hold?.y ?? [])].map((v) => measure(fmtValue(spec, fmt, v), CHART_TEXT.val))) + 8
     : 0;
-  const width = WIDTH;
-  const top = PAD + (spec.unit ? 18 : 4);
+  const top = pad + (spec.unit ? 18 : 4);
   const minRow = Math.max(30, n * 16 + 14, ...catLines.map((ls) => ls.length * 13 + 12));
-  const axisH = 24;
-  const natural = top + spec.categories.length * minRow + axisH + PAD;
-  const height = spec.aspect ? Math.round(Math.max(natural, width / spec.aspect)) : natural;
-  const band = (height - top - axisH - PAD) / spec.categories.length;
-  const plot: Box = { x: left, y: top, width: width - left - PAD - valuesW, height: band * spec.categories.length };
+  const axisH = size ? 20 : 24;
+  const natural = top + spec.categories.length * minRow + axisH + pad;
+  const height = size ? size.height : spec.aspect ? Math.round(Math.max(natural, width / spec.aspect)) : natural;
+  const band = Math.max(1, height - top - axisH - pad) / spec.categories.length;
+  const plot: Box = { x: left, y: top, width: width - left - pad - valuesW, height: band * spec.categories.length };
   const xOf = (v: number): number => plot.x + ((clamp(domain, v) - domain.min) / (domain.max - domain.min)) * plot.width;
   const x0 = xOf(0);
 
-  let body = unitCaption(spec, width - PAD, PAD + 9, 'end');
+  let body = unitCaption(spec, width - pad, pad + 9, 'end');
   for (const t of domain.ticks) {
     const x = xOf(t);
     body += line(t === 0 ? 'ch-axis' : 'ch-grid', x, plot.y, x, plot.y + plot.height);
@@ -329,11 +268,14 @@ function renderHorizontal(spec: ChartSpec): RenderedDiagram {
   }
   if (!domain.ticks.includes(clamp(domain, 0))) body += line('ch-axis', x0, plot.y, x0, plot.y + plot.height);
 
-  const thick = Math.min(22, (band * (n > 1 ? 0.78 : 0.56) - (n - 1) * BAR_GAP) / n);
-  const groupH = n * thick + (n - 1) * BAR_GAP;
+  const gap = size && band < n * 8 ? 0 : BAR_GAP;
+  const thick = Math.max(1, Math.min(22, (band * (n > 1 ? 0.78 : 0.56) - (n - 1) * gap) / n));
+  const groupH = n * thick + (n - 1) * gap;
+  const every = size ? Math.max(1, Math.ceil(12 / band)) : 1;
   const placer = new LabelPlacer();
   let labels = '';
   catLines.forEach((ls, i) => {
+    if (i % every !== 0) return;
     const yc = plot.y + band * (i + 0.5);
     const ybs = ls.map((_, k) => baseline(yc + (k - (ls.length - 1) / 2) * 13, st));
     const boxes = ls.map((l, k) => labelBox(left - 12, ybs[k] ?? 0, l, st, 'end'));
@@ -346,7 +288,7 @@ function renderHorizontal(spec: ChartSpec): RenderedDiagram {
     spec.categories.forEach((_, i) => {
       const v = valueAt(s, i);
       if (v === undefined) return;
-      const y = plot.y + band * (i + 0.5) - groupH / 2 + si * (thick + BAR_GAP);
+      const y = plot.y + band * (i + 0.5) - groupH / 2 + si * (thick + gap);
       const x = xOf(v);
       g += point(si, i, cls, box(Math.min(x, x0), y, Math.abs(x - x0), thick), boxes);
       if (!spec.showValues) return;
@@ -359,35 +301,128 @@ function renderHorizontal(spec: ChartSpec): RenderedDiagram {
     body += seriesGroup(si, boxes, g);
   });
   body += labels;
-  return { svg: svgDoc(width, height, body, { kind: 'chart' }), width, height, legend: seriesLegend(spec) };
+  return { width, height, body };
 }
 
 /* ---------- Legend ---------- */
 
-function seriesLegend(spec: ChartSpec): string {
-  if (!spec.legend || spec.series.length < 2) return '';
+function seriesMarks(spec: ChartSpec): LegendMark[] {
+  if (spec.series.length < 2) return [];
   const lineKind = spec.kind === 'line' || spec.kind === 'area';
-  const items: LegendItem[] = spec.series.map((s, i) => {
+  return spec.series.map((s, i) => {
     const cls = seriesClass(s, i);
-    const html = lineKind
-      ? `<svg viewBox="0 0 36 12"><path class="ch-line ${cls}" d="M3 6H33"/><circle class="ch-dot ${cls}" cx="18" cy="6" r="3"/></svg>`
-      : `<svg viewBox="0 0 36 12"><rect class="ch-bar ${cls}" x="10" y="0" width="16" height="12" rx="2"/></svg>`;
-    return { html, label: s.name };
+    const swatch = lineKind
+      ? `<path class="ch-line ${cls}" d="M3 6H33"/><circle class="ch-dot ${cls}" cx="18" cy="6" r="3"/>`
+      : `<rect class="ch-bar ${cls}" x="10" y="0" width="16" height="12" rx="2"/>`;
+    return { swatch, label: s.name };
   });
-  return legendHtml(items);
 }
 
-export async function renderChart(spec: ChartSpec): Promise<RenderedDiagram> {
+function legendMarks(spec: ChartSpec): LegendMark[] {
+  if (!spec.legend) return [];
   switch (spec.kind) {
     case 'pie':
     case 'donut':
-      return renderPie(spec);
+      return pieMarks(spec);
+    case 'scatter':
+      return scatterMarks(spec);
+    case 'radar':
+      return radarMarks(spec);
+    case 'combo':
+      return [
+        /* A query without `split` makes one series without a name. */
+        ...spec.series.flatMap((s, i) => (s.name === '' ? [] : [{ swatch: `<rect class="ch-bar ${seriesClass(s, i)}" x="10" y="0" width="16" height="12" rx="2"/>`, label: s.name }])),
+        accumulatedMark(),
+      ];
+    case 'funnel':
+    case 'heatmap':
+      return [];
+    default:
+      return seriesMarks(spec);
+  }
+}
+
+function drawKind(spec: HeldSpec, size?: ChartBox): Drawing {
+  switch (spec.kind) {
+    case 'pie':
+    case 'donut':
+      return drawPie(spec, size);
     case 'hbar':
-      return renderHorizontal(spec);
+      return renderHorizontal(spec, size);
     case 'bar':
     case 'stacked':
     case 'line':
     case 'area':
-      return renderVertical(spec, spec.kind);
+      return renderVertical(spec, spec.kind, size);
+    case 'combo':
+      return drawCombo(spec, size);
+    case 'scatter':
+      return drawScatter(spec, size);
+    case 'radar':
+      return drawRadar(spec, size);
+    case 'funnel':
+      return drawFunnel(spec, size);
+    case 'heatmap':
+      return drawHeatmap(spec, size);
   }
+}
+
+export async function renderChart(spec: ChartSpec & { datasets?: Datasets }): Promise<RenderedDiagram> {
+  const { spec: chart, warnings } = resolveChart(spec, spec.datasets);
+  const { width, height, body } = drawKind(chart);
+  const legend = legendHtml(legendMarks(chart).map((m) => ({ html: `<svg viewBox="0 0 36 12">${m.swatch}</svg>`, label: m.label })));
+  const out: RenderedDiagram = { svg: svgDoc(width, height, body, { kind: 'chart' }), width, height, legend };
+  const texts = chartTexts(drawLang()).warnings;
+  return warnings.length > 0 ? { ...out, warnings: warnings.map((code) => `${code}: ${texts[code]}`) } : out;
+}
+
+/* ---------- A chart inside a box ---------- */
+
+const TITLE_H = 18;
+const LEGEND_ROW = 15;
+const HOOKS = / data-(?:path|box)="[^"]*"| class="oak-node"| oak-node(?=")/g;
+
+function legendRows(marks: readonly LegendMark[], width: number): { svg: string; height: number } {
+  let x = 6;
+  let y = 0;
+  let svg = '';
+  for (const m of marks) {
+    const label = ellipsize(m.label, width - 40, CHART_TEXT.tick);
+    const w = 24 + measure(label, CHART_TEXT.tick) + 10;
+    if (x + w > width && x > 6) {
+      x = 6;
+      y += LEGEND_ROW;
+    }
+    svg += `<g transform="translate(${r(x)} ${r(y + 3)}) scale(0.6)">${m.swatch}</g>${text(x + 25, y + 10, label, 'ch-tick', 'start')}`;
+    x += w;
+  }
+  return { svg, height: marks.length > 0 ? y + LEGEND_ROW : 0 };
+}
+
+export type BoxChart = Partial<Omit<ChartSpec, 'type' | 'kind'>> & Pick<ChartSpec, 'kind'>;
+
+/** A resolved chart in exactly `size`, with its title and legend inside. `empty`: what a chart without data says. */
+export function chartBody(spec: HeldSpec, { width, height }: ChartBox, empty?: string): string {
+  const titleH = spec.title ? TITLE_H : 0;
+  const title = spec.title ? text(6, 13, ellipsize(spec.title, width - 12, CHART_TEXT.name), 'ch-name', 'start') : '';
+  const blank = isBlankChart({ ...spec, data: undefined });
+  const marks = blank ? { svg: '', height: 0 } : legendRows(legendMarks(spec), width);
+  const legend = marks.height <= (height - titleH) * 0.35 ? marks : { svg: '', height: 0 };
+  const inner = { width, height: height - titleH - legend.height };
+  const none = empty ?? chartTexts(drawLang()).noData;
+  const body = blank
+    ? wrap(none, width - 16, CHART_TEXT.cat)
+        .map((row, i) => text(width / 2, titleH + inner.height / 2 + i * 14, row, 'ch-cat', 'middle'))
+        .join('')
+    : `<g transform="translate(0 ${titleH})">${drawKind(spec, inner).body}</g>`;
+  const foot = legend.svg ? `<g transform="translate(0 ${r(height - legend.height)})">${legend.svg}</g>` : '';
+  return title + body.replace(HOOKS, '') + foot;
+}
+
+/** The chart of a free shape: exactly the size of `size`, with its title and legend inside. */
+export function drawChartAt(chart: BoxChart, size: ChartBox, datasets?: Datasets): { svg: string; width: number; height: number } {
+  const full: ChartSpec = { type: 'chart', categories: [], series: [], showValues: true, legend: true, iconColor: 'theme', ...chart };
+  const { spec } = resolveChart(full, datasets);
+  const { width, height } = size;
+  return { svg: svgDoc(width, height, chartBody(spec, size), { kind: 'chart' }), width, height };
 }

@@ -33,6 +33,17 @@ export function dress(root: ShadowRoot, common: readonly string[], own: readonly
   }
 }
 
+/** Adds the styles of a part that was loaded later. */
+export function addStyles(root: ShadowRoot, css: string): void {
+  if (canShare(root)) {
+    root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheetOf(css)];
+    return;
+  }
+  const style = document.createElement('style');
+  style.textContent = css;
+  root.append(style);
+}
+
 /** Turns `style="…"` into the same styles set by script, which a strict content policy allows. */
 export function ownStyles(root: ParentNode): void {
   for (const element of root.querySelectorAll('[style]')) {

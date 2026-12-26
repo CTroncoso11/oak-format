@@ -1,7 +1,8 @@
 import { ZodError } from 'zod';
 import { parseOak } from './dsl/index.js';
 import { dslTexts } from './i18n/dsl.js';
-import { diagnose, jsonPath, parseSource, pathText, type Diagnostic } from './source-map.js';
+import { jsonPath, pathText } from './path-text.js';
+import { diagnose, parseSource, type Diagnostic } from './source-map.js';
 export interface LoadedSource {
   data: unknown;
   errors: Diagnostic[];

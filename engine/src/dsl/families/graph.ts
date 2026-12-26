@@ -1,4 +1,7 @@
 import { dslTexts } from '../../i18n/dsl.js';
+import { latencyProblem } from '../../model/data/trace-rules.js';
+import { METER_KINDS } from '../../model/data/types.js';
+import { ENDPOINT_WORD, areWritableEndpoints, isEndpointLine, readEndpoint, writeEndpoints } from '../endpoint.js';
 import { formatWord, looksLikeArrow, type SourceLine } from '../lexer.js';
 import { isArrowTok, type Path } from '../context.js';
 import type { DocParser, DocWriter, Family } from '../document.js';
@@ -27,6 +30,8 @@ const EDGE: FieldTable = {
   enter: { enum: EDGE_SIDES },
   labelAt: 'num',
 };
+/** `latency` is `latencyMs` in the data. */
+const EDGE_3: FieldTable = { latency: 'ms', body: 'str' };
 const EDGE_ARROWS: Record<string, JsonObject> = { '->': {}, '-->': {}, '<->': { kind: 'both' } };
 
 /** `a -> b : label [attrs]`, shared by flow, architecture and state. */
@@ -48,7 +53,12 @@ function readEdge(doc: DocParser, line: SourceLine, key: string, what: string, f
   doc.mark([...path, 'from'], line, t[0]);
   doc.mark([...path, 'to'], line, t[2]);
   if (sugar.kind !== undefined) doc.mark([...path, 'kind'], line, t[1]);
-  readLinkTail(doc, line, 3, edge, path, fields, what);
+  readLinkTail(doc, line, 3, edge, path, doc.hasData ? { ...fields, ...EDGE_3 } : fields, what);
+  if (doc.hasData && edge.latency !== undefined) {
+    edge.latencyMs = edge.latency;
+    delete edge.latency;
+    doc.markAs([...path, 'latencyMs'], [...path, 'latency']);
+  }
   edges.push(edge);
 }
 
@@ -59,7 +69,9 @@ function writeEdges(w: DocWriter, key: string, fields: FieldTable = EDGE): void 
   for (const e of edges) {
     const edge = asRecord(e);
     const both = edge.kind === 'both';
-    writeLink(w, 0, edge, both ? '<->' : '->', fields, both ? ['kind'] : []);
+    const { latencyMs, ...rest } = edge;
+    const isTimed = w.hasData && latencyProblem(latencyMs) === undefined;
+    writeLink(w, 0, isTimed ? { ...rest, latency: latencyMs } : edge, both ? '<->' : '->', w.hasData ? { ...fields, ...EDGE_3 } : fields, both ? ['kind'] : []);
   }
 }
 
@@ -130,9 +142,12 @@ function flowStatement(doc: DocParser, line: SourceLine, lane: JsonObject | unde
   for (const child of line.children) flowStatement(doc, child, lane);
 }
 
+/** After the word of its kind, a name between quotes alone is read as a label. */
+const readsAsLabel = (id: string, label: unknown): boolean => typeof label !== 'string' && formatWord(id) !== id;
+
 function flowNodeLine(w: DocWriter, n: Record<string, unknown>): string {
   const id = typeof n.id === 'string' ? n.id : '';
-  const kind = includes(FLOW_NODE_KINDS, n.kind) ? n.kind : undefined;
+  const kind = includes(FLOW_NODE_KINDS, n.kind) && !readsAsLabel(id, n.label) ? n.kind : undefined;
   if (kind !== undefined) {
     const idPart = id === kind ? undefined : formatWord(id);
     return declLine([kind, idPart], n.label, n, FLOW_NODE, { labelKey: 'label', skip: ['id', 'kind'] }, w.pos(n.id));
@@ -184,11 +199,37 @@ const ARCH_NODE: FieldTable = {
   ...PAINT_FIELDS,
   ...TEXT_FIELDS,
 };
+/** What shows data; `endpoints` goes in its own lines (endpoint.ts), and here when they cannot say it. */
+const ARCH_NODE_3: FieldTable = {
+  ...ARCH_NODE,
+  table: 'str',
+  show: 'strs',
+  rows: 'num',
+  meter: 'str',
+  meterAs: { enum: METER_KINDS },
+  value: 'num',
+  warn: 'num',
+  crit: 'num',
+  max: 'num',
+  unit: 'str',
+  endpoints: 'any',
+};
 const ARCH_EDGE: FieldTable = { ...EDGE, evidence: 'strs' };
 const ZONE: FieldTable = { title: 'str', kind: { enum: ZONE_KINDS }, note: 'str', nodes: 'any', zones: 'any' };
 
-function archStatement(doc: DocParser, line: SourceLine, owner: JsonObject, ownerPath: Path): void {
+interface Box {
+  node: JsonObject;
+  path: Path;
+}
+
+/** `box` is the one whose line has this one under it. */
+function archStatement(doc: DocParser, line: SourceLine, owner: JsonObject, ownerPath: Path, box?: Box): void {
+  if (doc.hasData && isEndpointLine(line)) {
+    readEndpoint(doc, line, box?.node, box?.path ?? []);
+    return;
+  }
   doc.consume(line);
+  let made: Box | undefined;
   const t = line.tokens;
   if (isArrowTok(t[1])) readEdge(doc, line, 'edges', dslTexts().what.connection, ARCH_EDGE);
   else if (t[0]?.kind === 'word' && t[0].value === 'zone') {
@@ -210,19 +251,22 @@ function archStatement(doc: DocParser, line: SourceLine, owner: JsonObject, owne
       const node: JsonObject = { id: head.id };
       doc.mark(path, line);
       doc.mark([...path, 'id'], line, t[head.from - 1]);
-      readDeclTail(doc, line, head.from, node, path, 'title', ARCH_NODE, dslTexts().what.node, true);
+      readDeclTail(doc, line, head.from, node, path, 'title', doc.hasData ? ARCH_NODE_3 : ARCH_NODE, dslTexts().what.node, true);
       nodes.push(node);
+      made = { node, path };
     }
   }
-  for (const child of line.children) archStatement(doc, child, owner, ownerPath);
+  for (const child of line.children) archStatement(doc, child, owner, ownerPath, made);
 }
 
 function writeArchLevel(w: DocWriter, owner: Record<string, unknown>, depth: number): void {
   for (const raw of asArray(owner.nodes)) {
     const n = asRecord(raw);
     const id = typeof n.id === 'string' ? n.id : '';
-    const prefix = w.isReserved(id) || typeof n.id !== 'string' ? 'node' : undefined;
-    w.line(depth, declLine([prefix, formatWord(id)], n.title, n, ARCH_NODE, { labelKey: 'title', skip: ['id'] }, w.pos(n.id)));
+    const prefix = w.isReserved(id) || typeof n.id !== 'string' || (w.hasData && id === ENDPOINT_WORD) ? 'node' : undefined;
+    const endpoints = w.hasData && areWritableEndpoints(n.endpoints) ? n.endpoints : [];
+    w.line(depth, declLine([prefix, formatWord(id)], n.title, n, w.hasData ? ARCH_NODE_3 : ARCH_NODE, { labelKey: 'title', skip: ['id', ...(endpoints.length > 0 ? ['endpoints'] : [])] }, w.pos(n.id)));
+    writeEndpoints(w, endpoints, depth + 1);
   }
   for (const raw of asArray(owner.zones)) {
     const z = asRecord(raw);
@@ -299,7 +343,7 @@ function writeStates(w: DocWriter, owner: Record<string, unknown>, depth: number
   for (const raw of asArray(owner.states)) {
     const s = asRecord(raw);
     const id = String(s.id);
-    const kind = includes(STATE_KEYWORDS, s.kind) ? s.kind : undefined;
+    const kind = includes(STATE_KEYWORDS, s.kind) && !readsAsLabel(id, s.label) ? s.kind : undefined;
     const parts = kind !== undefined ? [kind, id === kind ? undefined : formatWord(id)] : ['state', formatWord(id)];
     const skip = kind !== undefined ? ['id', 'kind'] : ['id'];
     w.line(depth, declLine(parts, s.label, s, STATE, { labelKey: 'label', skip, structural: ['states'] }, w.pos(s.id)));

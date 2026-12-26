@@ -1,7 +1,7 @@
 import type { Ease } from '../model/kinds.js';
-import type { SetKey } from '../model/look/animated.js';
 import type { FrameLook } from '../model/scene/data.js';
 import { cover, endingIn, isOver, still, valueAt, type Curve, type Stretch } from './curve.js';
+import { stillOf } from './keys.js';
 import type { ScenePiece, SceneProperty, SceneValue } from './types.js';
 
 /* The four layers of one property (4.8): its look, its continuous animation, what the actions set and what they play. */
@@ -38,10 +38,10 @@ export interface Ground {
 
 const USUAL: Ease = 'smooth';
 
-export const restOf = ({ rest }: ScenePiece, property: SceneProperty): SceneValue | undefined => (property === 'drawn' ? 1 : rest[property]);
+export const restOf = ({ rest }: ScenePiece, property: SceneProperty): SceneValue | undefined => stillOf(rest, property);
 
 /** What an animation does to one property. */
-export function pointsFor(frames: readonly (FrameLook & { at: number; ease?: Ease })[], property: SetKey): PassagePoint[] {
+export function pointsFor(frames: readonly (FrameLook & { at: number; ease?: Ease })[], property: SceneProperty): PassagePoint[] {
   return frames.flatMap((frame) => {
     const value = property in frame ? frame[property as keyof FrameLook] : undefined;
     return value === undefined ? [] : [{ at: frame.at / 100, value, ...(frame.ease === undefined ? {} : { ease: frame.ease }) }];

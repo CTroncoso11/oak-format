@@ -1,10 +1,12 @@
 import { LOOK_NAME, PALETTE, isPaletteName } from '../../specs/color.js';
 import type { Definitions, SceneDefinitions } from '../../specs/look.js';
 import { isObject, type Json, type JsonObject } from '../model.js';
-import { NO_DEFINITIONS, SCENE_KEYS, definitionsFor, definitionsIn, inOrder, joinDefinitions, readsLook } from './definitions.js';
+import { DATA_KEYS, NO_DEFINITIONS, SCENE_KEYS, definitionsFor, definitionsIn, formatOf, inOrder, joinDefinitions, readsLook } from './definitions.js';
 import { viewOf } from '../pages.js';
 import { lookElements, type LookElement } from './elements.js';
-import { togetherProblems } from './rules.js';
+import { fitRowAction } from '../data/fit.js';
+import { settledData } from '../data/settled.js';
+import { FORMAT_DATA, togetherProblems } from './rules.js';
 import { lookKeys, takesLook, type LookRole } from './table.js';
 
 declare const RESOLVED: unique symbol;
@@ -53,17 +55,28 @@ function sceneOf(scene: SceneDefinitions, colors: Definitions['colors']): JsonOb
   };
 }
 
-const finalAction = (action: JsonObject, colors: Definitions['colors']): JsonObject => ({
-  ...action,
+const finalAction = (action: JsonObject, { colors, datasets }: Definitions): JsonObject => ({
+  ...fitRowAction(action, datasets),
   ...(isObject(action.look) ? { look: inHex(action.look, colors) } : {}),
-  ...(Array.isArray(action.then) ? { then: mapList(action.then, (next) => finalAction(next, colors)) } : {}),
+  ...(Array.isArray(action.then) ? { then: mapList(action.then, (next) => finalAction(next, { colors, styles: {}, ...(datasets ? { datasets } : {}) })) } : {}),
 });
 
-/** The `animate` block with the final colours of what its actions `set`; the same one when no step has actions. */
-function finalAnimate(animate: Json | undefined, colors: Definitions['colors']): Json | undefined {
+const finalStep = <T extends JsonObject>(step: T, definitions: Definitions): T | JsonObject => (Array.isArray(step.actions) ? { ...step, actions: mapList(step.actions, (action) => finalAction(action, definitions)) } : step);
+
+/** The `animate` block, or a scenario, with the final colours of what its actions `set`; the same one when no step has actions. */
+function finalAnimate(animate: Json | undefined, definitions: Definitions): Json | undefined {
   if (!isObject(animate) || !Array.isArray(animate.steps) || !animate.steps.some((step) => isObject(step) && step.actions !== undefined)) return animate;
-  return { ...animate, steps: mapList(animate.steps, (step) => (Array.isArray(step.actions) ? { ...step, actions: mapList(step.actions, (action) => finalAction(action, colors)) } : step)) };
+  return { ...animate, steps: mapList(animate.steps, (step) => finalStep(step, definitions)) };
 }
+
+/** What only `format 3` has, ready for the drawing. */
+const finalData = ({ scenarios, taps }: JsonObject, { format, ...definitions }: Definitions): JsonObject => ({
+  format: format ?? FORMAT_DATA,
+  ...(definitions.datasets ? { datasets: definitions.datasets } : {}),
+  ...(definitions.bodies ? { bodies: definitions.bodies } : {}),
+  ...(Array.isArray(scenarios) ? { scenarios: scenarios.map((scenario) => finalAnimate(scenario, definitions) ?? null) } : {}),
+  ...(Array.isArray(taps) ? { taps: mapList(taps, (tap) => finalStep(tap, definitions)) } : {}),
+});
 
 /** Without what cannot go together (`togetherProblems`): the movement stays, or gives way to the rest. */
 function settled(look: JsonObject, movementStays: boolean): JsonObject {
@@ -82,6 +95,8 @@ const over = (weak: JsonObject, strong: JsonObject): JsonObject => {
 interface Sheet {
   colors: Definitions['colors'];
   scene: SceneDefinitions;
+  /** The number of the format, with all that the diagram sees. */
+  definitions: Definitions & { format: number };
   /** The styles of an element, from the weakest to the strongest. */
   selectors: (role: LookRole, element: JsonObject) => string[];
   /** What a style gives to a kind of element, with its colours final. */
@@ -89,12 +104,15 @@ interface Sheet {
 }
 
 function buildSheet(diagram: JsonObject, shared: Definitions | undefined): Sheet {
-  const { colors, styles, ...scene } = readsLook(diagram, shared) ? joinDefinitions(shared ?? NO_DEFINITIONS, definitionsIn(diagram)) : NO_DEFINITIONS;
+  const joined = readsLook(diagram, shared) ? joinDefinitions(shared ?? NO_DEFINITIONS, definitionsIn(diagram)) : NO_DEFINITIONS;
+  const { colors, styles, motions, packets, icons } = joined;
+  const scene: SceneDefinitions = { ...(motions ? { motions } : {}), ...(packets ? { packets } : {}), ...(icons ? { icons } : {}) };
   const place = new Map(inOrder(styles).map(([selector], i) => [selector, i]));
   const looks = new Map<string, JsonObject>();
   return {
     colors,
     scene,
+    definitions: { ...joined, format: formatOf(diagram, shared) },
     selectors: (role, element) => {
       const classes = [...new Set(classNames(element).flatMap((name) => (typeof name === 'string' ? [`.${name}`] : [])))].filter((selector) => place.has(selector));
       return [...(place.has(BASE[role]) ? [BASE[role]] : []), ...classes.sort((a, b) => (place.get(a) ?? 0) - (place.get(b) ?? 0))];
@@ -176,13 +194,17 @@ const resolved = remembered((diagram, shared): ResolvedDoc => {
   const sheet = sheetOf(diagram, shared);
   const { format: _format, colors: _colors, styles: _styles, ...rest } = diagram;
   for (const key of SCENE_KEYS) delete rest[key];
-  const animate = finalAnimate(diagram.animate, sheet.colors);
-  const out: JsonObject = { ...rest, ...(animate === undefined ? {} : { animate }), ...sceneOf(sheet.scene, sheet.colors) };
+  const { definitions } = sheet;
+  const hasData = definitions.format >= FORMAT_DATA;
+  if (hasData) for (const key of DATA_KEYS) delete rest[key];
+  const animate = finalAnimate(diagram.animate, hasData ? definitions : { colors: sheet.colors, styles: {} });
+  const out: JsonObject = { ...rest, ...(animate === undefined ? {} : { animate }), ...sceneOf(sheet.scene, sheet.colors), ...(hasData ? finalData(diagram, definitions) : {}) };
   const copies = new Set<Branch>();
   for (const item of lookElements(diagram)) {
     const element = dressed(item, sheet);
     if (element !== item.element) putElement(out, item.path, element, copies);
   }
+  if (hasData) for (const { path, element } of settledData(out, definitions)) putElement(out, path, element, copies);
   return out as ResolvedDoc;
 });
 
@@ -198,7 +220,7 @@ export function resolvedView(file: JsonObject, page?: string): ResolvedDoc | und
   return view === undefined || view.kind === 'file' ? undefined : resolveLook(view.doc, definitionsFor(file, page));
 }
 
-const CONTEXT_KEYS = ['type', 'lang', 'direction', 'format', 'colors', 'styles', ...SCENE_KEYS] as const;
+const CONTEXT_KEYS = ['type', 'lang', 'direction', 'format', 'colors', 'styles', ...SCENE_KEYS, ...DATA_KEYS] as const;
 
 /** A document like `diagram` that has only this element, in the list `list`: the look of something new before it is added. */
 export function lookAlone(diagram: JsonObject, list: string, element: JsonObject, shared?: Definitions): ResolvedDoc {

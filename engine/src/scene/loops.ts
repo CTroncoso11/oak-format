@@ -1,6 +1,5 @@
 import { fitPeriod } from '../motion/own.js';
-import type { SetKey } from '../model/look/animated.js';
-import { frameKeys } from '../model/look/animated.js';
+import { movedKeys } from './keys.js';
 import type { SceneDefinitions } from '../specs/look.js';
 import { framesFor, startState } from './looks.js';
 import { pointsFor, type PassagePoint } from './layers.js';
@@ -14,7 +13,7 @@ export interface OwnLoop {
   motion: string;
   durationMs: number;
   frames: SceneLoop['frames'];
-  points: ReadonlyMap<SetKey, readonly PassagePoint[]>;
+  points: ReadonlyMap<SceneLoop['inTracks'][number], readonly PassagePoint[]>;
 }
 
 export function ownLoops(pieces: readonly ScenePiece[], { motions = {} }: SceneDefinitions, notes: Notes): Map<ScenePiece, OwnLoop> {
@@ -28,7 +27,7 @@ export function ownLoops(pieces: readonly ScenePiece[], { motions = {} }: SceneD
       continue;
     }
     const frames = framesFor(piece, found.frames, startState(piece));
-    const points = new Map(frameKeys(piece.role).flatMap((key): [SetKey, PassagePoint[]][] => {
+    const points = new Map(movedKeys(piece.role).flatMap((key): [SceneLoop['inTracks'][number], PassagePoint[]][] => {
       const own = pointsFor(frames, key);
       return own.length > 0 ? [[key, own]] : [];
     }));

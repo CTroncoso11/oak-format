@@ -1,6 +1,6 @@
 import { dslTexts } from '../../i18n/dsl.js';
 import { formatText, formatWord, quote, type SourceLine, type Token } from '../lexer.js';
-import { isPunct, writeAttrs, type Path, type AttrWriteOptions } from '../context.js';
+import { isPunct, writeAttrs, type Path, type AttrWriteOptions, type Tail } from '../context.js';
 import type { DocParser, DocWriter } from '../document.js';
 import { isObject, type FieldTable, type JsonObject } from '../values.js';
 import { ARROW_MOTIONS, ARROW_SPEEDS, EDGE_LINES, EDGE_WEIGHTS, FONTS, SHADOWS, TEXT_ALIGNS, TEXT_VALIGNS } from '../vocab.js';
@@ -61,8 +61,17 @@ export function readLinkTail(doc: DocParser, line: SourceLine, from: number, obj
   doc.applyAttrs(line, tail.attrs, table, obj, path, what);
 }
 
+/** `@ x,y` in the own `x` and `y` of an object. */
+export function placeFields(doc: DocParser, line: SourceLine, { pos }: Tail, obj: JsonObject, path: Path, what: string): void {
+  if (!pos) return;
+  if (pos.locked) doc.error(line, dslTexts().shared.lockedNotAllowed(what), pos.last);
+  obj.x = pos.x;
+  obj.y = pos.y;
+  for (const key of ['x', 'y']) doc.mark([...path, key], line, pos.first, pos.last);
+}
+
 /**
- * Reads `[label] [attrs] [@ x,y]` of a declaration whose label starts at token `from`. `@ x,y` goes to the `positions`
+ * Reads `[label] [attrs] of a declaration whose label starts at token `from`. `@ x,y` goes to the `positions`
  * record (`true`) or to the object's own `x` and `y` fields (`'fields'`, for shapes and comments).
  */
 export function readDeclTail(
@@ -88,12 +97,8 @@ export function readDeclTail(
     }
   }
   doc.applyAttrs(line, tail.attrs, table, obj, path, what);
-  if (positions === 'fields' && tail.pos) {
-    if (tail.pos.locked) doc.error(line, dslTexts().shared.lockedNotAllowed(what), tail.pos.last);
-    obj.x = tail.pos.x;
-    obj.y = tail.pos.y;
-    for (const key of ['x', 'y']) doc.mark([...path, key], line, tail.pos.first, tail.pos.last);
-  } else if (positions === true && typeof obj.id === 'string') doc.position(line, obj.id, tail);
+  if (positions === 'fields' && tail.pos) placeFields(doc, line, tail, obj, path, what);
+  else if (positions === true && typeof obj.id === 'string') doc.position(line, obj.id, tail);
 }
 
 /** `from <arrow> to : label [attrs]` */

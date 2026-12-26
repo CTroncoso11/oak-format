@@ -1,8 +1,9 @@
 import { dslTexts } from '../i18n/dsl.js';
 import { formatText, formatWord, quote, type SourceLine, type Token } from './lexer.js';
 import { areWritableActions, readActions, readTargets, writeActions } from './actions.js';
+import { FORMAT_DATA } from '../model/look/rules.js';
 import { STEP_KEYS } from '../model/scene/rules.js';
-import { isArrowTok, isPunct, suggest, type Path } from './context.js';
+import { isArrowTok, isPunct, suggest, type Out, type Path } from './context.js';
 import type { DocParser, DocWriter } from './document.js';
 import { DURATION, durationMs, formatDuration } from '../model/duration.js';
 import { isObject, type JsonObject } from './values.js';
@@ -43,7 +44,7 @@ function readItems(doc: DocParser, line: SourceLine, end: number): StepItems | u
   return { ids: [...new Set(ids)], edges: targets.flatMap((target) => (typeof target === 'string' ? [] : [target])) };
 }
 
-function readStep(doc: DocParser, line: SourceLine, steps: JsonObject[], stepPath: Path): void {
+export function readStep(doc: DocParser, line: SourceLine, steps: JsonObject[], stepPath: Path): void {
   const t = line.tokens;
   const word = t[0];
   doc.consume(line);
@@ -183,30 +184,30 @@ function stepItems(step: Record<string, unknown>): StepItem[] | undefined {
   return items;
 }
 
-function stepWritable(raw: unknown): raw is Record<string, unknown> {
+export function isWritableStep(raw: unknown, hasData = true): raw is Record<string, unknown> {
   if (!isObject(raw)) return false;
   if (Object.keys(raw).some((k) => !STEP_KEYS.includes(k))) return false;
   if (raw.label !== undefined && typeof raw.label !== 'string') return false;
   if (raw.holdMs !== undefined && !isMs(raw.holdMs)) return false;
   if (Array.isArray(raw.edges) && raw.edges.length === 0) return false;
-  if (raw.actions !== undefined && !areWritableActions(raw.actions)) return false;
+  if (raw.actions !== undefined && !areWritableActions(raw.actions, hasData)) return false;
   if (raw.ids === undefined && raw.label === undefined && raw.actions === undefined) return false;
   return stepItems(raw) !== undefined;
 }
 
 /** True when `animate` can be written as an `animate` block; otherwise the caller falls back to `set animate: {...}`. */
-export function animateKeys(data: Record<string, unknown>): string[] {
+export function animateKeys(data: Record<string, unknown>, format: number): string[] {
   const a = data.animate;
   if (!isObject(a) || Object.keys(a).some((k) => !HEADER_KEYS.has(k))) return [];
   if (a.preset !== undefined && !includes(MOTION_PRESETS, a.preset)) return [];
   if (a.durationMs !== undefined && !isMs(a.durationMs)) return [];
   if (a.loop !== undefined && typeof a.loop !== 'boolean') return [];
-  if (a.steps !== undefined && !(Array.isArray(a.steps) && a.steps.length > 0 && a.steps.every(stepWritable))) return [];
+  if (a.steps !== undefined && !(Array.isArray(a.steps) && a.steps.length > 0 && a.steps.every((step) => isWritableStep(step, format >= FORMAT_DATA)))) return [];
   return [ANIMATE_KEYWORD];
 }
 
 export function writeAnimate(w: DocWriter): void {
-  if (animateKeys(w.data).length === 0 || !isObject(w.data.animate)) return;
+  if (animateKeys(w.data, w.format).length === 0 || !isObject(w.data.animate)) return;
   const a = w.data.animate;
   const head = [ANIMATE_KEYWORD];
   if (typeof a.preset === 'string') head.push(a.preset);
@@ -214,14 +215,16 @@ export function writeAnimate(w: DocWriter): void {
   if (typeof a.loop === 'boolean') head.push(a.loop ? 'loop' : 'once');
   w.blank();
   w.line(0, head.join(' '));
-  for (const raw of Array.isArray(a.steps) ? a.steps : []) {
-    if (!stepWritable(raw)) continue;
-    const items = stepItems(raw);
-    if (!items) continue;
-    const parts = items.map((item) => (typeof item === 'string' ? stepWord(item) : `${stepWord(item.from)} -> ${stepWord(item.to)}`));
-    const label = typeof raw.label === 'string' ? `: ${stepLabel(raw.label)}` : undefined;
-    const hold = isMs(raw.holdMs) ? `hold ${formatDuration(raw.holdMs)}` : undefined;
-    w.line(1, 'step', parts.join(', '), label, hold);
-    if (areWritableActions(raw.actions)) writeActions(w, raw.actions, 2);
-  }
+  for (const step of Array.isArray(a.steps) ? a.steps : []) writeStep(w, step);
+}
+
+/** A step that lines can hold (`isWritableStep`), under the line of its owner. */
+export function writeStep(out: Out, raw: unknown): void {
+  const items = isObject(raw) ? stepItems(raw) : undefined;
+  if (!items || !isObject(raw)) return;
+  const parts = items.map((item) => (typeof item === 'string' ? stepWord(item) : `${stepWord(item.from)} -> ${stepWord(item.to)}`));
+  const label = typeof raw.label === 'string' ? `: ${stepLabel(raw.label)}` : undefined;
+  const hold = isMs(raw.holdMs) ? `hold ${formatDuration(raw.holdMs)}` : undefined;
+  out.line(1, 'step', parts.join(', '), label, hold);
+  if (areWritableActions(raw.actions)) writeActions(out, raw.actions, 2);
 }

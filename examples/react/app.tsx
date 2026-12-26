@@ -27,9 +27,30 @@ const textOf = (on: ReadonlySet<ServiceId>): string => {
   });
 };
 
+const SCENARIOS = `architecture right format 3
+packet post "POST /orders" [shape: pill, size: 20]
+packet ok "201" [color: green, shape: pill, size: 20]
+packet no "402" [color: red, shape: pill, size: 20]
+shop "Web shop" [tech: react]
+api "Orders API" [tech: nestjs]
+shop -> api : HTTPS [body: order]
+on tap api
+  write api "Touched" [with: type]
+scenario paid "Card with money" [expect: 201]
+  step : "The order is paid"
+    send post shop -> api
+      send ok api -> shop
+scenario refused "Card without money" [expect: 402]
+  step : "The order is refused"
+    send post shop -> api
+      send no api -> shop
+body order json "{ \\"id\\": 7, \\"token\\": \\"made-up\\" }"
+`;
+
 function App(): ReactElement {
   const [on, setOn] = useState<ReadonlySet<ServiceId>>(new Set(['pay', 'stock']));
   const [isDark, setDark] = useState(false);
+  const [news, setNews] = useState('Touch the API, open the json of the arrow or choose a case.');
   const text = useMemo(() => textOf(on), [on]);
 
   const toggle = (id: ServiceId): void => setOn((before) => new Set(before.has(id) ? [...before].filter((other) => other !== id) : [...before, id]));
@@ -51,6 +72,15 @@ function App(): ReactElement {
         </button>
       </div>
       <OakDiagram text={text} theme={isDark ? 'dark' : 'light'} style={{ height: 420 }} />
+      <h2>What a person does</h2>
+      <p role="status">{news}</p>
+      <OakDiagram
+        text={SCENARIOS}
+        theme={isDark ? 'dark' : 'light'}
+        onTap={(id) => setNews(`Touched: ${id}`)}
+        onScenario={({ title, answer, isAsExpected }) => setNews(`${title ?? ''}: ${answer ?? ''}, ${isAsExpected ? 'as expected' : 'not as expected'}`)}
+        onBody={({ name }) => setNews(`Opened: ${name}`)}
+      />
     </>
   );
 }

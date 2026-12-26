@@ -18,7 +18,7 @@ describe.skipIf(!existsSync(join(DIST, 'index.js')))('the built files', () => {
   });
 
   test('the page side has neither the drawing engine nor the layout engine nor the validator', () => {
-    for (const file of ['index.js', 'mount.js', 'oak-format.js']) expect(codeOf(file)).not.toMatch(/layered\.|ZodError|oak-shadow/);
+    for (const file of ['index.js', 'mount.js', 'oak-format.js', 'play.js', 'body.js']) expect(codeOf(file)).not.toMatch(/layered\.|ZodError|oak-shadow/);
     expect(codeOf('draw.js')).not.toContain('org.eclipse.elk');
   });
 
@@ -55,7 +55,7 @@ describe.skipIf(!existsSync(join(DIST, 'index.js')))('the built files', () => {
 
   test('each file with code of Oak says whose it is and its licence, and the layout engine says its own', () => {
     const own = readdirSync(DIST).filter((file) => /\.(?:js|d\.ts)$/.test(file) && !['elk.js', 'elk-node.js', 'icons.js'].includes(file));
-    expect(own).toEqual(expect.arrayContaining(['index.js', 'mount.js', 'react.js', 'draw.js', 'oak-format.js', 'index.d.ts', 'react.d.ts']));
+    expect(own).toEqual(expect.arrayContaining(['index.js', 'mount.js', 'react.js', 'draw.js', 'play.js', 'body.js', 'oak-format.js', 'index.d.ts', 'react.d.ts']));
     for (const file of own) expect(codeOf(file).startsWith(OWN_NOTICE), file).toBe(true);
     expect(OWN_NOTICE).toMatch(/^Copyright \(c\) 2026 .+$/m);
     expect(codeOf('elk.js').startsWith(ELK_NOTICE)).toBe(true);

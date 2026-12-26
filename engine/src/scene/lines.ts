@@ -7,7 +7,7 @@ import { dashMove } from './dashes.js';
 import { pointsBetween } from './join.js';
 import { distance, linePoints } from './line.js';
 import type { Move, Moves } from './moves.js';
-import { childWith, drawnIn, type DrawnLine } from './parts.js';
+import { childWith, drawnIn, type DrawnLine, type Parts } from './parts.js';
 import type { Sheet } from './sheet.js';
 import type { ScenePiece, SceneValue } from './types.js';
 import { isNamedWidth, thinInPrint } from './usual-look.js';
@@ -199,4 +199,10 @@ export function moveLine(sheet: Sheet, heads: Heads, piece: ScenePiece, moves: M
   if (drawn) uncover(sheet, piece, drawn, group, running ? [line, running] : [line]);
   if (written.line !== undefined && sheet.rules.has(line)) sheet.rules.addWritten(line, written.line);
   if (running && written.layer !== undefined && sheet.rules.has(running)) sheet.rules.addWritten(running, written.layer);
+}
+
+/** The line under a participant of a sequence is seen as much as its head. */
+export function moveLife(sheet: Sheet, parts: Parts, { path = [] }: ScenePiece, moves: Moves): void {
+  const life = parts.life(path.join('.'));
+  if (life) sheet.play([life], moves.get('opacity'), (value) => `opacity:${String(value)}`);
 }

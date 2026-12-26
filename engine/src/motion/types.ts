@@ -42,7 +42,8 @@ export type AnimateSpec = z.infer<typeof AnimateSchema>;
 export interface MotionBox { x: number; y: number; width: number; height: number }
 
 /** A `g.oak-node`: key is its data-id, else its data-path. `path` is the data-path of a node that has both: steps may use either. */
-export interface MotionNode { key: string; path?: string; box: MotionBox }
+/** `message`: the number of the message of a sequence that this part draws. */
+export interface MotionNode { key: string; path?: string; box: MotionBox; message?: number }
 
 /** A `g.oak-edge`: from/to come from data-from/data-to (absent on kinds that do not emit them). */
 export interface MotionEdge {

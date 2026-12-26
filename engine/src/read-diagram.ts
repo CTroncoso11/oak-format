@@ -1,13 +1,15 @@
 import { ZodError, type z } from 'zod';
 import { dslTexts } from './i18n/dsl.js';
 import { isObject, type Json, type JsonObject } from './model/model.js';
-import { DEFINITION_KEYS, SCENE_KEYS, definitionsIn, definitionsOf, readsLook } from './model/look/definitions.js';
+import { ALL_DEFINITION_KEYS, DEFINITION_KEYS, SCENE_KEYS, definitionsIn, definitionsOf, formatOf, readsLook, type DefinitionKey } from './model/look/definitions.js';
 import { inlinePages } from './model/look/elements.js';
 import { DEFINITION_LIMITS } from './model/look/limits.js';
 import { formatIssue, lookIssues, type LookIssue } from './model/look/names.js';
+import { withoutData } from './model/look/newer.js';
 import { resolveLook } from './model/look/resolve.js';
-import { pathText } from './source-map.js';
-import { ColorsSchema, FORMAT_STYLES, IconsSchema, MotionsSchema, PacketsSchema, StylesSchema, type Definitions } from './specs/look.js';
+import { pathText } from './path-text.js';
+import { BodiesSchema, DatasetsSchema } from './specs/data.js';
+import { ColorsSchema, FORMAT_DATA, IconsSchema, MotionsSchema, PacketsSchema, StylesSchema, type Definitions } from './specs/look.js';
 import { DiagramSpecSchema, IconSchema, PagesSpecSchema, isPagesInput, type DiagramSpec, type PagesSpec } from './types.js';
 
 export type { LookIssue };
@@ -41,21 +43,27 @@ function readingOf<T>(parsed: { success: true; data: T } | { success: false; err
   return parsed.success ? { value: parsed.data, issues: before, notices } : { issues: [...before, ...parsed.error.issues], notices };
 }
 
-const DEFINITIONS = { colors: ColorsSchema, styles: StylesSchema, motions: MotionsSchema, packets: PacketsSchema, icons: IconsSchema } satisfies Record<keyof Definitions, z.ZodType>;
+const DEFINITIONS = { colors: ColorsSchema, styles: StylesSchema, motions: MotionsSchema, packets: PacketsSchema, icons: IconsSchema, datasets: DatasetsSchema, bodies: BodiesSchema } satisfies Record<DefinitionKey, z.ZodType>;
+
+const keysOf = (format: number): readonly DefinitionKey[] => (format >= FORMAT_DATA ? ALL_DEFINITION_KEYS : DEFINITION_KEYS);
 
 const issuesAt = (at: LookIssue['path'], schema: z.ZodType, value: unknown): Issue[] => schema.optional().safeParse(value).error?.issues.map((issue) => ({ ...issue, path: [...at, ...issue.path] })) ?? [];
 
-const definitionIssues = (owner: JsonObject, at: LookIssue['path'] = []): Issue[] => DEFINITION_KEYS.flatMap((key) => issuesAt([...at, key], DEFINITIONS[key], owner[key]));
+const definitionIssues = (owner: JsonObject, format: number, at: LookIssue['path'] = []): Issue[] => keysOf(format).flatMap((key) => issuesAt([...at, key], DEFINITIONS[key], owner[key]));
 
 /** A packet is drawn without an icon that nobody has. `lookIssues` does not know the catalogue, which loads packages. */
 const packetIconNotices = (owner: JsonObject, at: LookIssue['path'] = []): LookIssue[] =>
   Object.entries(definitionsIn(owner).packets ?? {}).flatMap(([name, { icon }]) => issuesAt([], IconSchema, icon).map(({ message }) => ({ path: [...at, 'packets', name, 'icon'], message })));
 
 /** What the schema reads. The copy is a new key for what `resolveLook` remembers: a caller may change its own object between two readings. */
-const looked = (diagram: JsonObject, shared?: Definitions): JsonObject => ({ ...resolveLook({ ...diagram }, shared), format: FORMAT_STYLES });
+function looked(diagram: JsonObject, shared?: Definitions): JsonObject {
+  const format = formatOf(diagram, shared);
+  return { ...resolveLook({ ...(format < FORMAT_DATA ? withoutData(diagram) : diagram) }, shared), format };
+}
 
 /** A diagram that does not read a look: what it calls `motions`, `packets` or `icons` does nothing, as before they existed. */
-function plain(diagram: JsonObject): JsonObject {
+function plain(raw: JsonObject): JsonObject {
+  const diagram = withoutData(raw);
   if (SCENE_KEYS.every((key) => diagram[key] === undefined)) return diagram;
   const out = { ...diagram };
   for (const key of SCENE_KEYS) delete out[key];
@@ -69,15 +77,17 @@ function inspectDiagram(raw: unknown, shared?: Definitions): Reading<DiagramSpec
   const wrong = shared === undefined ? formatIssue(raw) : undefined;
   if (wrong) return refused(wrong);
   if (!readsLook(raw, shared)) return readingOf(DiagramSpecSchema.safeParse(plain(raw)), [], lookIssues(raw, shared));
-  const wrongs = definitionIssues(raw);
-  const broken = wrongs.length > 0 ? wrongs : limitIssues([{ owner: raw, path: [] }]);
+  const format = formatOf(raw, shared);
+  const wrongs = definitionIssues(raw, format);
+  const broken = wrongs.length > 0 ? wrongs : limitIssues([{ owner: raw, path: [] }], format);
   return readingOf(DiagramSpecSchema.safeParse(looked(raw, shared)), broken, broken.length > 0 ? [] : [...lookIssues(raw, shared), ...packetIconNotices(raw)]);
 }
 
 /** The limit is for the whole file, and the issue goes on the definition that passes it; each level already checked its own. */
-function limitIssues(levels: { owner: JsonObject; path: LookIssue['path'] }[]): Issue[] {
+function limitIssues(levels: { owner: JsonObject; path: LookIssue['path'] }[], format: number): Issue[] {
+  const kinds = keysOf(format);
   const found = levels.map(({ owner, path }) => ({ path, definitions: definitionsIn(owner) }));
-  return DEFINITION_LIMITS.flatMap(({ kind, max, message, sizeOf }) => {
+  return DEFINITION_LIMITS.filter(({ kind }) => kinds.includes(kind)).flatMap(({ kind, max, message, sizeOf }) => {
     let sum = 0;
     const over = found.flatMap(({ path, definitions }) => Object.entries(definitions[kind] ?? {}).map(([name, value]) => ({ path: [...path, kind, name], size: sizeOf(value) }))).find(({ size }) => (sum += size) > max);
     return over ? [asIssue({ path: over.path, message: message() })] : [];
@@ -95,8 +105,9 @@ function inspectPages(raw: unknown): Reading<PagesSpec> {
   const resolvePage = (page: Json): Json => (isObject(page) && isObject(page.diagram) ? { ...page, diagram: readsLook(page.diagram, shared) ? looked(page.diagram, shared) : plain(page.diagram) } : page);
   const resolved = Array.isArray(raw.pages) ? { ...raw, pages: raw.pages.map(resolvePage) } : raw;
   if (levels.length === 0) return readingOf(PagesSpecSchema.safeParse(resolved), [], lookIssues(raw));
-  const wrongs = levels.flatMap(({ owner, path }) => definitionIssues(owner, path));
-  const broken = wrongs.length > 0 ? wrongs : limitIssues(levels);
+  const format = formatOf(raw);
+  const wrongs = levels.flatMap(({ owner, path }) => definitionIssues(owner, format, path));
+  const broken = wrongs.length > 0 ? wrongs : limitIssues(levels, format);
   return readingOf(PagesSpecSchema.safeParse(resolved), broken, broken.length > 0 ? [] : [...lookIssues(raw), ...levels.flatMap(({ owner, path }) => packetIconNotices(owner, path))]);
 }
 
@@ -129,7 +140,19 @@ const inspect = (raw: unknown): Reading<DiagramSpec | PagesSpec> => (isPagesInpu
 /** Refuses a diagram or a pages file with any mistake, also those that a drawing leaves out with a notice. */
 export function checkDiagram(raw: unknown): void {
   const reading = inspect(raw);
-  if (reading.issues.length > 0 || reading.notices.length > 0) throw failure(reading);
+  const notices = reading.notices.filter(({ isHint }) => !isHint);
+  if (reading.issues.length > 0 || notices.length > 0) throw failure({ ...reading, notices });
+}
+
+/** What `checkDiagram` says first; undefined when nothing is wrong. */
+export function wrongIn(raw: unknown): string | undefined {
+  try {
+    checkDiagram(raw);
+    return undefined;
+  } catch (err) {
+    if (!(err instanceof ZodError)) throw err;
+    return err.issues[0]?.message;
+  }
 }
 
 /** Whether a diagram or a pages file can be drawn. */

@@ -1,4 +1,7 @@
 import { dslTexts } from '../i18n/dsl.js';
+import { lookTexts } from '../i18n/look.js';
+import { FORMAT_DATA } from '../model/look/rules.js';
+import { chartItems, isWritableChart, readChartShape } from './chart-shape.js';
 import { formatWord, isNumberText, type SourceLine } from './lexer.js';
 import { isArrowTok, isPunct, suggest, type Path } from './context.js';
 import type { DocParser, DocWriter } from './document.js';
@@ -11,6 +14,7 @@ import { EFFECT_FIELDS, MOTION_FIELDS, STROKE_FIELDS, TEXT_FIELDS, declLine, idO
  *   shape r1 rect "Revisar" [width: 160, height: 60, color: amber, fill, group: g1] @ 40,20
  *   shape a1 arrow "texto" [color: red] @ 40,140 -> 220,140
  *   shape a2 arrow [from: r1, to: api, route: ortho] @ 40,140 -> 220,140      (tied to two elements: it follows them)
+ *   shape v1 chart [chart: bar, data: pedidos, by: ciudad] @ 400,0          (format 3: chart-shape.ts)
  *   comment c1 "¿Esto va en Cloud Run?" [on: api, by: Ana, at: 2026-12-14T10:00:00Z] @ 300,40
  *     reply "Sí, con min 1" [by: Luis]
  */
@@ -52,6 +56,8 @@ const SHAPE: FieldTable = {
   ...EFFECT_FIELDS,
   ...MOTION_FIELDS,
 };
+const SHAPE_3: FieldTable = { ...SHAPE, table: 'str', show: 'strs' };
+const CHART = 'chart';
 const COMMENT: FieldTable = { text: 'str', x: 'num', y: 'num', on: 'str', by: 'str', at: 'str', resolved: 'bool', replies: 'any' };
 const REPLY: FieldTable = { text: 'str', by: 'str', at: 'str' };
 
@@ -86,6 +92,14 @@ function readEnd(doc: DocParser, line: SourceLine, shape: JsonObject, path: Path
   return { ...line, tokens: [...t.slice(0, k), ...t.slice(k + 4)] };
 }
 
+/** A live table says how many of its rows are seen where another shape has the cells of its rows. */
+function readShown(doc: DocParser, shape: JsonObject, path: Path): void {
+  if (typeof shape.rows !== 'number') return;
+  shape.tableRows = shape.rows;
+  delete shape.rows;
+  doc.markAs([...path, 'tableRows'], [...path, 'rows']);
+}
+
 function readShape(doc: DocParser, line: SourceLine): void {
   const t = line.tokens;
   const shapes = list(doc.data, 'shapes');
@@ -96,9 +110,14 @@ function readShape(doc: DocParser, line: SourceLine): void {
     doc.error(line, dslTexts().overlay.missingShapeId, t[0]);
     return;
   }
-  if (kindTok?.kind !== 'word' || !includes(SHAPE_KINDS, kindTok.value)) {
-    const hint = kindTok ? suggest(kindTok.value, SHAPE_KINDS) : '';
-    doc.error(line, dslTexts().overlay.missingShapeKind(SHAPE_KINDS.join(', '), kindTok?.value, hint), kindTok ?? t[1]);
+  const kinds = doc.hasData ? SHAPE_KINDS : SHAPE_KINDS.filter((kind) => kind !== CHART);
+  if (kindTok?.kind !== 'word' || !includes(kinds, kindTok.value)) {
+    if (kindTok?.kind === 'word' && kindTok.value === CHART) {
+      doc.error(line, lookTexts().needsFormat(FORMAT_DATA), kindTok);
+      return;
+    }
+    const hint = kindTok ? suggest(kindTok.value, kinds) : '';
+    doc.error(line, dslTexts().overlay.missingShapeKind(kinds.join(', '), kindTok?.value, hint), kindTok ?? t[1]);
     return;
   }
   const shape: JsonObject = { id, kind: kindTok.value };
@@ -106,7 +125,9 @@ function readShape(doc: DocParser, line: SourceLine): void {
   doc.mark([...path, 'id'], line, t[1]);
   doc.mark([...path, 'kind'], line, kindTok);
   const rest = textFirst(kindTok.value === 'arrow' ? readEnd(doc, line, shape, path) : line, 3);
-  readDeclTail(doc, rest, 3, shape, path, 'text', SHAPE, dslTexts().what.shape, 'fields');
+  if (kindTok.value === CHART) readChartShape(doc, rest, shape, path, SHAPE_3);
+  else readDeclTail(doc, rest, 3, shape, path, 'text', doc.hasData ? SHAPE_3 : SHAPE, dslTexts().what.shape, 'fields');
+  if (doc.hasData) readShown(doc, shape, path);
   shapes.push(shape);
   for (const child of line.children) {
     doc.consume(child);
@@ -153,20 +174,23 @@ export function readOverlay(doc: DocParser, line: SourceLine): void {
 
 /* ---------- writing ---------- */
 
+const num = (v: unknown): v is number => typeof v === 'number';
+
 const records = (v: unknown, ok: (item: Record<string, unknown>) => boolean): v is Record<string, unknown>[] =>
   Array.isArray(v) && v.length > 0 && v.every((item) => isObject(item) && ok(item));
 
-const LINEABLE: Record<(typeof OVERLAY_KEYS)[number], (item: Record<string, unknown>) => boolean> = {
-  shapes: (s) => typeof s.id === 'string' && includes(SHAPE_KINDS, s.kind),
+/** What only `format 3` writes in the line of a shape. */
+const fitsLine = (s: Record<string, unknown>, hasData: boolean): boolean => (s.kind === CHART ? hasData && isWritableChart(s) : !hasData || s.tableRows === undefined || (num(s.tableRows) && s.rows === undefined));
+
+const LINEABLE: Record<(typeof OVERLAY_KEYS)[number], (item: Record<string, unknown>, hasData: boolean) => boolean> = {
+  shapes: (s, hasData) => typeof s.id === 'string' && includes(SHAPE_KINDS, s.kind) && fitsLine(s, hasData),
   comments: (c) => typeof c.id === 'string',
 };
 
 /** Top-level keys written as `shape` / `comment` lines; anything else falls back to `set`. */
-export function overlayKeys(data: Record<string, unknown>): string[] {
-  return OVERLAY_KEYS.filter((key) => records(data[key], LINEABLE[key]));
+export function overlayKeys(data: Record<string, unknown>, format: number): string[] {
+  return OVERLAY_KEYS.filter((key) => records(data[key], (item) => LINEABLE[key](item, format >= FORMAT_DATA)));
 }
-
-const num = (v: unknown): v is number => typeof v === 'number';
 
 function placed(o: Record<string, unknown>): { pos: string; skip: string[] } {
   if (!num(o.x) || !num(o.y)) return { pos: '', skip: [] };
@@ -174,9 +198,13 @@ function placed(o: Record<string, unknown>): { pos: string; skip: string[] } {
   return { pos: `@ ${o.x},${o.y}${end}`, skip: end ? ['x', 'y', 'x2', 'y2'] : ['x', 'y'] };
 }
 
-function shapeLine(s: Record<string, unknown>): string {
+function shapeLine(s: Record<string, unknown>, hasData: boolean): string {
   const { pos, skip } = placed(s);
-  return declLine(['shape', formatWord(String(s.id)), String(s.kind)], s.text, s, SHAPE, { labelKey: 'text', skip: ['id', 'kind', ...skip] }, pos);
+  const isChart = s.kind === CHART;
+  const { tableRows, ...rest } = s;
+  const written = hasData && tableRows !== undefined ? { ...rest, rows: tableRows } : s;
+  const opts = { labelKey: 'text', skip: ['id', 'kind', ...skip, ...(isChart ? [CHART, 'data'] : [])], ...(isChart ? { first: chartItems(s) } : {}) };
+  return declLine(['shape', formatWord(String(s.id)), String(s.kind)], s.text, written, hasData ? SHAPE_3 : SHAPE, opts, pos);
 }
 
 function writeComment(w: DocWriter, c: Record<string, unknown>): void {
@@ -188,10 +216,10 @@ function writeComment(w: DocWriter, c: Record<string, unknown>): void {
 }
 
 export function writeOverlay(w: DocWriter): void {
-  const keys = overlayKeys(w.data);
+  const keys = overlayKeys(w.data, w.format);
   if (keys.includes('shapes') && Array.isArray(w.data.shapes)) {
     w.blank();
-    for (const s of w.data.shapes) if (isObject(s)) w.line(0, shapeLine(s));
+    for (const s of w.data.shapes) if (isObject(s)) w.line(0, shapeLine(s, w.hasData));
   }
   if (keys.includes('comments') && Array.isArray(w.data.comments)) {
     w.blank();

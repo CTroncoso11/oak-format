@@ -1,5 +1,6 @@
 import { modelTexts } from '../i18n/model.js';
 import { catalogEntryOfShape, type CatalogEntry } from './catalog.js';
+import { allDocIds } from './doc-ids.js';
 import { takeId } from './ids.js';
 import { FREE_SHAPE_KINDS, type FreeShapeKind } from './kinds.js';
 import { isObject, type Box, type Json, type JsonObject, type Patch, type Point, type ShapeColor, type ShapeKind } from './model.js';
@@ -22,7 +23,7 @@ const legacyLabels = (): Partial<Record<FreeShapeKind, string>> => {
   const n = modelTexts().names;
   return {
     rect: n.rectangle, ellipse: n.ellipse, diamond: n.diamond, text: n.text, arrow: n.arrow,
-    icon: n.icon, table: n.table, list: n.list, container: n.container, 'partial-rect': n.partialRectangle,
+    icon: n.icon, table: n.table, list: n.list, container: n.container, 'partial-rect': n.partialRectangle, chart: modelTexts().chartShape.title,
   };
 };
 const LEGACY_ID_BASE: Partial<Record<FreeShapeKind, string>> = {
@@ -56,6 +57,8 @@ export function freeShapeFields(kind: ShapeKind): readonly FreeShapeField[] {
   return fields;
 }
 
+export { NOT_PIECES, allDocIds } from './doc-ids.js';
+
 const DUPLICATE_OFFSET = 24;
 export const MIN_SIDE = 8;
 
@@ -70,23 +73,6 @@ export const isShapeKind = (v: Json | undefined): v is ShapeKind => typeof v ===
 
 export function shapeKind(shape: JsonObject): ShapeKind {
   return isShapeKind(shape.kind) ? shape.kind : 'rect';
-}
-
-/** Every `id` the document declares anywhere (diagram elements, shapes, comments), so new ids never collide. */
-export function allDocIds(doc: Json): Set<string> {
-  const ids = new Set<string>();
-  const visit = (v: Json): void => {
-    if (Array.isArray(v)) v.forEach(visit);
-    else if (isObject(v)) {
-      for (const [k, child] of Object.entries(v)) {
-        if (k === 'positions') continue;
-        if (k === 'id' && typeof child === 'string') ids.add(child);
-        else visit(child);
-      }
-    }
-  };
-  visit(doc);
-  return ids;
 }
 
 export interface NewShape {

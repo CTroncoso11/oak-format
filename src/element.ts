@@ -2,6 +2,7 @@ import { OakError } from './errors.ts';
 import { OPTION_NAMES, optionsOf } from './options.ts';
 import { whenRead } from './run.ts';
 import { TEXTS, langOf } from './texts.ts';
+import type { OakElementEvents } from './types.ts';
 import { Viewer } from './viewer.ts';
 
 export const ELEMENT_NAME = 'oak-diagram';
@@ -43,7 +44,16 @@ export function defineElement(): void {
     }
 
     private open(): void {
-      this.viewer = new Viewer(this.shadowRoot ?? this.attachShadow({ mode: 'open' }), optionsOf(this));
+      this.viewer = new Viewer(this.shadowRoot ?? this.attachShadow({ mode: 'open' }), {
+        ...optionsOf(this),
+        onTap: (id) => this.say('oak-tap', { id }),
+        onScenario: (result) => this.say('oak-scenario', result),
+        onBody: (body) => this.say('oak-body', body),
+      });
+    }
+
+    private say<T extends keyof OakElementEvents>(name: T, detail: OakElementEvents[T]): void {
+      this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true }));
     }
 
     private end(): void {

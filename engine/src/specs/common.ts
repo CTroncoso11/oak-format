@@ -2,6 +2,10 @@ import { dslTexts } from '../i18n/dsl.js';
 import { z } from 'zod';
 import { LOCAL_ICONS, isIconName } from '../icons.js';
 import { lookTexts } from '../i18n/look.js';
+import { sceneTexts } from '../i18n/scene.js';
+import { serverTexts } from '../i18n/server.js';
+import { NOT_PIECES, allDocIds } from '../model/doc-ids.js';
+import { CHART_KINDS } from '../model/parts/chart.js';
 import { isOwnIcon } from '../model/icons/own.js';
 import { SHADOW_DETAILS, isBoxMotion } from '../model/look/table.js';
 import { suggest } from '../suggest.js';
@@ -19,6 +23,7 @@ import {
   type FreeShapeKind, DRAW_LANGS } from '../model/kinds.js';
 import { HEX_COLOR } from './color.js';
 import { CommentSchema } from './comment.js';
+import { LineDataShape, QuerySchema, RootDataShape, TableRowsSchema, TableShape } from './data.js';
 import { FONT_SIZE_MAX, FONT_SIZE_MIN } from './font-size.js';
 import { Id } from './id.js';
 import { IconsSchema, MotionsSchema, PacketsSchema } from './look.js';
@@ -190,6 +195,7 @@ export const EdgeSchema = z.object({
   kind: EdgeKindSchema.default('flow'),
   ...EdgeStyleShape,
   ...EdgePathShape,
+  ...LineDataShape,
 });
 export type Edge = z.infer<typeof EdgeSchema>;
 
@@ -251,6 +257,12 @@ export const ShapeSchema = z
     ...EffectsShape,
     ...EdgeMotionShape,
     group: z.string().min(1).optional(),
+    /** Only in a `chart`: which one, and what it asks of its dataset. */
+    chart: z.enum(CHART_KINDS).optional(),
+    data: QuerySchema.optional(),
+    ...TableShape,
+    /** Rows of a live table that are seen at once; `rows` are the cells of a table by hand. */
+    tableRows: TableRowsSchema.optional(),
   })
   .refine((s) => s.kind !== 'arrow' || (s.x2 !== undefined && s.y2 !== undefined), {
     error: () => dslTexts().spec.arrowEnd,
@@ -287,29 +299,47 @@ export const ShapeSchema = z
   .refine((s) => s.kind !== 'icon' || s.icon !== undefined, {
     error: () => dslTexts().spec.missingIcon,
     path: ['icon'],
+  })
+  .superRefine((s, ctx) => {
+    const issue = (path: string, message: string): void => ctx.addIssue({ code: 'custom', path: [path], message });
+    if (s.kind === 'chart') {
+      if (s.chart === undefined || s.data === undefined) issue(s.chart === undefined ? 'chart' : 'data', sceneTexts().data.chartData);
+      return;
+    }
+    for (const key of ['chart', 'data'] as const) if (s[key] !== undefined) issue(key, sceneTexts().data.onlyInChart(key));
   });
 export type Shape = z.infer<typeof ShapeSchema>;
 
-export const Base = z.object({
-  /** Only in a file that has it: `readDiagram` gives it to each of its pages too. */
-  format: z.number().optional(),
-  title: z.string().optional(),
-  kicker: z.string().optional(),
-  lead: z.string().optional(),
-  direction: DirectionSchema.optional(),
-  aspect: z.number().positive().optional(),
-  iconColor: z.enum(['theme', 'brand']).default('theme'),
-  /** Language of the words the drawing writes by itself; Spanish when unset. */
-  lang: z.enum(DRAW_LANGS).optional(),
-  legend: z.boolean().default(true),
-  shapes: z.array(ShapeSchema).superRefine(uniqueIds('repeatedShape')).optional(),
-  comments: z.array(CommentSchema).superRefine(uniqueIds('repeatedComment')).optional(),
-  animate: AnimateSchema.optional(),
-  /** What `resolveLook` leaves for the drawing: the definitions that this diagram sees, with final colours. A bad one is an issue of `readDiagram`, not of this copy. */
-  motions: MotionsSchema.optional().catch(undefined),
-  packets: PacketsSchema.optional().catch(undefined),
-  icons: IconsSchema.optional().catch(undefined),
-});
+function checkShapeIds(spec: { shapes?: readonly { id: string }[] | undefined }, ctx: z.RefinementCtx): void {
+  const ids = allDocIds(spec, NOT_PIECES);
+  for (const [i, shape] of (spec.shapes ?? []).entries()) {
+    if (ids.has(shape.id)) ctx.addIssue({ code: 'custom', path: ['shapes', i, 'id'], message: serverTexts().render.shapeIdTaken(shape.id) });
+  }
+}
+
+export const Base = z
+  .object({
+    /** Only in a file that has it: `readDiagram` gives it to each of its pages too. */
+    format: z.number().optional(),
+    title: z.string().optional(),
+    kicker: z.string().optional(),
+    lead: z.string().optional(),
+    direction: DirectionSchema.optional(),
+    aspect: z.number().positive().optional(),
+    iconColor: z.enum(['theme', 'brand']).default('theme'),
+    /** Language of the words the drawing writes by itself; Spanish when unset. */
+    lang: z.enum(DRAW_LANGS).optional(),
+    legend: z.boolean().default(true),
+    shapes: z.array(ShapeSchema).superRefine(uniqueIds('repeatedShape')).optional(),
+    comments: z.array(CommentSchema).superRefine(uniqueIds('repeatedComment')).optional(),
+    animate: AnimateSchema.optional(),
+    /** What `resolveLook` leaves for the drawing: the definitions that this diagram sees, with final colours. A bad one is an issue of `readDiagram`, not of this copy. */
+    motions: MotionsSchema.optional().catch(undefined),
+    packets: PacketsSchema.optional().catch(undefined),
+    icons: IconsSchema.optional().catch(undefined),
+    ...RootDataShape,
+  })
+  .superRefine(checkShapeIds);
 
 /** Manual box corner per id; `locked` keeps the box where it is when it is dragged, aligned or distributed. */
 export const PositionSchema = z.object({ x: z.number(), y: z.number(), locked: z.boolean().optional() });

@@ -427,6 +427,8 @@ export const modelEn: typeof modelEs = {
     unnamed: '(no name)',
     noText: '(no text)',
   },
+  sankey: { node: 'Node' },
+  topic: { event: 'Event', group: 'Group', newEvent: 'event' },
   sequence: {
     participant: 'Participant',
     queue: 'Queue',
@@ -471,6 +473,23 @@ export const modelEn: typeof modelEs = {
   chart: {
     series: 'Series',
     category: 'Category',
+  },
+  sample: {
+    name: 'sales',
+    title: 'Sample sales',
+    product: 'product',
+    city: 'city',
+    total: 'total',
+    units: 'units',
+    cities: ['Lima', 'Santiago'],
+    products: ['Sneakers', 'T-shirt', 'Cap'],
+  },
+  chartShape: {
+    title: 'Chart',
+    inserted: 'Chart added.',
+    changed: 'Chart updated.',
+    noShape: (id: string) => `there is no chart shape with the id “${id}”.`,
+    noDataset: (name: string) => `the table “${name}” does not exist.`,
   },
   mindmap: {
     newIdea: 'New idea',

@@ -1,12 +1,10 @@
 import { dslTexts } from '../../i18n/dsl.js';
-import { formatText, formatWord, isNumberText } from '../lexer.js';
-import { isPunct, writeAttrs, type Path } from '../context.js';
+import { formatText, formatWord } from '../lexer.js';
+import { writeAttrs, type Path } from '../context.js';
 import type { Family } from '../document.js';
-import { formatAny, list, type FieldTable, type JsonObject, type JsonValue } from '../values.js';
-import { CHART_KINDS, COMMIT_KINDS, STATUSES } from '../vocab.js';
+import { list, type FieldTable, type JsonObject } from '../values.js';
+import { COMMIT_KINDS } from '../vocab.js';
 import { asArray, asRecord, idOf, join, readDeclTail } from './shared.js';
-
-/* ---------- gitgraph ---------- */
 
 const ACTIONS: Record<string, { head: 'name' | 'id' | 'message'; table: FieldTable }> = {
   commit: { head: 'message', table: { message: 'str', id: 'str', tag: 'str', kind: { enum: COMMIT_KINDS } } },
@@ -66,59 +64,6 @@ export const gitgraph: Family = {
       const head = a[spec.head];
       const headText = typeof head === 'string' ? (spec.head === 'message' ? formatText(head) : formatWord(head)) : undefined;
       w.line(0, join(String(a.do), headText, writeAttrs(a, spec.table, { skip: ['do', ...(headText ? [spec.head] : [])] })));
-    }
-  },
-};
-
-/* ---------- chart ---------- */
-
-const SERIES: FieldTable = { name: 'str', values: 'any', status: { enum: STATUSES } };
-
-export const chart: Family = {
-  directives: { kind: { enum: CHART_KINDS }, unit: 'str', yMin: 'num', yMax: 'num', showValues: 'bool', categories: 'strs' },
-  bodyKeys: ['series'],
-  keywords: ['series'],
-  headWord: { key: 'kind', values: CHART_KINDS },
-  parse(lines, doc) {
-    const series = list(doc.data, 'series');
-    for (const line of lines) {
-      doc.consume(line);
-      const t = line.tokens;
-      if (!(t[0]?.kind === 'word' && t[0].value === 'series')) {
-        doc.error(line, dslTexts().simple.expectedSeries(t[0]?.value ?? ''), t[0]);
-        continue;
-      }
-      const path: Path = ['series', series.length];
-      const name = idOf(t[1]);
-      if (name === undefined) {
-        doc.error(line, dslTexts().simple.missingSeriesName, t[0]);
-        continue;
-      }
-      const tail = doc.tail(line, 2, false);
-      const values: JsonValue[] = [];
-      for (let k = 2; k < tail.end; k++) {
-        const tok = t[k];
-        if (!tok || isPunct(tok, ',')) continue;
-        doc.mark([...path, 'values', values.length], line, tok);
-        if (tok.kind === 'word' && isNumberText(tok.value)) values.push(Number(tok.value));
-        else {
-          doc.error(line, dslTexts().simple.notANumber(tok.value), tok, undefined, [...path, 'values', values.length]);
-          values.push(tok.value);
-        }
-      }
-      const obj: JsonObject = { name, values };
-      doc.mark(path, line);
-      doc.mark([...path, 'name'], line, t[1]);
-      doc.applyAttrs(line, tail.attrs, SERIES, obj, path, dslTexts().what.series);
-      series.push(obj);
-    }
-  },
-  write(w) {
-    for (const raw of asArray(w.data.series)) {
-      const s = asRecord(raw);
-      const values = Array.isArray(s.values) && s.values.every((v) => typeof v === 'number') ? s.values.map(formatAny).join(', ') : undefined;
-      const name = typeof s.name === 'string' ? formatWord(s.name) : '""';
-      w.line(0, join('series', name, values, writeAttrs(s, SERIES, { skip: [...(typeof s.name === 'string' ? ['name'] : []), ...(values !== undefined ? ['values'] : [])] })));
     }
   },
 };

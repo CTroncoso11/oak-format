@@ -1,11 +1,13 @@
 import type { MessageKind, Participant, SeqBlock, SeqBlockKind, SeqMessage, SeqNote, SeqStep, SequenceSpec, RenderedDiagram } from '../types.js';
-import { EDGE_LINE_H, EDGE_TEXT, dataBox, edgeLabel, esc, legendBox, legendHtml, r, svgDoc, text, type LegendItem } from '../svg.js';
+import { FORMAT_DATA } from '../model/look/rules.js';
+import { EDGE_LINE_H, EDGE_TEXT, dataBox, edgeLabel, esc, legendBox, legendHtml, r, roundedPathData, svgDoc, text, type LegendItem } from '../svg.js';
+import { bodyMark, bodyMarkSize, bodyOf } from './body-mark.js';
 import { word } from './lang.js';
 import { measure, wrap } from '../text.js';
 import { bounds } from './graph.js';
-import type { Box } from './geometry.js';
+import type { Box, Point } from './geometry.js';
 import { GUARD_TEXT, SECTION_H, TAB_H, dividerSvg, frameSvg, guardText, partGroup, tabWidth, type Divider, type Frame } from './sequence-frames.js';
-import { HEAD_OF, LINE_CLASS, foldedNote, measureNote, type NoteMetrics, arrowHead, destroyMark, drawHead, headMetrics, messageLegend, statusLegend, type HeadMetrics } from './sequence-shapes.js';
+import { HEAD_OF, LINE_CLASS, foldedNote, measureNote, type NoteMetrics, arrowHead, destroyMark, connectionClass, drawHead, headMetrics, messageLegend, statusLegend, type HeadMetrics } from './sequence-shapes.js';
 import { serverTexts } from '../i18n/server.js';
 
 const LABEL_MAX = 220;
@@ -16,6 +18,10 @@ const ROW_GAP = 22;
 const LABEL_LIFT = 6;
 const SELF_W = 30;
 const SELF_H = 20;
+/** The mark of a body goes under the middle of its message, or at the side of one that comes back. */
+const MARK_DROP = 12;
+const MARK_ROOM = 6;
+const SELF_MARK = SELF_W + 12;
 const BAR = 5;
 const BAR_STEP = 4;
 const NUM_R = 7.5;
@@ -57,6 +63,20 @@ function noteMetrics(n: SeqNote, room = 0): NoteMetrics {
   return measureNote(n.note, Math.max(NOTE_MAX, room));
 }
 
+/** The participants and the messages are pieces that the actions of a scene name. */
+const hasPieces = ({ format }: SequenceSpec): boolean => format !== undefined && format >= FORMAT_DATA;
+const carried = (spec: SequenceSpec, m: SeqMessage): ReturnType<typeof bodyOf> => (hasPieces(spec) ? bodyOf(m.body, spec.bodies) : undefined);
+const markWidth = (spec: SequenceSpec, m: SeqMessage): number => {
+  const body = carried(spec, m);
+  return body ? bodyMarkSize(body.format).width : 0;
+};
+/** What a message to itself takes at the right of its line. */
+const selfWidth = (spec: SequenceSpec, m: SeqMessage): number => {
+  const mark = markWidth(spec, m);
+  const texts = SELF_W + 14 + linesWidth(labelLines(m.label));
+  return mark > 0 ? Math.max(texts, SELF_MARK + mark) : texts;
+};
+
 interface Columns {
   index: Map<string, number>;
   cx: number[];
@@ -75,11 +95,11 @@ function columns(spec: SequenceSpec, heads: HeadMetrics[]): Columns {
     const b = at(m.to);
     const w = linesWidth(labelLines(m.label));
     if (a === b) {
-      if (a < n - 1) needs.push({ a, b: a + 1, need: w + SELF_W + 30 });
+      if (a < n - 1) needs.push({ a, b: a + 1, need: selfWidth(spec, m) + 16 });
       continue;
     }
     const created = m.kind === 'create' ? width(b) / 2 : 0;
-    needs.push({ a: Math.min(a, b), b: Math.max(a, b), need: w + MSG_PAD + created });
+    needs.push({ a: Math.min(a, b), b: Math.max(a, b), need: Math.max(w, markWidth(spec, m)) + MSG_PAD + created });
   }
   for (const note of notes(spec.steps)) {
     const i = at(note.over[0] ?? '');
@@ -121,6 +141,7 @@ class SequenceLayout {
   private readonly headerH: number;
   private y: number;
   private num = 0;
+  private messageCount = 0;
   private readonly frames: Frame[] = [];
   private readonly dividers: Divider[] = [];
   private readonly boxes: Box[] = [];
@@ -197,7 +218,7 @@ class SequenceLayout {
     if (isMessage(s)) {
       const a = this.col(s.from);
       const b = this.col(s.to);
-      if (a === b) return { x0: a - FRAME_PAD, x1: a + SELF_W + 14 + linesWidth(labelLines(s.label)) + 10 };
+      if (a === b) return { x0: a - FRAME_PAD, x1: a + selfWidth(this.spec, s) + 10 };
       const created = s.kind === 'create' ? this.head(s.to).width / 2 : 0;
       return { x0: Math.min(a, b) - FRAME_PAD - (b < a ? created : 0), x1: Math.max(a, b) + FRAME_PAD + (b > a ? created : 0) };
     }
@@ -282,7 +303,8 @@ class SequenceLayout {
     const arrowY = this.y + (create ? Math.max(labelH + LABEL_LIFT + 2, target.height / 2 + 2) : labelH + LABEL_LIFT + 2);
     const cls = `sq-msg sq-k-${m.kind}${m.status === 'prop' || m.status === 'risk' ? ` sq-${m.status}` : ''}`;
     const style = HEAD_OF[m.kind];
-    let body = '';
+    const body = carried(this.spec, m);
+    let over = '';
 
     if (self) {
       const x = this.edgeX(m.from, 1);
@@ -290,12 +312,14 @@ class SequenceLayout {
       const back = this.edgeX(m.from, 1);
       if (m.deactivate) this.close(m.from, arrowY + SELF_H);
       const pts = `M${r(x)} ${r(arrowY)}H${r(x + SELF_W)}Q${r(x + SELF_W + 6)} ${r(arrowY)} ${r(x + SELF_W + 6)} ${r(arrowY + 6)}V${r(arrowY + SELF_H - 6)}Q${r(x + SELF_W + 6)} ${r(arrowY + SELF_H)} ${r(x + SELF_W)} ${r(arrowY + SELF_H)}H${r(back + 2)}`;
-      body += `<path class="${LINE_CLASS[m.kind]}" d="${pts}"/>${arrowHead(style, back, arrowY + SELF_H, -1)}`;
-      if (lines.length > 0) body += edgeLabel(x + 8, arrowY - LABEL_LIFT - (lines.length - 1) * EDGE_LINE_H, lines, 'start');
-      const box: Box = { x, y: arrowY - labelH - LABEL_LIFT, width: SELF_W + 14 + linesWidth(lines), height: labelH + SELF_H + LABEL_LIFT };
+      if (lines.length > 0) over += edgeLabel(x + 8, arrowY - LABEL_LIFT - (lines.length - 1) * EDGE_LINE_H, lines, 'start');
+      const box: Box = { x, y: arrowY - labelH - LABEL_LIFT, width: selfWidth(this.spec, m), height: labelH + SELF_H + LABEL_LIFT };
       this.boxes.push(box);
-      if (this.spec.autonumber) body += this.number(x, arrowY);
-      this.msgs += partGroup(path, box, `<g class="${cls}"><path class="oak-hit" d="${pts}"/>${body}</g>`);
+      if (this.spec.autonumber) over += this.number(x, arrowY);
+      if (body) over += bodyMark(body, { x: x + SELF_MARK + bodyMarkSize(body.format).width / 2, y: arrowY + SELF_H / 2 });
+      const right = x + SELF_W + 6;
+      const points = [{ x, y: arrowY }, { x: right, y: arrowY }, { x: right, y: arrowY + SELF_H }, { x: back, y: arrowY + SELF_H }];
+      this.msgs += partGroup(path, box, this.drawn(m, cls, { d: pts, points, head: arrowHead(style, back, arrowY + SELF_H, -1) }, over));
       this.y = arrowY + SELF_H + ROW_GAP;
       return;
     }
@@ -314,21 +338,30 @@ class SequenceLayout {
       x2 = this.edgeX(m.to, dir === 1 ? -1 : 1);
     }
     const lineEnd = style === 'filled' ? x2 - dir * 6 : x2 - dir;
-    body += `<path class="${LINE_CLASS[m.kind]}" d="M${r(x1)} ${r(arrowY)}H${r(lineEnd)}"/>${arrowHead(style, x2, arrowY, dir)}`;
     if (m.kind === 'destroy') {
-      body += destroyMark(this.col(m.to), arrowY);
+      over += destroyMark(this.col(m.to), arrowY);
       while (this.depth(m.to) > 0) this.close(m.to, arrowY);
       this.destroyed.set(m.to, arrowY);
     }
     const lx = this.spec.autonumber ? (x1 + x2) / 2 + dir * NUM_R : (x1 + x2) / 2;
-    if (lines.length > 0) body += edgeLabel(lx, arrowY - LABEL_LIFT - (lines.length - 1) * EDGE_LINE_H, lines, 'middle');
-    if (this.spec.autonumber) body += this.number(x1 + dir * (NUM_R + 1), arrowY);
+    if (lines.length > 0) over += edgeLabel(lx, arrowY - LABEL_LIFT - (lines.length - 1) * EDGE_LINE_H, lines, 'middle');
+    if (this.spec.autonumber) over += this.number(x1 + dir * (NUM_R + 1), arrowY);
+    if (body) over += bodyMark(body, { x: (x1 + x2) / 2, y: arrowY + MARK_DROP });
     const half = linesWidth(lines) / 2;
     const left = Math.min(x1, x2, lx - half);
     const top = arrowY - Math.max(LABEL_LIFT + labelH, NUM_R + 1);
-    const box: Box = { x: left, y: top, width: Math.max(x1, x2, lx + half) - left, height: arrowY + NUM_R + 1 - top };
-    this.msgs += partGroup(path, box, `<g class="${cls}"><path class="oak-hit" d="M${r(x1)} ${r(arrowY)}H${r(x2)}"/>${body}</g>`);
-    this.y = create ? arrowY + target.height / 2 + ROW_GAP : arrowY + ROW_GAP;
+    const box: Box = { x: left, y: top, width: Math.max(x1, x2, lx + half) - left, height: arrowY + (body ? MARK_DROP + bodyMarkSize(body.format).height / 2 : NUM_R + 1) - top };
+    const line = { d: `M${r(x1)} ${r(arrowY)}H${r(lineEnd)}`, hit: `M${r(x1)} ${r(arrowY)}H${r(x2)}`, points: [{ x: x1, y: arrowY }, { x: x2, y: arrowY }], head: arrowHead(style, x2, arrowY, dir) };
+    this.msgs += partGroup(path, box, this.drawn(m, cls, line, over));
+    this.y = (create ? arrowY + Math.max(target.height / 2, body ? MARK_ROOM : 0) : arrowY + (body ? MARK_ROOM : 0)) + ROW_GAP;
+  }
+
+  /** A message as today, or as a connection that a scene can move: its line, its hit area and all that is over it, apart. */
+  private drawn(m: SeqMessage, cls: string, { d, hit = d, points, head }: { d: string; hit?: string; points: Point[]; head: string }, over: string): string {
+    const index = this.messageCount++;
+    if (!hasPieces(this.spec)) return `<g class="${cls}"><path class="oak-hit" d="${hit}"/><path class="${LINE_CLASS[m.kind]}" d="${d}"/>${head}${over}</g>`;
+    const way = roundedPathData(points);
+    return `<g class="oak-msg ${cls}" data-index="${index}" data-from="${esc(m.from)}" data-to="${esc(m.to)}"><path class="${connectionClass(m.kind, m.status)}" d="${way}"/><path class="oak-hit" d="${way}"/>${over && `<g class="oak-msg-over">${over}</g>`}</g>`;
   }
 
   private number(x: number, y: number): string {
@@ -351,7 +384,7 @@ class SequenceLayout {
       const y = !created && p.kind === 'actor' ? this.headerH - m.height : top;
       const b: Box = { x: cx - m.width / 2, y, width: m.width, height: created || p.kind === 'actor' ? m.height : this.headerH };
       this.boxes.push(b);
-      heads += `<g class="oak-node" data-id="${esc(p.id)}" ${dataBox(b)} data-path="participants.${i}">${headHit(b)}${drawHead(p, m, b, this.brand)}</g>`;
+      heads += `<g class="oak-node" data-id="${esc(p.id)}" ${dataBox(b)} data-path="participants.${i}">${headHit(b)}${drawHead(p, m, b, this.brand, hasPieces(this.spec))}</g>`;
       const bottom = this.destroyed.get(p.id) ?? endY;
       lifelines += `<g class="sq-life" data-life="participants.${i}"><path class="lifeline" d="M${r(cx)} ${r(b.y + b.height)}V${r(bottom)}"/></g>`;
     });

@@ -1,0 +1,81 @@
+architecture right format 3
+title "Tres compras, tres respuestas"
+lead "El mismo pedido cambia según la tarjeta, el stock y la base. Cada caso muestra si su respuesta fue la esperada."
+legend off
+
+color marca "#c33c00"
+color listo "#2f7d4f"
+color menta "#e4f3e9"
+
+style node [radius: 12, shadow: soft]
+
+motion golpe 400ms
+  at 0% [x: 0, rotate: 0]
+  at 25% [x: -4, rotate: -1]
+  at 75% [x: 4, rotate: 1]
+  at 100% [x: 0, rotate: 0]
+motion explosion 700ms [burst: 14]
+
+body pedido json [type: "application/json", title: "POST /pedidos"] """
+{
+  "id": 1042,
+  "producto": "Zapatillas",
+  "total": 45990
+}
+"""
+
+packet pedido "POST /pedidos" [color: marca, shape: pill, size: 18, open: arrive, body: pedido]
+  id: 1042
+  producto: "Zapatillas"
+  total: 45990
+  tarjeta: "•••" [private]
+packet r201 "201" [color: green]
+packet r402 "402" [color: red]
+packet r409 "409" [color: amber]
+packet r503 "503" [color: red]
+
+cliente "Cliente" [tech: mobile]
+api "API" [tech: nestjs]
+pagos "Pagos" [icon: lock, stereotype: externo]
+base "Pedidos" [tech: postgres]
+cliente -> api : POST /pedidos [body: pedido, latency: 30ms]
+api -> pagos : cobro [latency: 90ms]
+api -> base : guarda [latency: 60ms]
+
+scenario normal "Compra normal" [expect: 201]
+  data tarjeta: buena, stock: 3, base: normal
+  step : "El cliente compra unas zapatillas"
+    send pedido cliente -> api [over: 700ms]
+      play golpe on api
+  step : "Pagos aprueba y la base guarda" hold 2200ms
+    send pedido api -> pagos [over: 700ms]
+    send pedido api -> base [over: 700ms]
+    send r201 api -> cliente [over: 700ms, delay: 1400ms]
+      set cliente [fill: menta, stroke: listo, weight: 2.5, over: 300ms]
+      play explosion on cliente
+
+scenario rechazada "Tarjeta sin fondos" [expect: 402]
+  data tarjeta: mala, stock: 3, base: normal
+  step : "Pagos rechaza la tarjeta" hold 2200ms
+    send pedido cliente -> api [over: 600ms]
+      send pedido api -> pagos [over: 600ms]
+        play golpe on pagos [times: 2]
+    send r402 api -> cliente [over: 600ms, delay: 1200ms]
+      set cliente [fill: "#fbe3e6", stroke: red, weight: 2.5, over: 300ms]
+
+scenario agotado "No queda stock" [expect: 409]
+  data tarjeta: buena, stock: 0, base: normal
+  step : "La base responde que no hay stock" hold 2200ms
+    send pedido cliente -> api [over: 600ms]
+      send pedido api -> base [over: 600ms]
+    send r409 api -> cliente [over: 600ms, delay: 1200ms]
+      set api [fill: "#fbe3e6", stroke: red, weight: 2.5, over: 300ms]
+
+scenario caida "Base caída" [expect: 503]
+  data tarjeta: buena, stock: 3, base: caida
+  step : "La base no contesta" hold 2400ms
+    send pedido cliente -> api [over: 600ms]
+      send pedido api -> base [over: 600ms]
+    send r503 api -> cliente [over: 600ms, delay: 1200ms]
+      set base [fill: "#fbe3e6", stroke: red, weight: 2.5, over: 300ms]
+      play golpe on base [times: 2]

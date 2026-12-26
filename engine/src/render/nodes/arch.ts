@@ -1,5 +1,7 @@
+import type { Dataset } from '../../model/data/types.js';
 import type { GeometryParams } from '../../model/kinds.js';
 import { BODY_GAP, BOX_CORNER, C4_CLASS, DEPTH, LINE, PAD, SMALL, TILE, TITLE, archLook, c4Look, isC4Kind, type ArchMetrics, type C4Kind } from '../../size/arch.js';
+import { CONTENT_GAP } from '../../size/arch-content.js';
 import { tagWidth } from '../../size/tag.js';
 import type { ArchNode, ArchVariant } from '../../types.js';
 import { bodyPaint } from '../body-paint.js';
@@ -9,6 +11,7 @@ import { statusTag, type IconPen } from '../pen.js';
 import { drawGeometry, geometryMarkup, type ShapeRole } from '../shape-geometry.js';
 import { drawLabelLines } from '../shape-label.js';
 import { drawFittedLabel } from '../text-fit.js';
+import { drawContent } from './content.js';
 
 const ICON = 18;
 
@@ -64,8 +67,13 @@ function drawC4(n: ArchNode, m: ArchMetrics, b: Box, kind: C4Kind): string {
   return geometryMarkup(drawing, cls) + drawFittedLabel(fit, blocks, { x: b.x, y: b.y }, tl);
 }
 
-export function drawArchNode(n: ArchNode, m: ArchMetrics, b: Box, icons: IconPen, brand: boolean): string {
-  if (m.c4) return drawC4(n, m, b, m.c4);
+/** `datasets`: those of the diagram, for the table of the box. */
+export function drawArchNode(n: ArchNode, m: ArchMetrics, b: Box, icons: IconPen, brand: boolean, datasets?: Readonly<Record<string, Dataset>>): string {
+  const box = m.c4 ? drawC4(n, m, b, m.c4) : drawBox(n, m, b, icons, brand);
+  return m.content ? box + drawContent(n, m.content, b, datasets) : box;
+}
+
+function drawBox(n: ArchNode, m: ArchMetrics, b: Box, icons: IconPen, brand: boolean): string {
   const depth = n.box3d ? DEPTH : 0;
   const pad = m.pad ?? PAD;
   const fx = b.x;
@@ -97,9 +105,9 @@ export function drawArchNode(n: ArchNode, m: ArchMetrics, b: Box, icons: IconPen
   const tl = archLook(n);
   const k = tl.k;
   const titleH = m.titleLines.length * LINE.title * k;
-  const stereoH = m.stereoLines.length * LINE.stereo * k;
+  const stereoH = m.stereoLines.length * LINE.stereo * k + (m.lateRoom ?? 0);
   const bodyH = m.bodyLines.length > 0 ? BODY_GAP + m.bodyLines.length * LINE.body * k : 0;
-  const contentH = Math.max(n.icon ? TILE : 0, titleH + stereoH) + bodyH;
+  const contentH = Math.max(n.icon ? TILE : 0, titleH + stereoH) + bodyH + (m.content ? CONTENT_GAP + m.content.height : 0);
   const top = tl.top(fy + pad, fy + fh - pad, contentH, 'top');
   const tagRoom = n.status ? tagWidth(n.status) + 8 : 0;
   const textW = Math.max(0, fx + fw - pad - tagRoom - tx);

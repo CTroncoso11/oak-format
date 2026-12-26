@@ -1,6 +1,7 @@
 import { isArrowMotion } from '../model/kinds.js';
 import type { EdgeMarker, EdgePath, EdgeWeight } from '../specs/common.js';
-import type { Edge, EdgeKind } from '../types.js';
+import type { DiagramSpec, Edge, EdgeKind } from '../types.js';
+import { bodyMark, bodyMarkSize, bodyOf } from './body-mark.js';
 import { EDGE_CLASS, EDGE_LINE_H, EDGE_TEXT, dataBox, edgeLabel, esc, legendEdge, r, roundedPathData, type LegendItem, type Point } from '../svg.js';
 import { measure, wrap } from '../text.js';
 import { motionAttrs, opacityAttr, ownLayer } from './effects.js';
@@ -14,21 +15,36 @@ import { serverTexts } from '../i18n/server.js';
 
 const LABEL_MAX = 150;
 
-export interface PreparedEdge extends Edge {
+/** The endpoint rows that a connection was written with, when its ends are inside a box. */
+export interface RowEnds {
+  fromRow?: string;
+  toRow?: string;
+}
+
+export interface PreparedEdge extends Edge, RowEnds {
   id: string;
   lines: string[];
+  /** The body that it carries, which has a mark under its text. */
+  mark?: NonNullable<ReturnType<typeof bodyOf>>;
   /** Hover text, shown as the SVG <title>. */
   hint?: string;
   /** Laid from its target to its origin: what moves along it goes the other way. */
   backwards?: boolean;
 }
 
-export function prepareEdges(edges: Edge[], formatLabel: (e: Edge) => string | undefined = (e) => e.label): PreparedEdge[] {
+export function prepareEdges(edges: (Edge & RowEnds)[], formatLabel: (e: Edge) => string | undefined = (e) => e.label): PreparedEdge[] {
   return edges.map((e, i) => {
     const label = formatLabel(e);
     return { ...e, id: `e${i}`, lines: label ? wrap(label, LABEL_MAX, EDGE_TEXT) : [] };
   });
 }
+
+/** With the mark of the body that each one names. */
+export const withMarks = (edges: readonly PreparedEdge[], { bodies }: Pick<DiagramSpec, 'bodies'>): PreparedEdge[] =>
+  edges.map((e) => {
+    const mark = bodyOf(e.body, bodies);
+    return mark ? { ...e, mark } : e;
+  });
 
 /** The room around the text of a label: a wide line takes it of the gap that is counted from its middle. */
 export const labelPad = (weight: EdgeWeight | undefined): number => Math.ceil(sideOver(weight));
@@ -43,15 +59,36 @@ export function labelClear(weight: EdgeWeight | undefined, route: RouteStyle | u
 /** Real letters are up to this much longer than `measure` says, which the gap of a usual line hides. */
 export const TEXT_OVER = 1.05;
 
-function labelSize({ lines, weight }: PreparedEdge): Size | undefined {
-  if (lines.length === 0) return undefined;
-  const pad = 2 * labelPad(weight);
-  const text = Math.max(...lines.map((l) => measure(l, EDGE_TEXT)));
-  return { width: Math.ceil(pad > 0 ? text * TEXT_OVER : text) + 4 + pad, height: lines.length * EDGE_LINE_H + 2 + pad };
+const textSize = ({ lines, weight }: PreparedEdge): Size => {
+  const text = Math.max(0, ...lines.map((l) => measure(l, EDGE_TEXT)));
+  return { width: Math.ceil(isWideLabel(weight) ? text * TEXT_OVER : text) + 4, height: lines.length * EDGE_LINE_H + 2 };
+};
+const isWideLabel = (weight: EdgeWeight | undefined): boolean => labelPad(weight) > 0;
+
+function labelSize(e: PreparedEdge): Size | undefined {
+  if (e.lines.length === 0 && !e.mark) return undefined;
+  const pad = 2 * labelPad(e.weight);
+  const text = textSize(e);
+  if (!e.mark) return { width: text.width + pad, height: text.height + pad };
+  const mark = bodyMarkSize(e.mark.format);
+  return { width: Math.max(e.lines.length > 0 ? text.width : 0, mark.width + 2) + pad, height: (e.lines.length > 0 ? text.height : 0) + mark.height + 2 + pad };
 }
 
+/** The text of a connection over the mark of what it carries. */
+function drawLabel(e: PreparedEdge, box: Point & Size): string {
+  const pad = labelPad(e.weight);
+  if (!e.mark) return edgeLabel(box.x + pad + 2, box.y + pad + 10, e.lines, 'start');
+  const { width, height } = bodyMarkSize(e.mark.format);
+  const whole = labelSize(e) ?? box;
+  const aside = Math.max(0, (width + 2 - textSize(e).width) / 2);
+  const words = e.lines.length > 0 ? edgeLabel(box.x + pad + 2 + aside, box.y + pad + 10, e.lines, 'start') : '';
+  return words + bodyMark(e.mark, { x: box.x + whole.width / 2, y: box.y + whole.height - pad - 1 - height / 2 });
+}
+
+const rowData = ({ fromRow, toRow }: RowEnds): string => (fromRow === undefined ? '' : `data-from-row="${esc(fromRow)}" `) + (toRow === undefined ? '' : `data-to-row="${esc(toRow)}" `);
+
 /** Endpoints and kind of an edge, so a viewer can follow its relation without the spec. */
-export const edgeData = (e: PreparedEdge): string => `data-from="${esc(e.from)}" data-to="${esc(e.to)}" data-kind="${esc(e.kind)}"${motionAttrs(e)}${e.backwards && isArrowMotion(e.motion) ? ' data-motion-way="back"' : ''}`;
+export const edgeData = (e: PreparedEdge): string => `data-from="${esc(e.from)}" data-to="${esc(e.to)}" ${rowData(e)}data-kind="${esc(e.kind)}"${motionAttrs(e)}${e.backwards && isArrowMotion(e.motion) ? ' data-motion-way="back"' : ''}`;
 
 /** Only the manual routing fields that are set. */
 export function edgePath(e: EdgePath): EdgePath {
@@ -224,9 +261,8 @@ export function renderEdges(edges: PreparedEdge[], layout: Layout): { lines: str
       const title = e.hint ? `<title>${esc(e.hint)}</title>` : '';
       lines += `<g class="oak-edge" data-index="${index}" ${edgeData(e)}>${title}${line}<path class="oak-hit" d="${d}"/></g>`;
     }
-    if (laid.label && e.lines.length > 0) {
-      const pad = labelPad(e.weight);
-      labels += `<g class="oak-elabel" data-index="${index}" ${dataBox(laid.label)}>${ownLayer(e.opacity, edgeLabel(laid.label.x + pad + 2, laid.label.y + pad + 10, e.lines, 'start'))}</g>`;
+    if (laid.label && (e.lines.length > 0 || e.mark)) {
+      labels += `<g class="oak-elabel" data-index="${index}" ${dataBox(laid.label)}>${ownLayer(e.opacity, drawLabel(e, laid.label))}</g>`;
     }
     if (laid.points.length >= 2) {
       const endParts: string[] = [];

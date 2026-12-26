@@ -14,6 +14,7 @@ export function mount(element: Element, text: string, options: MountOptions = {}
     zoomTo: (scale) => viewer.zoomTo(scale),
     play: (preset) => viewer.play(preset),
     stop: () => viewer.stop(),
+    playScenario: (id) => viewer.playScenario(id),
     destroy() {
       viewer.destroy();
       host.remove();

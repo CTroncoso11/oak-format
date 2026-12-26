@@ -1,9 +1,12 @@
 import type { Definitions, SceneDefinitions, StyleRule } from '../../specs/look.js';
 import { isObject, type Json, type JsonObject } from '../model.js';
 import { isPagesDoc, viewOf } from '../pages.js';
+import { bodyProblems } from '../data/body-rules.js';
+import { datasetProblems } from '../data/dataset-rules.js';
+import type { Body, Dataset } from '../data/types.js';
 import type { MotionDefinition, PacketDefinition } from '../scene/data.js';
 import { iconProblems, motionProblems, packetProblems } from '../scene/rules.js';
-import { colorProblems, isStyleSelector, type LookProblem } from './rules.js';
+import { FORMAT_DATA, FORMAT_STYLES, colorProblems, isStyleSelector, type LookProblem } from './rules.js';
 import { valueProblem } from './table.js';
 
 /* The colours, the styles, the animations, the packets and the icons that a diagram sees: its own ones, and those that its file shares between pages. */
@@ -22,15 +25,29 @@ const isColor = wellWritten<string>(colorProblems);
 const isMotion = wellWritten<MotionDefinition>(motionProblems);
 const isPacket = wellWritten<PacketDefinition>(packetProblems);
 const isIcon = wellWritten<string>(iconProblems);
+const isDataset = wellWritten<Dataset>(datasetProblems);
+const isBody = wellWritten<Body>(bodyProblems);
 
 export const SCENE_KEYS = ['motions', 'packets', 'icons'] as const satisfies readonly (keyof SceneDefinitions)[];
 /** The keys of a file that hold definitions. */
 export const DEFINITION_KEYS = ['colors', 'styles', ...SCENE_KEYS] as const satisfies readonly (keyof Definitions)[];
+/** The ones that only a file with `format 3` has. */
+export const DATA_KEYS = ['datasets', 'bodies'] as const satisfies readonly (keyof Definitions)[];
+export const ALL_DEFINITION_KEYS = [...DEFINITION_KEYS, ...DATA_KEYS] as const;
+export type DefinitionKind = (typeof DEFINITION_KEYS)[number];
+export type DefinitionKey = (typeof ALL_DEFINITION_KEYS)[number];
+type Listed = SceneDefinitions & Pick<Definitions, 'datasets' | 'bodies'>;
 
 /** Only the lists that have something, so what has none stays as it always was. */
-function present({ motions, packets, icons }: SceneDefinitions): SceneDefinitions {
+function present({ motions, packets, icons, datasets, bodies }: Listed): Listed {
   const hasSome = (v: object | undefined): boolean => v !== undefined && Object.keys(v).length > 0;
-  return { ...(hasSome(motions) ? { motions } : {}), ...(hasSome(packets) ? { packets } : {}), ...(hasSome(icons) ? { icons } : {}) };
+  return {
+    ...(hasSome(motions) ? { motions } : {}),
+    ...(hasSome(packets) ? { packets } : {}),
+    ...(hasSome(icons) ? { icons } : {}),
+    ...(hasSome(datasets) ? { datasets } : {}),
+    ...(hasSome(bodies) ? { bodies } : {}),
+  };
 }
 
 /** The definitions written on this object, with or without `format`. What is badly written is left out: `readDiagram` is who refuses it. */
@@ -45,31 +62,45 @@ export function definitionsIn(owner: JsonObject): Definitions {
       motions: Object.fromEntries(entriesOf(owner.motions).filter(isMotion)),
       packets: Object.fromEntries(entriesOf(owner.packets).filter(isPacket)),
       icons: Object.fromEntries(entriesOf(owner.icons).filter(isIcon)),
+      datasets: Object.fromEntries(entriesOf(owner.datasets).filter(isDataset)),
+      bodies: Object.fromEntries(entriesOf(owner.bodies).filter(isBody)),
     }),
   };
 }
 
 /** The definitions of one level: those of a diagram, or the ones a pages file shares. */
-export const definitionsOf = (owner: JsonObject): Definitions => (owner.format === undefined ? NO_DEFINITIONS : definitionsIn(owner));
+export function definitionsOf(owner: JsonObject): Definitions {
+  if (owner.format === undefined) return NO_DEFINITIONS;
+  const found = definitionsIn(owner);
+  return typeof owner.format === 'number' && owner.format >= FORMAT_DATA ? { ...found, format: owner.format } : found;
+}
 
 /** Whether the names of a look mean something here: the diagram has `format`, or it is a page of a file that has it. */
 export const readsLook = (diagram: JsonObject, shared?: Definitions): boolean => diagram.format !== undefined || (shared !== undefined && shared !== NO_DEFINITIONS);
+
+/** The format that a diagram is read with: its own one, or that of the file of a page; 1 without one. */
+export function formatOf(diagram: JsonObject, shared?: Definitions): number {
+  if (!readsLook(diagram, shared)) return 1;
+  return shared?.format ?? (typeof diagram.format === 'number' ? diagram.format : FORMAT_STYLES);
+}
 
 /** The styles from the weakest to the strongest. */
 export const inOrder = (styles: Definitions['styles']): [string, StyleRule][] =>
   Object.entries(styles).sort(([a, { order: x }], [b, { order: y }]) => x - y || (a < b ? -1 : 1));
 
-export const isEmpty = (definitions: Definitions): boolean => DEFINITION_KEYS.every((key) => Object.keys(definitions[key] ?? {}).length === 0);
+export const isEmpty = (definitions: Definitions): boolean => ALL_DEFINITION_KEYS.every((key) => Object.keys(definitions[key] ?? {}).length === 0);
 
 /** Both levels in one: a name of the page replaces the shared one whole, and the shared styles go before those of the page. */
 export function joinDefinitions(shared: Definitions, page: Definitions): Definitions {
   if (isEmpty(page)) return shared;
-  if (isEmpty(shared)) return page;
+  const format = shared.format === undefined ? {} : { format: shared.format };
+  if (isEmpty(shared)) return shared.format === undefined ? page : { ...page, ...format };
   const rules = [...inOrder(shared.styles).filter(([selector]) => !Object.hasOwn(page.styles, selector)), ...inOrder(page.styles)];
   return {
     colors: { ...shared.colors, ...page.colors },
     styles: Object.fromEntries(rules.map(([selector, rule], i) => [selector, { ...rule, order: i + 1 }])),
-    ...present({ motions: { ...shared.motions, ...page.motions }, packets: { ...shared.packets, ...page.packets }, icons: { ...shared.icons, ...page.icons } }),
+    ...present({ motions: { ...shared.motions, ...page.motions }, packets: { ...shared.packets, ...page.packets }, icons: { ...shared.icons, ...page.icons }, datasets: { ...shared.datasets, ...page.datasets }, bodies: { ...shared.bodies, ...page.bodies } }),
+    ...format,
   };
 }
 

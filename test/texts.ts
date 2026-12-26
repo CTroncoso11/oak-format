@@ -97,3 +97,62 @@ export const HOSTILE: readonly (readonly [name: string, text: string])[] = [
   ['hostile theme field', 'flow right\nset theme: "\\"><script>alert(1)</script>"\nset style: "url(//example.com)"\nset __proto__: "x"\na "A"'],
   ['control characters', 'flow right\na "bad\\u0000\\u0008\\ufffe\\ud800 end"'],
 ];
+
+/** What a person can do in a file with format 3: touch, open a body, choose a scenario and move the moment. */
+export const TOUCH = `architecture right format 3
+packet order "Order"
+api "Orders API"
+base "Database"
+api -> base
+on tap api [hint: hand]
+  set api [fill: green, over: 100ms]
+on tap base
+  set base [fill: green, over: 100ms]
+`;
+
+export const SCENARIOS = `architecture right format 3
+packet post "POST"
+packet ok "201"
+packet bad "500"
+client "Client"
+api "API"
+client -> api
+scenario good "It works" [expect: 201]
+  data stock: 3
+  step "Buy" hold 100ms
+    send post client -> api [over: 60ms]
+      send ok api -> client [over: 60ms]
+scenario fails "It fails" [expect: 201]
+  step "Buy" hold 100ms
+    send post client -> api [over: 60ms]
+      send bad api -> client [over: 60ms]
+`.replaceAll('step "Buy"', 'step : "Buy"');
+
+export const HEAT = `architecture right format 3
+dataset day "A day"
+  columns id number, service text, hour number, latency number
+  row 1, api, 9, 111
+  row 2, api, 13, 222
+api "API"
+web "Web"
+web -> api
+heat latency [data: day, on: service, time: hour, max: 900]
+`;
+
+/** The value that nobody can see before asking for it. */
+export const SECRET = 'tok_9f2_private';
+
+export const BODIES = `architecture right format 3
+client "Client"
+api "API"
+  endpoint list GET /orders [status: 200, body: list]
+client -> api : POST /orders [body: order]
+body order json [type: "application/json", title: "New order"] """
+{ "id": 7, "token": "${SECRET}", "lines": [{ "sku": "A1" }] }
+"""
+body list csv """
+id,product,token
+1,Shoes,${SECRET}
+2,Shirt,${SECRET}
+"""
+`;

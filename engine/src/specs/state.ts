@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { STATE_KINDS, type StateKind } from '../model/kinds.js';
 import { Base, EdgeKindSchema, EdgePathShape, EdgeStyleShape, EffectsShape, Id, NodePaintShape, NodeSizeShape, StackShape, PositionsSchema, StatusSchema, TextStyleShape, type Effects, type NodePaint, type NodeSize, type Stack, type TextStyle } from './common.js';
+import { LineDataShape } from './data.js';
 
 /* ---------- State machine ---------- */
 
@@ -46,6 +47,7 @@ export const TransitionSchema = z.object({
   kind: EdgeKindSchema.default('flow'),
   ...EdgeStyleShape,
   ...EdgePathShape,
+  ...LineDataShape,
 });
 export type Transition = z.infer<typeof TransitionSchema>;
 

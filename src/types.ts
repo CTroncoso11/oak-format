@@ -15,6 +15,28 @@ export interface TextOptions {
   lang?: OakLang;
 }
 
+/** The content of a message: what a `body` of the file says. */
+export interface OakBody {
+  name: string;
+  format: string;
+  /** Its content type, when the file says it. */
+  type?: string;
+  title?: string;
+  text: string;
+}
+
+/** A scenario that was seen until its end. */
+export interface OakScenarioResult {
+  id: string;
+  title?: string;
+  /** What the last packet said to who asked. */
+  answer?: string;
+  /** What the file says in `expect`. */
+  expected?: string | number;
+  /** Missing when the file expects nothing. */
+  isAsExpected?: boolean;
+}
+
 export interface RenderOptions extends TextOptions {
   /** Default: `light`. */
   theme?: OakTheme;
@@ -31,6 +53,19 @@ export interface MountOptions extends RenderOptions {
   controls?: boolean;
   /** Lets people move and zoom the drawing. Default: true. Without it there are no buttons either. */
   interactive?: boolean;
+  /** A person touched a piece with `on tap`: its id. */
+  onTap?: (id: string) => void;
+  /** A scenario reached its end. */
+  onScenario?: (result: OakScenarioResult) => void;
+  /** A person opened a body. */
+  onBody?: (body: OakBody) => void;
+}
+
+/** What `<oak-diagram>` tells as events; each one has this in its `detail`. */
+export interface OakElementEvents {
+  'oak-tap': { id: string };
+  'oak-scenario': OakScenarioResult;
+  'oak-body': OakBody;
 }
 
 export interface RunOptions extends MountOptions {
@@ -66,5 +101,7 @@ export interface OakViewer {
   /** Starts the animation: the given preset, else the one of the file, else running arrows. */
   play(preset?: OakMotion): void;
   stop(): void;
+  /** Plays a scenario of the file, by its id. Without one, all of them in a row. */
+  playScenario(id?: string): void;
   destroy(): void;
 }

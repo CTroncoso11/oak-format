@@ -1,0 +1,145 @@
+# Touch, scenarios and bodies
+
+A diagram that answers: a person touches a piece, chooses a case or opens what a message carries.
+
+Everything here needs `format 3` at the end of the first line. It works in `mount`, `run`, `<oak-diagram>` and `OakDiagram`, with a mouse, a finger or the keyboard.
+
+- [Touch a piece](#touch-a-piece)
+- [Scenarios](#scenarios)
+- [Bodies: what a message carries](#bodies-what-a-message-carries)
+- [Packets with fields](#packets-with-fields)
+- [Private values](#private-values)
+- [Know what a person does](#know-what-a-person-does)
+- [What the page downloads](#what-the-page-downloads)
+
+## Touch a piece
+
+```oak
+architecture right format 3
+packet order "Order" [shape: pill, size: 20]
+api "API" [tech: nestjs]
+db "Orders" [tech: postgres]
+api -> db
+
+on tap api [hint: hand]
+  send order api -> db
+    set db [fill: "#e4f3e9", stroke: green]
+```
+
+`on tap api`, and below it the [actions](scenes.md#the-actions-of-a-step) that run when a person touches that piece. One for each piece.
+
+- `hint` is the sign that says “touch me”: `ring` (the default), `hand` or `none`.
+- With the keyboard: Tab goes to the piece, and Enter or Space touches it.
+- If something is playing, the touch waits for its end and then runs once.
+
+## Scenarios
+
+The same drawing, with several stories. Each one can say how it should end.
+
+```oak
+architecture right format 3
+packet post "POST /orders" [shape: pill, size: 20]
+packet ok "201" [color: green]
+packet down "503" [color: red]
+client "Client"
+api "API"
+db "Orders"
+client -> api
+api -> db
+
+scenario normal "Normal order" [expect: 201]
+  data stock: 3, database: up
+  step : "The client buys"
+    send post client -> api
+      send ok api -> client
+
+scenario outage "Database is down" [expect: 503]
+  data stock: 3, database: down
+  step : "The API says so" hold 2s
+    send post client -> api
+      send down api -> client
+```
+
+Below the drawing there is one button for each scenario, and one that plays them all in a row. On a narrow screen they are a list.
+
+- `data` is only to read: it is written while the scenario plays.
+- `expect` is what the last packet must say to who asked first. At the end you read “as expected” or “not as expected”, with a sign and not only a colour.
+
+## Bodies: what a message carries
+
+```oak
+architecture right format 3
+client "Client"
+api "API"
+client -> api : POST /orders [body: order]
+
+body order json [type: "application/json", title: "New order"] """
+{
+  "id": 1042,
+  "lines": [
+    { "product": "Shoes", "total": 46 },
+    { "product": "Shirt", "total": 13 }
+  ],
+  "token": "tok_9f2"
+}
+"""
+```
+
+![A client and an API, and a small mark on the arrow that says json](../images/en/interaction-body.svg)
+
+`body id format """`, then the text as it is, and `"""` alone on the last line. Inside there are no comments and nothing to escape.
+
+- The formats are `json`, `xml`, `yaml`, `csv`, `form`, `multipart`, `sql`, `graphql` and `text`.
+- `[body: order]` goes in a connection, in a message of a [sequence](types/sequence.md), in an [endpoint](data.md#endpoints) or in a packet.
+- The arrow has a small mark. A touch on it opens a window with the text in colours. When the format has them, there is also a tree and a table.
+- If the text is badly written, the window says on which line and shows the text.
+
+## Packets with fields
+
+```oak animated
+architecture right format 3
+packet order "POST /orders" [open: arrive]
+  product: "Shoes"
+  total: 46
+  token: "abc" [private]
+client "Client"
+api "API"
+client -> api
+
+animate scene
+  step : "The order arrives" hold 3s
+    send order client -> api
+```
+
+![A packet goes to the API and opens there: a small card with its product, its total and a covered token](../images/en/interaction-fields.svg)
+
+The lines below `packet` are its fields. `open: arrive` opens the packet at the end of its way, and `open: always` keeps it open. `headers` shows its headers too.
+
+## Private values
+
+- A field with `[private]` is drawn as `•••`. Its value is never in the SVG.
+- In the window of a body, the values named `token`, `password`, `pass`, `secret`, `card`, `mail` or `cvv` are `•••`, and so are the Spanish names, like `tarjeta` or `clave`. Other names are not covered. Their text is not in the page until a person presses “Show private data”. “Copy” copies what is seen.
+- The `.oak` text has everything that you wrote. If your page gets that text, a person can read it. So use made-up data.
+
+## Know what a person does
+
+```ts
+import { mount } from 'oak-format';
+
+export function watch(place: HTMLElement, text: string): void {
+  const viewer = mount(place, text, {
+    onTap: (id) => console.log(`touched ${id}`),
+    onScenario: ({ id, isAsExpected }) => console.log(id, isAsExpected),
+    onBody: ({ name }) => console.log(`opened ${name}`),
+  });
+  viewer.playScenario('normal');
+}
+```
+
+`playScenario()` without an id plays all of them. The [React component](api.md#react) takes the same three functions, and [`<oak-diagram>`](api.md#the-element) has the events `oak-tap`, `oak-scenario` and `oak-body`.
+
+For people who ask their computer for less motion, nothing moves by itself. What they ask for with a touch or a scenario is shown step by step, without movement.
+
+## What the page downloads
+
+Two small files, and only when a diagram needs them: `play.js` for touches, scenarios and the slider of a [heat map](data.md#a-heat-map), and `body.js` for the bodies. Their sizes are in [Size and speed](limits.md#size-and-speed). With `interactive: false` they never load.

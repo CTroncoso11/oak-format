@@ -11,6 +11,8 @@ export const parts: Parts = {
   wasmUrl: () => beside('elk.wasm'),
   draw: (): ReturnType<Parts['draw']> => import(beside('draw.js').href),
   layout: (): ReturnType<Parts['layout']> => import(beside('elk.js').href),
+  play: (): ReturnType<Parts['play']> => import(beside('play.js').href),
+  body: (): ReturnType<Parts['body']> => import(beside('body.js').href),
   async icons(shard) {
     const file: Awaited<ReturnType<(typeof import('./icons.js'))['shards'][number]>> = await import(beside(`icons/${shard}.js`).href);
     return file.default;

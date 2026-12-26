@@ -115,8 +115,9 @@ export const er: Family = {
   write(w) {
     for (const raw of asArray(w.data.entities)) {
       const e = asRecord(raw);
-      w.line(0, declLine(['entity', formatWord(String(e.id))], e.label, e, ENTITY, { labelKey: 'label', skip: ['id'], structural: ['columns'] }, w.pos(e.id)));
-      for (const c of asArray(e.columns)) {
+      const areNamed = asArray(e.columns).every((column) => typeof asRecord(column).name === 'string');
+      w.line(0, declLine(['entity', formatWord(String(e.id))], e.label, e, ENTITY, { labelKey: 'label', skip: ['id'], structural: areNamed ? ['columns'] : [] }, w.pos(e.id)));
+      for (const c of areNamed ? asArray(e.columns) : []) {
         const col = asRecord(c);
         const type = typeof col.type === 'string' ? formatText(col.type) : undefined;
         w.line(1, join(formatWord(String(col.name)), type, writeAttrs(col, COLUMN, { skip: ['name', ...(type ? ['type'] : [])] })));

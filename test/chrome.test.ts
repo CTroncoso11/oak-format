@@ -6,7 +6,7 @@ import { hasPlaywright, openChrome, type Chrome, type Tab } from '../build/chrom
 import { render } from '../src/index.ts';
 import { TEXTS } from '../src/texts.ts';
 import { movingExamples } from './engine-examples.ts';
-import { ARCHITECTURE, FLOW, SCENE } from './texts.ts';
+import { ARCHITECTURE, BODIES, FLOW, HEAT, SCENARIOS, SCENE, TOUCH } from './texts.ts';
 
 const page = (body: string, { html = 'lang="en"', css = '', policy = '' } = {}): string => `<!doctype html><html ${html}><meta charset="utf-8">${policy && `<meta http-equiv="Content-Security-Policy" content="${policy}">`}<link rel="icon" href="data:,"><style>${css}</style><body>${body}</body></html>`;
 const viewers = `<pre class="oak">${ARCHITECTURE.replaceAll('>', '&gt;')}</pre><script src="/dist/oak-format.js"></script>`;
@@ -20,6 +20,7 @@ const PAGES = {
   '/no-workers': page('', { policy: "worker-src 'none'" }),
   '/strict': page('', { policy: "worker-src 'none'; script-src 'self'" }),
   '/strict-with-wasm': page('', { policy: "worker-src 'none'; script-src 'self' 'wasm-unsafe-eval'" }),
+  '/strict-styles': page('', { policy: "style-src 'none'" }),
   '/dark': page(viewers, { css: 'body { background: #111; color: #eee; }' }),
 };
 
@@ -223,6 +224,65 @@ describe.skipIf(!hasPlaywright || !existsSync(join(DIST, 'index.js')))('in Chrom
 })()`,
     );
     expect(colours).toEqual(['rgb(246, 243, 239)', 'rgb(246, 243, 239)', 'rgb(30, 26, 22)', 'rgb(30, 26, 22)']);
+  });
+
+  describe('what a person can do', () => {
+    const asked = (file: string): number => chrome.requests.filter((url) => url === `/dist/${file}`).length;
+    /** Shows a text and gives what the code says, with `root`, `find` (which waits) and `told`. */
+    const acting = (text: string, code: string): string => `(async () => { ${SEEN}
+      const { mount } = await import('/dist/index.js');
+      const place = document.querySelector('#place') ?? document.body;
+      const told = [];
+      const viewer = mount(place, ${JSON.stringify(text)}, { onTap: (id) => told.push(id), onScenario: ({ id, isAsExpected }) => told.push([id, isAsExpected]), onBody: ({ name }) => told.push(name) });
+      await viewer.update(${JSON.stringify(text)});
+      const root = place.lastElementChild.shadowRoot;
+      const until = async (get) => { for (let n = 0; n < 300; n++) { const found = get(); if (found) return found; await new Promise((done) => setTimeout(done, 20)); } throw new Error('It did not come: ' + get); };
+      const find = (selector) => until(() => root.querySelector(selector));
+      /** As a mouse does it: the stage catches the pointer, so the click comes from there. */
+      const click = (piece) => {
+        const { x, y, width, height } = piece.getBoundingClientRect();
+        const at = { clientX: x + width / 2, clientY: y + height / 2, bubbles: true, composed: true, pointerId: 1, isPrimary: true, button: 0 };
+        root.elementFromPoint(at.clientX, at.clientY).dispatchEvent(new PointerEvent('pointerdown', { ...at, buttons: 1 }));
+        root.querySelector('.oak-stage').dispatchEvent(new PointerEvent('pointerup', at));
+        root.querySelector('.oak-stage').dispatchEvent(new PointerEvent('click', at));
+      };
+      ${code} })()`;
+
+    test.each([
+      ['nothing to touch', FLOW, 0, 0],
+      ['a scene', SCENE, 0, 0],
+      ['a touch', TOUCH, 1, 0],
+      ['the moments of a heat map', HEAT, 1, 0],
+      ['a body', BODIES, 0, 1],
+    ])('%s: only the parts that the file needs are asked for', async (_name, text, play, body) => {
+      const before = [asked('play.js'), asked('body.js')];
+      await inPage('/empty', acting(text, `${play ? `await find('.oak-play');` : ''} ${body ? `await find('[data-oak-body]');` : ''} await new Promise((done) => setTimeout(done, 150));`));
+      expect([asked('play.js') - (before[0] ?? 0), asked('body.js') - (before[1] ?? 0)]).toEqual([play, body]);
+    });
+
+    test('a click on a piece and on a mark, with a pointer that the stage catches', async () => {
+      expect(await inPage('/empty', acting(TOUCH, `click(await find('[data-oak-tap="api"]')); await until(() => told.length > 0); return told;`))).toEqual(['api']);
+      expect(await inPage('/empty', acting(BODIES, `click(await find('[data-oak-body="order"]')); const box = await find('dialog[open]'); const { x, width } = box.getBoundingClientRect(); return [told, Math.abs(x + width / 2 - document.documentElement.clientWidth / 2) < 2];`))).toEqual([['order'], true]);
+    });
+
+    test('for people who ask for less motion a scenario ends too, and nothing runs', async () => {
+      const code = acting(SCENARIOS, `await find('.oak-play'); viewer.playScenario('fails'); await until(() => told.length > 0); return [told, root.querySelector('.oak-canvas').getAnimations({ subtree: true }).filter(({ playState }) => playState === 'running').length];`);
+      expect(await inPage('/empty', code, { reducedMotion: 'reduce' })).toEqual([[['fails', false]], 0]);
+    });
+
+    test('a policy that forbids styles in the page still shows the controls and the window with theirs', async () => {
+      const code = (text: string, look: string): string => acting(text, `const bad = []; document.addEventListener('securitypolicyviolation', ({ violatedDirective }) => bad.push(violatedDirective)); ${look}`);
+      expect(await inPage('/strict-styles', code(SCENARIOS, `const bar = await find('.oak-play-in'); await seen(); return [getComputedStyle(bar).display, bad];`))).toEqual(['flex', []]);
+      expect(await inPage('/strict-styles', code(TOUCH, `const ring = await find('.oak-tap-hint, .oak-tap-focus'); await seen(); return [getComputedStyle(ring).pointerEvents, bad];`))).toEqual(['none', []]);
+      expect(await inPage('/strict-styles', code(BODIES, `(await find('[data-oak-body]')).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true })); const box = await find('dialog[open]'); await seen(); return [getComputedStyle(box).borderRadius, bad];`))).toEqual(['12px', []]);
+    });
+
+    test('the script loads the same parts, from its own address', async () => {
+      const code = `(async () => { const tag = Object.assign(document.createElement('script'), { src: '${chrome.otherOrigin}/dist/oak-format.js' }); tag.setAttribute('data-manual', ''); const loaded = new Promise((done, failed) => { tag.onload = done; tag.onerror = failed; }); document.head.append(tag); await loaded;
+        const place = document.querySelector('#place'); oak.mount(place, ${JSON.stringify(SCENARIOS)});
+        for (let n = 0; n < 300; n++) { const bar = place.firstElementChild?.shadowRoot.querySelector('.oak-play'); if (bar) return bar.querySelectorAll('.oak-play-tab').length; await new Promise((done) => setTimeout(done, 20)); } return 'nothing'; })()`;
+      expect(await inPage('/empty', code)).toBe(2);
+    });
   });
 
   describe('the layout engine', () => {

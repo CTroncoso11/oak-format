@@ -5,6 +5,7 @@ import { renderToString } from 'react-dom/server';
 import { beforeAll, expect, test, vi } from 'vitest';
 import { render } from '../src/index.ts';
 import { OakDiagram } from '../src/react.tsx';
+import { TOUCH } from './texts.ts';
 
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
 
@@ -29,6 +30,23 @@ test('draws, follows its props and cleans up', async () => {
   expect(place.querySelectorAll('.box > div')).toHaveLength(1);
   await act(async () => root.unmount());
   expect(place.childNodes).toHaveLength(0);
+});
+
+test('tells what a person does to the last function, without starting again', async () => {
+  const [first, last] = [vi.fn(), vi.fn()];
+  const place = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(place);
+  const show = (onTap: (id: string) => void): Promise<void> => act(async () => root.render(<OakDiagram className="box" text={TOUCH} onTap={onTap} />));
+  await show(first);
+  const pieceOf = (): Element | null | undefined => place.querySelector('.box')?.firstElementChild?.shadowRoot?.querySelector('[data-oak-tap="api"]');
+  await vi.waitFor(() => expect(pieceOf()).toBeInstanceOf(Element), soon);
+  const piece = pieceOf();
+  await show(last);
+  expect(pieceOf()).toBe(piece);
+  piece?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true }));
+  expect(first).not.toHaveBeenCalled();
+  expect(last).toHaveBeenCalledExactlyOnceWith('api');
+  await act(async () => root.unmount());
 });
 
 test('renders on a server without drawing', () => {

@@ -18,7 +18,7 @@ export interface Box extends Point {
 export type VisualKind = 'architecture' | 'flow' | 'er' | 'class' | 'state';
 
 /** Types edited element by element: a canvas selection holds JSON paths (`steps.3`, `root.children.1`) instead of ids. */
-export type PartKind = 'sequence' | 'mindmap' | 'gantt' | 'gitgraph' | 'chart' | 'wireframe';
+export type PartKind = 'sequence' | 'mindmap' | 'gantt' | 'gitgraph' | 'chart' | 'wireframe' | 'sankey' | 'topic';
 
 export type Selection =
   | { kind: 'none' }

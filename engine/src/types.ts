@@ -20,22 +20,28 @@ import {
 import { withTech } from './tech.js';
 import { ChartSpecSchema } from './specs/chart.js';
 import { ClassSpecSchema } from './specs/class.js';
+import { BoxDataShape } from './specs/data.js';
 import { ErSpecSchema } from './specs/er.js';
 import { GitGraphSpecSchema } from './specs/gitgraph.js';
 import { MindmapSpecSchema } from './specs/mindmap.js';
+import { SankeySpecSchema } from './specs/sankey.js';
 import { SequenceSpecSchema } from './specs/sequence.js';
 import { StateSpecSchema } from './specs/state.js';
+import { TopicSpecSchema } from './specs/topic.js';
 import { WireframeSpecSchema } from './specs/wireframe.js';
 
 export * from './specs/common.js';
 export * from './specs/chart.js';
 export * from './specs/class.js';
+export * from './specs/data.js';
 export * from './specs/er.js';
 export * from './specs/gitgraph.js';
 export * from './specs/mindmap.js';
 export * from './specs/pages.js';
+export * from './specs/sankey.js';
 export * from './specs/sequence.js';
 export * from './specs/state.js';
+export * from './specs/topic.js';
 export * from './specs/wireframe.js';
 
 /* ---------- Flow (UML activity) ---------- */
@@ -105,6 +111,7 @@ export const ArchNodeSchema = z
     width: z.number().positive().optional(),
     /** Where the box comes from in the code: a repo path (`src/render`) or a package (`npm:pg`). Set by `discover`. */
     source: z.string().optional(),
+    ...BoxDataShape,
     ...NodePaintShape,
     ...NodeSizeShape,
     ...StackShape,
@@ -254,6 +261,8 @@ export const DiagramSpecSchema = z.discriminatedUnion('type', [
   GitGraphSpecSchema,
   ChartSpecSchema,
   WireframeSpecSchema,
+  SankeySpecSchema,
+  TopicSpecSchema,
 ]);
 export type DiagramType = DiagramSpec['type'];
 export { DIAGRAM_TYPES } from './model/diagram-types.js';

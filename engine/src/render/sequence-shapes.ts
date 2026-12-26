@@ -73,26 +73,32 @@ function cardClass(p: Participant): { card: string; tile: string; ic: string } {
   return { card: 'n', tile: 'ic-tile', ic: 'ic' };
 }
 
-function outline(p: Participant, b: Box, cls: string): string {
+/** What a lid lets see of the colour of its body, which can change. */
+const LID = 'fill-opacity=".5"';
+
+function outline(p: Participant, b: Box, cls: string, isPiece: boolean): string {
   const { x, y, width: w, height: h } = b;
+  const mark = isPiece ? ' data-body' : '';
+  const cap = isPiece ? `class="sq-cap oak-detail" ${LID}` : 'class="sq-cap"';
   if (p.kind === 'database') {
     const body = `M${r(x)} ${r(y + CYL)}A${r(w / 2)} ${CYL} 0 0 1 ${r(x + w)} ${r(y + CYL)}V${r(y + h - CYL)}A${r(w / 2)} ${CYL} 0 0 1 ${r(x)} ${r(y + h - CYL)}Z`;
-    return `<path class="${cls}" d="${body}"/><ellipse class="sq-cap" cx="${r(x + w / 2)}" cy="${r(y + CYL)}" rx="${r(w / 2)}" ry="${CYL}"/>`;
+    return `<path class="${cls}" d="${body}"${mark}/><ellipse ${cap} cx="${r(x + w / 2)}" cy="${r(y + CYL)}" rx="${r(w / 2)}" ry="${CYL}"/>`;
   }
   if (p.kind === 'queue') {
     const body = `M${r(x + CYL)} ${r(y)}H${r(x + w - CYL)}A${CYL} ${r(h / 2)} 0 0 1 ${r(x + w - CYL)} ${r(y + h)}H${r(x + CYL)}A${CYL} ${r(h / 2)} 0 0 1 ${r(x + CYL)} ${r(y)}Z`;
-    return `<path class="${cls}" d="${body}"/><ellipse class="sq-cap" cx="${r(x + w - CYL)}" cy="${r(y + h / 2)}" rx="${CYL}" ry="${r(h / 2)}"/>`;
+    return `<path class="${cls}" d="${body}"${mark}/><ellipse ${cap} cx="${r(x + w - CYL)}" cy="${r(y + h / 2)}" rx="${CYL}" ry="${r(h / 2)}"/>`;
   }
-  return `<rect class="${cls}" x="${r(x)}" y="${r(y)}" width="${r(w)}" height="${r(h)}" rx="6"/>`;
+  return `<rect class="${cls}" x="${r(x)}" y="${r(y)}" width="${r(w)}" height="${r(h)}" rx="6"${mark}/>`;
 }
 
-function actor(p: Participant, m: HeadMetrics, b: Box): string {
+function actor(p: Participant, m: HeadMetrics, b: Box, isPiece: boolean): string {
   const cx = b.x + b.width / 2;
   const top = b.y + 2;
   const cls = p.status === 'prop' ? 'sq-actor sq-actor-prop' : p.status === 'risk' ? 'sq-actor sq-actor-risk' : 'sq-actor';
+  const head = isPiece ? `<ellipse class="${cls}" cx="${r(cx)}" cy="${r(top + 6)}" rx="6" ry="6" style="filter:none" data-body/>` : `<circle cx="${r(cx)}" cy="${r(top + 6)}" r="6"/>`;
   let out =
-    `<g class="${cls}"><circle cx="${r(cx)}" cy="${r(top + 6)}" r="6"/>` +
-    `<path d="M${r(cx)} ${r(top + 12)}V${r(top + 24)}M${r(cx - 10)} ${r(top + 16)}H${r(cx + 10)}M${r(cx - 8)} ${r(top + 33)}L${r(cx)} ${r(top + 24)}L${r(cx + 8)} ${r(top + 33)}"/></g>`;
+    `<g class="${cls}">${head}` +
+    `<path${isPiece ? ' class="oak-detail" style="stroke:inherit;stroke-width:1.6"' : ''} d="M${r(cx)} ${r(top + 12)}V${r(top + 24)}M${r(cx - 10)} ${r(top + 16)}H${r(cx + 10)}M${r(cx - 8)} ${r(top + 33)}L${r(cx)} ${r(top + 24)}L${r(cx + 8)} ${r(top + 33)}"/></g>`;
   let y = b.y + ACTOR_FIGURE + 12;
   for (const l of m.lines) {
     out += text(cx, y, l, 't-title', 'middle');
@@ -102,10 +108,11 @@ function actor(p: Participant, m: HeadMetrics, b: Box): string {
   return out;
 }
 
-export function drawHead(p: Participant, m: HeadMetrics, b: Box, brand: boolean): string {
-  if (p.kind === 'actor') return actor(p, m, b);
+/** `isPiece`: the actions of a scene paint it, so it says which part is its body. */
+export function drawHead(p: Participant, m: HeadMetrics, b: Box, brand: boolean, isPiece = false): string {
+  if (p.kind === 'actor') return actor(p, m, b, isPiece);
   const cls = cardClass(p);
-  let out = outline(p, b, cls.card);
+  let out = outline(p, b, cls.card, isPiece);
   const capY = p.kind === 'database' ? CYL * 2 : 0;
   const capX = p.kind === 'queue' ? CYL * 2 : 0;
   const innerTop = b.y + capY;
@@ -163,6 +170,15 @@ export const LINE_CLASS: Record<MessageKind, string> = {
   create: 'sq-line sq-dash',
   destroy: 'sq-line',
 };
+
+/** The classes of the line of a message that is a connection for the actions: those of the connections of the other diagrams, which bring its colour and its head. */
+export function connectionClass(kind: MessageKind, status: Status | undefined): string {
+  if (status === 'prop') return 'sq-line e-prop';
+  if (status === 'risk') return kind === 'reply' || kind === 'create' ? 'sq-line e-risk el-dashed' : 'sq-line e-risk';
+  if (kind === 'reply') return 'sq-line sq-dash e-ret';
+  if (kind === 'create') return 'sq-line e-async el-dashed';
+  return kind === 'async' ? 'sq-line e-async' : 'sq-line e-sync';
+}
 
 export function messageLegend(kind: MessageKind): LegendItem {
   const end = kind === 'destroy' ? 26 : 33;

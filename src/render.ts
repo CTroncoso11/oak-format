@@ -10,7 +10,7 @@ const MAX_SIDE = 16_000;
 
 /** Draws the text as a standalone SVG. Works in the browser and on a server. */
 export async function render(text: string, options: RenderOptions = {}): Promise<RenderResult> {
-  const { svg, width, height, warnings } = await draw(text, options, options.animated ? {} : undefined);
+  const { svg, width, height, warnings } = await draw(text, options, options.animated ? { motion: {} } : {});
   return { svg: standalone(svg), width, height, warnings: [...warnings] };
 }
 
@@ -27,7 +27,7 @@ async function pictureOf(svg: string, options: RenderOptions): Promise<HTMLImage
 
 /** Draws the text on a canvas, with as many pixels as the screen needs. The canvas takes the size of the drawing and shrinks with its container. */
 export async function paint(canvas: HTMLCanvasElement, text: string, options: RenderOptions = {}): Promise<PaintResult> {
-  const { svg, width, height, title, warnings } = await draw(text, options, undefined);
+  const { svg, width, height, title, warnings } = await draw(text, options, {});
   const picture = await pictureOf(svg, options);
   const density = Math.min(devicePixelRatio || 1, Math.sqrt(MAX_PIXELS / (width * height)), MAX_SIDE / Math.max(width, height));
   canvas.width = Math.round(width * density);

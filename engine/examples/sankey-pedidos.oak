@@ -1,0 +1,19 @@
+sankey right format 3
+title "Por dónde pasan los pedidos"
+unit "$"
+web "Sitio web"
+app "Aplicación"
+tarjeta "Pago con tarjeta"
+transferencia "Transferencia"
+pagado "Pagado" [color: green]
+pendiente "Pendiente" [color: amber]
+rechazado "Rechazado" [color: red]
+web -> tarjeta : 420000
+web -> transferencia : 180000
+app -> tarjeta : 260000
+app -> transferencia : 90000
+tarjeta -> pagado : 590000
+tarjeta -> rechazado : 90000
+transferencia -> pagado : 160000
+transferencia -> pendiente : 80000
+transferencia -> rechazado : 30000

@@ -32,7 +32,7 @@ export class Ground {
     type: string | undefined,
   ) {
     const follows = !piece.band && !piece.fixedInk;
-    this.withColor = follows && type !== 'er' && type !== 'class';
+    this.withColor = follows && type !== 'er' && type !== 'class' && !(type === 'sequence' && isCaption(group));
     this.withGradient = follows && fill.length > 0 && !isCaption(group);
   }
 

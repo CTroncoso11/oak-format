@@ -7,7 +7,9 @@ import { PLACE, type Channel } from './keyframes.js';
 import type { Way } from './line.js';
 import type { Moves } from './moves.js';
 import { drawPacket, type PacketDrawing } from './packet.js';
+import { cardGroup, windowChannel } from './card.js';
 import type { Parts } from './parts.js';
+import { placeAt } from './place.js';
 import type { Sheet } from './sheet.js';
 import type { Scene, SceneCargo, ScenePiece, ScenePoint, SceneTrip } from './types.js';
 
@@ -17,6 +19,7 @@ import type { Scene, SceneCargo, ScenePiece, ScenePoint, SceneTrip } from './typ
  */
 
 const LAYER = 'oak-packets';
+const CARDS = 'oak-cards';
 /** Moments of a trip that are looked at, and how far from its true place a packet may be seen, in pixels. */
 const MOMENTS = 160;
 const NEAR = 0.3;
@@ -36,16 +39,6 @@ const TRAIL_SHARE = 0.25;
 const FIRST_FRAME = PLACE / 100;
 
 const hundredths = (value: number): number => Math.round(value * 100) / 100 || 0;
-
-/** Where a packet is when it has done `part` of its way. A curve that goes past the end goes on straight, under the box. */
-function placeAt(way: Way, part: number): ScenePoint {
-  const found = way.findIndex(({ at }) => at >= part);
-  const next = found < 0 ? way.length - 1 : Math.max(1, found);
-  const [a, b] = [way[next - 1], way[next]];
-  if (!a || !b) return way[0] ?? { x: 0, y: 0 };
-  const share = b.at > a.at ? (part - a.at) / (b.at - a.at) : 1;
-  return { x: a.x + (b.x - a.x) * share, y: a.y + (b.y - a.y) * share };
-}
 
 interface Moment extends ScenePoint {
   /** Part of the time of the trip, from 0 to 1. */
@@ -116,6 +109,9 @@ function ghost(figure: string, { scale, opacity }: (typeof TRAIL)[number]): Mark
 
 interface Travel {
   drawing: PacketDrawing;
+  /** What it looks like later, each one from its instant of the round. */
+  later?: readonly { atMs: number; drawing: PacketDrawing }[];
+  roundMs: number;
   trail: boolean;
   moments: readonly Moment[];
   tripMs: number;
@@ -135,11 +131,22 @@ function later({ moments, tripMs, totalMs, delayMs, always, loop }: Travel, late
   return [cutAt(moments, seenMs / tripMs), seenMs, totalMs, startMs, !loop];
 }
 
+/** The packet, with what it is after each `data` of its way. */
+function wholes(sheet: Sheet, { drawing, later: changes = [], roundMs }: Travel): MarkupElement[] {
+  if (changes.length === 0) return elementsOf(drawing.whole);
+  return [{ atMs: 0, drawing }, ...changes].map(({ atMs, drawing: seen }, i) => {
+    const el = groupOf('oak-packet-look', elementsOf(seen.whole));
+    if (i > 0) setAttribute(el, 'opacity', '0');
+    sheet.run([el], windowChannel(atMs, changes[i]?.atMs, roundMs));
+    return el;
+  });
+}
+
 /** The packet and what follows it, the last ones first so the packet is over them. */
 function travel(sheet: Sheet, trip: Travel): MarkupElement[] {
   const { drawing, trail, tripMs, always } = trip;
   const gapMs = Math.min(TRAIL_MS, (tripMs * TRAIL_SHARE) / TRAIL.length);
-  const runs = [...(trail ? TRAIL.map((look, i) => ({ el: hidden([ghost(drawing.figure, look)]), laterMs: gapMs * (i + 1) })).reverse() : []), { el: hidden(elementsOf(drawing.whole)), laterMs: 0 }];
+  const runs = [...(trail ? TRAIL.map((look, i) => ({ el: hidden([ghost(drawing.figure, look)]), laterMs: gapMs * (i + 1) })).reverse() : []), { el: hidden(wholes(sheet, trip)), laterMs: 0 }];
   for (const { el, laterMs } of runs) sheet.rules.add(el, tripChannels(...later(trip, laterMs)), always);
   return runs.map(({ el }) => el);
 }
@@ -155,6 +162,10 @@ class Travels {
     const known = this.drawings.get(packet) ?? drawPacket(packet, this.icons);
     this.drawings.set(packet, known);
     return known;
+  }
+
+  later({ changes = [] }: { changes?: SceneTrip['changes'] | undefined }): NonNullable<Travel['later']> {
+    return changes.map(({ atMs, packet }) => ({ atMs, drawing: this.drawing(packet) }));
   }
 
   through(way: Way, ease: Ease): readonly Moment[] {
@@ -176,14 +187,14 @@ function journeyOf(moments: readonly Moment[], travel: SceneCargo['travel']): re
   return [...half(moments, 0), ...half(turned(moments), 0.5).slice(1)];
 }
 
-function cargoGroup(sheet: Sheet, travels: Travels, cargo: SceneCargo, piece: ScenePiece | undefined, moves: Moves | undefined): MarkupElement {
+function cargoGroup(sheet: Sheet, travels: Travels, cargo: SceneCargo, piece: ScenePiece | undefined, moves: Moves | undefined, roundMs: number): MarkupElement {
   const { packet, way, travelMs, everyMs } = cargo;
   const tripMs = cargo.travel === 'both' ? travelMs * 2 : travelMs;
   const many = Math.max(1, Math.ceil(tripMs / everyMs));
   const moments = journeyOf(travels.through(way, 'linear'), cargo.travel);
   const ghosts = packet.trail === true;
   const children = Array.from({ length: many }, (_, i) =>
-    travel(sheet, { drawing: travels.drawing(packet), trail: ghosts, moments, tripMs, totalMs: many * everyMs, delayMs: -i * everyMs, always: true, loop: true }),
+    travel(sheet, { drawing: travels.drawing(packet), later: travels.later(cargo), roundMs, trail: ghosts, moments, tripMs, totalMs: many * everyMs, delayMs: -i * everyMs, always: true, loop: true }),
   ).flat();
   const group = groupOf('oak-cargo', children);
   if (piece?.ref.in === 'edge') setAttribute(group, 'data-index', String(piece.ref.index));
@@ -197,8 +208,8 @@ function cargoGroup(sheet: Sheet, travels: Travels, cargo: SceneCargo, piece: Sc
   return group;
 }
 
-const tripMarkup = (sheet: Sheet, travels: Travels, { packet, startMs, durationMs, ease, way }: SceneTrip, { totalMs, loop }: Pick<Scene, 'totalMs' | 'loop'>): MarkupElement[] =>
-  travel(sheet, { drawing: travels.drawing(packet), trail: packet.trail === true, moments: travels.through(way, ease), tripMs: durationMs, totalMs, delayMs: startMs, always: false, loop });
+const tripMarkup = (sheet: Sheet, travels: Travels, { packet, changes, startMs, durationMs, ease, way }: SceneTrip, { totalMs, loop }: Pick<Scene, 'totalMs' | 'loop'>): MarkupElement[] =>
+  travel(sheet, { drawing: travels.drawing(packet), later: travels.later({ changes }), roundMs: totalMs, trail: packet.trail === true, moments: travels.through(way, ease), tripMs: durationMs, totalMs, delayMs: startMs, always: false, loop });
 
 /** Puts the packets of a scene over the lines and under the boxes. */
 export function addPackets(sheet: Sheet, parts: Parts, scene: Scene, moves: ReadonlyMap<number, Moves>, icons: SceneDefinitions['icons']): void {
@@ -207,10 +218,17 @@ export function addPackets(sheet: Sheet, parts: Parts, scene: Scene, moves: Read
   const travels = new Travels(icons);
   const byIndex = new Map(pieces.map((piece) => [piece.index, piece]));
   const layer = groupOf(LAYER, [
-    ...cargo.map((one) => cargoGroup(sheet, travels, one, byIndex.get(one.piece), moves.get(one.piece))),
+    ...cargo.map((one) => cargoGroup(sheet, travels, one, byIndex.get(one.piece), moves.get(one.piece), scene.totalMs)),
     ...trips.flatMap((trip) => tripMarkup(sheet, travels, trip, scene)),
   ]);
   const { parent, line } = parts.lastLine ?? { parent: parts.svg, line: undefined };
   const at = line ? parent.children.indexOf(line) + 1 : parent.children.length;
   parent.children.splice(at, 0, layer);
+  const cards = trips.flatMap(({ card, way, ease, startMs, durationMs }) => {
+    if (!card) return [];
+    const points: Channel['points'] = travels.through(way, ease).map(({ time, ...at }) => ({ atMs: startMs + time * durationMs, value: placed(at), ease: 'linear' }));
+    return [cardGroup(sheet, card, { points, totalMs: scene.totalMs }, scene.totalMs)];
+  });
+  // Over the boxes: they have to be read.
+  if (cards.length > 0) parts.svg.children.push(groupOf(CARDS, cards));
 }

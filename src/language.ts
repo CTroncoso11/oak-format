@@ -1,5 +1,6 @@
 import { toOak } from '@engine/dsl/index';
-import { problemOf, readOak, speaking } from './reading.ts';
+import { problemOf, readOak } from './reading.ts';
+import { speaking } from './speaking.ts';
 import { langOf } from './texts.ts';
 import type { ParseResult, TextOptions } from './types.ts';
 

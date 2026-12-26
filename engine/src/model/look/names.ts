@@ -1,14 +1,15 @@
 import { suggest } from '../../suggest.js';
 import { lookTexts } from '../../i18n/look.js';
-import { FORMAT_STYLES, FormatSchema, type Definitions } from '../../specs/look.js';
+import { FormatSchema, type Definitions } from '../../specs/look.js';
 import type { Json, JsonObject } from '../model.js';
 import { isPagesDoc } from '../pages.js';
-import { NO_DEFINITIONS, definitionsIn, definitionsOf, joinDefinitions, readsLook } from './definitions.js';
+import { NO_DEFINITIONS, definitionsIn, definitionsOf, formatOf, joinDefinitions, readsLook } from './definitions.js';
 import { inlinePages, lookElements } from './elements.js';
 import { definitionIssues, sceneIssues } from '../scene/names.js';
 import { firstMeant, firstUse } from './format.js';
 import { issueAt, paintIssue, type LookIssue } from './issues.js';
 import { PAINT_KEYS, classNames } from './resolve.js';
+import { FORMAT_DATA } from './rules.js';
 import { selectorKeys, takesLook } from './table.js';
 
 export { paintIssue, type LookIssue };
@@ -40,7 +41,7 @@ export function styleIssues(owner: JsonObject, colors: Definitions['colors']): L
 }
 
 function nameIssues(diagram: JsonObject, shared: Definitions): LookIssue[] {
-  const definitions = joinDefinitions(shared, definitionsIn(diagram));
+  const definitions = { ...joinDefinitions(shared, definitionsIn(diagram)), format: formatOf(diagram, shared) };
   const { colors, styles } = definitions;
   const inElements = lookElements(diagram).flatMap(({ role, element, path }) => [
     ...classNames(element).flatMap((name, i) => issueAt([...path, 'class', ...(Array.isArray(element.class) ? [i] : [])], classIssue(name, styles))),
@@ -53,9 +54,12 @@ function nameIssues(diagram: JsonObject, shared: Definitions): LookIssue[] {
 }
 
 /** What a diagram uses without its `format`. Only the first place: one number fixes all of them. */
-const missingFormat = (owner: JsonObject): LookIssue[] => {
-  const use = firstUse(owner) ?? firstMeant(owner);
-  return use ? issueAt(use, lookTexts().needsFormat(FORMAT_STYLES)) : [];
+const missingFormat = (owner: JsonObject, known: number): LookIssue[] => {
+  const use = firstUse(owner, known);
+  if (use) return issueAt(use.path, lookTexts().needsFormat(use.format));
+  const meant = firstMeant(owner, known);
+  // A box called `on` or `dataset` was right before these words meant something.
+  return meant ? issueAt(meant.path, lookTexts().needsFormat(meant.format)).map((issue) => (meant.format < FORMAT_DATA ? issue : { ...issue, isHint: true })) : [];
 };
 
 const pageIssues = (diagram: JsonObject, shared: Definitions): LookIssue[] => [
@@ -68,11 +72,11 @@ const pageIssues = (diagram: JsonObject, shared: Definitions): LookIssue[] => [
  * them stops the drawing. `diagram` is a diagram, a pages file, or a page, with the definitions of its file in `shared`.
  */
 export function lookIssues(diagram: JsonObject, shared?: Definitions): LookIssue[] {
-  if (shared !== undefined) return [...(readsLook(diagram, shared) ? [] : missingFormat(diagram)), ...pageIssues(diagram, shared)];
+  if (shared !== undefined) return [...missingFormat(diagram, formatOf(diagram, shared)), ...pageIssues(diagram, shared)];
   const wrong = formatIssue(diagram);
   if (wrong) return [wrong];
-  const missing = diagram.format === undefined ? missingFormat(diagram) : [];
-  if (!isPagesDoc(diagram)) return diagram.format === undefined ? missing : nameIssues(diagram, NO_DEFINITIONS);
+  const missing = missingFormat(diagram, formatOf(diagram));
+  if (!isPagesDoc(diagram)) return diagram.format === undefined ? missing : [...missing, ...nameIssues(diagram, NO_DEFINITIONS)];
   const common = definitionsOf(diagram);
   return [
     ...missing,

@@ -1,12 +1,12 @@
 import type { FreeShapeKind, GeometryParams, ShapeGeometry } from '../../model/kinds.js';
-import type { EdgeLine, EdgeWeight, EdgeWeightName, TextStyle } from '../../specs/style.js';
+import type { EdgeLine, EdgeWeight, TextStyle } from '../../specs/style.js';
 import { measure } from '../../text.js';
 import { cornersField } from '../../size/fit.js';
 import { textPad } from '../../size/shape.js';
 import { ownDash } from '../dash.js';
 import { r, type Box } from '../geometry.js';
 import { cornerOf } from '../geometry/paths.js';
-import { isPaletteName, isWide, paintHex, tint, weightPx, wideDash } from '../paint.js';
+import { SHAPE_WIDTH, isPaletteName, isWide, paintHex, tint, weightPx, wideDash } from '../paint.js';
 import { text } from '../pen.js';
 import { dashArray, drawGeometry, geometryMarkup, type ShapeRole } from '../shape-geometry.js';
 import { drawFittedLabel, type FittedLabel, type LabelBlock } from '../text-fit.js';
@@ -17,9 +17,6 @@ interface Written extends TextStyle {
   fill?: boolean | undefined;
   radius?: number | undefined;
 }
-
-/** Pixels of the widths by name on the line of a free shape. */
-export const SHAPE_WIDTH: Record<EdgeWeightName, number> = { thin: 1, normal: 1.5, thick: 2.5 };
 
 export interface ArrowStroke {
   /** Pixels of a width by name, which the theme does not follow; one that must be seen goes in the style. */
@@ -127,4 +124,22 @@ export function drawFittedShape(s: Written, { fit, blocks, geom, params }: Fitte
   const written = fittedTextSize(fit, blocks);
   const drawing = drawGeometry(geom, figure, { params, ...(written.h > 0 ? { text: written } : {}) });
   return geometryMarkup(drawing, geometryClasses) + drawFittedLabel(fit, blocks, { x: b.x, y: b.y }, textLook(s, SHAPE_TEXT.size));
+}
+
+const CHART_CORNER = 8;
+
+interface Framed extends Written {
+  weight?: EdgeWeight | undefined;
+}
+
+const chartCorner = (s: Framed, b: Box): number => cornerOf(cornersField(s), CHART_CORNER, b.width, b.height);
+
+export const chartFrame = (s: Framed, b: Box): string =>
+  `<rect class="sh-body" x="${r(b.x)}" y="${r(b.y)}" width="${r(b.width)}" height="${r(b.height)}" rx="${r(chartCorner(s, b))}" data-body/>`;
+
+/** Inside the border: each drawing of a chart covers the one before it. */
+export function chartBackdrop(s: Framed, b: Box): string {
+  const inset = weightPx(s.weight ?? 'normal', SHAPE_WIDTH) / 2 + 0.25;
+  const fill = s.fill ? 'var(--sh-soft)' : 'var(--paper,#fff)';
+  return `<rect x="${r(b.x + inset)}" y="${r(b.y + inset)}" width="${r(b.width - 2 * inset)}" height="${r(b.height - 2 * inset)}" rx="${r(Math.max(0, chartCorner(s, b) - inset))}" style="fill:${fill}"/>`;
 }

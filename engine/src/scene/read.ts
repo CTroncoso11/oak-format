@@ -9,10 +9,11 @@ import { shapeTone } from '../render/nodes/shape.js';
 import { paintHex } from '../render/paint.js';
 import { dashArray } from '../render/shape-geometry.js';
 import { EdgeLineSchema, EdgeWeightSchema } from '../specs/style.js';
+import { withTexts } from './content/texts.js';
 import { linePoints } from './line.js';
 import { shadowValues } from './shadows.js';
 import type { SceneInput, ScenePiece, ScenePoint, SceneSource, SceneValues, SourcePiece } from './types.js';
-import { BANDS } from './parts.js';
+import { BANDS, MESSAGE } from './parts.js';
 import { ARROW_WIDTH, BODY_LOOKS, BODY_WIDTH, LINE_LOOKS, drawnText, usualLook, usualText, widthOf, type UsualLook } from './usual-look.js';
 
 /* Where each piece is in its drawing, and what is seen of it before anything moves. */
@@ -98,7 +99,7 @@ function readDrawing(svg: string): Drawing {
     const classes = classList(tag.attrs);
     const legend = (owner?.legend ?? false) || classes.includes('legend');
     let frame = { name: tag.name, legend, read: owner?.read ?? readBody, ...(owner?.drawn ? { drawn: owner.drawn } : {}) };
-    const isEdge = tag.name === 'g' && classes.includes('oak-edge');
+    const isEdge = tag.name === 'g' && (classes.includes('oak-edge') || classes.includes(MESSAGE));
     if (!legend && tag.name === 'g' && (isEdge || has(classes, PIECE_CLASSES))) {
       const drawn: Drawn = { attrs: tag.attrs, look: {} };
       const id = tag.attrs.get('data-id');
@@ -177,5 +178,6 @@ export function readScene(svg: string, source: SceneSource, preset?: MotionPrese
     };
   });
   const { x, y, width, height } = graph;
-  return { frame: { x, y, width, height }, pieces, animate: source.animate, definitions: source.definitions, graph, ...(preset ? { preset } : {}) };
+  const { animate, definitions, bodyTypes, data } = source;
+  return { frame: { x, y, width, height }, pieces: data?.writes ? withTexts(svg, pieces) : pieces, animate, definitions, ...(bodyTypes ? { bodyTypes } : {}), graph, ...(data ? { data } : {}), ...(preset ? { preset } : {}) };
 }

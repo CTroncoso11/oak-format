@@ -5,17 +5,21 @@ import type { DiagramSpec, DiagramSpecInput, RenderedDiagram } from '../types.js
 import { renderArch } from './arch.js';
 import { renderFlow } from './flow.js';
 import { renderChart } from './chart.js';
+import { isBlankChart } from './chart-data.js';
 import { renderClass } from './class.js';
 import { renderEr } from './er.js';
 import { renderGantt } from './gantt.js';
 import { renderGitGraph } from './gitgraph.js';
 import { renderMindmap } from './mindmap.js';
+import { renderSankey } from './sankey.js';
 import { namesParticipants, renderSequence } from './sequence.js';
 import { renderState } from './state.js';
+import { renderTopic } from './topic.js';
 import { renderWireframe } from './wireframe.js';
 import { checkOverlay, withOverlay } from './overlay.js';
 import { drawIn } from './lang.js';
 import { applyStack } from './stack.js';
+import { beforeDraw, withFrames } from './frames.js';
 import { withLinesFrame } from './lines-frame.js';
 import { withSharedDefs } from './svg-defs.js';
 
@@ -52,10 +56,13 @@ const isBlank = (spec: DiagramSpec): boolean => {
     case 'gitgraph':
       return spec.actions.length === 0;
     case 'chart':
-      return spec.categories.length === 0 || spec.series.length === 0;
+      return isBlankChart(spec);
     case 'wireframe':
       return spec.screens.length === 0;
+    case 'sankey':
+      return !spec.data && spec.nodes.length === 0 && spec.links.length === 0;
     case 'mindmap':
+    case 'topic':
       return false;
   }
 };
@@ -91,6 +98,10 @@ async function renderKind(spec: DiagramSpec): Promise<RenderedDiagram> {
       return renderChart(spec);
     case 'wireframe':
       return renderWireframe(spec);
+    case 'sankey':
+      return renderSankey(spec);
+    case 'topic':
+      return renderTopic(spec);
   }
 }
 
@@ -98,9 +109,9 @@ async function renderKind(spec: DiagramSpec): Promise<RenderedDiagram> {
 export async function renderDiagram(spec: DiagramSpec, opts: { editor?: boolean } = {}): Promise<RenderedDiagram> {
   checkOverlay(spec);
   const drawn = withOwnIcons(spec);
-  const kind = await drawIn(spec.lang, () => renderKind(drawn));
+  const kind = await drawIn(spec.lang, () => renderKind(beforeDraw(drawn)));
   // A file without a `format` keeps the frame that it had.
-  const placed = withOverlay(drawn, spec.format === undefined ? kind : withLinesFrame(kind));
+  const placed = withFrames(drawn, withOverlay(drawn, spec.format === undefined ? kind : withLinesFrame(kind)));
   const out = withSceneFrame(spec, { ...placed, svg: withOwnSymbols(withFormat(applyStack(spec, placed.svg), spec.format), spec.icons) });
   return opts.editor ? out : { ...out, svg: out.svg.replace(ROUTE_META, '') };
 }

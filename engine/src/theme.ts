@@ -43,6 +43,7 @@ const IDLE_BLOCKS: Record<string, RegExp> = {
   look: /\sclass="(?:[^"]*\s)?(?:oak-bw|oak-bd|oak-wide|ew-wide|sh-w-n|sh-wide)[\s"]|\sdata-format="\d/,
   own: /url\(#oak-(?:g|sh)-|var\(--cast|;--nc:|\sclass="(?:[^"]*\s)?(?:sh-dash|el-own)[\s"]/,
   ink: /\sdata-ink="light"/,
+  chart: /\sclass="(?:[^"]*\s)?ch-(?:mark|radar|web|funnel|heat|heat-none|total-line)[\s"]/,
 };
 
 /** A file (SVG or HTML) without the rules that only a style, a `format` or an own value needs, when its drawing has none. */

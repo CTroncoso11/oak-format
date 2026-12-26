@@ -1,4 +1,8 @@
 import type { IconShard } from '@engine/model/icons/shards';
+import type { Body, TapHint } from '@engine/model/data/types';
+import type { PlayedTimeline } from '@engine/motion/types';
+import type { CaseResult, PlayableCase } from '@engine/player/programs';
+import type { SceneStart } from '@engine/scene/index';
 import type { ElkNode } from '@openedges/elk-layout';
 import type { OakLang, OakMotion, OakProblem, RenderOptions, RenderResult } from './types.ts';
 
@@ -10,11 +14,25 @@ export interface Motion {
   preset?: OakMotion;
 }
 
-export interface DrawJob extends Pick<RenderOptions, 'theme' | 'background' | 'page'> {
+/** What is on the screen when a tap starts: the end of another tap, or an instant of a scenario or of the animation. */
+export type Seen = { start: SceneStart } | { scenario: string; ms: number } | { motion: Motion; ms: number };
+
+/** What a person asks a file to do. */
+export type Program = { scenario: string } | { tap: string; after?: Seen };
+
+/** What is shown of a text: the still drawing when it is empty. */
+export interface Scenery {
+  motion?: Motion;
+  /** It wins over `motion`. */
+  program?: Program;
+  /** The number of a moment of a heat map. Without it, the last one. */
+  moment?: number;
+}
+
+export interface DrawJob extends Pick<RenderOptions, 'theme' | 'background' | 'page'>, Scenery {
   kind: 'draw';
   text: string;
   lang: OakLang;
-  motion?: Motion;
 }
 
 export interface CheckJob {
@@ -24,6 +42,28 @@ export interface CheckJob {
 }
 
 export type Job = DrawJob | CheckJob;
+
+/** What a person can do in a drawing. */
+export interface Playable {
+  taps: { id: string; hint?: TapHint }[];
+  /** Their steps stay in the drawing side. */
+  scenarios: PlayableCase[];
+  moments?: { column: string; names: string[] };
+}
+
+/** What a drawing plays, for who follows it. */
+export interface Round {
+  timeline: PlayedTimeline;
+  result?: CaseResult;
+  /** How a tap leaves the drawing. */
+  end?: SceneStart;
+}
+
+export interface Bodies {
+  byName: Record<string, Body>;
+  /** The body of each row of endpoints that has one. */
+  rows: Record<string, string>;
+}
 
 export interface Drawing extends RenderResult {
   title: string;
@@ -35,6 +75,9 @@ export interface Drawing extends RenderResult {
   classes: string[];
   /** The file says how to animate it. */
   animates: boolean;
+  play?: Playable;
+  round?: Round;
+  bodies?: Bodies;
 }
 
 /** `problems` are the reasons why there is no drawing; a check without problems gives an empty list. */

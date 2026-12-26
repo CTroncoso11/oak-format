@@ -60,7 +60,9 @@ export const BLOCK_KINDS = ['loop', 'alt', 'opt', 'par', 'critical', 'break'] as
 export const NOTE_SIDES = ['over', 'left', 'right'] as const;
 export const MINDMAP_LAYOUTS = ['both', 'right'] as const;
 export const COMMIT_KINDS = ['normal', 'highlight', 'reverse'] as const satisfies readonly CommitKind[];
-export const CHART_KINDS = ['bar', 'hbar', 'stacked', 'line', 'area', 'pie', 'donut'] as const satisfies readonly ChartKind[];
+export { CHART_KINDS } from '../model/parts/chart.js';
+/** The ones that came with `format 3`. */
+export const NEW_CHART_KINDS = ['combo', 'scatter', 'radar', 'funnel', 'heatmap'] as const satisfies readonly ChartKind[];
 export const WIRE_VARIANTS = ['default', 'primary', 'secondary', 'danger', 'ghost'] as const;
 export const WIRE_DEVICES = ['phone', 'tablet', 'desktop'] as const satisfies readonly WireDevice[];
 export const WIRE_CONTROLS = [

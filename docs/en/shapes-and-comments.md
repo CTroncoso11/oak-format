@@ -1,6 +1,6 @@
 # Free shapes, notes and comments
 
-Three ways to add something that is not part of the diagram. They work in all eleven types, without indentation.
+Three ways to add something that is not part of the diagram. They work in all thirteen types, without indentation.
 
 ## Free shapes
 

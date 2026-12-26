@@ -1,4 +1,6 @@
 import type { ActionKind, ArrowSpeed, Ease, MotionPreset, Travel } from '../model/kinds.js';
+import type { BoxSide } from './keys.js';
+import type { SceneContent, SceneData, SceneStart, StartData } from './content/types.js';
 import type { AnimatedRole, SetKey } from '../model/look/animated.js';
 import type { LookIssue } from '../model/look/names.js';
 import type { Json } from '../model/model.js';
@@ -49,6 +51,10 @@ export interface SceneSource {
   pieces: readonly SourcePiece[];
   animate: AnimateSpec;
   definitions: SceneDefinitions;
+  /** The content type of each body, by its name. */
+  bodyTypes?: ReadonlyMap<string, string>;
+  /** What only `format 3` has: its datasets, its metrics and what is drawn with them. */
+  data?: StartData;
 }
 
 export type SceneValue = string | number | readonly number[];
@@ -71,6 +77,8 @@ export interface ScenePiece extends SourcePiece {
   band?: true;
   /** Its texts are not on its colour, as in a state with others inside: they keep theirs when it changes. */
   fixedInk?: true;
+  /** The texts that an action of the diagram writes over, as they are drawn. */
+  texts?: Readonly<Record<string, string>>;
 }
 
 export interface SceneInput {
@@ -79,10 +87,14 @@ export interface SceneInput {
   pieces: readonly ScenePiece[];
   animate: AnimateSpec;
   definitions: SceneDefinitions;
+  bodyTypes?: ReadonlyMap<string, string>;
   /** Missing when nothing plays: only what moves always is seen. */
   preset?: MotionPreset;
   /** What the presets play in this drawing, whatever its type; without it, the boxes and the connections of `pieces`. */
   graph?: MotionGraph;
+  data?: StartData;
+  /** What is already there when it starts: a tap goes on from what is seen. */
+  start?: SceneStart;
 }
 
 /** `jump`: the value changes at once at that instant. */
@@ -96,7 +108,7 @@ export interface TrackPoint {
 }
 
 /** `drawn` goes from 0 to 1 while a line is drawn by `show … [with: draw]`. */
-export type SceneProperty = SetKey | 'drawn';
+export type SceneProperty = SetKey | BoxSide | 'drawn';
 
 /**
  * What one property of one piece does during the whole round, with the layers of 4.8 already solved. It starts at 0 and ends at the
@@ -118,12 +130,43 @@ export interface SceneLoop {
   periodMs: number;
   frames: readonly (FrameLook & { at: number; ease?: Ease })[];
   /** What an action also touches in these pieces: it goes in their tracks and not here. */
-  inTracks: readonly SetKey[];
+  inTracks: readonly (SetKey | BoxSide)[];
+}
+
+/** From this instant of the round the packet is this one. */
+export interface PacketChange {
+  atMs: number;
+  packet: PacketDefinition;
+}
+
+/** One line of the card of a packet. A private value never gets here. */
+export interface CardLine {
+  text: string;
+  kind: 'header' | 'brace' | 'field';
+  /** What the last `data` did with it. */
+  mark?: 'new' | 'other' | 'gone';
+}
+export interface CardLook {
+  title: string;
+  color?: string;
+  lines: readonly CardLine[];
+}
+/** The data that a packet shows next to it. Its place is counted from the centre of the packet. */
+export interface SceneCard extends ScenePoint {
+  width: number;
+  height: number;
+  openMs: number;
+  closeMs: number;
+  /** Each one until the next one. */
+  looks: readonly { atMs: number; look: CardLook }[];
 }
 
 /** One packet that goes once through its connections. */
 export interface SceneTrip {
   packet: PacketDefinition;
+  /** What `data` changes while it is on its way. */
+  changes?: readonly PacketChange[];
+  card?: SceneCard;
   startMs: number;
   durationMs: number;
   ease: Ease;
@@ -137,10 +180,38 @@ export interface SceneTrip {
 export interface SceneCargo {
   piece: number;
   packet: PacketDefinition;
+  changes?: readonly PacketChange[];
   way: readonly (ScenePoint & { at: number })[];
   travelMs: number;
   everyMs: number;
   travel: Travel;
+}
+
+/** Where the drawing goes so that a part of it fills the view: it grows `scale` times from 0,0 and then moves. */
+export interface CameraView extends ScenePoint {
+  scale: number;
+}
+export interface CameraPoint {
+  atMs: number;
+  view: CameraView;
+  ease?: SceneEase;
+}
+export interface SceneCamera {
+  /** The part of the drawing that is seen whole. */
+  frame: MotionBox;
+  points: readonly CameraPoint[];
+  /** For who asks for less motion: the same views, one at once after another. */
+  cuts: readonly CameraPoint[];
+}
+
+/** Sparks from the centre of a piece. */
+export interface SceneBurst {
+  box: MotionBox;
+  startMs: number;
+  overMs: number;
+  sparks: number;
+  /** It comes back each `overMs`, as the animation that never stops which has it. */
+  always?: true;
 }
 
 /** One bar of the timeline. */
@@ -165,6 +236,12 @@ export interface Scene extends Timeline {
   trips: readonly SceneTrip[];
   cargo: readonly SceneCargo[];
   pieces: readonly ScenePiece[];
+  camera?: SceneCamera;
+  bursts?: readonly SceneBurst[];
+  /** What changes inside the pieces: numbers, texts and drawings. */
+  contents?: readonly SceneContent[];
+  /** The rows and the metrics during the round; `rowsAt` and `metricAt` read them. */
+  data?: SceneData;
   /** The frame that holds the drawing and everything that moves out of it. */
   bounds: MotionBox;
   /** What the drawing leaves out, with the path of its field in the diagram. */

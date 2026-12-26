@@ -9,10 +9,7 @@ export interface JsonObject {
 
 export const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** Sets a field whose name comes from the text: assigning `__proto__` would change the object itself. */
-export function put(obj: JsonObject, key: string, value: JsonValue): void {
-  Object.defineProperty(obj, key, { value, enumerable: true, configurable: true, writable: true });
-}
+export { put } from '../model/path.js';
 
 export function list(obj: JsonObject, key: string): JsonValue[] {
   const cur = obj[key];

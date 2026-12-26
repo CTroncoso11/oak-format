@@ -15,6 +15,13 @@ import { bool, num, str, textStyle } from './read.js';
 export const textPad = (fill: boolean | undefined): { x: number; y: number } => (fill ? { x: 10, y: 6 } : { x: 0, y: 2 });
 const TEXT_LINE = 12;
 
+export const CHART_SHAPE = { width: 420, height: 280, minWidth: 220, minHeight: 160 } as const;
+
+export const chartShapeSize = (width: number | undefined, height: number | undefined): Size => ({
+  w: Math.max(CHART_SHAPE.minWidth, width ?? CHART_SHAPE.width),
+  h: Math.max(CHART_SHAPE.minHeight, height ?? CHART_SHAPE.height),
+});
+
 /** What the size of a free shape depends on. */
 export interface SizedShape extends TextStyle {
   kind: FreeShapeKind;
@@ -58,6 +65,7 @@ const drawn = (size: Size): Size => ({ w: Math.round(size.w * 10) / 10, h: Math.
 export function shapeSize(kind: FreeShapeKind, shape: JsonObject): Size {
   const s = readShape(kind, shape);
   if (kind === 'text') return drawn(textShapeMetrics(s).size);
+  if (kind === 'chart') return drawn(chartShapeSize(s.width, s.height));
   const entry = catalogEntryOfShape(shape) ?? fallbackEntry('free', kind);
   return drawn(shapeMetrics(entry, s, geometryParams(entry, shape)).size);
 }

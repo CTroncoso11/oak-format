@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { Base, IconSchema, Id, StatusSchema, TECH, TechKeySchema } from './common.js';
+import { MessageDataShape } from './data.js';
 
 /* ---------- Sequence ---------- */
 
@@ -35,6 +36,8 @@ export interface SeqMessage {
   activate?: boolean;
   deactivate?: boolean;
   status?: z.infer<typeof StatusSchema>;
+  /** What it carries: the name of a body of the file. */
+  body?: string;
 }
 export interface SeqNote {
   note: string;
@@ -63,6 +66,7 @@ const MessageSchema = z.object({
   activate: z.boolean().optional(),
   deactivate: z.boolean().optional(),
   status: StatusSchema.optional(),
+  ...MessageDataShape,
 });
 const NoteSchema = z.object({ note: z.string(), over: z.array(Id).min(1).max(2), side: z.enum(['over', 'left', 'right']).default('over') });
 const DividerSchema = z.object({ divider: z.string() });

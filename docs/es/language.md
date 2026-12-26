@@ -11,6 +11,7 @@ Escribes texto plano. Una línea es una cosa. Esta página empieza con tres lín
 - [Comillas](#comillas)
 - [Líneas sobre todo el diagrama](#líneas-sobre-todo-el-diagrama)
 - [Format 2](#format-2)
+- [Format 3](#format-3)
 - [Ids y palabras reservadas](#ids-y-palabras-reservadas)
 
 ## Tu primer diagrama
@@ -24,7 +25,7 @@ cart -> pay
 
 ![Dos cajas, Carro y Pago, unidas por una flecha](../images/es/language-first.svg)
 
-1. La **primera línea** es el tipo del diagrama. `flow` es uno de los [once tipos](README.md#los-once-tipos).
+1. La **primera línea** es el tipo del diagrama. `flow` es uno de los [trece tipos](README.md#los-trece-tipos).
 2. Cada línea siguiente crea una **pieza**: un id y un texto.
 3. `cart -> pay` une dos piezas.
 
@@ -52,7 +53,7 @@ enough -> waiting : no
 - Una palabra antes del id da el tipo de la pieza: `decision enough "¿Alcanza?"`.
 - `start` y `end` pueden ir solos. Entonces el id es la misma palabra.
 
-Las palabras que van antes del id dependen del tipo. Cada [página de tipo](README.md#los-once-tipos) las lista.
+Las palabras que van antes del id dependen del tipo. Cada [página de tipo](README.md#los-trece-tipos) las lista.
 
 ## Conexiones
 
@@ -220,15 +221,40 @@ Lo necesitas para estas cinco líneas, y también para:
 
 Si lo olvidas, el error dice: «esto necesita el formato 2». Todo lo demás funciona sin él, y un archivo que no lo tiene sigue igual que siempre.
 
-- `2` es el único número. Un archivo para una versión más nueva da un [error](limits.md#errores-comunes).
+- Después de `2` solo está [`3`](#format-3), que agrega datos y toques. Un archivo para una versión más nueva da un [error](limits.md#errores-comunes).
 - En un archivo con varias [páginas](pages.md), va una sola vez, en la línea `pages`: `pages "Tienda" [format: 2]`.
 - Un nombre lleva minúsculas sin tilde, números y `-`, y empieza con una letra. Un color y un paquete pueden llamarse igual.
+
+## Format 3
+
+```oak
+architecture right format 3
+cliente "Cliente"
+api "API"
+cliente -> api : POST /pedidos [latency: 40ms, body: pedido]
+body pedido json "{ \"id\": 7 }"
+on tap api
+  camera api [zoom: 1.6]
+```
+
+`format 3` trae todo lo de format 2 y, además, datos y cosas que una persona puede tocar:
+
+| Línea | Qué es | Lee |
+|---|---|---|
+| `dataset pedidos`, con `columns` y `row` debajo | una tabla de datos | [datos](data.md#una-tabla-de-datos) |
+| `trace "GET /inicio"`, con llamadas debajo | cuánto tardan juntas las llamadas | [datos](data.md#tiempos-y-trazas) |
+| `heat latencia [data: dia, on: servicio]` | cajas pintadas según un número | [datos](data.md#un-mapa-de-calor) |
+| `on tap api`, con acciones debajo | qué hace un toque | [interacción](interaction.md#toca-una-pieza) |
+| `scenario normal "Compra normal"`, con pasos debajo | un caso con su final esperado | [interacción](interaction.md#escenarios) |
+| `body pedido json`, con un texto entre tres comillas | lo que lleva un mensaje | [interacción](interaction.md#cuerpos-lo-que-lleva-un-mensaje) |
+
+También abre los tipos [sankey](types/sankey.md) y [topic](types/topic.md), y [cinco tipos de gráfico](types/chart.md#los-tipos-de-format-3).
 
 ## Ids y palabras reservadas
 
 - Un id lleva letras, números, `_`, `.` y `-`. Sin espacios ni tildes.
 - Cada id es único en su diagrama.
 - Para usar una palabra reservada como id, escribe `node` antes: `node title "Título"`.
-- Con `format 2`, `color`, `style`, `motion`, `packet` e `icon` quedan reservadas al principio de una línea. En flow y architecture, escribe `node color "Color"`.
+- Con `format 2`, `color`, `style`, `motion`, `packet` e `icon` quedan reservadas al principio de una línea. En flow y architecture, escribe `node color "Color"`. Con `format 3`, también `dataset`, `body`, `scenario`, `on`, `trace` y `heat`.
 
-Ahora elige un [tipo de diagrama](README.md#los-once-tipos), o ten abierta la [hoja de referencia](cheat-sheet.md).
+Ahora elige un [tipo de diagrama](README.md#los-trece-tipos), o ten abierta la [hoja de referencia](cheat-sheet.md).

@@ -17,6 +17,8 @@ export function paintHex(p: Paint | string | undefined): string | undefined {
 /* ---------- Widths ---------- */
 
 export const WEIGHT_WIDTH: Record<EdgeWeightName, number> = { thin: 1, normal: 1.4, thick: 2.4 };
+/** Pixels of the widths by name on the line of a free shape. */
+export const SHAPE_WIDTH: Record<EdgeWeightName, number> = { thin: 1, normal: 1.5, thick: 2.5 };
 /** Pixels of the widths by name on the border of a box. */
 export const BORDER_WIDTH: Record<EdgeWeightName, number> = { ...WEIGHT_WIDTH, normal: 1.25 };
 /** Pixels of a width, with the ones its names have on that kind of line. */

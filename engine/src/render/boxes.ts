@@ -13,8 +13,11 @@ export interface SvgBoxes {
 
 export type BoxGroupClass = 'oak-node' | 'oak-zone' | 'oak-lane';
 
+/** Of the rows of a box: they are drawn as boxes, and nobody moves or picks them alone. */
+export const ROW_CLASS = 'oak-row';
+
 /** CSS selector of the groups of a class that carry a key (the web editor and the DOM parity test read them with it). */
-export const groupSelector = (cls: BoxGroupClass): string => `g.${cls}[data-path], g.${cls}[data-id]`;
+export const groupSelector = (cls: BoxGroupClass): string => `g.${cls}[data-path], g.${cls}[data-id]:not(.${ROW_CLASS})`;
 
 const GROUP_TAG = /<g\s[^>]*>/g;
 const ATTRIBUTE = /([\w:-]+)\s*=\s*"([^"]*)"/g;
@@ -51,7 +54,7 @@ export function boxesFromSvg(svg: string): SvgBoxes {
     if (key === undefined) continue;
     const classes = (attrs.get('class') ?? '').split(/\s+/);
     const box: Box = { x: num(attrs, 'x'), y: num(attrs, 'y'), w: num(attrs, 'w'), h: num(attrs, 'h') };
-    if (classes.includes('oak-node')) nodes[key] = box;
+    if (classes.includes('oak-node') && !classes.includes(ROW_CLASS)) nodes[key] = box;
     if (classes.includes('oak-zone')) zones[key] = box;
     if (classes.includes('oak-lane')) lanes[key] = box;
   }

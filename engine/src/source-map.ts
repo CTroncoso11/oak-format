@@ -1,4 +1,5 @@
 import { dslTexts } from './i18n/dsl.js';
+import { jsonPath, pathText } from './path-text.js';
 import {
   findNodeAtLocation,
   findNodeAtOffset,
@@ -54,10 +55,6 @@ class LineIndex {
     return { line: line + 1, col: at - start + 1, endCol: end - start + 1 };
   }
 }
-
-export const pathText = (path: readonly (string | number)[]): string => (path.length > 0 ? path.join('.') : dslTexts().source.root);
-/** A Zod issue path as JSON keys: Zod allows symbols, JSON never has them. */
-export const jsonPath = (path: readonly PropertyKey[]): (string | number)[] => path.filter((k): k is string | number => typeof k !== 'symbol');
 
 export function parseSource(text: string): ParsedSource {
   const errs: ParseError[] = [];

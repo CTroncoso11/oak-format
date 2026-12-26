@@ -7,8 +7,10 @@ import { boxMotionProblem, isLookKey, isOwnMotion, selectorKeys, takesLook, valu
 /* The rules of the format, the colours and the styles of a file. Without Zod: the text is also read in pages that do not carry it. The schemas of specs/look.ts use these same rules. */
 
 export const FORMAT_STYLES = 2;
+/** The first format with data: datasets, bodies, scenarios and what draws them. */
+export const FORMAT_DATA = 3;
 /** The highest format this program reads. */
-export const FORMAT_MAX = 2;
+export const FORMAT_MAX = 3;
 /** Most colours, most styles, most animations and most packets in a file. */
 export const LOOK_LIMIT = 100;
 
@@ -63,7 +65,7 @@ export function togetherProblems(element: Readonly<Record<string, unknown>>): Lo
   ];
 }
 
-/** What follows the first word of each definition line of a text. */
+/** What follows the first word of each definition line of a text, by the format that they came with. */
 const DEFINITION_SHAPES: Readonly<Record<string, RegExp>> = {
   color: /^[a-z][a-z\d-]*\s+"#[\da-f]{6}"$/i,
   style: /^(?:node|edge|shape|\.[a-z][a-z\d-]*)(?:\s*\[.*)?$/i,
@@ -72,6 +74,18 @@ const DEFINITION_SHAPES: Readonly<Record<string, RegExp>> = {
   icon: /^[a-z][a-z\d-]*\s+"\s*<svg/i,
   at: /^\d+(?:\.\d+)?%/,
 };
+const DATA_SHAPES: Readonly<Record<string, RegExp>> = {
+  dataset: /^[^\s"]+\s+"/,
+  body: /^[a-z][a-z\d-]*\s+(?:json|xml|yaml|csv|form|multipart|sql|graphql|text)\s*(?:\[[^\]]*\]\s*)?"/i,
+  scenario: /^[a-z][a-z\d-]*\s+"/i,
+  on: /^tap\s+\S/,
+  trace: /^".*"\s*\[\s*limit/,
+  heat: /^\S+\s*\[\s*(?:data|on|time|max)\s*:/,
+};
 
-/** Whether a line without a `format` was meant as a definition: it has the exact shape of one, but it is read as a box. */
-export const looksDefined = (word: string, rest: string): boolean => (Object.hasOwn(DEFINITION_SHAPES, word) ? (DEFINITION_SHAPES[word]?.test(rest.trim()) ?? false) : false);
+/** The format that a line without it was meant for: it has the exact shape of a definition, but it is read as a box. */
+export function meantFormat(word: string, rest: string): number | undefined {
+  const isIn = (shapes: typeof DEFINITION_SHAPES): boolean => Object.hasOwn(shapes, word) && (shapes[word]?.test(rest.trim()) ?? false);
+  if (isIn(DEFINITION_SHAPES)) return FORMAT_STYLES;
+  return isIn(DATA_SHAPES) ? FORMAT_DATA : undefined;
+}

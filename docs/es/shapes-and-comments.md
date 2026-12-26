@@ -1,6 +1,6 @@
 # Formas libres, notas y comentarios
 
-Tres maneras de agregar algo que no es parte del diagrama. Funcionan en los once tipos, sin indentar.
+Tres maneras de agregar algo que no es parte del diagrama. Funcionan en los trece tipos, sin indentar.
 
 ## Formas libres
 

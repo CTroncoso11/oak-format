@@ -1,18 +1,30 @@
 import { dslTexts } from '../i18n/dsl.js';
+import { lookTexts } from '../i18n/look.js';
 import type { Diagnostic } from '../source-map.js';
-import { ARROWS, formatWord, quote, isNumberText, type SourceLine, type Token } from './lexer.js';
+import { ARROWS, formatOfHead, formatWord, quote, isNumberText, type SourceLine, type Token } from './lexer.js';
 import { isArrowTok, isPunct, LOCKED_WORD, Out, ParseContext, suggest, type Path, type Span, type Tail } from './context.js';
 import { coerce, formatAny, formatValue, isObject, plain, put, record, ValueReader, type FieldKind, type FieldTable, type JsonObject, type JsonValue } from './values.js';
 import { DIAGRAM_TYPES, DIRECTIONS, includes } from './vocab.js';
 import { ANIMATE_KEYWORD, animateKeys, isAnimateLine, readAnimate, writeAnimate } from './animate.js';
-import { DEFINITION_WORDS, FORMAT_KEYWORD, explainDefinitions, formatIssue, isDefinitionLine, isTooNew, isWritableFormat, readDefinition, writableDefinitions, writeDefinitions } from './look.js';
+import { FORMAT_KEYWORD, definitionWords, explainDefinitions, formatIssue, isDefinitionLine, isTooNew, isWritableFormat, readDefinition, writableDefinitions, writeDefinitions } from './look.js';
+import { FORMAT_DATA, FORMAT_STYLES } from '../model/look/rules.js';
+import { sceneBlocks, writeSceneBlocks } from './scene-blocks.js';
 import { OVERLAY_KEYWORDS, isOverlayLine, overlayKeys, readOverlay, writeOverlay } from './overlay.js';
 
 export class DocParser extends ParseContext {
   private lastOrder: number | undefined;
 
-  constructor(readonly data: JsonObject) {
+  /** `format` is the one of the file, 1 without it: some words exist only from one on. */
+  constructor(
+    readonly data: JsonObject,
+    readonly format = 1,
+  ) {
     super();
+  }
+
+  /** Whether the words of `format 3` exist here. */
+  get hasData(): boolean {
+    return this.format >= FORMAT_DATA;
   }
 
   /** The place of the next style of the file. */
@@ -44,9 +56,14 @@ export class DocWriter extends Out {
   constructor(
     readonly data: Record<string, unknown>,
     private readonly reserved: ReadonlySet<string>,
+    readonly format = 1,
   ) {
     super();
     this.positions = isObject(data.positions) ? data.positions : undefined;
+  }
+
+  get hasData(): boolean {
+    return this.format >= FORMAT_DATA;
   }
 
   /** `@ x,y` for the first declaration of `id` that has a plain position. */
@@ -84,7 +101,11 @@ export interface Family {
   /** Statement keywords: a declaration whose id is one of them needs an explicit prefix. */
   keywords: readonly string[];
   /** A word allowed on the type line besides the direction (chart kind). */
-  headWord?: { key: string; values: readonly string[] };
+  headWord?: { key: string; values: readonly string[]; /** The ones that came with `format 3`. */ newer?: readonly string[] };
+  /** The type line has the id and the title of the diagram, `topic pedidos "Pedidos"`: what to say when there is no id. */
+  named?: () => string;
+  /** The top-level keys that the body writes only with `format 3`. */
+  dataKeys?: (data: Record<string, unknown>) => readonly string[];
   parse(lines: SourceLine[], doc: DocParser): void;
   write(w: DocWriter): void;
 }
@@ -178,6 +199,28 @@ export interface Inherited {
   format?: number;
 }
 
+const isFormatWord = (tok: Token): boolean => tok.kind === 'word' && tok.value === FORMAT_KEYWORD;
+const isHeadWord = (word: string): boolean => word === FORMAT_KEYWORD || includes(DIRECTIONS, word);
+
+/** Reads the id and the title after the type; returns the place of the next word. */
+function readName(doc: DocParser, head: SourceLine, missing: () => string): number {
+  const [typeTok, id, title] = head.tokens;
+  const isId = id !== undefined && (id.kind === 'str' || (id.kind === 'word' && !isHeadWord(id.value)));
+  if (!isId) {
+    doc.error(head, missing(), typeTok, undefined, ['id']);
+    return 1;
+  }
+  doc.data.id = id.value;
+  doc.mark(['id'], head, id);
+  if (title?.kind !== 'str') return 2;
+  doc.data.title = title.value;
+  doc.mark(['title'], head, title);
+  return 3;
+}
+
+/** `title "1" --> "*" b` is a relation of the class `title`: a text and an arrow after it. */
+const startsWithCardinality = ({ tokens: [first, card, arrow] }: SourceLine): boolean => first?.kind === 'word' && card?.kind === 'str' && isArrowTok(arrow);
+
 /** Reads one diagram from its top-level lines (the first one is the type line). `inherited` says that it is a page of a file. */
 export function parseDocument(roots: SourceLine[], families: Record<string, Family>, inherited?: Inherited): DocResult {
   const head = roots[0];
@@ -194,17 +237,15 @@ export function parseDocument(roots: SourceLine[], families: Record<string, Fami
     return { data: undefined, errors: probe.errors, locate: () => undefined };
   }
   const data: JsonObject = { type: typeTok.value };
-  const doc = new DocParser(data);
+  const doc = new DocParser(data, inherited?.format ?? formatOfHead(head.tokens) ?? (head.tokens.some(isFormatWord) ? FORMAT_STYLES : 1));
   doc.consume(head);
   doc.mark([], head);
   doc.mark(['type'], head, typeTok);
   const allowed = [...DIRECTIONS, ...(family.headWord?.values ?? [])];
-  let defines = inherited?.format !== undefined;
-  for (let i = 1; i < head.tokens.length; i++) {
+  for (let i = family.named ? readName(doc, head, family.named) : 1; i < head.tokens.length; i++) {
     const tok = head.tokens[i];
     if (!tok) continue;
-    if (tok.kind === 'word' && tok.value === FORMAT_KEYWORD) {
-      defines = true;
+    if (isFormatWord(tok)) {
       const next = head.tokens[i + 1];
       const value = next && !allowed.includes(next.value) ? next : undefined;
       if (value) i++;
@@ -226,6 +267,7 @@ export function parseDocument(roots: SourceLine[], families: Record<string, Fami
       doc.mark(['direction'], head, tok);
     } else if (family.headWord && family.headWord.values.includes(tok.value)) {
       data[family.headWord.key] = tok.value;
+      if (!doc.hasData && family.headWord.newer?.includes(tok.value)) doc.error(head, lookTexts().needsFormat(FORMAT_DATA), tok);
       doc.mark([family.headWord.key], head, tok);
     } else {
       doc.error(head, dslTexts().document.badHeadWord(tok.value, allowed.join(', '), suggest(tok.value, allowed)), tok);
@@ -237,7 +279,8 @@ export function parseDocument(roots: SourceLine[], families: Record<string, Fami
     const first = line.tokens[0];
     const word = first?.kind === 'word' && !isArrowTok(line.tokens[1]) ? first.value : undefined;
     const kind = word !== undefined && Object.hasOwn(directives, word) ? directives[word] : undefined;
-    if (defines && isDefinitionLine(line, data.type)) readDefinition(doc, line);
+    if (data.type === 'class' && startsWithCardinality(line)) body.push(line);
+    else if (isDefinitionLine(line, doc.format, data.type)) readDefinition(doc, line);
     else if (word === 'set') {
       doc.consume(line);
       readSet(doc, line);
@@ -260,7 +303,7 @@ export function parseDocument(roots: SourceLine[], families: Record<string, Fami
     } else body.push(line);
   }
   family.parse(body, doc);
-  explainDefinitions(doc.errors, body, defines);
+  explainDefinitions(doc.errors, body, doc.format);
   return { data, errors: doc.errors, locate: (path) => doc.locate(path) };
 }
 
@@ -286,17 +329,23 @@ function directiveLine(key: string, v: unknown, kind: FieldKind): string {
 /** Input that has no form in the target format (several pages as Mermaid): the caller's mistake, not a bug. */
 export class UnsupportedConversionError extends Error {}
 
-export function writeDocument(data: unknown, families: Record<string, Family>, inherited?: Inherited): string {
+export const writeDocument = (data: unknown, families: Record<string, Family>): string => writeLines(data, families).toString();
+
+export function writeLines(data: unknown, families: Record<string, Family>, inherited?: Inherited): Out {
   if (!isObject(data)) throw new UnsupportedConversionError(dslTexts().document.notADiagram);
   const type = data.type;
   const family = includes(DIAGRAM_TYPES, type) ? families[type] : undefined;
   if (!family) throw new UnsupportedConversionError(dslTexts().document.unsupportedType(JSON.stringify(type)));
   const directives: FieldTable = { ...BASE, ...family.directives };
   const format = !inherited && isWritableFormat(data.format) ? data.format : undefined;
-  const defines = format !== undefined || inherited?.format !== undefined;
-  const reserved = new Set([...(defines ? DEFINITION_WORDS : []), ...Object.keys(directives), ...family.keywords, ...OVERLAY_KEYWORDS, ANIMATE_KEYWORD, 'set', 'direction', 'positions', 'node']);
-  const w = new DocWriter(data, reserved);
+  const level = format ?? inherited?.format ?? 1;
+  const reserved = new Set([...definitionWords(level), ...Object.keys(directives), ...family.keywords, ...OVERLAY_KEYWORDS, ANIMATE_KEYWORD, 'set', 'direction', 'positions', 'node']);
+  const w = new DocWriter(data, reserved, level);
   const headParts: string[] = [String(type)];
+  const isNamed = family.named !== undefined && typeof data.id === 'string';
+  const isTitled = isNamed && typeof data.title === 'string';
+  if (isNamed) headParts.push(isHeadWord(String(data.id)) ? quote(String(data.id)) : formatWord(String(data.id)));
+  if (isTitled) headParts.push(quote(String(data.title)));
   const hw = family.headWord;
   const headValue = hw ? data[hw.key] : undefined;
   const headOk = hw !== undefined && includes(hw.values, headValue);
@@ -308,13 +357,14 @@ export function writeDocument(data: unknown, families: Record<string, Family>, i
   const sets: string[] = [];
   for (const [key, kind] of Object.entries(directives)) {
     const v = data[key];
-    if (v === undefined || (headOk && key === hw?.key)) continue;
+    if (v === undefined || (headOk && key === hw?.key) || (isTitled && key === 'title')) continue;
     if (fits(v, kind)) w.line(0, directiveLine(key, v, kind));
     else sets.push(key);
   }
   if (data.direction !== undefined && !dirOk) sets.push('direction');
-  const definitions = defines ? writableDefinitions(data) : {};
-  const known = new Set(['type', 'direction', ...(format !== undefined ? [FORMAT_KEYWORD] : []), ...Object.keys(definitions), ...Object.keys(directives), ...family.bodyKeys, ...overlayKeys(data), ...animateKeys(data)]);
+  const definitions = writableDefinitions(data, level);
+  const blocks = level >= FORMAT_DATA ? sceneBlocks(data) : {};
+  const known = new Set(['type', 'direction', ...(isNamed ? ['id'] : []), ...(format !== undefined ? [FORMAT_KEYWORD] : []), ...Object.keys(definitions), ...Object.keys(directives), ...family.bodyKeys, ...(level >= FORMAT_DATA ? (family.dataKeys?.(data) ?? []) : []), ...overlayKeys(data, level), ...animateKeys(data, level), ...Object.keys(blocks)]);
   for (const key of Object.keys(data)) if (!known.has(key) && data[key] !== undefined) sets.push(key);
   for (const key of family.optionalLists ?? []) {
     const v = data[key];
@@ -327,6 +377,7 @@ export function writeDocument(data: unknown, families: Record<string, Family>, i
   family.write(w);
   writeOverlay(w);
   writeAnimate(w);
+  writeSceneBlocks(w, blocks);
   if (family.positions) w.leftoverPositions();
-  return w.toString();
+  return w;
 }

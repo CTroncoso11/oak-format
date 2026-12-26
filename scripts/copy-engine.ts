@@ -14,8 +14,8 @@ if (ENGINE === ENGINE_COPY || !existsSync(join(ENGINE, 'src'))) throw new Error(
 
 /** The build loads these by their path, so no import names them. */
 const LOADED = ['src/icon-shards.ts', 'src/icon-libs.ts', 'src/model/icons/withheld.ts'];
-/** Records of how the icons were made. */
-const NOT_READ = new Set(['skipped.json', 'README.md']);
+/** Records of how the icons were made, and the player of the pages that the editor exports: this package has its own. */
+const NOT_READ = new Set(['skipped.json', 'README.md', 'page-player.js']);
 
 const inside = (file: string): string | undefined => {
   const path = relative(ENGINE, file);

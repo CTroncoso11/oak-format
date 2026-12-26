@@ -3,21 +3,27 @@ import { ICONS, dataBox, esc, legendHtml, r, svgDoc, text, type LegendItem, type
 import { measure } from '../text.js';
 import { allPinned, bounds, holdShadows, layoutGraph, linesRoom, pinned, routeContext, unplaced, warningsOf, type Box, type LaidEdge, type Layout, type LayoutItem, type Positions } from './graph.js';
 import { hasManualPath, routeFromContext, type Obstacle } from './route.js';
-import { checkEdgeEnds, edgeInputs, edgeLegend, prepareEdges, renderEdges, type PreparedEdge } from './edges.js';
+import { checkEdgeEnds, edgeInputs, edgeLegend, prepareEdges, renderEdges, withMarks, type PreparedEdge } from './edges.js';
 import { nodeGroup } from './effects.js';
 import { footprint, footprints, landEnds, turnIn, type Turns } from './turn.js';
 import { turnOf } from './turned.js';
 import { drawFlowNode, flowPaint } from './nodes/flow.js';
 import { flowMetrics, type FlowMetrics } from '../size/flow.js';
 import { serverTexts } from '../i18n/server.js';
+import { latencySuffix, latencyText } from './latency.js';
 
 const LANE_TITLE = { size: 10, weight: 600, letterSpacing: 0.12, upper: true } as const;
 
 function guard(e: Edge, nodes: Map<string, FlowNode>): string | undefined {
   if (!e.label) return undefined;
   const from = nodes.get(e.from);
-  if (from?.kind !== 'decision' || /^\[.*\]$/.test(e.label)) return e.label;
-  return `[${e.label}]`;
+  if (from?.kind !== 'decision') return e.label;
+  // The latency that `withLatency` joined is not part of the condition.
+  if (e.latencyMs !== undefined && e.label === latencyText(e.latencyMs)) return e.label;
+  const suffix = e.latencyMs === undefined ? '' : latencySuffix(e.latencyMs);
+  const tail = e.label.endsWith(suffix) ? suffix : '';
+  const condition = e.label.slice(0, e.label.length - tail.length);
+  return /^\[.*\]$/.test(condition) ? e.label : `[${condition}]${tail}`;
 }
 
 const LANE_GAP = 26;
@@ -129,7 +135,7 @@ async function stackedLanes(
     const to = { box: t, turn: turnIn(turns, e.to) };
     const points = landEnds(crossRoute(footprint(s, from.turn), footprint(t, to.turn), sLane, tLane, obstacles(sl, e.from), obstacles(tl, e.to)), from, to);
     const knee = points.find((p, i) => i > 0 && (points[i - 1]?.x ?? p.x) === p.x && Math.abs(p.y - (sLane.y + sLane.height + LANE_GAP / 2)) < 1) ?? points[1];
-    const label = knee && e.lines.length > 0 ? { x: knee.x + 6, y: knee.y - 8 - (e.lines.length - 1) * 12, width: 0, height: 0 } : undefined;
+    const label = knee && (e.lines.length > 0 || e.mark) ? { x: knee.x + 6, y: knee.y - 8 - (e.lines.length - 1) * 12, width: 0, height: 0 } : undefined;
     laid.set(e.id, { id: e.id, points, label });
   }
 
@@ -217,9 +223,12 @@ export async function renderFlow(spec: FlowSpec): Promise<RenderedDiagram> {
   }
   const loose = spec.nodes.filter((n) => !inLane.has(n.id)).map((n) => n.id);
   const annotationEdge = (e: Edge): boolean => nodes.get(e.from)?.kind === 'annotation' || nodes.get(e.to)?.kind === 'annotation';
-  const edges = prepareEdges(
-    spec.edges.map((e) => (annotationEdge(e) ? { ...e, kind: 'plain', line: 'dashed', start: 'none', end: 'none' } : e)),
-    (e) => guard(e, nodes),
+  const edges = withMarks(
+    prepareEdges(
+      spec.edges.map((e) => (annotationEdge(e) ? { ...e, kind: 'plain', line: 'dashed', start: 'none', end: 'none' } : e)),
+      (e) => guard(e, nodes),
+    ),
+    spec,
   );
 
   let layout: Layout;

@@ -1,4 +1,5 @@
 import { dslTexts } from '../i18n/dsl.js';
+import { FORMAT_DATA } from '../model/look/rules.js';
 
 export type TokenKind = 'word' | 'str' | 'punct';
 
@@ -22,6 +23,8 @@ export interface SourceLine {
   tokens: Token[];
   lexErrors: LexError[];
   children: SourceLine[];
+  /** The raw text between """ that starts at the end of this line. */
+  block?: string;
 }
 
 /** Crow's-foot relation arrows (`||--o{`), which contain the punctuation `{` and `}`. */
@@ -60,7 +63,8 @@ function readWord(raw: string, i: number): number {
   return j;
 }
 
-export function tokenize(raw: string): { tokens: Token[]; errors: LexError[] } {
+/** `end` is where the line stops being read: at its comment, or after its last character. */
+export function tokenize(raw: string): { tokens: Token[]; errors: LexError[]; end: number } {
   const tokens: Token[] = [];
   const errors: LexError[] = [];
   let i = 0;
@@ -97,7 +101,7 @@ export function tokenize(raw: string): { tokens: Token[]; errors: LexError[] } {
     tokens.push({ kind: 'word', value: raw.slice(i, end), start: i, end });
     i = end;
   }
-  return { tokens, errors };
+  return { tokens, errors, end: Math.min(i, raw.length) };
 }
 
 function indentOf(raw: string): number {
@@ -128,21 +132,81 @@ function checkNesting(line: SourceLine, level: number): void {
   }
 }
 
+/* ---------- Raw blocks (only from `format 3` on) ---------- */
+
+export const FORMAT_KEYWORD = 'format';
+/** The only word whose line can open a block. */
+export const BLOCK_WORD = 'body';
+export const FENCE = '"""';
+export const isFence = (raw: string): boolean => raw.trim() === FENCE;
+
+/** The number after `format` in the first line of a file, on its own or between the brackets of `pages`. */
+export function formatOfHead(tokens: readonly Token[]): number | undefined {
+  const at = tokens.findIndex(({ kind, value }) => kind === 'word' && (value === FORMAT_KEYWORD || value.startsWith(`${FORMAT_KEYWORD}:`)));
+  const word = tokens[at]?.value.slice(FORMAT_KEYWORD.length + 1);
+  const next = tokens[at + 1];
+  const written = word || (next?.kind === 'punct' && next.value === ':' ? tokens[at + 2]?.value : next?.value);
+  return at >= 0 && written !== undefined && isNumberText(written) ? Number(written) : undefined;
+}
+
+interface Opening {
+  tokens: Token[];
+  error?: LexError;
+}
+
+/** What is before the quotes that open a block, or undefined when the line does not open one. */
+function openingOf(raw: string, first: Token | undefined, second: Token | undefined): Opening | undefined {
+  if (first?.kind !== 'word' || first.value !== BLOCK_WORD || (second?.kind === 'word' && ARROWS.has(second.value))) return undefined;
+  for (let at = raw.indexOf(FENCE); at >= 0; at = raw.indexOf(FENCE, at + 1)) {
+    const before = raw.slice(0, at);
+    const { tokens, errors, end } = tokenize(before);
+    if (errors.length > 0 || end < before.length) continue;
+    const start = at + FENCE.length;
+    const after = raw.slice(start);
+    if (after.includes(FENCE)) return undefined;
+    const text = after.trimStart();
+    const isRest = text !== '' && !text.startsWith('#');
+    return { tokens, ...(isRest ? { error: { col: start + 1, endCol: raw.trimEnd().length + 1, message: dslTexts().data.afterBlock } } : {}) };
+  }
+  return undefined;
+}
+
+/** A line of a block without the indent of the line that opens it. */
+function dedent(raw: string, width: number): string {
+  let at = 0;
+  for (let taken = 0; taken < width && (raw[at] === ' ' || raw[at] === '\t'); at++) taken += raw[at] === '\t' ? 4 : 1;
+  return raw.slice(at);
+}
+
 /** Splits the text into lines with tokens and nests each line under the nearest previous line with a smaller indent. */
 export function buildTree(text: string): SourceLine[] {
   const roots: SourceLine[] = [];
   const stack: SourceLine[] = [];
-  text.split('\n').forEach((rawLine, idx) => {
-    const raw = rawLine.endsWith('\r') ? rawLine.slice(0, -1) : rawLine;
-    const { tokens, errors } = tokenize(raw);
-    if (tokens.length === 0) return;
-    const line: SourceLine = { no: idx + 1, indent: indentOf(raw), raw, tokens, lexErrors: errors, children: [] };
+  const lines = text.split('\n').map((raw) => (raw.endsWith('\r') ? raw.slice(0, -1) : raw));
+  let hasBlocks = false;
+  let next = 0;
+  while (next < lines.length) {
+    const idx = next++;
+    const raw = lines[idx] ?? '';
+    const read = tokenize(raw);
+    const opening: Opening | undefined = hasBlocks ? openingOf(raw, read.tokens[0], read.tokens[1]) : undefined;
+    const tokens: Token[] = opening?.tokens ?? read.tokens;
+    if (tokens.length === 0) continue;
+    const line: SourceLine = { no: idx + 1, indent: indentOf(raw), raw, tokens, lexErrors: opening ? (opening.error ? [opening.error] : []) : read.errors, children: [] };
+    if (opening) {
+      const close = lines.findIndex((other, i) => i >= next && isFence(other));
+      if (close < 0) line.lexErrors.push({ col: (tokens[0]?.start ?? 0) + 1, endCol: raw.trimEnd().length + 1, message: dslTexts().data.unclosedBlock });
+      const end = close < 0 ? lines.length : close;
+      line.block = lines.slice(next, end).map((other) => dedent(other, line.indent)).join('\n');
+      next = end + 1;
+    }
+    if (roots.length === 0) hasBlocks = (formatOfHead(tokens) ?? 0) >= FORMAT_DATA;
     while (stack.length > 0 && (stack[stack.length - 1]?.indent ?? 0) >= line.indent) stack.pop();
     checkNesting(line, stack.length);
     const parent = stack[stack.length - 1];
     (parent ? parent.children : roots).push(line);
     stack.push(line);
-  });
+  }
   return roots;
 }
 

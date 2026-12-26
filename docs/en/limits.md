@@ -35,7 +35,7 @@ a -> b
 ```
 
 ```text
-1:1 The first line must be the diagram type (flow, architecture, gantt, sequence, er, class, state, mindmap, gitgraph, chart, wireframe), not “a”. Did you mean “er”?
+1:1 The first line must be the diagram type (flow, architecture, gantt, sequence, er, class, state, mindmap, gitgraph, chart, wireframe, sankey, topic), not “a”. Did you mean “er”?
 ```
 
 **No spaces around the arrow.** Write `a -> b`.
@@ -136,7 +136,7 @@ a "Order"
 ```
 
 ```text
-1:6 This file uses format 9 and this program understands up to 2.
+1:6 This file uses format 9 and this program understands up to 3.
 ```
 
 **A label without the colon.** Write `a -> b : pays`.
@@ -317,10 +317,26 @@ Over a limit there is always a message. Most of them are errors, and nothing is 
 - a round of more than 60 seconds;
 - a round that repeats too much: only its first times are drawn.
 
+### Data, scenarios and bodies
+
+| Thing | Limit |
+|---|---|
+| `dataset` | 20 in a file, each one with 30 columns and 500 rows |
+| rows that a live table shows | from 1 to 20 |
+| `body` | 100 in a file, 64 KB each one |
+| fields of a packet | 12 |
+| endpoints of a box | 12 |
+| `scenario` | 20 in a diagram |
+| `trace` | 200 calls, one below another up to 20 levels |
+| `latency` | one hour |
+| `zoom` of `camera` | from 1 to 4 |
+| a sankey | 60 stages and 200 connections |
+| a topic | 12 partitions, 200 events and 6 groups |
+
 ### The rest
 
 - The library reads `.oak` only.
-- It shows and does not edit: a person cannot change the diagram with the mouse.
+- It shows and does not edit: a person can touch, choose and open, but cannot change the diagram.
 - It does not open other files: a `page` with `file` cannot be drawn.
 - A page must come from a web server. If you open it as a file, the diagram does not load.
 - If your site has a `Content-Security-Policy`, its `script-src` must have `'wasm-unsafe-eval'`. Without it, flow, architecture, ER, class and state diagrams are not drawn.
@@ -328,7 +344,7 @@ Over a limit there is always a message. Most of them are errors, and nothing is 
 - In a page that has `require-trusted-types-for 'script'`, `mount`, `run` and `<oak-diagram>` show an error in the place of the diagram. There, put an SVG of `render` in an `<img>`.
 - A drawing that takes more than one minute is stopped with an error.
 - `validate` gives only the first wrong id of each diagram. Correct it and check again. Of the names of `format 2` that do not exist, it gives all.
-- `gantt`, `chart`, `sequence`, `mindmap`, `gitgraph` and `wireframe` take no positions by hand: there `@ x,y` is an error, or part of the text if the text has no quotes.
+- `gantt`, `chart`, `sequence`, `mindmap`, `gitgraph`, `wireframe`, `sankey` and `topic` take no positions by hand: there `@ x,y` is an error, or part of the text if the text has no quotes.
 - `via` takes 64 points at most, `fontSize` goes from 8 to 48 and `rotate` from -360 to 360.
 - Above 1000 pieces the engine uses a faster and less tidy layout. `render` tells you in `warnings`.
 - `stringify` writes the text in one fixed form. Your `#` notes and your spaces are lost.
@@ -339,9 +355,11 @@ What a page downloads, compressed with gzip:
 
 | File | Size | When |
 |---|---|---|
-| `oak-format.js` | 47 kB | always |
-| `draw.js` | 272 kB | with the first diagram |
+| `oak-format.js` | 66 kB | always |
+| `draw.js` | 350 kB | with the first diagram |
 | `elk.js` and `elk.wasm` | 1854 kB | with the first flow, architecture, ER, class or state diagram: they find the places |
+| `play.js` | 9 kB | with the first diagram that has a touch, a scenario or a heat map with moments |
+| `body.js` | 12 kB | with the first diagram that has a body |
 | one file of `icons` | 66 kB at most | when a diagram uses an icon of that file |
 
 Your server must compress `.wasm` files too: without it, `elk.wasm` is 5.8 MB. `elk-node.js` is for Node, and no page downloads it.
@@ -354,4 +372,4 @@ How long a drawing takes:
 | the next ones, of a usual size | 2 to 12 ms |
 | a flow of 200 boxes | 20 to 33 ms |
 
-These are the numbers of fourteen measurements in Chrome 159 and Node 24, on 25 December 2026, on a computer with an AMD Ryzen 9 5900X that was busy with other work. Yours will give other numbers. The numbers of the last one are in [measurements.json](../../docs-data/measurements.json).
+These are the numbers of one measurement of this version in Chrome 159 and Node 24, on 26 December 2026, on a computer with an AMD Ryzen 9 5900X that was busy with other work. Yours will give other numbers. They are in [measurements.json](../../docs-data/measurements.json).

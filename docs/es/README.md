@@ -49,7 +49,7 @@ animate
 2. [El lenguaje .oak](language.md): paso a paso, desde tres líneas.
 3. [Hoja de referencia](cheat-sheet.md): todo en una página.
 
-## Los once tipos
+## Los trece tipos
 
 | Tipo | Muestra |
 |---|---|
@@ -64,6 +64,8 @@ animate
 | [gitgraph](types/gitgraph.md) | ramas y uniones |
 | [chart](types/chart.md) | números |
 | [wireframe](types/wireframe.md) | bocetos de pantallas |
+| [sankey](types/sankey.md) | cómo se reparte una cantidad |
+| [topic](types/topic.md) | una cola de eventos y quién la lee |
 
 ## Sigue
 
@@ -74,6 +76,8 @@ animate
 - [Varias páginas](pages.md)
 - [Animación](animation.md)
 - [Escenas: paquetes, animaciones propias y acciones](scenes.md)
+- [Datos: tablas vivas, gráficos, medidores, mapas de calor y tiempos](data.md)
+- [Toques, escenarios y cuerpos](interaction.md)
 
 ## Úsalo en tu código
 

@@ -8,6 +8,7 @@ import { asArray, asRecord, declLine, idOf, join, readDeclTail, readLinkTail } f
 
 const PARTICIPANT: FieldTable = { label: 'str', kind: { enum: PARTICIPANT_KINDS }, tech: 'str', icon: 'str', status: { enum: STATUSES } };
 const MESSAGE: FieldTable = { label: 'str', kind: { enum: MESSAGE_KINDS }, activate: 'bool', deactivate: 'bool', status: { enum: STATUSES } };
+const MESSAGE_3: FieldTable = { ...MESSAGE, body: 'str' };
 const NOTE: FieldTable = { note: 'str', over: 'strs', side: { enum: NOTE_SIDES } };
 const DIVIDER: FieldTable = { divider: 'str' };
 const BLOCK: FieldTable = { label: 'str', block: { enum: BLOCK_KINDS }, steps: 'any', else: 'any' };
@@ -79,7 +80,7 @@ function readSimple(doc: DocParser, line: SourceLine, steps: JsonValue[], path: 
     const kind = ARROW_KIND[arrow];
     if (kind !== undefined) msg.kind = kind;
     doc.mark(stepPath, line);
-    readLinkTail(doc, line, 3, msg, stepPath, MESSAGE, dslTexts().what.message);
+    readLinkTail(doc, line, 3, msg, stepPath, doc.hasData ? MESSAGE_3 : MESSAGE, dslTexts().what.message);
     steps.push(msg);
   } else if (w === 'note') {
     const note: JsonObject = {};
@@ -193,7 +194,7 @@ function writeStep(w: DocWriter, raw: unknown, depth: number): void {
     const arrow = raw.kind === undefined ? '->' : typeof raw.kind === 'string' && Object.hasOwn(KIND_ARROW, raw.kind) ? KIND_ARROW[raw.kind] : undefined;
     const label = typeof raw.label === 'string' ? `: ${formatText(raw.label)}` : undefined;
     const skip = ['from', 'to', ...(arrow && raw.kind !== undefined ? ['kind'] : []), ...(label ? ['label'] : [])];
-    w.line(depth, join(formatWord(String(raw.from)), arrow ?? '->', formatWord(String(raw.to)), label, writeAttrs(raw, MESSAGE, { skip })));
+    w.line(depth, join(formatWord(String(raw.from)), arrow ?? '->', formatWord(String(raw.to)), label, writeAttrs(raw, w.hasData ? MESSAGE_3 : MESSAGE, { skip })));
   }
 }
 

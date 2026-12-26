@@ -78,6 +78,26 @@ animate scene                          # only what is below moves
 
 More in [Scenes](scenes.md).
 
+## Data and touches
+
+They need `format 3` on the first line.
+
+| I want | I write |
+|---|---|
+| a table of data | `dataset orders`, and indented `columns id number, state text` and `row 1, paid` |
+| a box with its rows | `db "Orders" [table: orders, rows: 5]` |
+| a chart from the table | `data orders [by: product, sum: total]` |
+| a meter | `api "API" [meter: cpu, value: 40, warn: 70, crit: 85, max: 100, unit: "%"]` |
+| colours by value | `heat latency [data: day, on: service, time: hour]` |
+| the time of a call | `a -> b [latency: 40ms]` |
+| an endpoint | indented below its box, `endpoint new POST /orders [status: 201]` |
+| what a touch does | `on tap api`, and indented the actions |
+| a case with its end | `scenario ok "It works" [expect: 201]`, and indented its steps |
+| what a message carries | `body order json """`, the text, `"""`, and then `a -> b [body: order]` |
+| a value that nobody sees | below its packet, `token: "abc" [private]` |
+
+More in [Data](data.md) and in [Touch, scenarios and bodies](interaction.md).
+
 ## Each type
 
 | Type | Main lines |
@@ -93,6 +113,8 @@ More in [Scenes](scenes.md).
 | [gitgraph](types/gitgraph.md) | `commit Message`, `branch x`, `checkout main`, `merge x` |
 | [chart](types/chart.md) | `chart bar`, `categories Jan, Feb`, `series Sales 12, 19` |
 | [wireframe](types/wireframe.md) | `screen "Login"`, indented `input Email`, `button Enter [variant: primary]` |
+| [sankey](types/sankey.md) | `sankey right format 3`, `web "Web"`, `web -> paid : 120` |
+| [topic](types/topic.md) | `topic orders "Orders" format 3`, `partitions 3`, `event Ana "created"`, `group mail "Mail"` |
 | [several pages](pages.md) | `pages "Title"`, `page id "Name"` with a diagram indented |
 
 ## In a web page

@@ -153,7 +153,8 @@ export function applyMotion(svg: string, opts: MotionOptions): string {
   });
   if (graph.moving) out = out.replace(FREE_ARROW, withArrowLayer);
   if (scene) out = applyScene(out, scene, { icons: opts.scene?.definitions.icons, ...(scope === undefined ? {} : { prefix: `oaks-${scope}` }), ...(timeline ? { written: (index) => scopedLine(builtLine(timeline, index), scope) } : {}) });
-  if (preset === 'walkthrough') out = wrapCamera(out);
+  // The camera of the actions goes in place of the one that follows the steps.
+  if (preset === 'walkthrough' && !scene?.camera) out = wrapCamera(out);
   if (timeline) out = withCaptions(out, timeline);
   if (preset === 'pulse') out = addRootClass(out, 'oak-pulse');
   const paces = graph.paces ?? [];

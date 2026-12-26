@@ -70,7 +70,7 @@ export const FREE_SHAPE_KINDS = [
   'heart', 'lightning', 'donut', 'no-symbol', 'frame', 'stick-figure', 'person', 'brace', 'bracket', 'swimlane',
   'group-box', 'block-arrow', 'block-arrow-double', 'step', 'process-arrow',
   'subject', 'expansion-region', 'lifeline', 'activation', 'destroy', 'fragment', 'interaction-frame', 'gate',
-  'icon', 'table', 'list', 'container', 'partial-rect',
+  'icon', 'table', 'list', 'container', 'partial-rect', 'chart',
 ] as const;
 export type FreeShapeKind = (typeof FREE_SHAPE_KINDS)[number];
 
@@ -79,7 +79,7 @@ export const DRAW_LANGS = ['es', 'en'] as const;
 export type DrawLang = (typeof DRAW_LANGS)[number];
 
 /** Free shapes whose outline is their box: an arrow may touch any point of a side, not only its middle. */
-export const BOXY_SHAPES: ReadonlySet<string> = new Set<FreeShapeKind>(['rect', 'text', 'table', 'list', 'container', 'partial-rect', 'icon', 'note', 'card', 'frame', 'swimlane', 'group-box']);
+export const BOXY_SHAPES: ReadonlySet<string> = new Set<FreeShapeKind>(['rect', 'text', 'table', 'list', 'container', 'partial-rect', 'icon', 'note', 'card', 'frame', 'swimlane', 'group-box', 'chart']);
 
 export const LIST_STYLES = ['none', 'bullet', 'number'] as const;
 export type ListStyle = (typeof LIST_STYLES)[number];
@@ -135,7 +135,9 @@ export type EaseName = (typeof EASES)[number];
 /** A name, or the four numbers of a `cubic-bezier`. */
 export type Ease = EaseName | [number, number, number, number];
 
-export const ACTION_KINDS = ['send', 'play', 'set', 'show', 'hide'] as const;
+export const ACTION_KINDS = ['send', 'play', 'set', 'show', 'hide', 'count', 'write', 'camera', 'insert', 'update', 'delete', 'select', 'data'] as const;
+/** The ones that `format 2` knows. */
+export const FORMAT_2_ACTIONS = ['send', 'play', 'set', 'show', 'hide'] as const satisfies readonly ActionKind[];
 export type ActionKind = (typeof ACTION_KINDS)[number];
 
 /** The transitions of `show` and `hide`; `draw` is only for connections. */

@@ -7,12 +7,12 @@ import { inOwnLang } from '@engine/i18n/own-lang';
 import { serverEs } from '@engine/i18n/es/server';
 import { serverTexts } from '@engine/i18n/server';
 import type { IconShard } from '@engine/model/icons/shards';
-import { MOTION_PRESETS, applyMotion, presetOf, type MotionPreset } from '@engine/motion/index';
+import { MOTION_PRESETS, applyMotion, motionTimeline, presetOf, type MotionPreset } from '@engine/motion/index';
 import { motionOptionsOf } from '@engine/motion/options';
 import { diagramHeader } from '@engine/page';
 import { readDiagram, readPages, type LookIssue } from '@engine/read-diagram';
+import { heatMoments, heatSpecAt } from '@engine/render/frames';
 import { renderDiagram } from '@engine/render/index';
-import { sceneSourceOf } from '@engine/scene/index';
 import { standaloneSvg } from '@engine/standalone-svg';
 import { viewBoxOf } from '@engine/svg';
 import { EXPORT_BACKGROUNDS, EXPORT_THEMES, lookClasses, type Look } from '@engine/theme';
@@ -24,6 +24,7 @@ import { Pending } from './pending.ts';
 import { icons, setSupply } from './platform.ts';
 import { DRAW_WORKER, NOT_LOADED, messageOf, workerScope, type Answer, type DrawJob, type Drawing, type FromDraw, type Job, type Need, type Supply, type ToDraw } from './protocol.ts';
 import { problemOf, readOak } from './reading.ts';
+import { bodiesOf, movesByItself, playableOf, playedOf, programOf } from './programs.ts';
 import { cleanXml, isInert } from './safe.ts';
 import { hostCss } from './scope-css.ts';
 import { TEXTS } from './texts.ts';
@@ -108,10 +109,16 @@ function fileProblem(reading: Reading, sheet: Sheet, file: string): OakProblem {
   return problemOf({ ...(reading.locate([...pathOf(reading, sheet), 'file']) ?? FIRST), message: TEXTS[reading.lang].filePage(file) });
 }
 
-async function render(reading: Reading, sheet: Sheet): Promise<{ spec: DiagramSpec; rendered: Awaited<ReturnType<typeof renderDiagram>> } | { problem: OakProblem }> {
+/** The diagram at a moment of its heat map; the last one is the one that it has. */
+function atMoment(spec: DiagramSpec, moment: number | undefined): DiagramSpec {
+  const found = moment === undefined ? undefined : heatMoments(spec)[moment];
+  return found === undefined ? spec : heatSpecAt(spec, found);
+}
+
+async function render(reading: Reading, sheet: Sheet, moment?: number): Promise<{ spec: DiagramSpec; rendered: Awaited<ReturnType<typeof renderDiagram>> } | { problem: OakProblem }> {
   if ('file' in sheet.diagram) return { problem: fileProblem(reading, sheet, sheet.diagram.file) };
   try {
-    return { spec: sheet.diagram, rendered: await renderDiagram(sheet.diagram) };
+    return { spec: sheet.diagram, rendered: await renderDiagram(atMoment(sheet.diagram, moment)) };
   } catch (error) {
     if (messageOf(error) === NOT_LOADED) throw error;
     return { problem: problemOfError(reading, error, sheet) };
@@ -139,22 +146,24 @@ const lookOf = ({ theme, background }: DrawJob): Look => ({
 /** A name that is not a preset counts as none, like the other options. */
 const askedPreset = ({ motion }: DrawJob): MotionPreset | undefined => MOTION_PRESETS.find((preset) => preset === motion?.preset);
 
-/** Whether something moves when nobody asks for a preset: a movement of its own, a packet or the actions of a step. */
-const movesByItself = (svg: string, spec: DiagramSpec): boolean => sceneSourceOf(spec) !== undefined || applyMotion(svg, { hover: false }) !== svg;
-
 async function draw(reading: Reading, job: DrawJob): Promise<Answer> {
   if (reading.errors.length > 0) return { problems: await check(reading) };
   const read = sheetsOf(reading);
   if ('problems' in read) return read;
   const sheet = read.sheets.find(({ id }) => id === job.page) ?? read.sheets[0];
   if (!sheet) return { problems: [] };
-  const out = await render(reading, sheet);
+  const out = await render(reading, sheet, job.moment);
   if ('problem' in out) return { problems: [out.problem] };
 
   const { spec, rendered } = out;
-  const motion = job.motion && motionOptionsOf(spec, { motion: askedPreset(job), hover: true });
+  const play = playableOf(spec);
+  const program = programOf(rendered.svg, spec, job);
+  const motion = program ? undefined : job.motion && motionOptionsOf(spec, { motion: askedPreset(job), hover: true });
+  const timeline = play && motion && motionTimeline(rendered.svg, motion);
   const look: Look = { ...lookOf(job), animated: motion !== undefined && !presetOf(motion) };
-  const svg = motion ? applyMotion(rendered.svg, motion) : rendered.svg;
+  const svg = program?.svg ?? (motion ? applyMotion(rendered.svg, motion) : rendered.svg);
+  const round = program?.round ?? (timeline ? { timeline: playedOf(timeline) } : undefined);
+  const bodies = bodiesOf(spec, play);
   const { width, height } = viewBoxOf(svg) ?? rendered;
   const drawing: Drawing = {
     svg: cleanXml(standaloneSvg(svg, look)),
@@ -167,6 +176,9 @@ async function draw(reading: Reading, job: DrawJob): Promise<Answer> {
     css: sheetCss,
     classes: lookClasses(look),
     animates: spec.animate !== undefined || movesByItself(rendered.svg, spec),
+    ...(play ? { play } : {}),
+    ...(round ? { round } : {}),
+    ...(bodies ? { bodies } : {}),
   };
   if (![drawing.svg, drawing.header, drawing.legend].every(isInert)) return { problems: [problemOf({ ...FIRST, message: TEXTS[job.lang].unsafe })] };
   return { drawing };

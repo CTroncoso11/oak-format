@@ -9,13 +9,24 @@ export class Sheet {
   readonly rules: Rules;
   readonly defs: MarkupElement[] = [];
   private count = 0;
+  private forCalm: Sheet | undefined;
 
   /** `prefix`: how every name starts. */
   constructor(
-    loop: boolean,
+    private readonly loop: boolean,
     private readonly prefix: string,
   ) {
     this.rules = new Rules(loop, prefix);
+  }
+
+  /** What plays for who asks for less motion, in place of the rest. */
+  get calm(): Sheet {
+    return (this.forCalm ??= new Sheet(this.loop, `${this.prefix}-calm`));
+  }
+
+  /** The rules of `calm`, or '' when nothing has any. */
+  writeCalm(): string {
+    return this.forCalm?.rules.write() ?? '';
   }
 
   newId(): string {

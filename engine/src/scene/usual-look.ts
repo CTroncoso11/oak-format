@@ -1,8 +1,7 @@
 import type { EdgeLine, EdgeWeightName } from '../model/kinds.js';
 import type { AnimatedRole } from '../model/look/animated.js';
 import { GRADIENT_ID } from '../render/gradient.js';
-import { BORDER_WIDTH, WEIGHT_WIDTH, weightPx } from '../render/paint.js';
-import { SHAPE_WIDTH } from '../render/nodes/shape.js';
+import { BORDER_WIDTH, SHAPE_WIDTH, WEIGHT_WIDTH, weightPx } from '../render/paint.js';
 import { INK_HEX } from '../render/text-style.js';
 import type { EdgeWeight } from '../specs/style.js';
 import type { ScenePiece, SceneValue } from './types.js';
@@ -31,6 +30,9 @@ export const BODY_LOOKS: readonly (readonly [classes: readonly string[], look: U
   [['n-prop'], { fill: 'var(--prop-soft)', stroke: 'var(--prop)', weight: 1.25, line: '5 3' }],
   [['n-ext'], { fill: 'var(--surface)', stroke: 'var(--muted)', weight: 1.25, line: '2 2' }],
   [['n-risk'], { fill: 'var(--risk-soft)', stroke: 'var(--risk)', weight: 1.25 }],
+  [['sq-actor'], { fill: 'var(--surface)', stroke: 'var(--navy)', weight: 1.6 }],
+  [['sq-actor-prop'], { stroke: 'var(--prop)' }],
+  [['sq-actor-risk'], { stroke: 'var(--risk)' }],
   [['act'], { fill: 'var(--surface)', stroke: 'var(--blue)', weight: 1.25 }],
   [['start'], { fill: 'var(--navy)' }],
   [['end-outer'], { fill: 'none', stroke: 'var(--navy)', weight: 1.5 }],

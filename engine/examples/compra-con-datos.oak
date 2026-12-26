@@ -1,0 +1,69 @@
+architecture right format 3
+title "Compra que se ve en los datos"
+lead "El pedido entra a la API, se guarda en la base y la tabla viva, el gráfico y la traza cambian con cada paso."
+legend off
+
+dataset pedidos "Pedidos del día"
+  columns id number, producto text, ciudad text, estado text, total number
+  row 1001, Zapatillas, Santiago, pagado, 45990
+  row 1002, Polera, Temuco, pagado, 12990
+  row 1003, Mochila, Santiago, rechazado, 29990
+  row 1004, Polera, Santiago, pendiente, 12990
+  row 1005, Zapatillas, Concepción, pagado, 45990
+
+color marca "#c33c00"
+color listo "#2f7d4f"
+color menta "#e4f3e9"
+
+style node [radius: 12, shadow: soft]
+style .base [stroke: marca, weight: 2]
+
+body compra json [type: "application/json", title: "POST /pedidos"] """
+{
+  "id": 1006,
+  "producto": "Zapatillas",
+  "total": 45990,
+  "token": "•••"
+}
+"""
+
+packet compra "Pedido" [color: marca, shape: pill, size: 18, open: arrive, headers, body: compra]
+  id: 1006
+  producto: "Zapatillas"
+  total: 45990
+  token: "tok_9f2" [private]
+packet guardado "Guardado" [color: listo]
+
+motion pulso 500ms
+  at 0% [scale: 1]
+  at 50% [scale: 1.06, ease: out]
+  at 100% [scale: 1]
+
+cliente "Cliente" [tech: mobile]
+api "API" [tech: nestjs]
+  endpoint crear POST /pedidos [status: 201, body: compra, note: "Crea el pedido"]
+base "Pedidos" [tech: postgres, class: base, table: pedidos, show: [id, producto, estado, total], rows: 5]
+
+cliente -> api : POST /pedidos [body: compra, latency: 40ms]
+api -> base : INSERT [latency: 120ms]
+
+shape ventas chart "Ventas por producto" [chart: stacked, data: pedidos, by: producto, sum: total, split: estado, width: 380, height: 240] @ 0,220
+shape indicador text "5 pedidos" [color: green, fill, fontSize: 15] @ 420,230
+
+trace "POST /pedidos" [limit: 250ms]
+  cliente -> api
+    api -> base
+
+animate scene loop
+  step : "Llega el pedido" hold 900ms
+    send compra cliente -> api [over: 900ms]
+      play pulso on api
+      send compra api -> base [over: 800ms]
+        insert pedidos 1006, Zapatillas, Santiago, pagado, 45990
+        write api "Guardado" [with: fade, over: 400ms]
+        count indicador 5 -> 6 [after: " pedidos", with: wheel, over: 600ms]
+  step : "La base marca el pago de la fila 1004" hold 1200ms
+    update pedidos 1004 [estado: pagado]
+    select pedidos [estado: pagado]
+    send guardado base -> api [over: 700ms]
+      set base [fill: menta, over: 400ms]

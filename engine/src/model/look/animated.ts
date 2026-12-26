@@ -9,7 +9,7 @@ import { SHADOW_DETAILS, between, isLookKey, paint, valueProblem, type LookRole 
 export type AnimatedRole = LookRole | 'zone';
 
 /** They change the drawing alone: neither the saved place of a box nor the way of its lines. */
-const MOVES = ['scale', 'rotate', 'x', 'y'] as const;
+const MOVES = ['scale', 'scaleX', 'scaleY', 'rotate', 'x', 'y'] as const;
 const BODY = [...MOVES, 'opacity', 'weight', ...SHADOW_DETAILS, 'radius'] as const;
 const LINE = ['opacity', 'color', 'weight'] as const;
 
@@ -40,6 +40,8 @@ const SUDDEN: Record<AnimatedRole, readonly SuddenKey[]> = {
 
 const MOVE_VALUES: Record<(typeof MOVES)[number], (value: unknown) => string | undefined> = {
   scale: between('scale', 0, SCALE_MAX),
+  scaleX: between('scaleX', -SCALE_MAX, SCALE_MAX),
+  scaleY: between('scaleY', -SCALE_MAX, SCALE_MAX),
   rotate: between('rotate', -TURN_MAX, TURN_MAX),
   x: between('x', -SHIFT_MAX, SHIFT_MAX),
   y: between('y', -SHIFT_MAX, SHIFT_MAX),

@@ -1,6 +1,6 @@
 import { dslTexts } from '../i18n/dsl.js';
+import type { DefinitionKey } from '../model/look/definitions.js';
 import type { LookProblem } from '../model/look/rules.js';
-import type { Definitions } from '../specs/look.js';
 import type { AttrItem, Path } from './context.js';
 import type { DocParser } from './document.js';
 import type { SourceLine, Token } from './lexer.js';
@@ -8,7 +8,7 @@ import { isObject, type FieldTable, type JsonObject } from './values.js';
 
 /* What the lines of the colours, the styles, the animations, the packets, the icons and the actions share. */
 
-export function isFree(doc: DocParser, line: SourceLine, key: keyof Definitions, name: string, tok: Token | undefined): boolean {
+export function isFree(doc: DocParser, line: SourceLine, key: DefinitionKey, name: string, tok: Token | undefined): boolean {
   const found = doc.data[key];
   if (!isObject(found) || !Object.hasOwn(found, name)) return true;
   doc.error(line, dslTexts().look.repeated(name), tok);

@@ -58,6 +58,11 @@ export function pathOf(root: Json, target: Json): string | undefined {
   return undefined;
 }
 
+/** Sets a field whose name is data, such as an id: assigning `__proto__` would change the object itself. */
+export function put<T>(obj: Record<string, T>, key: string, value: T): void {
+  Object.defineProperty(obj, key, { value, enumerable: true, configurable: true, writable: true });
+}
+
 /** Empty strings, empty arrays and undefined delete the key, like the graph inspector does. */
 export function applyPatch(o: JsonObject, patch: Patch): void {
   for (const [k, v] of Object.entries(patch)) {

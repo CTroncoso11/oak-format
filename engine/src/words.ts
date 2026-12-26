@@ -25,11 +25,14 @@ export function wordsIn<T>(lang: DrawLang | undefined, fn: () => T): T {
 /** The language of the diagram being drawn or measured. */
 export const drawLang = (): DrawLang => spoken ?? ambient() ?? 'es';
 
+/** The word of a list, or undefined: a person can call a box `toString`. */
+const wordIn = (list: Readonly<Record<string, string>>, name: string): string | undefined => (Object.hasOwn(list, name) ? list[name] : undefined);
+
 /** The title of a node: a generic technology is named in the language of the diagram, any other title stays as it is. */
-export const titleWord = (title: string): string => (drawLang() === 'en' ? (TECH_TITLE_EN[title] ?? title) : title);
+export const titleWord = (title: string): string => (drawLang() === 'en' ? (wordIn(TECH_TITLE_EN, title) ?? title) : title);
 
 /** One of the drawing's own words, given in Spanish, in the language of the diagram being drawn. */
 export const word = (es: string): string => {
   if (drawLang() !== 'en') return es;
-  return DRAWING_EN[es] ?? es.split(' · ').map((part) => DRAWING_EN[part] ?? part).join(' · ');
+  return wordIn(DRAWING_EN, es) ?? es.split(' · ').map((part) => wordIn(DRAWING_EN, part) ?? part).join(' · ');
 };

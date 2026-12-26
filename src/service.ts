@@ -2,7 +2,7 @@ import type { ElkNode } from '@openedges/elk-layout';
 import { OakError } from './errors.ts';
 import { parts } from './parts-module.ts';
 import { Pending } from './pending.ts';
-import { DRAW_WORKER, LAYOUT_WORKER, NOT_LOADED, messageOf, type Answer, type DrawJob, type Drawing, type FromDraw, type FromLayout, type Job, type Motion, type Need, type Supply, type ToDraw, type ToLayout } from './protocol.ts';
+import { DRAW_WORKER, LAYOUT_WORKER, NOT_LOADED, messageOf, type Answer, type DrawJob, type Drawing, type FromDraw, type FromLayout, type Job, type Need, type Scenery, type Supply, type ToDraw, type ToLayout } from './protocol.ts';
 import { TEXTS, langOf } from './texts.ts';
 import type { RenderOptions } from './types.ts';
 import { startWorker, wholeUrl } from './workers.ts';
@@ -171,10 +171,14 @@ async function drawJob(job: DrawJob): Promise<Drawing> {
   return answer.drawing;
 }
 
+/** What is on the screen when a tap starts is not text, so it is no part of a key. */
+const startsFromSeen = ({ program }: Scenery): boolean => program !== undefined && 'tap' in program && program.after !== undefined;
+
 /** The drawing of a text. The same text with the same options is drawn once. */
-export function draw(text: string, options: RenderOptions, motion: Motion | undefined): Promise<Drawing> {
+export function draw(text: string, options: RenderOptions, scenery: Scenery): Promise<Drawing> {
   const { theme, background, page } = options;
-  const job: DrawJob = { kind: 'draw', text: String(text), lang: langOf(options.lang), theme, background, page, motion };
+  const job: DrawJob = { kind: 'draw', text: String(text), lang: langOf(options.lang), theme, background, page, ...scenery };
+  if (startsFromSeen(scenery)) return drawJob(job);
   const key = JSON.stringify(job);
   const drawing = cache.get(key) ?? drawJob(job);
   cache.delete(key);

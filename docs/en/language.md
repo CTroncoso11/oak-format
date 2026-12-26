@@ -11,6 +11,7 @@ You write plain text. One line is one thing. This page starts with three lines a
 - [Quotes](#quotes)
 - [Lines about the whole diagram](#lines-about-the-whole-diagram)
 - [Format 2](#format-2)
+- [Format 3](#format-3)
 - [Ids and reserved words](#ids-and-reserved-words)
 
 ## Your first diagram
@@ -24,7 +25,7 @@ cart -> pay
 
 ![Two boxes, Cart and Payment, joined by an arrow](../images/en/language-first.svg)
 
-1. The **first line** is the type of the diagram. `flow` is one of [eleven types](README.md#the-eleven-types).
+1. The **first line** is the type of the diagram. `flow` is one of [thirteen types](README.md#the-thirteen-types).
 2. Each next line makes a **piece**: an id and a text.
 3. `cart -> pay` joins two pieces.
 
@@ -52,7 +53,7 @@ enough -> waiting : no
 - A word before the id gives the kind of the piece: `decision enough "Enough?"`.
 - `start` and `end` can go alone. Then the id is the same word.
 
-The words that go before the id depend on the type. Each [type page](README.md#the-eleven-types) lists them.
+The words that go before the id depend on the type. Each [type page](README.md#the-thirteen-types) lists them.
 
 ## Connections
 
@@ -220,15 +221,40 @@ You need it for these five lines, and also for:
 
 If you forget it, the error says: “this needs format 2”. Everything else works without it, and a file that does not have it stays as it always was.
 
-- `2` is the only number. A file for a newer version gives an [error](limits.md#common-errors).
+- After `2` there is only [`3`](#format-3), which adds data and touches. A file for a newer version gives an [error](limits.md#common-errors).
 - In a file with several [pages](pages.md), it goes once, on the line `pages`: `pages "Shop" [format: 2]`.
 - A name has small letters without accents, numbers and `-`, and it starts with a letter. A colour and a packet can have the same name.
+
+## Format 3
+
+```oak
+architecture right format 3
+client "Client"
+api "API"
+client -> api : POST /orders [latency: 40ms, body: order]
+body order json "{ \"id\": 7 }"
+on tap api
+  camera api [zoom: 1.6]
+```
+
+`format 3` has all of format 2, and also data and things that a person can touch:
+
+| Line | What it is | Read |
+|---|---|---|
+| `dataset orders`, with `columns` and `row` below | a table of data | [data](data.md#a-table-of-data) |
+| `trace "GET /home"`, with calls below | how long the calls take together | [data](data.md#times-and-traces) |
+| `heat latency [data: day, on: service]` | boxes painted by a number | [data](data.md#a-heat-map) |
+| `on tap api`, with actions below | what a touch does | [interaction](interaction.md#touch-a-piece) |
+| `scenario normal "Normal order"`, with steps below | a case with its expected end | [interaction](interaction.md#scenarios) |
+| `body order json`, with a text between three quotes | what a message carries | [interaction](interaction.md#bodies-what-a-message-carries) |
+
+It also opens the types [sankey](types/sankey.md) and [topic](types/topic.md), and [five kinds of chart](types/chart.md#the-kinds-of-format-3).
 
 ## Ids and reserved words
 
 - An id has letters, numbers, `_`, `.` and `-`. No spaces, no accents.
 - Each id is unique in its diagram.
 - To use a reserved word as an id, write `node` before it: `node title "Title"`.
-- With `format 2`, `color`, `style`, `motion`, `packet` and `icon` are reserved at the start of a line. In flow and architecture, write `node color "Color"`.
+- With `format 2`, `color`, `style`, `motion`, `packet` and `icon` are reserved at the start of a line. In flow and architecture, write `node color "Color"`. With `format 3`, `dataset`, `body`, `scenario`, `on`, `trace` and `heat` are too.
 
-Next: pick a [type of diagram](README.md#the-eleven-types), or keep the [cheat sheet](cheat-sheet.md) open.
+Next: pick a [type of diagram](README.md#the-thirteen-types), or keep the [cheat sheet](cheat-sheet.md) open.

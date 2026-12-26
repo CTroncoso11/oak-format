@@ -5,7 +5,7 @@ import type { OakLang, OakTheme, RenderOptions } from '../src/types.ts';
 
 export const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
-const DIAGRAM_START = 'flow|architecture|sequence|er|class|state|gantt|mindmap|gitgraph|chart|wireframe|pages';
+const DIAGRAM_START = 'flow|architecture|sequence|er|class|state|gantt|mindmap|gitgraph|chart|wireframe|sankey|topic|pages';
 const FENCE = /^(`{3,})(\w*)[ \t]*([^\n]*)\n([\s\S]*?)^\1[ \t]*$/gm;
 const NEXT_PICTURE = /^\s*!\[[^\]]*\]\(([^)\s]+\.svg)\)/;
 const NEXT_PROBLEMS = /^\s*```text\n([\s\S]*?)^```/m;

@@ -1,7 +1,8 @@
 import type { EdgeWeight } from '../specs/style.js';
-import { frameKeys, setKeys, type FrameKey, type SetKey, type SuddenKey } from '../model/look/animated.js';
+import { setKeys, type FrameKey, type SetKey, type SuddenKey } from '../model/look/animated.js';
 import { SHADOW_DETAILS } from '../model/look/table.js';
 import type { FrameLook, SetLook } from '../model/scene/data.js';
+import { movedKeys, stillOf, type BoxSide } from './keys.js';
 import { shadowValues, softOpacity } from './shadows.js';
 import type { ScenePiece, SceneValue } from './types.js';
 import { widthOf } from './usual-look.js';
@@ -25,12 +26,12 @@ export const startState = ({ rest, look }: ScenePiece): PieceState => ({
   isDashed: Array.isArray(rest.dash) && rest.dash.length > 0,
 });
 
-const inPixels = ({ role }: ScenePiece, key: SetKey, value: SceneValue): SceneValue => (key === 'weight' && isWidthName(value) ? widthOf(role, value) : value);
+const inPixels = ({ role }: ScenePiece, key: SetKey | BoxSide, value: SceneValue): SceneValue => (key === 'weight' && isWidthName(value) ? widthOf(role, value) : value);
 
-const takes = ({ rest }: ScenePiece, key: SetKey): boolean => rest[key] !== undefined;
+const takes = ({ rest }: ScenePiece, key: SetKey | BoxSide): boolean => stillOf(rest, key) !== undefined;
 
 export interface Goal {
-  property: Exclude<SetKey, 'shadow'>;
+  property: Exclude<SetKey, 'shadow'> | BoxSide;
   value: SceneValue;
   /** It changes at once when the action starts. */
   sudden: boolean;
@@ -54,7 +55,7 @@ export function setGoals(piece: ScenePiece, look: SetLook, state: PieceState): G
     const value = look[key];
     if (value !== undefined && known.includes(key)) add(key, value, true);
   }
-  for (const key of frameKeys(piece.role)) {
+  for (const key of movedKeys(piece.role)) {
     const value = look[key];
     if (value !== undefined) add(key, value, false);
   }
@@ -72,7 +73,7 @@ export function setGoals(piece: ScenePiece, look: SetLook, state: PieceState): G
 
 /** The points of an animation as this piece plays them. */
 export function framesFor<T extends FrameLook>(piece: ScenePiece, frames: readonly T[], { shadow }: Readonly<PieceState>): T[] {
-  const keys = frameKeys(piece.role).filter((key) => takes(piece, key));
+  const keys = movedKeys(piece.role).filter((key) => takes(piece, key));
   const says = (key: FrameKey): boolean => frames.some((frame) => frame[key] !== undefined);
   const bringsShadow = !shadow && keys.includes('shadowOpacity') && !says('shadowOpacity');
   return frames.map((frame) => {

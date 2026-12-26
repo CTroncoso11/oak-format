@@ -2,6 +2,10 @@ import { addStyle, attributeOf, classesOf, defsOf, elementsIn, hasClass, isEleme
 import { gradientStart } from '../render/body-paint.js';
 import { center, r } from '../render/geometry.js';
 import { gradientOf } from '../render/gradient.js';
+import { CONTENT_PANEL } from '../render/nodes/content.js';
+import { CONTENT_TEXT } from '../render/nodes/content-text.js';
+import { ROW_TEXT } from '../render/nodes/endpoints.js';
+import { INK_HEX } from '../render/text-style.js';
 import { HEX_COLOR, PALETTE, tint } from '../specs/color.js';
 import { SHADOW_PROPERTIES, castMoving } from './cast.js';
 import { roundestCorner } from './corners.js';
@@ -38,8 +42,20 @@ const areTogether = (sideways: Move, down: Move): boolean =>
   sideways.points.length === down.points.length &&
   sideways.points.every(({ atMs, ease }, i) => down.points[i]?.atMs === atMs && (i === 0 || String(down.points[i]?.ease) === String(ease)));
 
+const fine = (size: number): number => Math.round(size * 1e4) / 1e4 || 0;
+
+/** The three sizes end in one declaration; without a size for a side it is the one of always. */
+export function scaleMove(moves: Moves): Move | undefined {
+  const [scale, across, down] = [moves.get('scale'), moves.get('scaleX'), moves.get('scaleY')];
+  if (!across && !down) return scale;
+  return pointsBetween([scale, across, down], [1, 1, 1], (seen) => {
+    const [both = 1, x = 1, y = 1] = seen.map(Number);
+    return `${fine(both * x)} ${fine(both * y)}`;
+  });
+}
+
 function moveOwn(sheet: Sheet, piece: ScenePiece, moves: Moves, group: MarkupElement): MarkupElement {
-  const [x, y, scale, opacity] = [moves.get('x'), moves.get('y'), moves.get('scale'), moves.get('opacity')];
+  const [x, y, scale, opacity] = [moves.get('x'), moves.get('y'), scaleMove(moves), moves.get('opacity')];
   const known = childWith(group, 'oak-own');
   if (!x && !y && !scale && !opacity) return known ?? group;
   const own = known ?? wrapChildren(group, 'oak-own');
@@ -124,16 +140,31 @@ function moveGround(sheet: Sheet, group: MarkupElement, move: Move | undefined):
   return move !== undefined;
 }
 
+/** The path of an endpoint: the ink of the theme until its row has another colour. */
+function rowInk({ rest }: ScenePiece, ground: Ground, [ink, fill, fillTo]: readonly (SceneValue | undefined)[]): string {
+  if (ink !== undefined && ink !== rest.textColor) return String(ink);
+  const tone = ground.ink(fill, fillTo);
+  return tone ? INK_HEX[tone] : 'var(--ink)';
+}
+
 /** The texts, the icons and the rest of what has to be read over the background. */
 function paintOver(sheet: Sheet, piece: ScenePiece, moves: Moves, group: MarkupElement, ground: Ground): boolean {
   const { rest, band } = piece;
   const over = (value: (fill: SceneValue | undefined, fillTo: SceneValue | undefined) => string): Move | undefined =>
     pointsBetween([moves.get('fill'), moves.get('fillTo')], [rest.fill, rest.fillTo], ([fill, fillTo]) => value(fill, fillTo));
   for (const el of textsIn(group)) {
+    if (hasClass(el, CONTENT_TEXT)) continue;
+    if (hasClass(el, ROW_TEXT)) {
+      sheet.play([el], pointsBetween([moves.get('textColor'), moves.get('fill'), moves.get('fillTo')], [rest.textColor, rest.fill, rest.fillTo], (seen) => rowInk(piece, ground, seen)), declares('fill'));
+      continue;
+    }
     if (band && !BAND_TEXTS.some((name) => hasClass(el, name))) continue;
     const color = pointsBetween([moves.get('textColor'), moves.get('fill'), moves.get('fillTo')], [rest.textColor, rest.fill, rest.fillTo], ([ink, fill, fillTo]) => ground.textOf(el, ink, fill, fillTo));
     sheet.play([el], color, declares('fill'));
   }
+  const panels = [...drawnIn(group)].filter((el) => hasClass(el, CONTENT_PANEL));
+  const isPanelSeen = attributeOf(panels[0] ?? group, 'opacity') !== '0';
+  sheet.play(panels, over((fill, fillTo) => String(Number(fill === rest.fill && fillTo === rest.fillTo ? isPanelSeen : Boolean(fillTo) || ground.ink(fill, fillTo) === 'light'))), declares('opacity'));
   for (const el of drawnIn(group)) {
     const [, look] = Object.entries(OVER_DARK).find(([name]) => hasClass(el, name)) ?? [];
     if (!look || attributeOf(el, 'style')) continue;

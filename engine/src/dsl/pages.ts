@@ -1,8 +1,9 @@
 import { dslTexts } from '../i18n/dsl.js';
-import { formatWord, type SourceLine } from './lexer.js';
+import { formatOfHead, formatWord, type SourceLine } from './lexer.js';
 import { Out, type Path } from './context.js';
-import { DocParser, parseDocument, writeDocument, type DocResult, type Family, type Inherited } from './document.js';
-import { FORMAT_KEYWORD, explainDefinitions, formatIssue, isDefinitionLine, isTooNew, isWritableFormat, readDefinition, writableDefinitions, writeDefinitions } from './look.js';
+import { FORMAT_DATA, FORMAT_STYLES } from '../model/look/rules.js';
+import { DocParser, parseDocument, writeLines, type DocResult, type Family, type Inherited } from './document.js';
+import { FORMAT_KEYWORD, explainDefinitions, formatIssue, isSharedLine, isTooNew, isWritableFormat, readDefinition, writableDefinitions, writeDefinitions } from './look.js';
 import { isObject, list, type FieldTable, type JsonObject } from './values.js';
 import { DIAGRAM_TYPES, includes } from './vocab.js';
 import { declLine, idOf, readDeclTail } from './families/shared.js';
@@ -18,6 +19,7 @@ import { declLine, idOf, readDeclTail } from './families/shared.js';
  * The definitions before the first page are for every page written in the file. Each page's diagram is indented under its `page` line, or comes from `[file: …]` (relative to the pages file).
  */
 const DOC: FieldTable = { title: 'str', format: 'num', colors: 'any', styles: 'any', motions: 'any', packets: 'any', icons: 'any', pages: 'any' };
+const DOC_3: FieldTable = { ...DOC, datasets: 'any', bodies: 'any' };
 const PAGE: FieldTable = { name: 'str', file: 'str', diagram: 'any' };
 
 export const isPagesHead = (roots: SourceLine[]): boolean => {
@@ -66,13 +68,13 @@ function readPage(doc: DocParser, line: SourceLine, families: Record<string, Fam
 
 export function parsePagesDocument(roots: SourceLine[], families: Record<string, Family>): DocResult {
   const head = roots[0];
-  const doc = new DocParser({ type: 'pages' });
+  const doc = new DocParser({ type: 'pages' }, formatOfHead(head?.tokens ?? []));
   const subs = new Map<number, DocResult>();
   if (head) {
     doc.consume(head);
     doc.mark([], head);
     doc.mark(['type'], head, head.tokens[0]);
-    readDeclTail(doc, head, 1, doc.data, [], 'title', DOC, dslTexts().what.document);
+    readDeclTail(doc, head, 1, doc.data, [], 'title', doc.hasData ? DOC_3 : DOC, dslTexts().what.document);
     const { format } = doc.data;
     const issue = format === undefined ? undefined : formatIssue(format);
     if (issue !== undefined) {
@@ -81,10 +83,11 @@ export function parsePagesDocument(roots: SourceLine[], families: Record<string,
       if (isTooNew(format)) return { data: undefined, errors: doc.errors, locate: () => undefined };
     }
     list(doc.data, 'pages');
-    const inherited: Inherited = format === undefined ? {} : { format: Number(format) };
+    const known = format === undefined ? 1 : Math.max(FORMAT_STYLES, doc.format);
+    const inherited: Inherited = format === undefined ? {} : { format: known };
     let inPages = false;
     for (const line of [...head.children, ...roots.slice(1)]) {
-      if (format === undefined || !isDefinitionLine(line)) {
+      if (format === undefined || !isSharedLine(line, known)) {
         inPages = true;
         readPage(doc, line, families, subs, inherited);
       } else if (inPages) {
@@ -92,7 +95,7 @@ export function parsePagesDocument(roots: SourceLine[], families: Record<string,
         doc.error(line, dslTexts().look.afterPage, line.tokens[0]);
       } else readDefinition(doc, line);
     }
-    explainDefinitions(doc.errors, roots.slice(1), format !== undefined);
+    explainDefinitions(doc.errors, roots.slice(1), known);
   }
   return {
     data: doc.data,
@@ -113,8 +116,9 @@ export function writePagesDocument(data: Record<string, unknown>, families: Reco
   const out = new Out();
   const pages = writablePages(data.pages) ? data.pages : undefined;
   const inherited: Inherited = isWritableFormat(data.format) ? { format: data.format } : {};
-  const definitions = inherited.format === undefined ? {} : writableDefinitions(data);
-  out.line(0, declLine(['pages'], data.title, data, DOC, { labelKey: 'title', skip: ['type', ...Object.keys(definitions), ...(pages ? ['pages'] : [])] }));
+  const level = inherited.format ?? 1;
+  const definitions = writableDefinitions(data, level);
+  out.line(0, declLine(['pages'], data.title, data, level >= FORMAT_DATA ? DOC_3 : DOC, { labelKey: 'title', skip: ['type', ...Object.keys(definitions), ...(pages ? ['pages'] : [])] }));
   writeDefinitions(out, definitions);
   for (const page of pages ?? []) {
     const { diagram, ...rest } = page;
@@ -122,10 +126,7 @@ export function writePagesDocument(data: Record<string, unknown>, families: Reco
     out.blank();
     out.line(0, declLine(['page', formatWord(String(page.id))], page.name, view, PAGE, { labelKey: 'name', skip: ['id'] }));
     if (!isDiagram(diagram)) continue;
-    for (const text of writeDocument(diagram, families, inherited).trimEnd().split('\n')) {
-      if (text === '') out.blank();
-      else out.line(1, text);
-    }
+    out.nest(writeLines(diagram, families, inherited));
   }
   return out.toString();
 }

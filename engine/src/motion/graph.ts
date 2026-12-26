@@ -58,6 +58,11 @@ export function motionGraph(svg: string): MotionScene {
     const node = isG && cls.includes('oak-node');
     const insideNode = stack.some((f) => f.node);
     const insideLegend = stack.some((f) => f.legend);
+    if (isG && insideNode && cls.includes('oak-msg')) {
+      const index = Number(tag.attrs.get('data-index'));
+      const part = nodes.at(-1);
+      if (part && Number.isInteger(index)) part.message = index;
+    }
     if (node && !insideNode && !insideLegend) {
       const key = tag.attrs.get('data-id') ?? tag.attrs.get('data-path');
       if (key && !seenNodes.has(key)) {

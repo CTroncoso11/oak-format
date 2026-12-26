@@ -58,11 +58,19 @@ export function withUnit(value: string, unit: string | undefined): string {
   return `${value} ${unit}`;
 }
 
-export function valueFormatter(series: ChartSeries[]): (v: number) => string {
-  const values = series.flatMap((s) => s.values);
+/** The decimals that the texts say of numbers on their way to others; the shapes keep all of them. */
+export interface SaidDecimals {
+  decimals?: number;
+}
+
+export const saidOf = ({ decimals }: SaidDecimals): ((v: number) => number) => (decimals === undefined ? (v) => v : (v) => Number(v.toFixed(decimals)));
+
+export function valueFormatter(series: ChartSeries[], on: SaidDecimals = {}): (v: number) => string {
+  const said = saidOf(on);
+  const values = series.flatMap((s) => s.values.map(said));
   const big = Math.max(0, ...values.map(Math.abs)) >= 100;
   const shared = Math.min(2, Math.max(0, ...values.map(decimalsOf)));
-  return (v) => formatNumber(v, big ? Math.min(1, decimalsOf(v)) : shared);
+  return (v) => formatNumber(said(v), big ? Math.min(1, decimalsOf(said(v))) : shared);
 }
 
 /* ---------- Nice axis ---------- */

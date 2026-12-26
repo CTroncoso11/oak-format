@@ -7,5 +7,7 @@ export interface Parts {
   wasmUrl(): URL;
   draw(): Promise<typeof import('./draw.ts')>;
   layout(): Promise<typeof import('./elk.ts')>;
+  play(): Promise<typeof import('./play.ts')>;
+  body(): Promise<typeof import('./body.ts')>;
   icons: Supply['icons'];
 }

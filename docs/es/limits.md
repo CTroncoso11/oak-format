@@ -35,7 +35,7 @@ a -> b
 ```
 
 ```text
-1:1 La primera línea debe ser el tipo de diagrama (flow, architecture, gantt, sequence, er, class, state, mindmap, gitgraph, chart, wireframe), no «a». ¿Quisiste decir «er»?
+1:1 La primera línea debe ser el tipo de diagrama (flow, architecture, gantt, sequence, er, class, state, mindmap, gitgraph, chart, wireframe, sankey, topic), no «a». ¿Quisiste decir «er»?
 ```
 
 **Sin espacios alrededor de la flecha.** Escribe `a -> b`.
@@ -136,7 +136,7 @@ a "Pedido"
 ```
 
 ```text
-1:6 Este archivo usa el formato 9 y este programa entiende hasta el 2.
+1:6 Este archivo usa el formato 9 y este programa entiende hasta el 3.
 ```
 
 **Una etiqueta sin los dos puntos.** Escribe `a -> b : paga`.
@@ -317,10 +317,26 @@ Si algo pasa un límite, siempre hay un mensaje. La mayoría son errores, y no s
 - una vuelta de más de 60 segundos;
 - una vuelta que se repite demasiado: se dibujan solo sus primeras veces.
 
+### Datos, escenarios y cuerpos
+
+| Cosa | Límite |
+|---|---|
+| `dataset` | 20 en un archivo, cada uno con 30 columnas y 500 filas |
+| filas que muestra una tabla viva | de 1 a 20 |
+| `body` | 100 en un archivo, de 64 KB cada uno |
+| campos de un paquete | 12 |
+| endpoints de una caja | 12 |
+| `scenario` | 20 en un diagrama |
+| `trace` | 200 llamadas, una bajo otra hasta 20 niveles |
+| `latency` | una hora |
+| `zoom` de `camera` | de 1 a 4 |
+| un sankey | 60 etapas y 200 conexiones |
+| un topic | 12 particiones, 200 eventos y 6 grupos |
+
 ### Lo demás
 
 - La biblioteca solo lee `.oak`.
-- Muestra y no edita: una persona no puede cambiar el diagrama con el ratón.
+- Muestra y no edita: una persona puede tocar, elegir y abrir, pero no cambiar el diagrama.
 - No abre otros archivos: una `page` con `file` no se puede dibujar.
 - La página debe venir de un servidor web. Si la abres como archivo, el diagrama no carga.
 - Si tu sitio tiene una `Content-Security-Policy`, su `script-src` debe tener `'wasm-unsafe-eval'`. Sin eso, los diagramas flow, architecture, er, class y state no se dibujan.
@@ -328,7 +344,7 @@ Si algo pasa un límite, siempre hay un mensaje. La mayoría son errores, y no s
 - En una página que tiene `require-trusted-types-for 'script'`, `mount`, `run` y `<oak-diagram>` muestran un error en el lugar del diagrama. Ahí, pon un SVG de `render` en un `<img>`.
 - Un dibujo que tarda más de un minuto se detiene con un error.
 - `validate` da solo el primer id malo de cada diagrama. Corrígelo y revisa otra vez. De los nombres de `format 2` que no existen, los da todos.
-- `gantt`, `chart`, `sequence`, `mindmap`, `gitgraph` y `wireframe` no aceptan posiciones a mano: ahí `@ x,y` es un error, o parte del texto si el texto no tiene comillas.
+- `gantt`, `chart`, `sequence`, `mindmap`, `gitgraph`, `wireframe`, `sankey` y `topic` no aceptan posiciones a mano: ahí `@ x,y` es un error, o parte del texto si el texto no tiene comillas.
 - `via` acepta 64 puntos como máximo, `fontSize` va de 8 a 48 y `rotate` de -360 a 360.
 - Con más de 1000 piezas el motor usa una disposición más rápida y menos ordenada. `render` te avisa en `warnings`.
 - `stringify` escribe el texto siempre de la misma forma. Tus notas con `#` y tus espacios se pierden.
@@ -339,9 +355,11 @@ Lo que descarga una página, comprimido con gzip:
 
 | Archivo | Tamaño | Cuándo |
 |---|---|---|
-| `oak-format.js` | 47 kB | siempre |
-| `draw.js` | 272 kB | con el primer diagrama |
+| `oak-format.js` | 66 kB | siempre |
+| `draw.js` | 350 kB | con el primer diagrama |
 | `elk.js` y `elk.wasm` | 1854 kB | con el primer diagrama flow, architecture, er, class o state: buscan los lugares |
+| `play.js` | 9 kB | con el primer diagrama que tiene un toque, un escenario o un mapa de calor con momentos |
+| `body.js` | 12 kB | con el primer diagrama que tiene un cuerpo |
 | un archivo de `icons` | 66 kB como máximo | cuando un diagrama usa un ícono de ese archivo |
 
 Tu servidor también debe comprimir los archivos `.wasm`: sin eso, `elk.wasm` pesa 5,8 MB. `elk-node.js` es para Node, y ninguna página lo descarga.
@@ -354,4 +372,4 @@ Cuánto tarda un dibujo:
 | los siguientes, de un tamaño normal | 2 a 12 ms |
 | un flow de 200 cajas | 20 a 33 ms |
 
-Son los números de catorce mediciones en Chrome 159 y Node 24, el 25 de diciembre de 2026, en un computador con un AMD Ryzen 9 5900X que estaba ocupado con otro trabajo. El tuyo dará otros números. Los números de la última están en [measurements.json](../../docs-data/measurements.json).
+Son los números de una medición de esta versión en Chrome 159 y Node 24, el 26 de diciembre de 2026, en un computador con un AMD Ryzen 9 5900X que estaba ocupado con otro trabajo. El tuyo dará otros números. Están en [measurements.json](../../docs-data/measurements.json).

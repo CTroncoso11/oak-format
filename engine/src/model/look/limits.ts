@@ -1,13 +1,14 @@
 import { lookTexts } from '../../i18n/look.js';
 import { sceneTexts } from '../../i18n/scene.js';
-import type { Definitions } from '../../specs/look.js';
 import { iconBytes } from '../icons/own.js';
+import { DATA_LIMITS } from '../data/types.js';
 import { ICONS_BYTES_MAX, ICONS_MAX } from '../limits.js';
+import type { DefinitionKey } from './definitions.js';
 import { LOOK_LIMIT } from './rules.js';
 
 /** A limit of the definitions of a whole file, with its pages: how many of a kind, or how much they weigh together. */
 export interface DefinitionLimit {
-  kind: keyof Definitions;
+  kind: DefinitionKey;
   max: number;
   message: () => string;
   sizeOf: (value: unknown) => number;
@@ -22,4 +23,6 @@ export const DEFINITION_LIMITS: readonly DefinitionLimit[] = [
   { kind: 'packets', max: LOOK_LIMIT, message: () => sceneTexts().tooManyPackets(LOOK_LIMIT), sizeOf: one },
   { kind: 'icons', max: ICONS_MAX, message: () => sceneTexts().tooManyIcons(ICONS_MAX), sizeOf: one },
   { kind: 'icons', max: ICONS_BYTES_MAX, message: () => sceneTexts().iconsTooBig(ICONS_BYTES_MAX / 1024), sizeOf: (svg) => (typeof svg === 'string' ? iconBytes(svg) : 0) },
+  { kind: 'datasets', max: DATA_LIMITS.datasets, message: () => sceneTexts().data.tooManyDatasets(DATA_LIMITS.datasets), sizeOf: one },
+  { kind: 'bodies', max: DATA_LIMITS.bodies, message: () => sceneTexts().data.tooManyBodies(DATA_LIMITS.bodies), sizeOf: one },
 ];

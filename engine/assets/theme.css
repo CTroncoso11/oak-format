@@ -360,3 +360,13 @@ svg.oak-theme-print, .oak-theme-print svg { filter: grayscale(1); }
 .oak-focus :is(.oak-node, .oak-edge, .oak-elabel) { transition: opacity .18s ease-out; }
 @media (prefers-reduced-motion: reduce) { :root:not(.motion-full) .oak-march { display: none; } }
 :root.motion-reduced .oak-march { display: none; }
+/* chart:start */
+svg .ch-mark { fill: currentColor; stroke: #FFFFFF; stroke-width: 1.2; }
+svg .ch-radar { fill: currentColor; fill-opacity: .12; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+svg .ch-web { fill: none; stroke: var(--line); stroke-width: 1; }
+svg .ch-funnel { fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+svg .ch-heat { fill: var(--s0); }
+svg .ch-heat-none { fill: var(--soft); }
+svg .ch-total-line { color: var(--s1); }
+.oak-theme-dark .ch-mark { stroke: var(--paper); }
+/* chart:end */

@@ -7,6 +7,8 @@ export const parts: Parts = {
   wasmUrl: () => new URL('./elk.wasm', import.meta.url),
   draw: () => import('./draw.js'),
   layout: () => import('./elk.js'),
+  play: () => import('./play.js'),
+  body: () => import('./body.js'),
   async icons(shard) {
     const { shards } = await import('./icons.js');
     const load = shards[shard];

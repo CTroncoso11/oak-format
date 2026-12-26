@@ -8,8 +8,12 @@ const PAGE_ONLY = /^(?:\*|(?!svg\b)[a-z]|\.(?:page-header|kicker|lead|legend|not
 
 export const LESS_MOTION = '(prefers-reduced-motion: reduce)';
 
+/** A drawing that shows its steps one by one, without movement: its animations are held, each one at its place. */
+export const HELD = 'data-oak-held';
+const NOT_HELD = `svg[data-oak]:not([${HELD}])`;
+
 /** Stronger than the rules that move something: some of the engine's do not stop for people who ask for less motion. */
-const STILL = `@media ${LESS_MOTION}{svg[data-oak],svg[data-oak] *{animation:none!important}}`;
+const STILL = `@media ${LESS_MOTION}{${NOT_HELD},${NOT_HELD} *{animation:none!important}}`;
 
 function scoped(selector: string): string {
   if (selector === ':root') return ANY_DRAWING;

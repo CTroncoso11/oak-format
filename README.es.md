@@ -88,14 +88,27 @@ npm, React, el elemento `<oak-diagram>` y Node: mira [Primeros pasos](https://op
 
 ## Qué puede dibujar
 
-[Flujo](https://openarchkit.dev/es/docs/types/flow/) · [arquitectura](https://openarchkit.dev/es/docs/types/architecture/) · [secuencia](https://openarchkit.dev/es/docs/types/sequence/) · [ER](https://openarchkit.dev/es/docs/types/er/) · [clases](https://openarchkit.dev/es/docs/types/class/) · [estados](https://openarchkit.dev/es/docs/types/state/) · [Gantt](https://openarchkit.dev/es/docs/types/gantt/) · [mapa mental](https://openarchkit.dev/es/docs/types/mindmap/) · [git](https://openarchkit.dev/es/docs/types/gitgraph/) · [gráfico](https://openarchkit.dev/es/docs/types/chart/) · [wireframe](https://openarchkit.dev/es/docs/types/wireframe/)
+[Flujo](https://openarchkit.dev/es/docs/types/flow/) · [arquitectura](https://openarchkit.dev/es/docs/types/architecture/) · [secuencia](https://openarchkit.dev/es/docs/types/sequence/) · [ER](https://openarchkit.dev/es/docs/types/er/) · [clases](https://openarchkit.dev/es/docs/types/class/) · [estados](https://openarchkit.dev/es/docs/types/state/) · [Gantt](https://openarchkit.dev/es/docs/types/gantt/) · [mapa mental](https://openarchkit.dev/es/docs/types/mindmap/) · [git](https://openarchkit.dev/es/docs/types/gitgraph/) · [gráfico](https://openarchkit.dev/es/docs/types/chart/) · [wireframe](https://openarchkit.dev/es/docs/types/wireframe/) · [sankey](https://openarchkit.dev/es/docs/types/sankey/) · [topic](https://openarchkit.dev/es/docs/types/topic/)
 
 Todos pueden aparecer [paso a paso](https://openarchkit.dev/es/docs/animation/), con un texto para cada paso. Y una [escena](https://openarchkit.dev/es/docs/scenes/) dice qué viaja y qué cambia, como en el ejemplo de arriba.
+
+## Qué puede hacer una persona en él
+
+| En el archivo | En tu página |
+|---|---|
+| [`on tap api`](https://openarchkit.dev/es/docs/interaction/#toca-una-pieza) | un toque, un clic o Enter sobre la pieza muestra lo que hace |
+| [`scenario`](https://openarchkit.dev/es/docs/interaction/#escenarios) | una persona elige un caso y ve si termina como se esperaba |
+| [`body`](https://openarchkit.dev/es/docs/interaction/#cuerpos-lo-que-lleva-un-mensaje) | un toque en la flecha abre el JSON, el SQL o el CSV como texto, árbol o tabla; los valores privados son `•••` |
+| [`heat … time`](https://openarchkit.dev/es/docs/data/#un-mapa-de-calor) | un deslizador va de un momento a otro |
+| [`dataset`](https://openarchkit.dev/es/docs/data/) | tablas vivas, gráficos y medidores cambian mientras corre la escena |
+
+Necesitan `format 3` en la primera línea. Su código se carga solo con el primer diagrama que los usa.
 
 ## Documentación
 
 - [Primeros pasos](https://openarchkit.dev/es/docs/getting-started/)
 - [El lenguaje .oak](https://openarchkit.dev/es/docs/language/), paso a paso
+- [Datos](https://openarchkit.dev/es/docs/data/), y [toques, escenarios y cuerpos](https://openarchkit.dev/es/docs/interaction/)
 - [Hoja de referencia](https://openarchkit.dev/es/docs/cheat-sheet/): el lenguaje en una página
 - [Recetas](https://openarchkit.dev/es/docs/recipes/): sitios Markdown, CI, tus propios datos, archivos SVG, un camino paso a paso, agentes de IA
 - [Referencia de la API](https://openarchkit.dev/es/docs/api/)

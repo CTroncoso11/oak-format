@@ -2,15 +2,16 @@ import { z } from 'zod';
 import { lookTexts } from '../i18n/look.js';
 import { sceneTexts } from '../i18n/scene.js';
 import { ICONS_MAX } from '../model/limits.js';
-import { FORMAT_MAX, FORMAT_STYLES, LOOK_LIMIT, colorProblems, formatProblem, isStyleSelector, styleProblems, type LookProblem } from '../model/look/rules.js';
+import { FORMAT_DATA, FORMAT_MAX, FORMAT_STYLES, LOOK_LIMIT, colorProblems, formatProblem, isStyleSelector, styleProblems, type LookProblem } from '../model/look/rules.js';
 import { unknownProperty } from '../model/look/table.js';
+import type { Body, Dataset } from '../model/data/types.js';
 import type { MotionDefinition, PacketDefinition } from '../model/scene/data.js';
 import { iconProblems, motionProblems, packetProblems } from '../model/scene/rules.js';
 import { LOOK_NAME } from './color.js';
 
 /* What a file says about its look: its format, its colours, its styles, its animations, its packets and its icons, as the person wrote them. */
 
-export { FORMAT_MAX, FORMAT_STYLES, LOOK_LIMIT, LOOK_NAME, isStyleSelector };
+export { FORMAT_DATA, FORMAT_MAX, FORMAT_STYLES, LOOK_LIMIT, LOOK_NAME, isStyleSelector };
 
 export const FormatSchema = z.custom<number>().superRefine((format, ctx) => {
   const message = formatProblem(format);
@@ -23,7 +24,7 @@ export interface StyleRule {
   order: number;
   [property: string]: string | number | boolean | number[];
 }
-/** The last three are there only when there is one: most files have none. */
+/** All but the first two are there only when there is one: most files have none. */
 export interface Definitions {
   colors: Record<string, string>;
   styles: Record<string, StyleRule>;
@@ -31,6 +32,10 @@ export interface Definitions {
   packets?: Record<string, PacketDefinition>;
   /** The text of the .svg of each icon, as it was dropped: it is cleaned when it is drawn. */
   icons?: Record<string, string>;
+  datasets?: Record<string, Dataset>;
+  bodies?: Record<string, Body>;
+  /** The format of the file, only from `FORMAT_DATA` on. */
+  format?: number;
 }
 /** The definitions that a drawing needs beside its spec. */
 export type SceneDefinitions = Pick<Definitions, 'motions' | 'packets' | 'icons'>;
@@ -49,8 +54,13 @@ const definitions =
     if (extra !== undefined) ctx.addIssue({ code: 'custom', path: [extra], message: tooMany(max) });
   };
 
-const named = <T>(problemsOf: (name: string, value: unknown) => LookProblem[], tooMany: (max: number) => string, max?: number): z.ZodType<Record<string, T>> =>
+/** A record of definitions by their name. */
+export const named = <T>(problemsOf: (name: string, value: unknown) => LookProblem[], tooMany: (max: number) => string, max?: number): z.ZodType<Record<string, T>> =>
   ownKeys((name) => lookTexts().badName(name)).pipe(z.record(z.string(), z.custom<T>()).superRefine(definitions(problemsOf, tooMany, max)));
+
+/** As `named`, for the definitions that can have any name, also `__proto__`, which a record drops. */
+export const namedFreely = <T>(problemsOf: (name: string, value: unknown) => LookProblem[], tooMany: (max: number) => string, max: number): z.ZodType<Record<string, T>> =>
+  z.custom<Record<string, T>>((value) => typeof value === 'object' && value !== null && !Array.isArray(value)).superRefine(definitions(problemsOf, tooMany, max));
 
 export const ColorsSchema = named<string>(colorProblems, (max) => lookTexts().tooManyColors(max));
 export const MotionsSchema = named<MotionDefinition>(motionProblems, (max) => sceneTexts().tooManyMotions(max));

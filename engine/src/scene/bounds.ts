@@ -1,17 +1,17 @@
-import type { FrameKey } from '../model/look/animated.js';
 import type { MotionBox } from '../motion/types.js';
 import { unionBox } from '../render/chart-common.js';
 import { effectsRoom } from '../render/effects.js';
 import { boxAround, center, grown, type Box } from '../render/geometry.js';
 import { rotatedBounds } from '../geometry-rotation.js';
+import { stillOf } from './keys.js';
 import { packetBox } from './packet.js';
-import type { SceneCargo, ScenePiece, SceneTrip } from './types.js';
+import type { SceneCargo, ScenePiece, ScenePoint, SceneProperty, SceneTrip } from './types.js';
 
 /* The frame that holds everything that moves. */
 
 export type Range = readonly [number, number];
 /** The least and the most that a property of a piece gets to in the round; undefined when it does not move. */
-export type RangeOf = (property: FrameKey) => Range | undefined;
+export type RangeOf = (property: SceneProperty) => Range | undefined;
 
 const HALF_TURN = 180;
 const degrees = (radians: number): number => (radians * HALF_TURN) / Math.PI;
@@ -32,10 +32,23 @@ const fixedTurn = ({ look }: ScenePiece): number => (typeof look.rotate === 'num
 
 const shadowRoom = (room: Box, x: number, y: number, blur: number): Box => effectsRoom({ shadow: 'soft', shadowX: x, shadowY: y, shadowBlur: blur }, room);
 
+/** The room of a box while it grows; a side that turns over goes to the other part of the centre. */
+function grownRoom(cast: Box, c: ScenePoint, span: (property: SceneProperty, usual: number) => Range): Box {
+  const [small, big] = span('scale', 1);
+  const [across, down] = [span('scaleX', 1), span('scaleY', 1)];
+  const isPlain = [...across, ...down].every((side) => side === 1);
+  const sizes = isPlain ? [[small, small], [big, big]] : [small, big].flatMap((scale) => across.flatMap((x) => down.map((y) => [scale * x, scale * y])));
+  const scaled = sizes.map(([sx = 1, sy = 1]) => {
+    const [left, top, width, height] = [(cast.x - c.x) * sx, (cast.y - c.y) * sy, cast.width * sx, cast.height * sy];
+    return { x: c.x + (isPlain ? left : Math.min(left, left + width)), y: c.y + (isPlain ? top : Math.min(top, top + height)), width: isPlain ? width : Math.abs(width), height: isPlain ? height : Math.abs(height) };
+  });
+  return unionBox(scaled.filter(({ width }) => width >= 0)) ?? cast;
+}
+
 function boxRoom(piece: ScenePiece, rangeOf: RangeOf): Box {
   const { rest, box } = piece;
-  const span = (property: FrameKey, usual: number): Range => {
-    const still = rest[property];
+  const span = (property: SceneProperty, usual: number): Range => {
+    const still = stillOf(rest, property);
     return rangeOf(property) ?? (typeof still === 'number' ? [still, still] : [usual, usual]);
   };
   const turn = fixedTurn(piece);
@@ -46,9 +59,7 @@ function boxRoom(piece: ScenePiece, rangeOf: RangeOf): Box {
   const [, blur] = span('shadowBlur', 0);
   const cast = span('shadowOpacity', 0)[1] > 0 ? (unionBox([body, shadowRoom(body, left, up, blur), shadowRoom(body, right, down, blur)]) ?? body) : body;
   const c = center(box);
-  const [small, big] = span('scale', 1);
-  const scaled = [small, big].map((scale) => ({ x: c.x + (cast.x - c.x) * scale, y: c.y + (cast.y - c.y) * scale, width: cast.width * scale, height: cast.height * scale }));
-  const whole = unionBox(scaled.filter(({ width }) => width >= 0)) ?? cast;
+  const whole = grownRoom(cast, c, span);
   const [xFrom, xTo] = span('x', 0);
   const [yFrom, yTo] = span('y', 0);
   return { x: whole.x + xFrom, y: whole.y + yFrom, width: whole.width + xTo - xFrom, height: whole.height + yTo - yFrom };
@@ -63,19 +74,19 @@ const isDrawn = ({ box }: ScenePiece): boolean => box.width > 0 || box.height > 
 
 function packetRooms(travels: readonly (SceneTrip | SceneCargo)[]): Box[] {
   const seen = new Map<SceneTrip['way'], Set<SceneTrip['packet']>>();
-  return travels.flatMap(({ way, packet }) => {
+  return travels.flatMap(({ way, packet: first, changes = [] }) => [first, ...changes.map(({ packet }) => packet)].flatMap((packet) => {
     const known = seen.get(way) ?? new Set();
     if (known.has(packet)) return [];
     seen.set(way, known.add(packet));
     const [road, own] = [boxAround(way), packetBox(packet)];
     return [{ x: road.x + own.x, y: road.y + own.y, width: road.width + own.width, height: road.height + own.height }];
-  });
+  }));
 }
 
 /** The same frame when nothing goes out of it. */
-export function boundsOf(frame: MotionBox, moving: readonly (readonly [ScenePiece, RangeOf])[], travels: readonly (SceneTrip | SceneCargo)[]): MotionBox {
+export function boundsOf(frame: MotionBox, moving: readonly (readonly [ScenePiece, RangeOf])[], travels: readonly (SceneTrip | SceneCargo)[], others: readonly MotionBox[] = []): MotionBox {
   const boxes = moving.flatMap(([piece, rangeOf]) => (piece.line ? lineRoom(piece, rangeOf) : isDrawn(piece) ? [boxRoom(piece, rangeOf)] : []));
-  const whole = unionBox([frame, ...boxes, ...packetRooms(travels)]);
+  const whole = unionBox([frame, ...boxes, ...packetRooms(travels), ...others]);
   if (!whole) return frame;
   const { x, y, width, height } = frame;
   const isInside = whole.x >= x && whole.y >= y && whole.x + whole.width <= x + width && whole.y + whole.height <= y + height;

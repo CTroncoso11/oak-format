@@ -1,7 +1,10 @@
+import type { Dataset } from '../model/data/types.js';
 import { tableRows, type TableLike } from '../model/table.js';
 import { measure, wrap, type TextStyle } from '../text.js';
+import { TABLE } from '../size/arch-content.js';
 import { r, type Box } from './geometry.js';
 import { cornerInset, rowsCorner, sliceD } from './geometry/paths.js';
+import { drawTable, tableView, type TableView } from './nodes/table.js';
 import { text } from './pen.js';
 import { SHAPE_TEXT, lineHeight } from './text-style.js';
 
@@ -18,6 +21,38 @@ interface TableShape extends TableLike {
   header?: unknown;
   listStyle?: unknown;
   radius?: unknown;
+  table?: unknown;
+  show?: unknown;
+  tableRows?: unknown;
+}
+
+const LIVE_PAD = 8;
+/** The lowest that a row of a live table is. */
+const LIVE_ROW = 13;
+const LIVE_USUAL = 5;
+
+export interface LiveTable {
+  view: TableView;
+  /** Where its rows start, from the corner of the shape. */
+  at: number;
+  set?: Dataset;
+}
+
+/** A shape that shows the rows of a dataset; undefined for one with its own cells. The rows that it says always fit in it. */
+export function liveTable({ kind, table, show, tableRows: asked }: TableShape, { width, height }: Pick<Box, 'width' | 'height'>, datasets: Readonly<Record<string, Dataset>> = {}): LiveTable | undefined {
+  if (kind !== 'table' || typeof table !== 'string') return undefined;
+  const set = Object.hasOwn(datasets, table) ? datasets[table] : undefined;
+  const room = Math.max(LIVE_ROW, height - LIVE_PAD * 2 - TABLE.more - TABLE.header);
+  const rows = Math.min(typeof asked === 'number' ? asked : LIVE_USUAL, Math.max(1, Math.floor(room / LIVE_ROW)));
+  const names = Array.isArray(show) ? show.filter((name): name is string => typeof name === 'string') : undefined;
+  return { view: tableView(set, { show: names, rows }, Math.max(1, width - LIVE_PAD * 2), { pitch: Math.min(TABLE.row * 1.5, room / rows), title: set?.title }), at: LIVE_PAD, ...(set ? { set } : {}) };
+}
+
+function drawLiveTable({ view, at, set }: LiveTable, box: Box, radius: number): string {
+  return (
+    `<rect class="sh-body" x="${r(box.x)}" y="${r(box.y)}" width="${r(box.width)}" height="${r(box.height)}"${radius > 0 ? ` rx="${r(radius)}"` : ''} data-body/>` +
+    `<g transform="translate(${r(box.x + at)} ${r(box.y + at)})"><g data-slot="rows">${drawTable(view, set && { set })}</g></g>`
+  );
 }
 
 /** How round a corner can be for a row of this height to keep its text inside. */
@@ -109,7 +144,11 @@ function listPrefix(style: unknown, itemNumber: number): string {
   return '';
 }
 
-export function drawTableShape(shape: TableShape, box: Box): string {
+/** `datasets`: those of the diagram, for a live table. */
+export function drawTableShape(shape: TableShape, box: Box, datasets?: Readonly<Record<string, Dataset>>): string {
+  const cornerAsked = typeof shape.radius === 'number' ? rowsCorner({ radius: shape.radius }, 0, box.width, box.height) : 0;
+  const live = liveTable(shape, box, datasets);
+  if (live) return drawLiveTable(live, box, cornerAsked);
   const rows = tableRows(shape);
   const cols = rows[0]?.length ?? 1;
   const isList = shape.kind === 'list';
@@ -135,8 +174,7 @@ export function drawTableShape(shape: TableShape, box: Box): string {
   }
   const rowY = offsets(box.y, rowHeights);
 
-  const asked = typeof shape.radius === 'number' ? rowsCorner({ radius: shape.radius }, 0, box.width, box.height) : 0;
-  const rad = Math.min(asked, CORNER_PER_ROW * Math.min(rowHeights[0] ?? 0, rowHeights.at(-1) ?? 0));
+  const rad = Math.min(cornerAsked, CORNER_PER_ROW * Math.min(rowHeights[0] ?? 0, rowHeights.at(-1) ?? 0));
   const inset = (at: number, size: number): number => cornerInset(rad, Math.min(at, size - at));
 
   const out: string[] = [];

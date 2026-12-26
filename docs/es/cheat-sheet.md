@@ -78,6 +78,26 @@ animate scene                          # solo se mueve lo que va debajo
 
 Más en [Escenas](scenes.md).
 
+## Datos y toques
+
+Necesitan `format 3` en la primera línea.
+
+| Quiero | Escribo |
+|---|---|
+| una tabla de datos | `dataset pedidos`, e indentado `columns id number, estado text` y `row 1, pagado` |
+| una caja con sus filas | `base "Pedidos" [table: pedidos, rows: 5]` |
+| un gráfico desde la tabla | `data pedidos [by: producto, sum: total]` |
+| un medidor | `api "API" [meter: cpu, value: 40, warn: 70, crit: 85, max: 100, unit: "%"]` |
+| colores por valor | `heat latencia [data: dia, on: servicio, time: hora]` |
+| el tiempo de una llamada | `a -> b [latency: 40ms]` |
+| un endpoint | indentado bajo su caja, `endpoint crear POST /pedidos [status: 201]` |
+| qué hace un toque | `on tap api`, e indentadas las acciones |
+| un caso con su final | `scenario bien "Funciona" [expect: 201]`, e indentados sus pasos |
+| lo que lleva un mensaje | `body pedido json """`, el texto, `"""`, y luego `a -> b [body: pedido]` |
+| un valor que nadie ve | bajo su paquete, `token: "abc" [private]` |
+
+Más en [Datos](data.md) y en [Toques, escenarios y cuerpos](interaction.md).
+
 ## Cada tipo
 
 | Tipo | Líneas principales |
@@ -93,6 +113,8 @@ Más en [Escenas](scenes.md).
 | [gitgraph](types/gitgraph.md) | `commit Mensaje`, `branch x`, `checkout main`, `merge x` |
 | [chart](types/chart.md) | `chart bar`, `categories Ene, Feb`, `series Ventas 12, 19` |
 | [wireframe](types/wireframe.md) | `screen "Acceso"`, indentado `input Correo`, `button Entrar [variant: primary]` |
+| [sankey](types/sankey.md) | `sankey right format 3`, `web "Web"`, `web -> pagado : 120` |
+| [topic](types/topic.md) | `topic pedidos "Pedidos" format 3`, `partitions 3`, `event Ana "creado"`, `group correo "Correo"` |
 | [varias páginas](pages.md) | `pages "Título"`, `page id "Nombre"` con un diagrama indentado |
 
 ## En una página web

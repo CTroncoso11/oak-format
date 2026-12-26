@@ -1,15 +1,21 @@
 import { dslTexts } from '../i18n/dsl.js';
+import { lookTexts } from '../i18n/look.js';
 import { sceneTexts } from '../i18n/scene.js';
-import { ACTION_KINDS, SHOW_WITHS, type ActionKind } from '../model/kinds.js';
+import { COUNT_WITHS, WRITE_PARTS, WRITE_WITHS } from '../model/data/types.js';
+import { ACTION_KINDS, FORMAT_2_ACTIONS, SHOW_WITHS, type ActionKind } from '../model/kinds.js';
+import { newInAction } from '../model/look/newer.js';
+import { FORMAT_DATA } from '../model/look/rules.js';
 import type { Action, ActionTarget } from '../model/scene/data.js';
 import { actionListProblems } from '../model/scene/rules.js';
-import { isPunct, suggest, writeAttrs, type Out, type Path } from './context.js';
+import { cellsOf } from './cells.js';
+import { isPunct, suggest, writeAttrs, type AttrItem, type Out, type Path } from './context.js';
+import { DATA_HEADS, dataHeadText, freeItems, freeKeyOf, isNewAction, isOption } from './data-actions.js';
 import { applyKnown } from './definition.js';
 import type { DocParser } from './document.js';
 import { idOf } from './families/shared.js';
-import { formatWord, type SourceLine, type Token } from './lexer.js';
-import { EASE_FIELD, SET_FIELDS } from './moves.js';
-import type { FieldTable, JsonObject, JsonValue } from './values.js';
+import { formatWord, isNumberText, quote, type SourceLine, type Token } from './lexer.js';
+import { EASE_FIELD, SET_FIELDS, withoutSides } from './moves.js';
+import { put, type FieldTable, type JsonObject, type JsonValue } from './values.js';
 import { includes } from './vocab.js';
 
 /**
@@ -18,6 +24,7 @@ import { includes } from './vocab.js';
  *     play latido on api [times: 2]
  *     set api -> db [color: red, over: 300ms]
  *     show aviso, api -> aviso [with: fade]
+ * The ones that came with `format 3` are in data-actions.ts.
  */
 const ON_WORD = 'on';
 const TO = '->';
@@ -31,10 +38,20 @@ export const ACTION_FIELDS: Record<ActionKind, FieldTable> = {
   set: { ...SET_FIELDS, ...TIMED, ...EASE_FIELD },
   show: SHOW,
   hide: SHOW,
+  count: { before: 'str', after: 'str', with: { enum: COUNT_WITHS }, ...TIMED, ...EASE_FIELD },
+  write: { with: { enum: WRITE_WITHS }, on: { enum: WRITE_PARTS }, ...TIMED },
+  camera: { zoom: 'num', cut: 'bool', ...TIMED, ...EASE_FIELD },
+  insert: TIMED,
+  update: TIMED,
+  delete: TIMED,
+  select: TIMED,
+  data: TIMED,
 };
+/** The same for an older file. */
+const SET_BEFORE = withoutSides(ACTION_FIELDS.set);
 /** The attributes whose field has another name in the data. */
 const FIELDS = { over: 'overMs', delay: 'delayMs', every: 'everyMs' } as const;
-const fieldOf = (key: string): string => Object.entries(FIELDS).find(([written]) => written === key)?.[1] ?? key;
+const fieldOf = (kind: ActionKind, key: string): string => (kind === 'write' && key === ON_WORD ? 'part' : (Object.entries(FIELDS).find(([written]) => written === key)?.[1] ?? key));
 
 /* ---------- reading ---------- */
 
@@ -133,14 +150,43 @@ function readShow(doc: DocParser, line: SourceLine, end: number, path: Path): Js
   return { on: targets.map(({ target }) => target) };
 }
 
-const HEADS: Record<ActionKind, (doc: DocParser, line: SourceLine, end: number, path: Path) => JsonObject | undefined> = { send: readSend, play: readPlay, set: readSet, show: readShow, hide: readShow };
+const HEADS: Record<ActionKind, (doc: DocParser, line: SourceLine, end: number, path: Path) => JsonObject | undefined> = { send: readSend, play: readPlay, set: readSet, show: readShow, hide: readShow, ...DATA_HEADS };
+
+/** `cpu: 80` in a `set`: the value of a meter of the box. */
+const isMetric = (item: AttrItem): boolean => item.value?.t === 'scalar' && item.value.bare && isNumberText(item.value.text) && !isOption(item, ACTION_FIELDS.set);
+
+function readMetrics(doc: DocParser, line: SourceLine, items: readonly AttrItem[], path: Path): JsonObject {
+  const metrics: JsonObject = {};
+  for (const { key = '', value, first, last } of items) {
+    if (value?.t !== 'scalar') continue;
+    if (Object.hasOwn(metrics, key)) doc.error(line, dslTexts().data.repeatedName(key), first, last);
+    else put(metrics, key, Number(value.text));
+    doc.mark([...path, key], line, first, last);
+  }
+  return metrics;
+}
+
+/** What the brackets of an action say with the names of the file, by its field; and the rest, which are its options. */
+function readFree(doc: DocParser, line: SourceLine, kind: ActionKind, items: readonly AttrItem[], path: Path): { free: JsonObject; options: readonly AttrItem[] } {
+  const key = freeKeyOf(kind);
+  if (key !== undefined) {
+    const named = items.filter((item) => !isOption(item, ACTION_FIELDS[kind]));
+    const cells = cellsOf(doc, line, named, [...path, key]);
+    return { free: Object.keys(cells).length > 0 ? { [key]: cells } : {}, options: items.filter((item) => !named.includes(item)) };
+  }
+  const metrics = kind === 'set' && doc.hasData ? items.filter(isMetric) : [];
+  return metrics.length === 0 ? { free: {}, options: items } : { free: { metrics: readMetrics(doc, line, metrics, [...path, 'metrics']) }, options: items.filter((item) => !metrics.includes(item)) };
+}
 
 function readAction(doc: DocParser, line: SourceLine, path: Path): JsonObject | undefined {
   doc.consume(line);
   const [word] = line.tokens;
-  const kind = word?.kind === 'word' && includes(ACTION_KINDS, word.value) ? word.value : undefined;
+  const kinds: readonly ActionKind[] = doc.hasData ? ACTION_KINDS : FORMAT_2_ACTIONS;
+  const kind = word?.kind === 'word' && includes(kinds, word.value) ? word.value : undefined;
   if (kind === undefined) {
-    doc.error(line, dslTexts().animate.onlyActions(word?.value ?? '', suggest(word?.value ?? '', ACTION_KINDS)), word);
+    const found = word?.value ?? '';
+    const isNewer = !doc.hasData && includes(ACTION_KINDS, found);
+    doc.error(line, isNewer ? lookTexts().needsFormat(FORMAT_DATA) : doc.hasData ? dslTexts().data.onlyActions(kinds.join(', '), found, suggest(found, kinds)) : dslTexts().animate.onlyActions(found, suggest(found, kinds)), word);
     return undefined;
   }
   doc.mark(path, line);
@@ -149,8 +195,10 @@ function readAction(doc: DocParser, line: SourceLine, path: Path): JsonObject | 
   const head = HEADS[kind](doc, line, tail.end, path);
   if (!head) return undefined;
   const written: JsonObject = {};
-  const unknown = (key: string): string => (kind === 'set' ? sceneTexts().notAnimated : sceneTexts().unknownKey)(key, suggest(key, Object.keys(ACTION_FIELDS[kind])));
-  applyKnown(doc, line, tail.attrs, ACTION_FIELDS[kind], written, path, dslTexts().what.action(kind), unknown);
+  const { free, options: attrs } = readFree(doc, line, kind, tail.attrs, path);
+  const table = kind === 'set' && !doc.hasData ? SET_BEFORE : ACTION_FIELDS[kind];
+  const unknown = (key: string): string => (kind === 'set' ? sceneTexts().notAnimated : sceneTexts().unknownKey)(key, suggest(key, Object.keys(table)));
+  applyKnown(doc, line, attrs, table, written, path, dslTexts().what.action(kind), unknown);
   const look: JsonObject = {};
   const options: JsonObject = {};
   for (const [key, value] of Object.entries(written)) {
@@ -158,12 +206,12 @@ function readAction(doc: DocParser, line: SourceLine, path: Path): JsonObject | 
       look[key] = value;
       doc.markAs([...path, 'look', key], [...path, key]);
     } else {
-      options[fieldOf(key)] = value;
-      doc.markAs([...path, fieldOf(key)], [...path, key]);
+      options[fieldOf(kind, key)] = value;
+      doc.markAs([...path, fieldOf(kind, key)], [...path, key]);
     }
   }
-  if (kind === 'set' && Object.keys(look).length === 0 && doc.errors.length > before) return undefined;
-  return { do: kind, ...head, ...(kind === 'set' ? { look } : {}), ...options };
+  if (kind === 'set' && Object.keys(look).length === 0 && free.metrics === undefined && doc.errors.length > before) return undefined;
+  return { do: kind, ...head, ...(kind === 'set' ? { look } : {}), ...free, ...options };
 }
 
 /** The actions of these lines, which go in `path`. What is under one that is badly written is read too, only for its errors. */
@@ -185,6 +233,7 @@ export function readActions(doc: DocParser, lines: readonly SourceLine[], path: 
 const targetText = (target: ActionTarget): string => (typeof target === 'string' ? formatWord(target) : `${formatWord(target.from)} ${TO} ${formatWord(target.to)}`);
 
 function headText(action: Action): string {
+  if (isNewAction(action)) return dataHeadText(action);
   switch (action.do) {
     case 'send':
       return `${action.packet} ${action.path.map(formatWord).join(` ${TO} `)}`;
@@ -200,17 +249,27 @@ function headText(action: Action): string {
 /** The fields of an action that go between brackets, by the names of the text. */
 function attrsOf(action: Action): Record<string, unknown> {
   const found: Record<string, unknown> = { ...action, ...(action.do === 'set' ? action.look : {}) };
-  return Object.fromEntries(Object.keys(ACTION_FIELDS[action.do]).map((key) => [key, found[fieldOf(key)]]));
+  return Object.fromEntries(Object.keys(ACTION_FIELDS[action.do]).map((key) => [key, found[fieldOf(action.do, key)]]));
+}
+
+/** What an action says with the names of the file; one that is also an option goes between quotes. */
+function namedItems(action: Action): string[] {
+  if (action.do === 'set') return Object.entries(action.metrics ?? {}).map(([key, value]) => `${Object.hasOwn(ACTION_FIELDS.set, key) ? quote(key) : formatWord(key)}: ${value}`);
+  return isNewAction(action) ? freeItems(action) : [];
 }
 
 const hasEmptyThen = ({ then }: Action): boolean => then !== undefined && (then.length === 0 || then.some(hasEmptyThen));
 
-/** Whether lines can hold these actions: they are well written and none has an empty list under it. */
-export const areWritableActions = (v: unknown): v is Action[] => Array.isArray(v) && v.length > 0 && actionListProblems(v).length === 0 && !(v as Action[]).some(hasEmptyThen);
+/** Whether an action, or one under it, needs `format 3`. */
+const isNewer = (action: Action): boolean => newInAction(action) !== undefined || (action.then ?? []).some(isNewer);
+
+/** Whether lines can hold these actions: they are well written, none has an empty list under it and the format of the file has them. */
+export const areWritableActions = (v: unknown, hasData = true): v is Action[] =>
+  Array.isArray(v) && v.length > 0 && actionListProblems(v).length === 0 && !(v as Action[]).some((action) => hasEmptyThen(action) || (!hasData && isNewer(action)));
 
 export function writeActions(out: Out, actions: readonly Action[], depth: number): void {
   for (const action of actions) {
-    out.line(depth, action.do, headText(action), writeAttrs(attrsOf(action), ACTION_FIELDS[action.do]));
+    out.line(depth, action.do, headText(action), writeAttrs(attrsOf(action), ACTION_FIELDS[action.do], { first: namedItems(action) }));
     writeActions(out, action.then ?? [], depth + 1);
   }
 }

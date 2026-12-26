@@ -1,13 +1,16 @@
-import { attributeOf, defsOf, hasClass, isElement, plainElement, readMarkup, writeMarkup } from '../motion/markup.js';
+import { attributeOf, defsOf, hasClass, isElement, plainElement, readMarkup, writeMarkup, type MarkupElement } from '../motion/markup.js';
 import { withOwnSymbols } from '../model/icons/own-svg.js';
 import type { SceneDefinitions } from '../specs/look.js';
 import { svgWithIconSymbols } from '../svg.js';
 import { GROUND_RULE, moveBox } from './boxes.js';
-import { Heads, moveLine } from './lines.js';
+import { drawContents } from './content/draw.js';
+import { Heads, moveLife, moveLine } from './lines.js';
 import { movesOf } from './moves.js';
 import { addPackets } from './packets.js';
 import { Parts } from './parts.js';
 import { Sheet } from './sheet.js';
+import { addCamera } from './shot.js';
+import { addSparks } from './sparks.js';
 import type { Scene } from './types.js';
 import { PRINT_RULE } from './usual-look.js';
 
@@ -22,6 +25,13 @@ export interface SceneDrawing {
 
 const PREFIX = 'oaks';
 const STILL = '.oak-packets{pointer-events:none}@media print{.oak-packets{display:none}}';
+const OVER = ':is(.oak-cards,.oak-sparks){pointer-events:none}@media print{.oak-cards,.oak-sparks{display:none}}';
+
+/** Where what is seen starts, after the backdrop and these elements. */
+function firstDrawn(drawing: MarkupElement, outside: readonly string[] = ['metadata', 'style', 'defs']): number {
+  const first = drawing.children.findIndex((child) => !isElement(child) || !(outside.includes(child.name) || (child.name === 'rect' && hasClass(child, 'oak-bg'))));
+  return first < 0 ? drawing.children.length : first;
+}
 
 /** The drawing with all that moves in it: layers, packets, rules and definitions. The same text for a scene where nothing does. */
 export function applyScene(svg: string, scene: Scene, { icons, prefix = PREFIX, written = () => ({}) }: SceneDrawing = {}): string {
@@ -35,6 +45,7 @@ export function applyScene(svg: string, scene: Scene, { icons, prefix = PREFIX, 
   const type = attributeOf(drawing, 'data-oak');
   let hasGrounds = false;
   addPackets(sheet, parts, scene, moves, icons);
+  drawContents(sheet, parts, scene);
   for (const piece of scene.pieces) {
     const own = moves.get(piece.index);
     if (!own || own.size === 0) continue;
@@ -43,19 +54,23 @@ export function applyScene(svg: string, scene: Scene, { icons, prefix = PREFIX, 
       if (line) moveLine(sheet, heads, piece, own, line, written(piece.ref.index));
       continue;
     }
+    moveLife(sheet, parts, piece, own);
     const group = parts.box(piece.ref.in, piece.ref.id);
     if (!group) continue;
     if (piece.role === 'arrow') moveLine(sheet, heads, piece, own, { group, labels: [] }, {});
     else if (moveBox(sheet, piece, own, group, type)) hasGrounds = true;
   }
+  addSparks(sheet, drawing, scene.bursts ?? [], scene.totalMs);
+  if (scene.camera) addCamera(sheet, drawing, firstDrawn(drawing), scene.camera, scene.totalMs);
   const rules = sheet.rules.write();
   if (rules === '') return svg;
+  const calm = sheet.writeCalm();
   const hasPackets = scene.trips.length > 0 || scene.cargo.length > 0;
-  const style = `${hasPackets ? STILL : ''}${hasGrounds ? GROUND_RULE : ''}${rules.includes('var(--oak-') ? PRINT_RULE : ''}@media (prefers-reduced-motion: no-preference){${rules}}`;
+  const hasOver = scene.bursts !== undefined || scene.trips.some(({ card }) => card !== undefined);
+  const style = `${hasPackets ? STILL : ''}${hasOver ? OVER : ''}${hasGrounds ? GROUND_RULE : ''}${rules.includes('var(--oak-') ? PRINT_RULE : ''}@media (prefers-reduced-motion: no-preference){${rules}}${calm && `@media (prefers-reduced-motion: reduce){${calm}}`}`;
   const head = [plainElement('style', [style]), ...(sheet.defs.length > 0 ? [defsOf(sheet.defs)] : [])];
   // After what the drawing defines, which the camera of the walkthrough leaves out too.
-  const first = drawing.children.findIndex((child) => !isElement(child) || !(child.name === 'metadata' || (child.name === 'rect' && hasClass(child, 'oak-bg'))));
-  drawing.children.splice(first < 0 ? drawing.children.length : first, 0, ...head);
+  drawing.children.splice(firstDrawn(drawing, ['metadata']), 0, ...head);
   const out = writeMarkup(root);
   return hasPackets ? withOwnSymbols(svgWithIconSymbols(out, out), icons) : out;
 }

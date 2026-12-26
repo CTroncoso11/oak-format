@@ -426,6 +426,8 @@ export const modelEs = {
     unnamed: '(sin nombre)',
     noText: '(sin texto)',
   },
+  sankey: { node: 'Nodo' },
+  topic: { event: 'Evento', group: 'Grupo', newEvent: 'evento' },
   sequence: {
     participant: 'Participante',
     queue: 'Cola',
@@ -470,6 +472,23 @@ export const modelEs = {
   chart: {
     series: 'Serie',
     category: 'Categoría',
+  },
+  sample: {
+    name: 'ventas',
+    title: 'Ventas de prueba',
+    product: 'producto',
+    city: 'ciudad',
+    total: 'total',
+    units: 'unidades',
+    cities: ['Lima', 'Santiago'] as [string, string],
+    products: ['Zapatillas', 'Polera', 'Gorro'] as [string, string, string],
+  },
+  chartShape: {
+    title: 'Gráfico',
+    inserted: 'Gráfico agregado.',
+    changed: 'Gráfico actualizado.',
+    noShape: (id: string) => `no hay una forma de gráfico con el id «${id}».`,
+    noDataset: (name: string) => `no existe la tabla «${name}».`,
   },
   mindmap: {
     newIdea: 'Nueva idea',

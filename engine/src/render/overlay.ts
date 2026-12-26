@@ -1,3 +1,5 @@
+import { anchorIds } from '../model/comments.js';
+import { NOT_PIECES, allDocIds } from '../model/shapes.js';
 import { BOXY_SHAPES, type EdgeMarker, type GeometryParams, type ShapeGeometry } from '../model/kinds.js';
 import { catalogEntryOfShape, fallbackEntry, type CatalogEntry } from '../model/catalog.js';
 import type { Comment, DiagramSpec, RenderedDiagram, Shape } from '../types.js';
@@ -16,13 +18,16 @@ import { headScale, isWide } from './paint.js';
 import { geometryParams } from './shape-geometry.js';
 import { drawFittedLabel, type FittedLabel, type LabelBlock } from './text-fit.js';
 import { SHAPE_TEXT, textLook, type TextLook } from './text-style.js';
+import { definitionsIn } from '../model/look/definitions.js';
 import { shapeKind } from '../model/shapes.js';
 import { shapeIconId } from '../model/icons/index.js';
 import { isOwnIcon } from '../model/icons/own.js';
 import { drawnMarkerId, markerDef, markerGlyph } from './markers.js';
 import { drawTableShape } from './table-shape.js';
 import { arrowStroke, drawFittedShape, drawTextShape, lineParams, shapeLook, shapeTone } from './nodes/shape.js';
-import { shapeMetrics, textShapeMetrics } from '../size/shape.js';
+import { chartShapeSize, shapeMetrics, textShapeMetrics } from '../size/shape.js';
+import { isObject, type JsonObject } from '../model/model.js';
+import { drawChartShape } from './chart-shape.js';
 import { serverTexts } from '../i18n/server.js';
 
 const MARGIN = 16;
@@ -217,6 +222,10 @@ function layText(s: Shape): Laid {
 function lay(s: Shape, tie?: LaidEdge): Laid {
   if (s.kind === 'arrow') return layArrow(s, tie);
   if (s.kind === 'text') return layText(s);
+  if (s.kind === 'chart') {
+    const { w, h } = chartShapeSize(s.width, s.height);
+    return { box: { x: s.x, y: s.y, width: w, height: h }, lines: [] };
+  }
   return layGeometry(s);
 }
 
@@ -261,7 +270,8 @@ function arrowBody(s: Shape, a: NonNullable<Laid['arrow']>, hasFormat: boolean):
   return out;
 }
 
-function shapeBody(s: Shape, laid: Laid): string {
+/** All but a chart, which also has notices. */
+function shapeBody(s: Shape, laid: Laid, datasets: DiagramSpec['datasets']): string {
   if (s.kind === 'text') return drawTextShape(s, laid.lines, laid.box);
   const fit = laid.fit;
   const geom = laid.geom;
@@ -270,7 +280,7 @@ function shapeBody(s: Shape, laid: Laid): string {
   const figure: Frame = { x: b.x + fit.figure.x, y: b.y + fit.figure.y, width: fit.figure.width, height: fit.figure.height };
   const tl = look(s);
   if (s.kind === 'table' || s.kind === 'list') {
-    return drawTableShape(s, { x: b.x, y: b.y, width: b.width, height: b.height });
+    return drawTableShape(s, { x: b.x, y: b.y, width: b.width, height: b.height }, datasets);
   }
   if (s.kind === 'icon') {
     const id = s.icon ? shapeIconId(s.icon) : undefined;
@@ -303,7 +313,7 @@ function tiesOf(shapes: readonly Shape[], svg: string): RouteContext | undefined
       if (turn) turns[id] = turn;
       return laid.box;
     }
-    const b = nodes[id] ?? groups[id];
+    const b = [nodes, groups].find((boxes) => Object.hasOwn(boxes, id))?.[id];
     return b ? frameOf(b) : boxOf(svg, id);
   };
   const end = (id: string | undefined, free: string, at: Point): string => {
@@ -331,8 +341,9 @@ const ARROW_HEAD_SIDE = 7;
 /** The usual heads fit in the box of an arrow. */
 const arrowRoom = (s: Shape): number => (isWide(s.weight) || (s.headSize ?? 1) > 1 ? ARROW_HEAD_SIDE * headScale(s.weight, s.headSize) : 0);
 
-function drawShape(s: Shape, tie: LaidEdge | undefined, hasFormat: boolean): { svg: string; box: Frame } {
+function drawShape(s: Shape, tie: LaidEdge | undefined, hasFormat: boolean, diagram: JsonObject): { svg: string; box: Frame; warnings: string[] } {
   const laid = lay(s, tie);
+  const chart = s.kind === 'chart' ? drawChartShape(diagram, { ...s }, laid.box) : undefined;
   const { cls, style: vars } = shapeLook(s, laid.params);
   const style = vars ? ` style="${vars}"` : '';
   const group = s.group ? ` data-group="${esc(s.group)}"` : '';
@@ -340,7 +351,8 @@ function drawShape(s: Shape, tie: LaidEdge | undefined, hasFormat: boolean): { s
   const tied = (s.from === undefined ? '' : ` data-from="${esc(s.from)}"`) + (s.to === undefined ? '' : ` data-to="${esc(s.to)}"`);
   const ends = a ? ` data-ends="${r(a.x)},${r(a.y)},${r(a.x2)},${r(a.y2)}"${tied}${motionAttrs(s)}` : '';
   return {
-    svg: `<g class="${cls}" data-id="${esc(s.id)}" ${dataBox(laid.box)}${rotateAttr(s)} data-kind="${s.kind}"${group}${ends}${style}>${a ? arrowBody(s, a, hasFormat) : withEffects(s, laid.box, shapeBody(s, laid))}</g>`,
+    svg: `<g class="${cls}" data-id="${esc(s.id)}" ${dataBox(laid.box)}${rotateAttr(s)} data-kind="${s.kind}"${group}${ends}${style}>${a ? arrowBody(s, a, hasFormat) : withEffects(s, laid.box, chart?.svg ?? shapeBody(s, laid, definitionsIn(diagram).datasets))}</g>`,
+    warnings: chart?.warnings ?? [],
     box: effectsRoom(s, grown(laid.box, a ? arrowRoom(s) : isWide(s.weight) ? s.weight / 2 : 0)),
   };
 }
@@ -351,30 +363,20 @@ const union = (a: Frame, b: Frame): Frame => {
   return { x, y, width: Math.max(a.x + a.width, b.x + b.width) - x, height: Math.max(a.y + a.height, b.y + b.height) - y };
 };
 
-/** `<g class="oak-shapes">` with every shape, and the box that holds them all. `hasFormat`: they are of a file with `format`. */
-export function renderShapes(shapes: readonly Shape[], ties?: RouteContext, hasFormat = false): { svg: string; bounds?: Frame } {
+/**
+ * `<g class="oak-shapes">` with every shape, and the box that holds them all. `hasFormat`: they are of a file with `format`.
+ * `diagram`: the one of the shapes, which has the datasets that its charts read.
+ */
+export function renderShapes(shapes: readonly Shape[], ties?: RouteContext, hasFormat = false, diagram: JsonObject = {}): { svg: string; bounds?: Frame; warnings?: string[] } {
   const routes = ties && routeFromContext(ties);
-  const drawn = shapes.map((s) => drawShape(s, routes?.get(s.id), hasFormat));
+  const drawn = shapes.map((s) => drawShape(s, routes?.get(s.id), hasFormat, diagram));
+  const warnings = drawn.flatMap((d) => d.warnings);
   const bounds = drawn.map((d) => d.box).reduce<Frame | undefined>((acc, b) => (acc ? union(acc, b) : b), undefined);
-  return { svg: `<g class="oak-shapes">${drawn.map((d) => d.svg).join('')}</g>`, ...(bounds ? { bounds } : {}) };
+  return { svg: `<g class="oak-shapes">${drawn.map((d) => d.svg).join('')}</g>`, ...(bounds ? { bounds } : {}), ...(warnings.length > 0 ? { warnings } : {}) };
 }
 
 /** Every `id` the diagram itself declares (nodes, zones, lanes, tasks, participants…), not shapes or comments. */
-export function diagramIds(spec: DiagramSpec): Set<string> {
-  const ids = new Set<string>();
-  const visit = (v: unknown): void => {
-    if (Array.isArray(v)) v.forEach(visit);
-    else if (typeof v === 'object' && v !== null) {
-      for (const [key, child] of Object.entries(v)) {
-        if (key === 'shapes' || key === 'comments' || key === 'positions') continue;
-        if (key === 'id' && typeof child === 'string') ids.add(child);
-        else visit(child);
-      }
-    }
-  };
-  visit(spec);
-  return ids;
-}
+export const diagramIds = (spec: DiagramSpec): Set<string> => allDocIds(spec, NOT_PIECES);
 
 /** Reference checks the schema cannot do alone: shape ids apart from diagram ids, and `on` of each comment. */
 export function checkOverlay(spec: DiagramSpec): void {
@@ -385,9 +387,10 @@ export function checkOverlay(spec: DiagramSpec): void {
   for (const s of shapes) {
     if (ids.has(s.id)) throw new Error(serverTexts().render.shapeIdTaken(s.id));
   }
-  const shapeIds = new Set(shapes.map((s) => s.id));
+  const drawn: unknown = spec;
+  const anchors = comments.length > 0 && isObject(drawn) ? anchorIds(drawn) : ids;
   for (const c of comments) {
-    if (c.on !== undefined && !ids.has(c.on) && !shapeIds.has(c.on)) throw new Error(serverTexts().render.commentWithoutElement(c.id, c.on));
+    if (c.on !== undefined && !anchors.has(c.on)) throw new Error(serverTexts().render.commentWithoutElement(c.id, c.on));
   }
 }
 
@@ -398,12 +401,14 @@ export function withOverlay(spec: DiagramSpec, out: RenderedDiagram): RenderedDi
   const frame = viewBoxOf(out.svg);
   if (shapes.length === 0 || end < 0 || !frame) return out;
   const ties = tiesOf(shapes, out.svg);
-  const { svg, bounds } = renderShapes(shapes, ties, spec.format !== undefined);
+  const diagram: unknown = spec;
+  const { svg, bounds, warnings } = renderShapes(shapes, ties, spec.format !== undefined, isObject(diagram) ? diagram : {});
+  const noted = warnings ? { ...out, warnings: [...(out.warnings ?? []), ...warnings] } : out;
   const meta = ties ? `<metadata class="oak-arrows">${esc(JSON.stringify(ties))}</metadata>` : '';
   const body = svgWithIconSymbols(out.svg.slice(0, end) + svg + meta + out.svg.slice(end), svg);
-  if (!bounds) return { ...out, svg: body };
+  if (!bounds) return { ...noted, svg: body };
   const grown = union(frame, { x: bounds.x - MARGIN, y: bounds.y - MARGIN, width: bounds.width + 2 * MARGIN, height: bounds.height + 2 * MARGIN });
-  return { ...out, svg: reframe(body, grown), width: grown.width, height: grown.height };
+  return { ...noted, svg: reframe(body, grown), width: grown.width, height: grown.height };
 }
 
 export interface CommentAnchor {

@@ -1,3 +1,4 @@
+import { animationTexts } from '../i18n/animation.js';
 import { sceneTexts } from '../i18n/scene.js';
 import { ROUND_POINTS_MAX } from '../model/limits.js';
 import type { LookIssue } from '../model/look/names.js';
@@ -64,6 +65,22 @@ export class Notes {
   missingPacket(where: TimedAction | ScenePiece, name: string): void {
     const message = sceneTexts().missingPacket(name, suggest(name, Object.keys(this.definitions.packets ?? {})));
     this.name(where, 'action' in where ? 'packet' : 'carry', message);
+  }
+
+  missingDataset(timed: TimedAction, name: string, known: readonly string[]): void {
+    this.add(timed, ['data'], animationTexts().scene.missingDataset(name, suggest(name, known)));
+  }
+
+  rowRefused(timed: TimedAction, name: string): void {
+    this.add(timed, [], animationTexts().scene.rowRefused(name));
+  }
+
+  noText(timed: TimedAction, id: string): void {
+    this.add(timed, ['on'], animationTexts().scene.noText(id));
+  }
+
+  neverSent(timed: TimedAction, packet: string): void {
+    this.add(timed, ['follow'], animationTexts().scene.neverSent(packet));
   }
 
   private name(where: TimedAction | ScenePiece, field: string, message: string): void {

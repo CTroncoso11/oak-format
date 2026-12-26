@@ -1,0 +1,54 @@
+architecture right format 3
+title "Compra interactiva"
+lead "Toca una pieza: la cámara se acerca, los paquetes salen y los medidores suben. También funciona con Enter o Space."
+legend off
+
+color marca "#c33c00"
+color listo "#2f7d4f"
+color menta "#e4f3e9"
+
+style node [radius: 12, shadow: soft]
+
+motion latido 500ms
+  at 0% [scale: 1]
+  at 50% [scale: 1.08, ease: back]
+  at 100% [scale: 1]
+
+packet pedido "Pedido" [color: marca, shape: pill, size: 18]
+packet respuesta "OK" [color: listo, shape: pill, size: 18]
+
+cliente "Cliente" [tech: mobile, meter: latency, meterAs: bar, value: 40, warn: 150, crit: 220, max: 250, unit: " ms"]
+api "API" [tech: nestjs, meter: latency, meterAs: dial, value: 120, warn: 150, crit: 220, max: 250, unit: " ms"]
+base "Pedidos" [tech: postgres, meter: latency, meterAs: dial, value: 80, warn: 150, crit: 220, max: 250, unit: " ms"]
+
+cliente -> api : POST /pedidos [latency: 40ms]
+api -> base : INSERT [latency: 120ms]
+
+shape contador text "0 pedidos" [color: teal, fill, fontSize: 15] @ 0,220
+
+trace "POST /pedidos" [limit: 250ms]
+  cliente -> api
+    api -> base
+
+on tap cliente [hint: hand]
+  camera cliente [zoom: 1.5]
+  count contador 0 -> 1 [after: " pedido", with: up, over: 700ms]
+  send pedido cliente -> api
+    set api [stroke: marca, weight: 2.5, over: 300ms]
+    play latido on api
+    write api "Con pedido" [with: type]
+    send pedido api -> base
+      set base [fill: menta, stroke: listo, weight: 2.5, over: 300ms]
+      set base [latency: 140, over: 900ms]
+      send respuesta base -> api -> cliente
+
+on tap api [hint: ring]
+  camera api [zoom: 1.8, cut]
+  set api [latency: 180, over: 1200ms]
+  play latido on api
+
+on tap base [hint: ring]
+  camera base [zoom: 1.8]
+  set base [latency: 140, over: 1200ms]
+  play latido on base
+  camera all [over: 900ms]

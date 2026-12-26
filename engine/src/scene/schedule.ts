@@ -121,11 +121,8 @@ export function scheduleOf(input: SceneInput, finder: PieceFinder, endless: read
     const totalMs = roundOf(endless, pulseMs, MARCH_MS, animate.durationMs !== undefined);
     return { preset, steps: steps.map((step) => ({ ...step, holdMs: totalMs, actions: [] })), actions: [], totalMs, loop };
   }
-  const edgeOf = (from: string, to: string): number | undefined => {
-    const ref = finder.edge(from, to)?.piece.ref;
-    return ref?.in === 'edge' ? ref.index : undefined;
-  };
-  const drafts = draftSteps(animate.steps ?? [], definitions.motions, preset, graph, edgeOf);
+  const edgesOf = (from: string, to: string): number[] => finder.edges(from, to).flatMap(({ piece: { ref } }) => (ref.in === 'edge' ? [ref.index] : []));
+  const drafts = draftSteps(animate.steps ?? [], definitions.motions, preset, graph, edgesOf, definitions.packets);
   const naturalMs = drafts.reduce((sum, { naturalMs: ms }) => sum + ms, 0);
   const scale = naturalMs > 0 ? (animate.durationMs ?? naturalMs) / naturalMs : 1;
   const steps: SceneStep[] = [];

@@ -1,17 +1,20 @@
 import { dslTexts } from '../i18n/dsl.js';
 import { sceneTexts } from '../i18n/scene.js';
 import { EASES, PACKET_SHAPES } from '../model/kinds.js';
+import { PACKET_OPENS } from '../model/data/types.js';
 import { FRAMES_MAX } from '../model/limits.js';
-import { FRAME_KEYS, isSetKey, type FrameKey, type SetKey } from '../model/look/animated.js';
+import { SIDE_KEYS } from '../model/look/newer.js';
+import { FRAME_KEYS, isFrameKey, isSetKey, type FrameKey, type SetKey } from '../model/look/animated.js';
 import { isLookName } from '../model/look/rules.js';
 import type { MotionDefinition, PacketDefinition } from '../model/scene/data.js';
 import { iconProblems, motionProblems, packetProblems } from '../model/scene/rules.js';
-import { suggest, writeAttrs, type Out, type Path } from './context.js';
+import { formatCell, readCells } from './cells.js';
+import { isPunct, suggest, writeAttrs, type AttrItem, type Out, type Path } from './context.js';
 import { applyKnown, isFree, report } from './definition.js';
 import type { DocParser } from './document.js';
 import { durationMs, formatDuration } from '../model/duration.js';
 import { idOf } from './families/shared.js';
-import { isNumberText, quote, type SourceLine, type Token } from './lexer.js';
+import { formatWord, isNumberText, quote, type SourceLine, type Token } from './lexer.js';
 import { record, type FieldKind, type FieldTable, type JsonObject } from './values.js';
 import { EDGE_LINES, EDGE_WEIGHTS, SHADOWS, SHAPE_COLORS } from './vocab.js';
 
@@ -29,6 +32,8 @@ export const EASE_FIELD: FieldTable = { ease: { enum: EASES } };
 
 const GRADUAL: Record<FrameKey, FieldKind> = {
   scale: 'num',
+  scaleX: 'num',
+  scaleY: 'num',
   rotate: 'num',
   x: 'num',
   y: 'num',
@@ -48,8 +53,15 @@ const GRADUAL: Record<FrameKey, FieldKind> = {
 /** What `set` changes. */
 export const SET_FIELDS: Record<SetKey, FieldKind> = { ...GRADUAL, fillTo: 'str', shadow: { enum: SHADOWS }, line: { enum: EDGE_LINES }, dash: 'any' };
 
+/** What an older file has of these fields. */
+export const withoutSides = (table: FieldTable): FieldTable => Object.fromEntries(Object.entries(table).filter(([key]) => !SIDE_KEYS.some((side) => side === key)));
+
 export const POINT_FIELDS: FieldTable = { ...GRADUAL, ...EASE_FIELD };
+const POINT_BEFORE = withoutSides(POINT_FIELDS);
+const MOTION_FIELDS: FieldTable = { burst: 'num' };
 export const PACKET_FIELDS: FieldTable = { icon: 'str', color: { enum: SHAPE_COLORS }, size: 'num', textColor: 'str', shape: { enum: PACKET_SHAPES }, trail: 'bool' };
+const PACKET_FIELDS_3: FieldTable = { ...PACKET_FIELDS, open: { enum: PACKET_OPENS }, headers: 'bool', body: 'str' };
+const PACKET_FIELD: FieldTable = { private: 'bool' };
 
 /* ---------- reading ---------- */
 
@@ -70,9 +82,10 @@ function readPoint(doc: DocParser, line: SourceLine, path: Path): JsonObject | u
     return undefined;
   }
   const frame: JsonObject = { at };
+  const table = doc.hasData ? POINT_FIELDS : POINT_BEFORE;
   doc.mark(path, line);
   doc.mark([...path, 'at'], line, place);
-  applyKnown(doc, line, tail.attrs, POINT_FIELDS, frame, path, dslTexts().look.point, (key) => (isSetKey(key) ? sceneTexts().onlyInSet(key) : sceneTexts().notAnimated(key, suggest(key, [...FRAME_KEYS, 'ease']))));
+  applyKnown(doc, line, tail.attrs, table, frame, path, dslTexts().look.point, (key) => (isSetKey(key) && !isFrameKey(key) ? sceneTexts().onlyInSet(key) : sceneTexts().notAnimated(key, suggest(key, [...FRAME_KEYS, 'ease'].filter((known) => Object.hasOwn(table, known))))));
   if (line.children[0]) doc.error(line.children[0], dslTexts().look.pointWithChildren);
   return frame;
 }
@@ -81,7 +94,8 @@ export function readMotion(doc: DocParser, line: SourceLine): void {
   const t = line.tokens;
   const name = t[1]?.kind === 'word' ? t[1].value : undefined;
   const duration = t[2]?.kind === 'word' ? durationMs(t[2].value) : undefined;
-  if (name === undefined || duration === undefined || t.length > 3) {
+  const tail = doc.hasData ? doc.tail(line, 1, false) : { end: t.length, attrs: [] };
+  if (name === undefined || duration === undefined || tail.end !== 3) {
     lineError(doc, line, dslTexts().look.badMotion);
     return;
   }
@@ -96,8 +110,41 @@ export function readMotion(doc: DocParser, line: SourceLine): void {
     if (frame) frames.push(frame);
   }
   const motion: JsonObject = { durationMs: duration, frames };
+  applyKnown(doc, line, tail.attrs, MOTION_FIELDS, motion, path, dslTexts().look.motion, (key) => sceneTexts().unknownKey(key, suggest(key, Object.keys(MOTION_FIELDS))));
   if (isLookName(name)) record(doc.data, 'motions')[name] = motion;
   if (frames.length > 0 || line.children.length === 0) report(doc, line, path, motionProblems(name, motion));
+}
+
+/** Bare, `open` leaves the packet open all the time. */
+const opened = (item: AttrItem): AttrItem => (item.flag === 'open' ? { key: 'open', value: { t: 'scalar', value: 'always', bare: true, text: 'always' }, first: item.first, last: item.last } : item);
+
+/** `total: 45990` or `token: "tok_9f2" [private]` */
+function readField(doc: DocParser, line: SourceLine, path: Path): JsonObject | undefined {
+  doc.consume(line);
+  if (line.children[0]) doc.error(line.children[0], dslTexts().data.noChildren);
+  const [name, colon] = line.tokens;
+  const tail = doc.tail(line, 2, false);
+  const found = name && name.kind !== 'punct' && isPunct(colon, ':') ? readCells(doc, line, 2, tail.end) : [];
+  const [value, more] = found;
+  if (!name || !value || more) {
+    lineError(doc, line, dslTexts().data.badPacketField);
+    return undefined;
+  }
+  doc.mark(path, line);
+  doc.mark([...path, 'name'], line, name);
+  doc.mark([...path, 'value'], line, value.first, value.last);
+  const field: JsonObject = { name: name.value, value: value.cell };
+  doc.applyAttrs(line, tail.attrs, PACKET_FIELD, field, path, dslTexts().look.packet);
+  return field;
+}
+
+function readFields(doc: DocParser, lines: readonly SourceLine[], path: Path): JsonObject[] {
+  const fields: JsonObject[] = [];
+  for (const line of lines) {
+    const field = readField(doc, line, [...path, fields.length]);
+    if (field) fields.push(field);
+  }
+  return fields;
 }
 
 export function readPacket(doc: DocParser, line: SourceLine): void {
@@ -117,7 +164,10 @@ export function readPacket(doc: DocParser, line: SourceLine): void {
     packet.label = label.value;
     doc.mark([...path, 'label'], line, label);
   }
-  applyKnown(doc, line, tail.attrs, PACKET_FIELDS, packet, path, dslTexts().look.packet, (key) => sceneTexts().unknownKey(key, suggest(key, Object.keys(PACKET_FIELDS))));
+  const table = doc.hasData ? PACKET_FIELDS_3 : PACKET_FIELDS;
+  applyKnown(doc, line, doc.hasData ? tail.attrs.map(opened) : tail.attrs, table, packet, path, dslTexts().look.packet, (key) => sceneTexts().unknownKey(key, suggest(key, Object.keys(table))));
+  const fields = doc.hasData ? readFields(doc, line.children, [...path, 'fields']) : [];
+  if (fields.length > 0) packet.fields = fields;
   if (isLookName(name)) record(doc.data, 'packets')[name] = packet;
   report(doc, line, path, packetProblems(name, packet));
 }
@@ -138,11 +188,14 @@ export function readIcon(doc: DocParser, line: SourceLine): void {
 
 /* ---------- writing ---------- */
 
-export function writeMotion(out: Out, name: string, { durationMs: duration, frames }: MotionDefinition): void {
-  out.line(0, 'motion', name, formatDuration(duration));
+export function writeMotion(out: Out, name: string, { durationMs: duration, frames, burst }: MotionDefinition): void {
+  out.line(0, 'motion', name, formatDuration(duration), writeAttrs({ burst }, MOTION_FIELDS));
   for (const { at, ...look } of frames) out.line(1, POINT_WORD, `${at}%`, writeAttrs(look, POINT_FIELDS));
 }
 
-export const writePacket = (out: Out, name: string, { label, ...look }: PacketDefinition): void => out.line(0, 'packet', name, label === undefined ? undefined : quote(label), writeAttrs(look, PACKET_FIELDS));
+export function writePacket(out: Out, name: string, { label, fields = [], ...look }: PacketDefinition): void {
+  out.line(0, 'packet', name, label === undefined ? undefined : quote(label), writeAttrs(look, PACKET_FIELDS_3));
+  for (const { name: key, value, private: isPrivate } of fields) out.line(1, `${formatWord(key)}: ${formatCell(value)}`, writeAttrs({ private: isPrivate }, PACKET_FIELD));
+}
 
 export const writeIcon = (out: Out, name: string, svg: string): void => out.line(0, 'icon', name, quote(svg));

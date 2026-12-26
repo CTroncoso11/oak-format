@@ -43,11 +43,13 @@ With the script tag they are in the variable `oak`: `oak.render(…)`.
 | `animated` | `true`, `false` | `false` | `render`, `mount`, `run` |
 | `controls` | `true`, `false` | `true` | `mount`, `run` |
 | `interactive` | `true`, `false` | `true` | `mount`, `run` |
+| `onTap`, `onScenario`, `onBody` | a function | nothing | `mount`, `run` |
 | `selector` | a CSS selector | `pre.oak, pre > code.language-oak` | `run` |
 
 - `lang` is the language of the errors, of the buttons and of the words that a drawing writes by itself. If the diagram has its own `lang`, that one wins for its words.
 - `animated` plays the [`animate`](animation.md) block of the diagram. If there is none, or if it has no preset, the arrows run; but steps with [actions](scenes.md) play as `scene`. An arrow with its own [`motion`](animation.md#one-arrow-that-moves) or its own packet keeps it.
-- `controls: false` hides the buttons. `interactive: false` makes the diagram still: no zoom, no drag, no buttons.
+- `controls: false` hides the buttons, also the ones of the scenarios. `interactive: false` makes the diagram still: no zoom, no drag, no buttons, and nothing to touch.
+- `onTap`, `onScenario` and `onBody` tell you [what a person does](interaction.md#know-what-a-person-does): the id of the piece, how the scenario ended, and the body with its whole text.
 - A `page` that does not exist gives the first page.
 - The light theme has dark letters. For an SVG or a canvas on a dark page, write `theme: 'dark'` or `background: 'solid'`.
 
@@ -129,6 +131,8 @@ animate scene
 
 Here `actions` is `[{ do: 'send', packet: 'order', path: ['a', 'b'], overMs: 1000, then: [{ do: 'set', on: 'b', look: { fill: 'green' } }] }]`.
 
+With `format 3` there are also the fields `datasets`, `bodies`, `taps`, `scenarios`, `traces` and `heat`. `parse` shows you how each one is.
+
 ## render
 
 ```ts
@@ -169,6 +173,7 @@ You get the viewer at once, before the drawing is ready:
 | `zoomTo(scale)` | zooms at the centre; `1` is the own size, `8` is the most |
 | `play(preset?)` | starts the animation: `'build'`, `'walkthrough'`, `'pulse'`, `'scene'`, or the one of the diagram |
 | `stop()` | ends the animation |
+| `playScenario(id?)` | plays a [scenario](interaction.md#scenarios) by its id, or all of them in a row |
 | `destroy()` | takes the diagram away; call it when you remove the element |
 
 `play('scene')` shows the whole diagram and plays the [actions](scenes.md) of its steps. Without actions, you see only the texts of the steps, and what always moves.
@@ -241,6 +246,16 @@ a -> b
 
 Its attributes are `src`, `theme`, `background`, `page`, `lang`, `controls`, `interactive` and `animated`. `animated` alone means yes. Write `controls="false"` for no.
 
+It tells what a person does with three events. The `detail` of each one is in `OakElementEvents`, and they also reach the elements above.
+
+```ts
+document.querySelector('oak-diagram')?.addEventListener('oak-scenario', (event) => {
+  if (event instanceof CustomEvent) console.log(event.detail.id, event.detail.isAsExpected);
+});
+```
+
+The other two are `oak-tap` and `oak-body`.
+
 When the text or an attribute changes, it draws again. Without text and without `src` it shows nothing.
 
 ## React
@@ -253,7 +268,7 @@ interface OakDiagramProps extends MountOptions {
 }
 ```
 
-`<OakDiagram text={text} />`. A new `text` is drawn in the same place. A new option starts the diagram again.
+`<OakDiagram text={text} />`. A new `text` is drawn in the same place. A new option starts the diagram again. A new `onTap`, `onScenario` or `onBody` does not: it takes the place of the one before.
 
 ## Errors
 
@@ -296,6 +311,22 @@ interface TextOptions {
   lang?: OakLang;
 }
 
+interface OakBody {
+  name: string;
+  format: string;
+  type?: string;
+  title?: string;
+  text: string;
+}
+
+interface OakScenarioResult {
+  id: string;
+  title?: string;
+  answer?: string;
+  expected?: string | number;
+  isAsExpected?: boolean;
+}
+
 interface RenderOptions extends TextOptions {
   theme?: OakTheme;
   background?: OakBackground;
@@ -306,6 +337,15 @@ interface RenderOptions extends TextOptions {
 interface MountOptions extends RenderOptions {
   controls?: boolean;
   interactive?: boolean;
+  onTap?: (id: string) => void;
+  onScenario?: (result: OakScenarioResult) => void;
+  onBody?: (body: OakBody) => void;
+}
+
+interface OakElementEvents {
+  'oak-tap': { id: string };
+  'oak-scenario': OakScenarioResult;
+  'oak-body': OakBody;
 }
 
 interface RunOptions extends MountOptions {
@@ -333,6 +373,7 @@ interface OakViewer {
   zoomTo(scale: number): void;
   play(preset?: OakMotion): void;
   stop(): void;
+  playScenario(id?: string): void;
   destroy(): void;
 }
 ```

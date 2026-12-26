@@ -1,11 +1,10 @@
 import { takeId } from './ids.js';
+import { TIED_ENDS as ENDS } from './follow.js';
 import { isObject, type Box, type Json, type JsonObject, type Point } from './model.js';
 import { produce } from './path.js';
 import { addShape, allDocIds, findShape, shapeBox, shapeIdBase, shapeKind, shapesOf } from './shapes.js';
 
 /* Free arrows tied to elements (`from`, `to`): what joins a free shape with anything, in every diagram type. */
-
-const ENDS = ['from', 'to'] as const;
 
 export interface TieOptions {
   label?: string | undefined;
@@ -40,14 +39,6 @@ export function dropCutTies(next: JsonObject, before: ReadonlySet<string>, after
     const keep = shapesOf(d).filter((s) => !gone.some((g) => g.id === s.id));
     if (keep.length > 0) d.shapes = keep;
     else delete d.shapes;
-  });
-}
-
-/** Ties follow a renamed element. */
-export function retargetTies(doc: JsonObject, from: string, to: string): JsonObject {
-  if (!shapesOf(doc).some((s) => ENDS.some((end) => s[end] === from))) return doc;
-  return produce(doc, (d) => {
-    for (const s of shapesOf(d)) for (const end of ENDS) if (s[end] === from) s[end] = to;
   });
 }
 

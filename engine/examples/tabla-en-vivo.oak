@@ -1,0 +1,31 @@
+architecture right format 3
+title "Una tabla que cambia"
+legend off
+
+packet consulta "INSERT" [shape: pill]
+dataset pedidos "Pedidos de prueba"
+  columns id number, producto text, ciudad text, pago text, total number, estado text
+  row 1001, Zapatillas, Santiago, Tarjeta, 45990, pagado
+  row 1002, Polera, Temuco, Transferencia, 12990, pagado
+  row 1003, Mochila, Santiago, Tarjeta, 29990, rechazado
+  row 1004, Jeans, Arica, Efectivo, 24990, pendiente
+  row 1005, Zapatillas de trekking impermeables, Temuco, Tarjeta, 145990, enviado
+  row 1006, Polera, Santiago, Tarjeta, none, pagado
+  row 1007, Jeans, Santiago, Transferencia, 24990, enviado
+  row 1008, Mochila, Arica, Efectivo, 29990, pendiente
+
+api "API" [tech: nestjs]
+base "Pedidos" [tech: postgres, table: pedidos, show: [id, producto, total, estado], rows: 6]
+
+api -> base
+
+animate scene
+  step : "Llega un pedido nuevo" hold 2500ms
+    send consulta api -> base
+      insert pedidos 1009, Polera, Concepción, Tarjeta, 12990, creado
+  step : "Se paga el pedido 1008" hold 2500ms
+    update pedidos 1008 [estado: pagado]
+  step : "Se borra el 1006" hold 2500ms
+    delete pedidos 1006
+  step : "Busca los pagados" hold 2500ms
+    select pedidos [estado: pagado]

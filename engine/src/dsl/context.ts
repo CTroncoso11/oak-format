@@ -44,8 +44,9 @@ export class ParseContext {
     this.errors.push({ ...this.span(line, first, last), message, path: path.join('.') });
   }
 
-  /** Reports lexer problems of a line the parser actually consumed. */
-  consume(line: SourceLine): void {
+  /** Reports lexer problems of a line the parser actually consumed; only a line that defines a body takes a block. */
+  consume(line: SourceLine, takesBlock = false): void {
+    if (line.block !== undefined && !takesBlock) this.error(line, dslTexts().data.blockPlace, line.tokens[0], line.tokens.at(-1));
     for (const e of line.lexErrors) this.errors.push({ line: line.no, col: e.col, endCol: e.endCol, message: e.message, path: '' });
   }
 
@@ -119,7 +120,8 @@ export class ParseContext {
     return result;
   }
 
-  private attrList(line: SourceLine, start: number, end: number): AttrItem[] {
+  /** The `key: value` and the flags between two places of a line. */
+  attrList(line: SourceLine, start: number, end: number): AttrItem[] {
     const items: AttrItem[] = [];
     const t = line.tokens;
     let i = start;
@@ -232,12 +234,14 @@ export interface AttrWriteOptions {
   skip?: readonly string[];
   /** Child lists: written as `key: []` only when present and empty. */
   structural?: readonly string[];
+  /** Items already written, which go before the others. */
+  first?: readonly string[];
 }
 
-export function writeAttrs(obj: Record<string, unknown>, table: FieldTable, opts: AttrWriteOptions = {}): string {
+export function attrItems(obj: Record<string, unknown>, table: FieldTable, opts: AttrWriteOptions = {}): string[] {
   const skip = new Set(opts.skip ?? []);
   const structural = new Set(opts.structural ?? []);
-  const items: string[] = [];
+  const items: string[] = [...(opts.first ?? [])];
   for (const [key, kind] of Object.entries(table)) {
     if (skip.has(key) || structural.has(key)) continue;
     const v = obj[key];
@@ -255,14 +259,36 @@ export function writeAttrs(obj: Record<string, unknown>, table: FieldTable, opts
     if (v === undefined || Object.hasOwn(table, key) || skip.has(key) || structural.has(key)) continue;
     items.push(`${formatWord(key)}: ${formatAny(v)}`);
   }
+  return items;
+}
+
+export function writeAttrs(obj: Record<string, unknown>, table: FieldTable, opts: AttrWriteOptions = {}): string {
+  const items = attrItems(obj, table, opts);
   return items.length > 0 ? `[${items.join(', ')}]` : '';
 }
 
 export class Out {
   readonly lines: string[] = [];
+  /** The lines of a raw block, which nothing changes. */
+  private readonly verbatim = new Set<number>();
 
   line(depth: number, ...parts: (string | undefined)[]): void {
     this.lines.push('  '.repeat(depth) + parts.filter((p): p is string => p !== undefined && p !== '').join(' '));
+  }
+
+  /** Text that goes as it is. */
+  raw(text: string): void {
+    for (const line of text.split('\n')) this.verbatim.add(this.lines.push(line) - 1);
+  }
+
+  /** The lines of another text, one level further in. */
+  nest(other: Out): void {
+    const kept = other.lines.reduce((count, line, i) => (line !== '' || other.verbatim.has(i) ? i + 1 : count), 0);
+    other.lines.slice(0, kept).forEach((line, i) => {
+      if (other.verbatim.has(i)) this.raw(line === '' ? '' : `  ${line}`);
+      else if (line === '') this.blank();
+      else this.line(1, line);
+    });
   }
 
   blank(): void {

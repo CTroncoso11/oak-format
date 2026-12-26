@@ -23,7 +23,7 @@ import {
   type SpecZoneKind,
   type StateKind,
 } from './kinds.js';
-import { isObject, paletteItemKey, type JsonObject, type PaletteItem, type VisualKind } from './model.js';
+import { isObject, paletteItemKey, type FileKind, type JsonObject, type PaletteItem, type VisualKind } from './model.js';
 import { parseIconName } from './icons/names.js';
 import { MODEL_LANGS, modelTexts } from '../i18n/model.js';
 import { matchesSearch, stripMarks } from './search.js';
@@ -118,7 +118,7 @@ export function edgePresetsFor(kind: PaletteKind): readonly EdgePreset[] {
   return list;
 }
 
-export const FAMILY_DEFAULTS: Readonly<Record<PaletteKind, readonly ShapeFamily[]>> = {
+export const FAMILY_DEFAULTS: Readonly<Record<Exclude<FileKind, 'pages'>, readonly ShapeFamily[]>> = {
   architecture: ['basic', 'general', 'arrows', 'advanced', 'c4'],
   flow: ['basic', 'general', 'arrows', 'advanced', 'flowchart', 'uml-activity'],
   er: ['basic', 'general', 'arrows', 'advanced', 'er'],
@@ -130,6 +130,8 @@ export const FAMILY_DEFAULTS: Readonly<Record<PaletteKind, readonly ShapeFamily[
   gitgraph: ['general', 'arrows'],
   chart: ['general', 'arrows'],
   wireframe: ['general', 'arrows'],
+  sankey: ['general', 'arrows'],
+  topic: ['general', 'arrows'],
 };
 
 export const PRIMARY_FAMILY: Readonly<Partial<Record<PaletteKind, ShapeFamily>>> = {

@@ -3,10 +3,13 @@ import { catalogEntryOf } from '../model/catalog.js';
 import type { ArchNode, ArchSpec, ArchZone, RenderedDiagram } from '../types.js';
 import { ICONS, dataBox, esc, legendBox, legendHtml, svgDoc, text, type LegendItem } from '../svg.js';
 import { measure, wrap } from '../text.js';
+import { isObject } from '../model/model.js';
+import { lateSubtitles } from '../model/scene/late-subtitles.js';
 import { word } from './lang.js';
 import { holdShadows, layoutGraph, warningsOf, type Box, type LayoutItem } from './graph.js';
-import { checkEdgeEnds, edgeInputs, edgeLegend, prepareEdges, renderEdges } from './edges.js';
+import { checkEdgeEnds, edgeInputs, edgeLegend, prepareEdges, renderEdges, withMarks } from './edges.js';
 import { nodeGroup } from './effects.js';
+import { betweenBoxes, reachRows, rowOwners } from './row-ends.js';
 import { turnOf } from './turned.js';
 import { drawGeometry, geometryMarkup } from './shape-geometry.js';
 import { drawLabelLines } from './shape-label.js';
@@ -122,12 +125,13 @@ export async function renderArch(spec: ArchSpec): Promise<RenderedDiagram> {
   const nodes = new Map<string, ArchNode>();
   const zones = new Map<string, ArchZone>();
   const measured = new Map<string, ArchMetrics>();
+  const late = isObject(spec) ? lateSubtitles(spec) : new Set<string>();
 
   const register = (raw: ArchNode): LayoutItem => {
     const n = worded(raw);
     if (nodes.has(n.id) || zones.has(n.id)) throw new Error(serverTexts().render.duplicateId(n.id));
     nodes.set(n.id, n);
-    const m = archMetrics(n);
+    const m = archMetrics(n, late.has(n.id));
     measured.set(n.id, m);
     return { kind: 'leaf', id: n.id, width: m.width, height: m.height, turn: turnOf(n, m, m) };
   };
@@ -153,9 +157,11 @@ export async function renderArch(spec: ArchSpec): Promise<RenderedDiagram> {
   };
 
   const items = [...spec.nodes.map(register), ...spec.zones.map(registerZone)];
-  checkEdgeEnds(spec.edges, new Set(nodes.keys()));
-  const edges = prepareEdges(spec.edges).map((e, i) => ({ ...e, hint: evidenceHint(spec.edges[i]?.evidence) }));
-  const layout = holdShadows(await layoutGraph(items, edgeInputs(edges), spec.direction ?? 'right', spec.aspect, spec.positions), nodes.values());
+  const rows = rowOwners(nodes);
+  checkEdgeEnds(spec.edges, new Set([...nodes.keys(), ...rows.keys()]));
+  const edges = withMarks(prepareEdges(betweenBoxes(spec.edges, rows)), spec).map((e, i) => ({ ...e, hint: evidenceHint(spec.edges[i]?.evidence) }));
+  const between = holdShadows(await layoutGraph(items, edgeInputs(edges), spec.direction ?? 'right', spec.aspect, spec.positions), nodes.values());
+  const layout = reachRows(between, edges, nodes, measured);
 
   let zonesSvg = '';
   const drawZones = (list: ArchZone[]): void => {
@@ -172,7 +178,7 @@ export async function renderArch(spec: ArchSpec): Promise<RenderedDiagram> {
     const b = layout.boxes.get(id);
     const m = measured.get(id);
     const title = n.source ? `<title>${esc(n.source)}</title>` : '';
-    if (b && m) nodesSvg += nodeGroup(n, b, archPaint(n), drawArchNode(n, m, b, ICONS, spec.iconColor === 'brand'), title);
+    if (b && m) nodesSvg += nodeGroup(n, b, archPaint(n), drawArchNode(n, m, b, ICONS, spec.iconColor === 'brand', spec.datasets), title);
   }
 
   const { lines, labels } = renderEdges(edges, layout);
