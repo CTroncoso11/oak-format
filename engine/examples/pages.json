@@ -1,0 +1,56 @@
+{
+  "type": "pages",
+  "title": "Price platform",
+  "pages": [
+    {
+      "id": "architecture",
+      "name": "Architecture",
+      "diagram": {
+        "file": "arch.json"
+      }
+    },
+    {
+      "id": "ingest",
+      "name": "Ingest (review)",
+      "diagram": {
+        "file": "shapes.json"
+      }
+    },
+    {
+      "id": "progress",
+      "name": "Progress",
+      "diagram": {
+        "type": "chart",
+        "kind": "bar",
+        "title": "Progress per team",
+        "unit": "%",
+        "categories": [
+          "Core",
+          "Ingest",
+          "Panel"
+        ],
+        "series": [
+          {
+            "name": "Done",
+            "values": [
+              80,
+              55,
+              30
+            ]
+          }
+        ],
+        "shapes": [
+          {
+            "id": "goal",
+            "kind": "text",
+            "x": 560,
+            "y": 60,
+            "text": "Goal of the quarter: 70%",
+            "color": "green",
+            "fill": true
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -162,7 +162,8 @@ describe.skipIf(!hasPlaywright || !existsSync(join(DIST, 'index.js')))('in Chrom
   test.each(movingExamples())('%s: an SVG plays the same as a viewer', async (_name, text) => {
     const alone = await inPage('/empty', `${inline([text], [{ animated: true }])}.then(() => { ${PLAYED} return playedIn(document.querySelector('#place')); })`);
     expect(alone).not.toEqual([]);
-    expect(await inPage('/empty', inViewer(text, 'playedIn(root)'))).toEqual(alone);
+    /* Only a viewer takes taps, and it shows where after a moment. */
+    expect(await inPage('/empty', inViewer(text, `playedIn(root).filter((one) => !one.startsWith('oak-tap-'))`))).toEqual(alone);
   });
 
   test('each scene of a page plays as if it were alone, also the same one twice and with other presets', async () => {

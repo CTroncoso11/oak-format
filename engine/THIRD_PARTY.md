@@ -119,8 +119,3 @@ painters, no stencil data); draw.io Advanced/Misc (not icons, mapped to native s
   AWS and Memcached from Logos. Microsoft permits the use of its icons only in architectural diagrams, training materials or
   documentation. The names and the logos are trademarks of Google LLC, Microsoft Corporation, Amazon.com, Inc. or its
   affiliates, and the Memcached project.
-
-## Fonts of the editor
-
-[Lato](https://www.latofonts.com), Copyright (c) 2010-2014 by tyPoland Lukasz Dziedzic with Reserved Font Name "Lato", under the
-SIL Open Font License 1.1: the text is beside the files, in `fonts/OFL.txt` of the built editor.

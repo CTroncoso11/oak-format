@@ -76,7 +76,6 @@ const CHANGES: readonly (readonly [text: RegExp, here: string])[] = [
   [/Libraries not imported: [\s\S]*?\n\n/, ''],
   [/\s\(`src\/model\/icons\/withheld\.ts`\)/, ''],
   [/, `assets\/[\w-]+\.json`| \(`assets\/[\w-]+\.json`\)/g, ''],
-  [/\n## Fonts of the editor\n[\s\S]*$/, ''],
 ];
 
 const forPackage = (notices: string): string =>

@@ -1,6 +1,6 @@
 /**
  * Keeps the engine that other projects have installed equal to `engine/`, at each change:
- * `npm run engine:watch -- ../open-arch-kit ../open-arch-kit/cloud`
+ * `npm run engine:watch -- ../open-arch-kit`
  */
 import { existsSync, watch } from 'node:fs';
 import { cp, rm } from 'node:fs/promises';
