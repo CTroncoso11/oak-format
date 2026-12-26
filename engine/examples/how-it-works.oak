@@ -1,0 +1,26 @@
+architecture right
+title "How Oak works"
+lead "Every input becomes one typed spec. One renderer draws it, and every output reads the same SVG."
+legend off
+
+zone inputs "You write" [kind: plain]
+  you "You" [tech: user, stereotype: "person", lines: ["panel · editor"]]
+  agent "Your agent" [tech: ai, stereotype: "AI client", lines: ["MCP tools"]]
+  files "Files" [tech: file, stereotype: "on disk", lines: [".json · .oak", ".mmd · .d2 · .dsl"]]
+zone core "Oak core" [kind: gcp]
+  source "Source reader" [tech: typescript, stereotype: "parser", lines: ["parseOak · importDiagram", "errors on their line"]]
+  spec "Typed spec" [tech: typescript, stereotype: "zod", lines: ["11 diagram types"]]
+  render "Renderers" [tech: nodejs, stereotype: "SVG", lines: ["ELK layout", "orthogonal routes"]]
+zone out "You get" [kind: plain]
+  panel "Live panel" [tech: react, stereotype: "web app", lines: ["drag · edit · export"]]
+  exports "Exports" [tech: browser, stereotype: "headless Chrome", lines: ["SVG · PNG · PDF · HTML"]]
+  mermaid "Mermaid / .oak" [tech: file, stereotype: "text", lines: ["round trip as text"]]
+
+you -> source : edit
+agent -> source : spec · text · path
+files -> source
+source -> spec : validate
+spec -> render
+render -> panel : SVG + routes
+render -> exports : Chrome
+spec -> mermaid : toMermaid · toOak

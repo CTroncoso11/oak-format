@@ -1,0 +1,234 @@
+# El lenguaje .oak
+
+Escribes texto plano. Una línea es una cosa. Esta página empieza con tres líneas y agrega una idea a la vez.
+
+- [Tu primer diagrama](#tu-primer-diagrama)
+- [Piezas](#piezas)
+- [Conexiones](#conexiones)
+- [Atributos](#atributos)
+- [Indentación](#indentación)
+- [Comentarios](#comentarios)
+- [Comillas](#comillas)
+- [Líneas sobre todo el diagrama](#líneas-sobre-todo-el-diagrama)
+- [Format 2](#format-2)
+- [Ids y palabras reservadas](#ids-y-palabras-reservadas)
+
+## Tu primer diagrama
+
+```oak
+flow right
+cart "Carro"
+pay "Pago"
+cart -> pay
+```
+
+![Dos cajas, Carro y Pago, unidas por una flecha](../images/es/language-first.svg)
+
+1. La **primera línea** es el tipo del diagrama. `flow` es uno de los [once tipos](README.md#los-once-tipos).
+2. Cada línea siguiente crea una **pieza**: un id y un texto.
+3. `cart -> pay` une dos piezas.
+
+Nunca dices dónde va cada cosa. El motor las ubica.
+
+## Piezas
+
+```oak
+flow right
+start
+check "Revisar el stock"
+decision enough "¿Alcanza?"
+end sold
+end waiting
+
+start -> check
+check -> enough
+enough -> sold : sí
+enough -> waiting : no
+```
+
+![Un punto de inicio, una acción, una decisión con dos salidas y dos finales](../images/es/language-pieces.svg)
+
+- Una pieza es `id "Texto"`. El id se usa en las conexiones. La gente ve el texto.
+- Una palabra antes del id da el tipo de la pieza: `decision enough "¿Alcanza?"`.
+- `start` y `end` pueden ir solos. Entonces el id es la misma palabra.
+
+Las palabras que van antes del id dependen del tipo. Cada [página de tipo](README.md#los-once-tipos) las lista.
+
+## Conexiones
+
+```oak
+architecture right
+web "Web"
+api "API"
+db "Base de datos"
+bank "Banco"
+
+web -> api : pedidos y pagos
+api <-> db
+api -> bank : cobros [risk]
+```
+
+![Cuatro cajas con una flecha con etiqueta, una flecha doble y una flecha roja](../images/es/language-connections.svg)
+
+- `a -> b` va en un sentido. `a <-> b` va en los dos.
+- El texto después de `:` es la etiqueta. No necesita comillas.
+- Pon **espacios alrededor de la flecha**: `a -> b`, nunca `a->b`.
+- Escribe **una conexión por línea**: `a -> b -> c` es un error.
+
+Los diagramas de secuencia, de clases y entidad–relación tienen más flechas. Mira sus páginas.
+
+## Atributos
+
+```oak
+architecture right
+api "API de pedidos" [tech: nestjs, lines: ["3 copias", "puerto 8080"], status: exist]
+db "Pedidos" [tech: postgres, box3d]
+api -> db : SQL [line: dashed, color: blue]
+```
+
+![Una caja de API con ícono y dos líneas pequeñas, una caja 3D de base de datos y una flecha azul de guiones](../images/es/language-attributes.svg)
+
+Los atributos van en `[…]` al final de la línea, separados por comas. Hay dos formas:
+
+| Forma | Ejemplo | Significado |
+|---|---|---|
+| `clave: valor` | `tech: nestjs` | da un valor a un campo |
+| una palabra sola | `box3d` | enciende un campo |
+| una palabra sola | `[risk]`, `[dashed]`, `[pk]` | el valor del único campo que conoce esa palabra |
+
+Si dos campos conocen la palabra, el motor te pide escribir la clave. Por ejemplo, `prop` en una pieza de arquitectura puede ser `status: prop` o `variant: prop`.
+
+Un valor puede ser:
+
+| Valor | Ejemplo |
+|---|---|
+| una palabra o un número | `right`, `2w`, `240`, `-12.5` |
+| texto entre comillas | `"puerto 8080"` |
+| sí o no | `true`, `false`, `on`, `off` |
+| una lista | `[a, "b c"]` |
+| un tiempo, en milisegundos o segundos | `800ms`, `2s` |
+
+## Indentación
+
+```oak
+architecture right
+zone cloud "Nube" [kind: gcp]
+  api "API"
+  zone data "Datos"
+    db "Base de datos" [tech: postgres]
+api -> db
+```
+
+![Una zona de nube con una API y una zona interior con una base de datos](../images/es/language-indentation.svg)
+
+Una línea con más espacios que la de arriba está **dentro** de ella. Zonas, carriles, columnas de una tabla, miembros de una clase, ramas de un mapa mental: todo funciona así.
+
+Usa 2 o 4 espacios, pero siempre la misma cantidad. Un tabulador cuenta como 4 espacios.
+
+## Comentarios
+
+```oak
+# Todo lo que sigue a un # es una nota para ti
+flow right
+a "Escribir código C#"   # esta también
+b "Publicarlo"
+a -> b
+```
+
+![Dos cajas; las notas no se dibujan](../images/es/language-comments.svg)
+
+Un `#` empieza un comentario solo al inicio de una palabra. Por eso `C#` no da problemas. Dentro de comillas, `#` siempre es texto.
+
+Estas notas quedan solo en el texto. Para fijar una nota en un diagrama para otras personas, mira los [comentarios de revisión](shapes-and-comments.md#comentarios-de-revisión).
+
+## Comillas
+
+```oak
+flow right
+a "Di \"hola\" [hoy]"
+b "Primera línea\nsegunda línea"
+a -> b : "50 % #1"
+```
+
+![Textos con comillas, corchetes, un salto de línea y un signo numeral](../images/es/language-quotes.svg)
+
+Usa comillas cuando el texto tiene uno de estos: `"`, `[`, `]`, `{`, `}`, `#`, `@`. También cuando empieza con una flecha, `-`, `*` o `:`. En un atributo, también cuando el valor tiene espacios o comas.
+
+Dentro de las comillas, `\"` es una comilla, `\\` es una barra invertida y `\n` es una línea nueva.
+
+Los colores libres siempre van entre comillas: `[fill: "#e0f2fe"]`. Sin ellas, `#` empieza un comentario.
+
+Si no estás seguro, usa comillas. Nunca están mal alrededor de un texto.
+
+## Líneas sobre todo el diagrama
+
+Estas líneas van al principio, sin indentar. Todas son opcionales.
+
+| Línea | Qué hace |
+|---|---|
+| `title "Pedidos"` | el título |
+| `kicker "04 · Diseño"` | un texto pequeño sobre el título |
+| `lead "Cómo avanza un pedido."` | una o dos frases bajo el título |
+| `aspect 2.4` | el ancho dividido por el alto que quieres; corta las filas largas |
+| `iconColor brand` | logos en sus propios colores; por defecto es `theme` |
+| `legend off` | oculta la leyenda |
+| `lang en` | el idioma de las palabras que escribe el motor, `en` o `es` |
+| `set clave: valor` | cualquier campo que no tiene línea propia |
+
+La dirección va en la primera línea: `flow right` o `flow down`. Por defecto es `right`.
+
+[`format 2`](#format-2) también va en la primera línea: `flow right format 2`.
+
+Una línea que se enciende o se apaga puede ir sola: `workdays` está encendida, `workdays off` está apagada.
+
+Una página muestra `title`, `kicker`, `lead` y la leyenda alrededor del dibujo. **No** son parte del archivo SVG: mira los [límites](limits.md#lo-que-el-svg-no-tiene).
+
+## Format 2
+
+```oak animated
+flow right format 2
+
+color marca "#c33c00"
+style .dinero [stroke: marca, weight: 3]
+packet moneda "$" [color: marca, size: 22]
+
+shop "Tienda"
+bank "Banco" [class: dinero]
+shop -> bank : paga cada día [carry: moneda]
+```
+
+![Una tienda y un banco con un borde naranja grueso; una moneda naranja viaja de la tienda al banco una y otra vez](../images/es/language-format.svg)
+
+En tu página la moneda espera el botón de reproducir. Para que empiece de inmediato, escribe `<pre class="oak" data-animated>`. Más en [Reprodúcela](animation.md#reprodúcela).
+
+`format 2` en la primera línea abre la segunda parte del lenguaje: las cosas que defines tú. Primero les das un nombre, cada una en su línea y sin indentar. Después usas el nombre.
+
+| Línea | Qué defines | Se usa con | Lee |
+|---|---|---|---|
+| `color marca "#c33c00"` | un color | `[fill: marca]` | [estilos](styles.md#tus-propios-colores-y-estilos) |
+| `style .dinero [stroke: marca]` | un aspecto | `[class: dinero]` | [estilos](styles.md#tus-propios-colores-y-estilos) |
+| `motion latido 500ms`, con líneas `at 50% [scale: 1.1]` debajo | una animación | `[motion: latido]`, `play latido on bank` | [escenas](scenes.md#tus-propias-animaciones) |
+| `packet moneda "$"` | algo que viaja | `[carry: moneda]`, `send moneda shop -> bank` | [escenas](scenes.md#paquetes) |
+| `icon caja "<svg …>"` | un ícono | `[icon: own:caja]` | [íconos](icons.md#tus-propios-íconos) |
+
+Lo necesitas para estas cinco líneas, y también para:
+
+- los aspectos desde [esquinas, bordes y degradados](styles.md#esquinas-bordes-y-degradados) en adelante, como `radius`, `opacity` o un `weight` con número;
+- los nombres de la paleta en el `fill` y el `stroke` de una pieza;
+- el `color` y el `weight` de una relación de er o class;
+- las [acciones](scenes.md#las-acciones-de-un-paso) dentro de un paso, como `send` y `play`, y `animate scene`.
+
+Si lo olvidas, el error dice: «esto necesita el formato 2». Todo lo demás funciona sin él, y un archivo que no lo tiene sigue igual que siempre.
+
+- `2` es el único número. Un archivo para una versión más nueva da un [error](limits.md#errores-comunes).
+- En un archivo con varias [páginas](pages.md), va una sola vez, en la línea `pages`: `pages "Tienda" [format: 2]`.
+- Un nombre lleva minúsculas sin tilde, números y `-`, y empieza con una letra. Un color y un paquete pueden llamarse igual.
+
+## Ids y palabras reservadas
+
+- Un id lleva letras, números, `_`, `.` y `-`. Sin espacios ni tildes.
+- Cada id es único en su diagrama.
+- Para usar una palabra reservada como id, escribe `node` antes: `node title "Título"`.
+- Con `format 2`, `color`, `style`, `motion`, `packet` e `icon` quedan reservadas al principio de una línea. En flow y architecture, escribe `node color "Color"`.
+
+Ahora elige un [tipo de diagrama](README.md#los-once-tipos), o ten abierta la [hoja de referencia](cheat-sheet.md).

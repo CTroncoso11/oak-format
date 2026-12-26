@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>oak-format: playground</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="../style.css">
+    <link rel="stylesheet" href="playground.css">
+  </head>
+  <body>
+    <header class="top">
+      <strong>oak-format</strong>
+      <nav aria-label="Examples">
+        <a href="../">Plain page</a>
+        <a href="../react/">React</a>
+        <a href="./" aria-current="page">Playground</a>
+      </nav>
+    </header>
+    <main class="desk">
+      <section class="write" aria-label="Text">
+        <div class="tools">
+          <select id="sample" aria-label="Start from an example"></select>
+          <button id="tidy" type="button">Tidy</button>
+        </div>
+        <textarea id="text" aria-label=".oak text" aria-describedby="problems" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+        <ul id="problems" role="status"></ul>
+      </section>
+      <section class="see" aria-label="Diagram">
+        <div class="tools">
+          <select id="theme" aria-label="Theme">
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+            <option value="print">Print</option>
+          </select>
+          <button id="move" type="button" aria-pressed="false">Animate</button>
+          <button id="save" type="button">Download SVG</button>
+        </div>
+        <div class="paper"><div id="diagram"></div></div>
+      </section>
+    </main>
+    <script type="module" src="main.ts"></script>
+  </body>
+</html>

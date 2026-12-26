@@ -1,0 +1,25 @@
+/* Git graph */
+svg .gg-c0 { color: var(--ink); }
+svg .gg-c1 { color: var(--s0); }
+svg .gg-c2 { color: var(--s1); }
+svg .gg-c3 { color: var(--s2); }
+svg .gg-c4 { color: var(--s3); }
+svg .gg-c5 { color: var(--s4); }
+svg .gg-c6 { color: var(--s5); }
+svg .gg-c7 { color: var(--s6); }
+svg .gg-guide { fill: none; stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
+svg .gg-line { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+svg .gg-leader { fill: none; stroke: var(--line); stroke-width: 1; stroke-dasharray: 1 3; }
+svg .gg-dot { fill: currentColor; stroke: #FFFFFF; stroke-width: 2.4; }
+svg .gg-ring { fill: #FFFFFF; stroke: currentColor; stroke-width: 2.4; }
+svg .gg-dash { stroke-dasharray: 2.6 1.8; }
+svg .gg-core { fill: currentColor; }
+svg .gg-x { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+svg .gg-pill { fill: currentColor; filter: url(#oak-shadow); }
+svg .gg-pill-t { font-size: 10px; font-weight: 700; fill: #FFFFFF; letter-spacing: .02em; }
+svg .gg-tag { fill: var(--lime); }
+svg .gg-tag-hole { fill: #FFFFFF; }
+svg .gg-tag-t { font-size: 8.5px; font-weight: 700; fill: var(--navy); }
+svg .gg-msg { font-size: 9.5px; fill: var(--ink); paint-order: stroke; stroke: #FFFFFF; stroke-width: 3px; stroke-linejoin: round; }
+svg .gg-msg-v { font-size: 10.5px; fill: var(--ink); }
+svg .gg-id { font-family: var(--mono); font-size: 8.5px; fill: var(--muted); paint-order: stroke; stroke: #FFFFFF; stroke-width: 3px; stroke-linejoin: round; }

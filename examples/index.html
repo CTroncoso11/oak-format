@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>oak-format: diagrams in a plain page</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <header class="top">
+      <strong>oak-format</strong>
+      <nav aria-label="Examples">
+        <a href="./" aria-current="page">Plain page</a>
+        <a href="react/">React</a>
+        <a href="playground/">Playground</a>
+      </nav>
+    </header>
+    <main class="page">
+      <h1>Diagrams in a plain page</h1>
+      <p>One script tag draws every block of .oak text below. Drag to move. Zoom with ctrl or cmd and the wheel, with two fingers, or with the buttons.</p>
+
+      <section class="sample">
+        <h2>Architecture</h2>
+        <p>Written in <code>&lt;pre class="oak"&gt;</code>. Icons load only for the pieces that use them.</p>
+        <pre class="oak">
+architecture right
+title "Where an order goes"
+lead "From the shop window to the warehouse."
+
+shop "Web shop" [tech: react]
+zone cloud "Google Cloud" [kind: gcp]
+  api "Orders API" [tech: gcp.cloudrun, lines: ["NestJS"]]
+  queue "Events" [tech: gcp.pubsub]
+  db "Orders" [tech: gcp.cloudsql]
+  job "Reports" [tech: gcp.bigquery, status: prop]
+store "Warehouse" [tech: docker]
+
+shop -> api : HTTPS
+api -> db : SQL
+api -> queue : order paid
+queue -> store : pick
+queue -> job [prop]
+        </pre>
+      </section>
+
+      <section class="sample">
+        <h2>Sequence</h2>
+        <p>Written in <code>&lt;pre&gt;&lt;code class="language-oak"&gt;</code>, as Markdown tools do.</p>
+        <pre><code class="language-oak">sequence
+actor person "Customer"
+service api "API" [tech: nestjs]
+database db "Orders"
+
+person -&gt; api : POST /orders [activate]
+api -&gt; db : insert
+db --&gt; api : id
+alt "card accepted"
+  api --&gt; person : 201 [deactivate]
+else "card refused"
+  api --&gt; person : 402
+end</code></pre>
+      </section>
+
+      <section class="sample">
+        <h2>Dark theme</h2>
+        <p>The same block with <code>data-theme="dark"</code>.</p>
+        <pre class="oak" data-theme="dark">
+chart bar
+title "Orders per month"
+unit "k"
+categories Jan, Feb, Mar, Apr
+series Web 12, 19, 23, 31
+series Shops 20, 18, 17, 15
+        </pre>
+      </section>
+
+      <section class="sample">
+        <h2>Moving</h2>
+        <p>The file has an <code>animate</code> block, so the diagram has a play button. Each step writes its text below, and a dot travels on one arrow.</p>
+        <pre class="oak" data-animated>
+flow right
+start
+take "Take the order"
+paid? "Paid?"
+pack "Pack it" [icon: queue, shadow: deep]
+end done
+start -> take
+take -> paid
+paid -> pack : yes [motion: dot]
+paid -> done : no
+pack -> done
+animate build
+  step start -> take : "A person sends the order"
+  step take -> paid : "The bank answers"
+  step paid -> pack : "We pack only what is paid"
+  step pack -> done : "And it leaves" hold 3s
+        </pre>
+      </section>
+
+      <section class="sample">
+        <h2>Custom element</h2>
+        <p>Reads another file: <code>&lt;oak-diagram src="orders.oak"&gt;</code>.</p>
+        <oak-diagram src="orders.oak"></oak-diagram>
+      </section>
+
+      <section class="sample">
+        <h2>Canvas</h2>
+        <p>Painted with <code>oak.paint(canvas, text)</code>.</p>
+        <canvas id="canvas"></canvas>
+      </section>
+
+      <section class="sample">
+        <h2>A mistake</h2>
+        <p>The arrow points to a name that does not exist. The page says where.</p>
+        <pre class="oak">
+flow right
+cart "Cart"
+pay "Payment"
+cart -> payment
+        </pre>
+      </section>
+    </main>
+    <script src="../dist/oak-format.js"></script>
+    <script>
+      oak.paint(document.getElementById('canvas'), 'mindmap\nroot "Launch"\n  "Shop"\n    "Catalogue"\n    "Payments"\n  "Warehouse"\n    "Stock"\n  "Support"');
+    </script>
+  </body>
+</html>

@@ -1,0 +1,172 @@
+import type { ActionKind, ArrowSpeed, Ease, MotionPreset, Travel } from '../model/kinds.js';
+import type { AnimatedRole, SetKey } from '../model/look/animated.js';
+import type { LookIssue } from '../model/look/names.js';
+import type { Json } from '../model/model.js';
+import type { FrameLook, PacketDefinition } from '../model/scene/data.js';
+import type { ActionPath } from '../model/scene/walk.js';
+import type { AnimateSpec, MotionBox, MotionGraph, Timeline, TimelineStep } from '../motion/types.js';
+import type { SceneDefinitions } from '../specs/look.js';
+
+/*
+ * What goes between the parts of a scene.
+ *
+ *   resolved document --sceneSourceOf--> SceneSource --readScene(svg)--> SceneInput --compileScene--> Scene --applyScene(svg)--> SVG that moves
+ *
+ * All of it is plain data, so it can go to a worker. Times are in milliseconds from the start of the round, lengths in the
+ * units of the drawing, and colours are `#rrggbb` or, for a colour that comes from the theme, `var(--name)`.
+ */
+
+export interface ScenePoint {
+  x: number;
+  y: number;
+}
+
+/** Where a piece is in the drawing: the group with this `data-id`, or the connection with this `data-index`. */
+export type PieceRef = { in: 'node' | 'zone' | 'shape'; id: string } | { in: 'edge'; index: number };
+
+/** A piece as the resolved document gives it, before it is drawn. */
+export interface SourcePiece {
+  ref: PieceRef;
+  role: AnimatedRole;
+  /** The ends of a connection. */
+  from?: string;
+  to?: string;
+  /** The properties of its final look that it has, by their names in the file; the usual look of its kind is not here. */
+  look: Readonly<Record<string, Json>>;
+  /** Its own animation: a name of `definitions.motions`, never one of Oak's movements. */
+  motion?: string;
+  /** The packet that always passes through a connection, a name of `definitions.packets`. */
+  carry?: string;
+  everyMs?: number;
+  speed?: ArrowSpeed;
+  travel?: Travel;
+  /** The keys of its element in the diagram, for the messages. */
+  path?: readonly (string | number)[];
+}
+
+/** What a scene needs of a resolved diagram. There is none for a diagram without own animations, packets or actions. */
+export interface SceneSource {
+  pieces: readonly SourcePiece[];
+  animate: AnimateSpec;
+  definitions: SceneDefinitions;
+}
+
+export type SceneValue = string | number | readonly number[];
+/** What is seen of each property that a piece can change. */
+export type SceneValues = Partial<Record<SetKey, SceneValue>>;
+
+/** A piece with its place in the drawing. */
+export interface ScenePiece extends SourcePiece {
+  /** Its number in the scene: it is what the SVG and the CSS say, never its id or a name of the file. */
+  index: number;
+  /** The box without its turn. */
+  box: MotionBox;
+  /** The drawn line of a connection or a free arrow, from its origin to its target. */
+  line?: readonly ScenePoint[];
+  /** What is seen before anything moves, with the usual look of its kind. */
+  rest: SceneValues;
+  /** The dashes that it has without a `line` of its own end flat. */
+  flat?: true;
+  /** Its colour fills only the band of its title, as in the tables of er and class: a text colour is for the texts of that band. */
+  band?: true;
+  /** Its texts are not on its colour, as in a state with others inside: they keep theirs when it changes. */
+  fixedInk?: true;
+}
+
+export interface SceneInput {
+  /** The drawing as it is without a scene. */
+  frame: MotionBox;
+  pieces: readonly ScenePiece[];
+  animate: AnimateSpec;
+  definitions: SceneDefinitions;
+  /** Missing when nothing plays: only what moves always is seen. */
+  preset?: MotionPreset;
+  /** What the presets play in this drawing, whatever its type; without it, the boxes and the connections of `pieces`. */
+  graph?: MotionGraph;
+}
+
+/** `jump`: the value changes at once at that instant. */
+export type SceneEase = Ease | 'jump';
+
+export interface TrackPoint {
+  atMs: number;
+  value: SceneValue;
+  /** How it arrives to this point; the first point of a track has none. */
+  ease?: SceneEase;
+}
+
+/** `drawn` goes from 0 to 1 while a line is drawn by `show … [with: draw]`. */
+export type SceneProperty = SetKey | 'drawn';
+
+/**
+ * What one property of one piece does during the whole round, with the layers of 4.8 already solved. It starts at 0 and ends at the
+ * total; two points at the same instant are a change at once. A `shadow` by name is already in the five numbers of its details, a
+ * width by name is in pixels, an empty `fillTo` is no gradient, an empty `dash` leaves the dashes to `line`, and a `line` that nobody
+ * wrote may be the pattern of its class (`5 3`).
+ */
+export interface SceneTrack {
+  piece: number;
+  property: SceneProperty;
+  points: readonly TrackPoint[];
+}
+
+/** An animation that never stops. It keeps its own `@keyframes`, shared by the pieces that use it. */
+export interface SceneLoop {
+  motion: string;
+  pieces: readonly number[];
+  /** Fitted to the round, so the last frame meets the first. */
+  periodMs: number;
+  frames: readonly (FrameLook & { at: number; ease?: Ease })[];
+  /** What an action also touches in these pieces: it goes in their tracks and not here. */
+  inTracks: readonly SetKey[];
+}
+
+/** One packet that goes once through its connections. */
+export interface SceneTrip {
+  packet: PacketDefinition;
+  startMs: number;
+  durationMs: number;
+  ease: Ease;
+  /** The whole way, through the boxes in the middle too; `at` is the part of the trip, from 0 to 1, by length. */
+  way: readonly (ScenePoint & { at: number })[];
+  step: number;
+  action: ActionPath;
+}
+
+/** The packets that always pass through a connection. */
+export interface SceneCargo {
+  piece: number;
+  packet: PacketDefinition;
+  way: readonly (ScenePoint & { at: number })[];
+  travelMs: number;
+  everyMs: number;
+  travel: Travel;
+}
+
+/** One bar of the timeline. */
+export interface SceneActionTime {
+  path: ActionPath;
+  kind: ActionKind;
+  /** When its `delay` starts. */
+  startMs: number;
+  /** When what is under it starts. */
+  endMs: number;
+}
+
+export interface SceneStep extends TimelineStep {
+  actions: readonly SceneActionTime[];
+}
+
+/** A round, ready to draw. It is also a `Timeline`, so what plays today's steps plays it. */
+export interface Scene extends Timeline {
+  steps: SceneStep[];
+  tracks: readonly SceneTrack[];
+  loops: readonly SceneLoop[];
+  trips: readonly SceneTrip[];
+  cargo: readonly SceneCargo[];
+  pieces: readonly ScenePiece[];
+  /** The frame that holds the drawing and everything that moves out of it. */
+  bounds: MotionBox;
+  /** What the drawing leaves out, with the path of its field in the diagram. */
+  warnings: readonly LookIssue[];
+}

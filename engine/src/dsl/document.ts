@@ -1,0 +1,332 @@
+import { dslTexts } from '../i18n/dsl.js';
+import type { Diagnostic } from '../source-map.js';
+import { ARROWS, formatWord, quote, isNumberText, type SourceLine, type Token } from './lexer.js';
+import { isArrowTok, isPunct, LOCKED_WORD, Out, ParseContext, suggest, type Path, type Span, type Tail } from './context.js';
+import { coerce, formatAny, formatValue, isObject, plain, put, record, ValueReader, type FieldKind, type FieldTable, type JsonObject, type JsonValue } from './values.js';
+import { DIAGRAM_TYPES, DIRECTIONS, includes } from './vocab.js';
+import { ANIMATE_KEYWORD, animateKeys, isAnimateLine, readAnimate, writeAnimate } from './animate.js';
+import { DEFINITION_WORDS, FORMAT_KEYWORD, explainDefinitions, formatIssue, isDefinitionLine, isTooNew, isWritableFormat, readDefinition, writableDefinitions, writeDefinitions } from './look.js';
+import { OVERLAY_KEYWORDS, isOverlayLine, overlayKeys, readOverlay, writeOverlay } from './overlay.js';
+
+export class DocParser extends ParseContext {
+  private lastOrder: number | undefined;
+
+  constructor(readonly data: JsonObject) {
+    super();
+  }
+
+  /** The place of the next style of the file. */
+  nextOrder(): number {
+    this.lastOrder = (this.lastOrder ?? (isObject(this.data.styles) ? Object.keys(this.data.styles).length : 0)) + 1;
+    return this.lastOrder;
+  }
+
+  /** Records `@ x,y` of a declaration whose id is `id`. */
+  position(line: SourceLine, id: string, tail: Tail): void {
+    if (!tail.pos) return;
+    put(record(this.data, 'positions'), id, tail.pos.locked ? { x: tail.pos.x, y: tail.pos.y, locked: true } : { x: tail.pos.x, y: tail.pos.y });
+    this.mark(['positions', id], line, tail.pos.first, tail.pos.last);
+  }
+}
+
+/** `x, y` or `x, y locked` when the position has only those fields; undefined for anything else. */
+function plainPosition(v: unknown, sep: string): string | undefined {
+  if (!isObject(v) || typeof v.x !== 'number' || typeof v.y !== 'number') return undefined;
+  const keys = Object.keys(v).length;
+  if (keys === 2) return `${String(v.x)}${sep}${String(v.y)}`;
+  return keys === 3 && v.locked === true ? `${String(v.x)}${sep}${String(v.y)} ${LOCKED_WORD}` : undefined;
+}
+
+export class DocWriter extends Out {
+  private readonly used = new Set<string>();
+  private readonly positions: Record<string, unknown> | undefined;
+
+  constructor(
+    readonly data: Record<string, unknown>,
+    private readonly reserved: ReadonlySet<string>,
+  ) {
+    super();
+    this.positions = isObject(data.positions) ? data.positions : undefined;
+  }
+
+  /** `@ x,y` for the first declaration of `id` that has a plain position. */
+  pos(id: unknown): string {
+    if (typeof id !== 'string' || !this.positions || this.used.has(id)) return '';
+    const p = plainPosition(this.positions[id], ',');
+    if (p === undefined) return '';
+    this.used.add(id);
+    return `@ ${p}`;
+  }
+
+  /** A bare declaration whose id would read as a keyword needs the explicit `node` prefix. */
+  isReserved(id: string): boolean {
+    return this.reserved.has(id);
+  }
+
+  leftoverPositions(): void {
+    if (!this.positions) return;
+    const rest = Object.entries(this.positions).filter(([id, v]) => !this.used.has(id) && v !== undefined);
+    if (rest.length === 0 && Object.keys(this.positions).length > 0) return;
+    this.blank();
+    this.line(0, 'positions');
+    for (const [id, v] of rest) this.line(1, formatWord(id), plainPosition(v, ', ') ?? formatAny(v));
+  }
+}
+
+export interface Family {
+  /** Type-level directives, in canonical order. */
+  directives: FieldTable;
+  /** Top-level keys written by the body. */
+  bodyKeys: readonly string[];
+  /** Body lists the parser only creates when used; an explicit empty one is kept with `set key: []`. */
+  optionalLists?: readonly string[];
+  positions?: boolean;
+  /** Statement keywords: a declaration whose id is one of them needs an explicit prefix. */
+  keywords: readonly string[];
+  /** A word allowed on the type line besides the direction (chart kind). */
+  headWord?: { key: string; values: readonly string[] };
+  parse(lines: SourceLine[], doc: DocParser): void;
+  write(w: DocWriter): void;
+}
+
+const BASE: FieldTable = {
+  title: 'str',
+  kicker: 'str',
+  lead: 'str',
+  aspect: 'num',
+  iconColor: { enum: ['theme', 'brand'] },
+  lang: { enum: ['es', 'en'] },
+  legend: 'bool',
+};
+
+export interface DocResult {
+  data: unknown;
+  errors: Diagnostic[];
+  locate: (path: Path) => Span | undefined;
+}
+
+function directiveValue(doc: DocParser, line: SourceLine, kind: FieldKind): JsonValue | undefined {
+  const t = line.tokens;
+  const start = isPunct(t[1], ':') ? 2 : 1;
+  if (kind === 'str') return doc.text(line, start, t.length);
+  const reader = new ValueReader(line.raw, t, start, t.length, (tok: Token | undefined, m: string) => doc.error(line, m, tok));
+  if (kind === 'strs' && !isPunct(t[start], '[')) {
+    const out: JsonValue[] = [];
+    const stops = new Set([',']);
+    while (!reader.done) {
+      const v = reader.value(stops);
+      if (v) out.push(coerce(v, 'str'));
+      else doc.error(line, dslTexts().document.missingBetweenCommas, t[reader.index]);
+      if (!reader.skip(',')) break;
+    }
+    if (!reader.done) doc.error(line, dslTexts().document.extraAfterValues, t[reader.index], t[t.length - 1]);
+    return out;
+  }
+  const v = reader.value(new Set());
+  if (!v) return kind === 'bool' ? true : undefined;
+  if (!reader.done) doc.error(line, dslTexts().document.extraAfterDirective, t[reader.index], t[t.length - 1]);
+  return coerce(v, kind);
+}
+
+function readSet(doc: DocParser, line: SourceLine): void {
+  const t = line.tokens;
+  const key = t[1];
+  if (!key || key.kind === 'punct' || !isPunct(t[2], ':')) {
+    doc.error(line, dslTexts().document.setSyntax, t[0], t[t.length - 1]);
+    return;
+  }
+  const reader = new ValueReader(line.raw, t, 3, t.length, (tok, m) => doc.error(line, m, tok));
+  const v = reader.value(new Set());
+  if (!v) {
+    doc.error(line, dslTexts().document.missingValue(key.value), key);
+    return;
+  }
+  put(doc.data, key.value, plain(v));
+  doc.mark([key.value], line);
+}
+
+function readPositions(doc: DocParser, line: SourceLine): void {
+  const positions = record(doc.data, 'positions');
+  doc.mark(['positions'], line);
+  for (const child of line.children) {
+    doc.consume(child);
+    const t = child.tokens;
+    const id = t[0];
+    if (!id || id.kind === 'punct') {
+      doc.error(child, dslTexts().document.expectedPosition, id);
+      continue;
+    }
+    const x = t[1];
+    const y = t[3];
+    const locked = t.length === 5 && t[4]?.kind === 'word' && t[4].value === LOCKED_WORD;
+    if ((t.length === 4 || locked) && x && y && isPunct(t[2], ',') && isNumberText(x.value) && isNumberText(y.value)) {
+      put(positions, id.value, locked ? { x: Number(x.value), y: Number(y.value), locked: true } : { x: Number(x.value), y: Number(y.value) });
+    } else {
+      const v = new ValueReader(child.raw, t, 1, t.length, (tok, m) => doc.error(child, m, tok)).value(new Set());
+      if (!v) {
+        doc.error(child, dslTexts().document.missingPosition(id.value), id);
+        continue;
+      }
+      put(positions, id.value, plain(v));
+    }
+    doc.mark(['positions', id.value], child);
+  }
+}
+
+/** What a page takes from its file: the `format` of the `pages` line, if it has one. */
+export interface Inherited {
+  format?: number;
+}
+
+/** Reads one diagram from its top-level lines (the first one is the type line). `inherited` says that it is a page of a file. */
+export function parseDocument(roots: SourceLine[], families: Record<string, Family>, inherited?: Inherited): DocResult {
+  const head = roots[0];
+  const probe = new ParseContext();
+  const typeTok = head?.tokens[0];
+  if (!head || !typeTok) {
+    probe.errors.push({ line: 1, col: 1, endCol: 2, message: dslTexts().document.empty(DIAGRAM_TYPES.join(', ')), path: '' });
+    return { data: undefined, errors: probe.errors, locate: () => undefined };
+  }
+  const family = includes(DIAGRAM_TYPES, typeTok.value) ? families[typeTok.value] : undefined;
+  if (!family) {
+    probe.consume(head);
+    probe.error(head, dslTexts().document.badType(DIAGRAM_TYPES.join(', '), typeTok.value, suggest(typeTok.value, DIAGRAM_TYPES)), typeTok);
+    return { data: undefined, errors: probe.errors, locate: () => undefined };
+  }
+  const data: JsonObject = { type: typeTok.value };
+  const doc = new DocParser(data);
+  doc.consume(head);
+  doc.mark([], head);
+  doc.mark(['type'], head, typeTok);
+  const allowed = [...DIRECTIONS, ...(family.headWord?.values ?? [])];
+  let defines = inherited?.format !== undefined;
+  for (let i = 1; i < head.tokens.length; i++) {
+    const tok = head.tokens[i];
+    if (!tok) continue;
+    if (tok.kind === 'word' && tok.value === FORMAT_KEYWORD) {
+      defines = true;
+      const next = head.tokens[i + 1];
+      const value = next && !allowed.includes(next.value) ? next : undefined;
+      if (value) i++;
+      const format = value?.kind === 'word' && isNumberText(value.value) ? Number(value.value) : undefined;
+      if (inherited) doc.error(head, dslTexts().look.formatInPage, tok, value);
+      else if (format === undefined) doc.error(head, dslTexts().look.missingFormat, tok, value);
+      else {
+        const issue = formatIssue(format);
+        if (isTooNew(format) && issue !== undefined) {
+          probe.error(head, issue, tok, value, [FORMAT_KEYWORD]);
+          return { data: undefined, errors: probe.errors, locate: () => undefined };
+        }
+        data.format = format;
+        doc.mark([FORMAT_KEYWORD], head, tok, value);
+        if (issue !== undefined) doc.error(head, issue, tok, value, [FORMAT_KEYWORD]);
+      }
+    } else if (includes(DIRECTIONS, tok.value)) {
+      data.direction = tok.value;
+      doc.mark(['direction'], head, tok);
+    } else if (family.headWord && family.headWord.values.includes(tok.value)) {
+      data[family.headWord.key] = tok.value;
+      doc.mark([family.headWord.key], head, tok);
+    } else {
+      doc.error(head, dslTexts().document.badHeadWord(tok.value, allowed.join(', '), suggest(tok.value, allowed)), tok);
+    }
+  }
+  const directives: FieldTable = { ...BASE, direction: { enum: DIRECTIONS }, ...family.directives };
+  const body: SourceLine[] = [];
+  for (const line of [...head.children, ...roots.slice(1)]) {
+    const first = line.tokens[0];
+    const word = first?.kind === 'word' && !isArrowTok(line.tokens[1]) ? first.value : undefined;
+    const kind = word !== undefined && Object.hasOwn(directives, word) ? directives[word] : undefined;
+    if (defines && isDefinitionLine(line, data.type)) readDefinition(doc, line);
+    else if (word === 'set') {
+      doc.consume(line);
+      readSet(doc, line);
+    } else if (word === 'positions' && family.positions) {
+      doc.consume(line);
+      readPositions(doc, line);
+    } else if (isAnimateLine(line)) {
+      readAnimate(doc, line);
+    } else if (isOverlayLine(line)) {
+      readOverlay(doc, line);
+    } else if (word !== undefined && kind !== undefined) {
+      doc.consume(line);
+      const v = directiveValue(doc, line, kind);
+      if (v === undefined) doc.error(line, dslTexts().document.missingValue(word), first);
+      else {
+        data[word] = v;
+        doc.mark([word], line);
+      }
+      if (line.children.length > 0) doc.error(line.children[0] ?? line, dslTexts().document.directiveWithChildren(word));
+    } else body.push(line);
+  }
+  family.parse(body, doc);
+  explainDefinitions(doc.errors, body, defines);
+  return { data, errors: doc.errors, locate: (path) => doc.locate(path) };
+}
+
+function fits(v: unknown, kind: FieldKind): boolean {
+  if (kind === 'str' || typeof kind === 'object') return typeof v === 'string';
+  if (kind === 'num') return typeof v === 'number';
+  if (kind === 'bool') return typeof v === 'boolean';
+  if (kind === 'strs') return Array.isArray(v) && v.every((e) => typeof e === 'string');
+  return true;
+}
+
+function directiveLine(key: string, v: unknown, kind: FieldKind): string {
+  if (kind === 'bool') return v === true ? key : `${key} off`;
+  if (kind === 'str' && typeof v === 'string') return `${key} ${quote(v)}`;
+  if (kind === 'strs' && Array.isArray(v)) {
+    // A line whose second word is an arrow is a connection.
+    const words = v.map((e, i) => (i === 0 && typeof e === 'string' && ARROWS.has(e) ? quote(e) : formatValue(e, 'str')));
+    return [key, words.join(', ')].filter(Boolean).join(' ');
+  }
+  return `${key} ${formatValue(v, kind)}`;
+}
+
+/** Input that has no form in the target format (several pages as Mermaid): the caller's mistake, not a bug. */
+export class UnsupportedConversionError extends Error {}
+
+export function writeDocument(data: unknown, families: Record<string, Family>, inherited?: Inherited): string {
+  if (!isObject(data)) throw new UnsupportedConversionError(dslTexts().document.notADiagram);
+  const type = data.type;
+  const family = includes(DIAGRAM_TYPES, type) ? families[type] : undefined;
+  if (!family) throw new UnsupportedConversionError(dslTexts().document.unsupportedType(JSON.stringify(type)));
+  const directives: FieldTable = { ...BASE, ...family.directives };
+  const format = !inherited && isWritableFormat(data.format) ? data.format : undefined;
+  const defines = format !== undefined || inherited?.format !== undefined;
+  const reserved = new Set([...(defines ? DEFINITION_WORDS : []), ...Object.keys(directives), ...family.keywords, ...OVERLAY_KEYWORDS, ANIMATE_KEYWORD, 'set', 'direction', 'positions', 'node']);
+  const w = new DocWriter(data, reserved);
+  const headParts: string[] = [String(type)];
+  const hw = family.headWord;
+  const headValue = hw ? data[hw.key] : undefined;
+  const headOk = hw !== undefined && includes(hw.values, headValue);
+  if (headOk) headParts.push(String(headValue));
+  const dirOk = includes(DIRECTIONS, data.direction);
+  if (dirOk) headParts.push(String(data.direction));
+  if (format !== undefined) headParts.push(FORMAT_KEYWORD, String(format));
+  w.line(0, headParts.join(' '));
+  const sets: string[] = [];
+  for (const [key, kind] of Object.entries(directives)) {
+    const v = data[key];
+    if (v === undefined || (headOk && key === hw?.key)) continue;
+    if (fits(v, kind)) w.line(0, directiveLine(key, v, kind));
+    else sets.push(key);
+  }
+  if (data.direction !== undefined && !dirOk) sets.push('direction');
+  const definitions = defines ? writableDefinitions(data) : {};
+  const known = new Set(['type', 'direction', ...(format !== undefined ? [FORMAT_KEYWORD] : []), ...Object.keys(definitions), ...Object.keys(directives), ...family.bodyKeys, ...overlayKeys(data), ...animateKeys(data)]);
+  for (const key of Object.keys(data)) if (!known.has(key) && data[key] !== undefined) sets.push(key);
+  for (const key of family.optionalLists ?? []) {
+    const v = data[key];
+    if (Array.isArray(v) && v.length === 0) sets.push(key);
+  }
+  if (family.positions && data.positions !== undefined && !isObject(data.positions)) sets.push('positions');
+  for (const key of sets) w.line(0, `set ${formatWord(key)}: ${formatAny(data[key])}`);
+  writeDefinitions(w, definitions);
+  w.blank();
+  family.write(w);
+  writeOverlay(w);
+  writeAnimate(w);
+  if (family.positions) w.leftoverPositions();
+  return w.toString();
+}

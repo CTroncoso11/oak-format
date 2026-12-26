@@ -1,0 +1,15 @@
+oak-format
+Copyright (c) 2026 Cristian Troncoso, creador de Oak (https://openarchkit.dev)
+
+The diagrams and the pictures that you make with oak-format are yours. The parts of oak-format that they carry, such as its
+styles and its shapes, ask for no notice there.
+
+Some parts are the work of other people and keep their own licence. In the package they are in dist/THIRD_PARTY.md, and in the
+repository in engine/THIRD_PARTY.md. Among them:
+
+- elk-rs (https://github.com/openedges/elk-rs), under the Eclipse Public License 2.0.
+- Shapes and icons that come from draw.io (https://github.com/jgraph/drawio), Copyright (c) 2020-2025 JGraph Holdings Ltd and
+  draw.io AG. They may not go in Atlassian products (Jira, Confluence) or in their marketplace without its permission.
+- Icons of brands and products, which belong to their owners.
+
+The names and the logos of Oak are not part of the licence: do not present your version as the official one.

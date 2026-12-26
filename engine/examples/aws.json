@@ -1,0 +1,42 @@
+{
+  "type": "architecture",
+  "lang": "en",
+  "kicker": "Example · AWS",
+  "title": "Orders API on AWS",
+  "lead": "Every node sets \"tech\" and gets its title, stereotype and official icon.",
+  "iconColor": "brand",
+  "nodes": [
+    { "id": "user", "tech": "mobile", "title": "Store app" },
+    { "id": "cdn", "tech": "aws.cloudfront" },
+    { "id": "waf", "tech": "aws.waf" }
+  ],
+  "zones": [
+    {
+      "id": "vpc", "title": "AWS · VPC us-east-1", "kind": "gcp",
+      "nodes": [
+        { "id": "apigw", "tech": "aws.apigateway" },
+        { "id": "auth", "tech": "aws.cognito" },
+        { "id": "orders", "tech": "nestjs", "title": "orders-api", "lines": ["ECS Fargate · 3 tasks"], "status": "exist" },
+        { "id": "cache", "tech": "redis", "lines": ["ElastiCache"] },
+        { "id": "db", "tech": "postgres", "title": "Aurora PostgreSQL", "box3d": true },
+        { "id": "queue", "tech": "aws.sqs" },
+        { "id": "worker", "tech": "aws.lambda", "title": "notify-order" },
+        { "id": "mail", "tech": "aws.sns", "variant": "prop", "status": "prop" }
+      ]
+    },
+    { "id": "obs", "title": "Observability", "kind": "plain", "nodes": [ { "id": "dd", "tech": "datadog" } ] }
+  ],
+  "edges": [
+    { "from": "user", "to": "cdn", "label": "HTTPS" },
+    { "from": "cdn", "to": "waf" },
+    { "from": "waf", "to": "apigw" },
+    { "from": "apigw", "to": "auth", "label": "JWT", "kind": "ret" },
+    { "from": "apigw", "to": "orders", "label": "REST" },
+    { "from": "orders", "to": "cache", "kind": "both" },
+    { "from": "orders", "to": "db", "label": "SQL · TLS" },
+    { "from": "orders", "to": "queue", "label": "order.created" },
+    { "from": "queue", "to": "worker" },
+    { "from": "worker", "to": "mail", "kind": "prop" },
+    { "from": "orders", "to": "dd", "label": "traces", "kind": "ret" }
+  ]
+}

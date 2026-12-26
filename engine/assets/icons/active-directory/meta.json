@@ -1,0 +1,20 @@
+{
+  "categories": [
+    "Active Directory"
+  ],
+  "count": 69,
+  "id": "active-directory",
+  "label": "Active Directory",
+  "licence": {
+    "holder": "Microsoft Corporation",
+    "source": "draw.io c601cf8 · Sidebar-ActiveDirectory.js",
+    "sourceLicence": "draw.io (jgraph/drawio, Apache-2.0 code). Stencil licence: not for use in or with Atlassian products or the Atlassian marketplace; diagram output is unrestricted.",
+    "terms": "Icons converted from the draw.io libraries. Trademarks belong to their owners. Check the vendor's own icon terms at https://learn.microsoft.com/azure/architecture/icons/ before redistribution.",
+    "trademark": "Microsoft and Active Directory are trademarks of Microsoft Corporation.",
+    "url": "https://learn.microsoft.com/azure/architecture/icons/"
+  },
+  "shards": 1,
+  "skipped": 0,
+  "status": "ready",
+  "version": "ec8041dd97c3"
+}

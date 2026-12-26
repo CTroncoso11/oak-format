@@ -1,0 +1,92 @@
+{
+  "name": "oak-format",
+  "version": "0.1.0",
+  "author": "Cristian Troncoso (https://openarchkit.dev)",
+  "license": "Apache-2.0",
+  "description": "Reads the .oak diagram language and shows it in any web page: text in, diagram out.",
+  "homepage": "https://openarchkit.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CTroncoso11/oak-format.git"
+  },
+  "bugs": "https://github.com/CTroncoso11/oak-format/issues",
+  "keywords": [
+    "oak",
+    "diagram",
+    "diagram-as-text",
+    "svg",
+    "viewer"
+  ],
+  "type": "module",
+  "engines": {
+    "node": "^20.16.0 || >=22.3.0"
+  },
+  "sideEffects": [
+    "./dist/index.js",
+    "./dist/oak-format.js"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "default": "./dist/react.js"
+    },
+    "./dist/*": "./dist/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "docs/en",
+    "docs/es",
+    "docs/images",
+    "docs-data",
+    "README.md",
+    "README.es.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "scripts": {
+    "build": "tsx scripts/build.ts",
+    "docs": "tsx docs/images.ts",
+    "engine": "tsx scripts/copy-engine.ts",
+    "examples": "tsx scripts/serve.ts",
+    "measure": "tsx scripts/measure.ts",
+    "typecheck": "tsx scripts/typecheck.ts",
+    "pretest": "npm run build",
+    "test": "vitest run",
+    "check": "npm run build && npm run typecheck && vitest run",
+    "prepublishOnly": "npm run check"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@openedges/elk-layout": "0.12.7",
+    "@types/jsdom": "^30.0.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "jsdom": "^31.3.0",
+    "jsonc-parser": "^3.3.1",
+    "playwright": "^1.66.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "rolldown": "^1.6.0",
+    "simple-icons": "^16.41.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
+  }
+}

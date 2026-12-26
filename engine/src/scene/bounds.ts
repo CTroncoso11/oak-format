@@ -1,0 +1,85 @@
+import type { FrameKey } from '../model/look/animated.js';
+import type { MotionBox } from '../motion/types.js';
+import { unionBox } from '../render/chart-common.js';
+import { effectsRoom } from '../render/effects.js';
+import { boxAround, center, grown, type Box } from '../render/geometry.js';
+import { rotatedBounds } from '../geometry-rotation.js';
+import { packetBox } from './packet.js';
+import type { SceneCargo, ScenePiece, SceneTrip } from './types.js';
+
+/* The frame that holds everything that moves. */
+
+export type Range = readonly [number, number];
+/** The least and the most that a property of a piece gets to in the round; undefined when it does not move. */
+export type RangeOf = (property: FrameKey) => Range | undefined;
+
+const HALF_TURN = 180;
+const degrees = (radians: number): number => (radians * HALF_TURN) / Math.PI;
+
+/** The room of a box while it turns: the most is at one of the ends or where its diagonal lies along a side. */
+function turnedRoom(box: Box, [from, to]: Range): Box {
+  const diagonal = Math.hypot(box.width, box.height);
+  const c = center(box);
+  if (to - from >= HALF_TURN) return { x: c.x - diagonal / 2, y: c.y - diagonal / 2, width: diagonal, height: diagonal };
+  const corner = degrees(Math.atan2(box.height, box.width));
+  const turns = Array.from({ length: 4 }, (_, i) => (Math.floor(from / HALF_TURN) + i) * HALF_TURN);
+  const widest = turns.flatMap((turn) => [turn + corner, turn - corner, turn + HALF_TURN / 2 - corner, turn - HALF_TURN / 2 + corner]);
+  const rooms = [from, to, ...widest.filter((angle) => angle > from && angle < to)].map((angle) => rotatedBounds(box, angle));
+  return unionBox(rooms) ?? box;
+}
+
+const fixedTurn = ({ look }: ScenePiece): number => (typeof look.rotate === 'number' ? look.rotate : 0);
+
+const shadowRoom = (room: Box, x: number, y: number, blur: number): Box => effectsRoom({ shadow: 'soft', shadowX: x, shadowY: y, shadowBlur: blur }, room);
+
+function boxRoom(piece: ScenePiece, rangeOf: RangeOf): Box {
+  const { rest, box } = piece;
+  const span = (property: FrameKey, usual: number): Range => {
+    const still = rest[property];
+    return rangeOf(property) ?? (typeof still === 'number' ? [still, still] : [usual, usual]);
+  };
+  const turn = fixedTurn(piece);
+  const [turnFrom, turnTo] = span('rotate', 0);
+  const body = grown(turnedRoom(box, [turn + turnFrom, turn + turnTo]), span('weight', 0)[1] / 2);
+  const [left, right] = span('shadowX', 0);
+  const [up, down] = span('shadowY', 0);
+  const [, blur] = span('shadowBlur', 0);
+  const cast = span('shadowOpacity', 0)[1] > 0 ? (unionBox([body, shadowRoom(body, left, up, blur), shadowRoom(body, right, down, blur)]) ?? body) : body;
+  const c = center(box);
+  const [small, big] = span('scale', 1);
+  const scaled = [small, big].map((scale) => ({ x: c.x + (cast.x - c.x) * scale, y: c.y + (cast.y - c.y) * scale, width: cast.width * scale, height: cast.height * scale }));
+  const whole = unionBox(scaled.filter(({ width }) => width >= 0)) ?? cast;
+  const [xFrom, xTo] = span('x', 0);
+  const [yFrom, yTo] = span('y', 0);
+  return { x: whole.x + xFrom, y: whole.y + yFrom, width: whole.width + xTo - xFrom, height: whole.height + yTo - yFrom };
+}
+
+function lineRoom({ line = [] }: ScenePiece, rangeOf: RangeOf): Box[] {
+  const weight = rangeOf('weight');
+  return weight && line.length > 0 ? [grown(boxAround(line), weight[1] / 2)] : [];
+}
+
+const isDrawn = ({ box }: ScenePiece): boolean => box.width > 0 || box.height > 0;
+
+function packetRooms(travels: readonly (SceneTrip | SceneCargo)[]): Box[] {
+  const seen = new Map<SceneTrip['way'], Set<SceneTrip['packet']>>();
+  return travels.flatMap(({ way, packet }) => {
+    const known = seen.get(way) ?? new Set();
+    if (known.has(packet)) return [];
+    seen.set(way, known.add(packet));
+    const [road, own] = [boxAround(way), packetBox(packet)];
+    return [{ x: road.x + own.x, y: road.y + own.y, width: road.width + own.width, height: road.height + own.height }];
+  });
+}
+
+/** The same frame when nothing goes out of it. */
+export function boundsOf(frame: MotionBox, moving: readonly (readonly [ScenePiece, RangeOf])[], travels: readonly (SceneTrip | SceneCargo)[]): MotionBox {
+  const boxes = moving.flatMap(([piece, rangeOf]) => (piece.line ? lineRoom(piece, rangeOf) : isDrawn(piece) ? [boxRoom(piece, rangeOf)] : []));
+  const whole = unionBox([frame, ...boxes, ...packetRooms(travels)]);
+  if (!whole) return frame;
+  const { x, y, width, height } = frame;
+  const isInside = whole.x >= x && whole.y >= y && whole.x + whole.width <= x + width && whole.y + whole.height <= y + height;
+  if (isInside) return frame;
+  const [left, top] = [Math.floor(whole.x), Math.floor(whole.y)];
+  return { x: left, y: top, width: Math.ceil(whole.x + whole.width) - left, height: Math.ceil(whole.y + whole.height) - top };
+}

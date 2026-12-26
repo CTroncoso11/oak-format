@@ -1,0 +1,108 @@
+{
+  "measuredOn": {
+    "date": "2026-12-25",
+    "cpu": "AMD Ryzen 9 5900X 12-Core Processor",
+    "system": "win32"
+  },
+  "sizes": {
+    "files": {
+      "draw.js": {
+        "bytes": 875745,
+        "gzip": 272288
+      },
+      "elk-node.js": {
+        "bytes": 1878528,
+        "gzip": 1414653
+      },
+      "elk.js": {
+        "bytes": 10158,
+        "gzip": 3812
+      },
+      "elk.wasm": {
+        "bytes": 5824013,
+        "gzip": 1850432
+      },
+      "icons.js": {
+        "bytes": 8108,
+        "gzip": 700
+      },
+      "index.js": {
+        "bytes": 120440,
+        "gzip": 39563
+      },
+      "mount.js": {
+        "bytes": 20181,
+        "gzip": 7962
+      },
+      "oak-format.js": {
+        "bytes": 142471,
+        "gzip": 47280
+      },
+      "react.js": {
+        "bytes": 796,
+        "gzip": 503
+      }
+    },
+    "icons": {
+      "files": 256,
+      "all": {
+        "bytes": 18812525,
+        "gzip": 4996009
+      },
+      "largest": {
+        "bytes": 207550,
+        "gzip": 66491
+      }
+    }
+  },
+  "node": {
+    "version": "v24.24.0",
+    "firstMs": 100.07,
+    "repeatedMs": 0.85,
+    "renderMs": {
+      "arch": 5.19,
+      "aws": 4.5,
+      "chart": 1.77,
+      "class": 4.4,
+      "er": 3.36,
+      "flow": 7.06,
+      "gantt": 3.69,
+      "gitgraph": 2.17,
+      "mindmap": 3.76,
+      "repository-map": 10.53,
+      "rgg": 2.68,
+      "sequence": 5.07,
+      "shapes": 7.03,
+      "state": 4.88,
+      "wireframe": 6.46,
+      "flow of 200 nodes": 28.91
+    },
+    "parseLargestMs": 1.72,
+    "allTogetherMs": 97.12
+  },
+  "chrome": {
+    "version": "159.0.8154.113",
+    "firstMs": 129.9,
+    "repeatedMs": 1,
+    "renderMs": {
+      "arch": 4.9,
+      "aws": 4.6,
+      "chart": 1.7,
+      "class": 4.1,
+      "er": 3.3,
+      "flow": 5.2,
+      "gantt": 3.2,
+      "gitgraph": 2.1,
+      "mindmap": 3.2,
+      "repository-map": 9,
+      "rgg": 2.2,
+      "sequence": 3.9,
+      "shapes": 6.3,
+      "state": 4.9,
+      "wireframe": 5.1,
+      "flow of 200 nodes": 22
+    },
+    "parseLargestMs": 1.1,
+    "allTogetherMs": 79.3
+  }
+}

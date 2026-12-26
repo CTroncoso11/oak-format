@@ -1,0 +1,106 @@
+import { withOwnIcons, withOwnSymbols } from '../model/icons/own-svg.js';
+import { readDiagram } from '../read-diagram.js';
+import { withSceneFrame } from '../scene/frame.js';
+import type { DiagramSpec, DiagramSpecInput, RenderedDiagram } from '../types.js';
+import { renderArch } from './arch.js';
+import { renderFlow } from './flow.js';
+import { renderChart } from './chart.js';
+import { renderClass } from './class.js';
+import { renderEr } from './er.js';
+import { renderGantt } from './gantt.js';
+import { renderGitGraph } from './gitgraph.js';
+import { renderMindmap } from './mindmap.js';
+import { namesParticipants, renderSequence } from './sequence.js';
+import { renderState } from './state.js';
+import { renderWireframe } from './wireframe.js';
+import { checkOverlay, withOverlay } from './overlay.js';
+import { drawIn } from './lang.js';
+import { applyStack } from './stack.js';
+import { withLinesFrame } from './lines-frame.js';
+import { withSharedDefs } from './svg-defs.js';
+
+export { commentAnchors, diagramIds, renderShapes, type CommentAnchor } from './overlay.js';
+
+export function parseDiagram(input: DiagramSpecInput | unknown): DiagramSpec {
+  return readDiagram(input).spec;
+}
+
+const ROUTE_META = /<metadata class="oak-(?:route|arrows)">[^<]*<\/metadata>/g;
+
+/** The mark that lets the theme (assets/theme.css) read a file with a `format` in another way, and its definitions once each. */
+const withFormat = (svg: string, format: number | undefined): string => (format === undefined ? svg : withSharedDefs(svg).replace(/ data-oak="\w+"/, (kind) => `${kind} data-format="${format}"`));
+
+const BLANK_SIZE = { width: 600, height: 120 };
+
+/** Nothing to draw and nothing that names a piece: a connection between pieces that are not there is a mistake, and its drawing says so. */
+const isBlank = (spec: DiagramSpec): boolean => {
+  switch (spec.type) {
+    case 'flow':
+      return spec.nodes.length === 0 && spec.edges.length === 0 && !spec.lanes?.some(({ nodes }) => nodes.length > 0);
+    case 'architecture':
+      return spec.nodes.length === 0 && spec.zones.length === 0 && spec.edges.length === 0;
+    case 'gantt':
+      return spec.sections.length === 0;
+    case 'sequence':
+      return spec.participants.length === 0 && !namesParticipants(spec.steps);
+    case 'er':
+      return spec.entities.length === 0 && spec.relations.length === 0;
+    case 'class':
+      return spec.classes.length === 0 && spec.relations.length === 0 && !spec.namespaces?.some(({ classes }) => classes.length > 0);
+    case 'state':
+      return spec.states.length === 0 && spec.transitions.length === 0;
+    case 'gitgraph':
+      return spec.actions.length === 0;
+    case 'chart':
+      return spec.categories.length === 0 || spec.series.length === 0;
+    case 'wireframe':
+      return spec.screens.length === 0;
+    case 'mindmap':
+      return false;
+  }
+};
+
+function blankDiagram(spec: DiagramSpec): RenderedDiagram {
+  const { width, height } = BLANK_SIZE;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" data-oak="${spec.type}" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid meet"></svg>`;
+  return { svg, width, height, legend: '' };
+}
+
+async function renderKind(spec: DiagramSpec): Promise<RenderedDiagram> {
+  if (isBlank(spec)) return blankDiagram(spec);
+  switch (spec.type) {
+    case 'flow':
+      return renderFlow(spec);
+    case 'architecture':
+      return renderArch(spec);
+    case 'gantt':
+      return renderGantt(spec);
+    case 'sequence':
+      return renderSequence(spec);
+    case 'er':
+      return renderEr(spec);
+    case 'class':
+      return renderClass(spec);
+    case 'state':
+      return renderState(spec);
+    case 'mindmap':
+      return renderMindmap(spec);
+    case 'gitgraph':
+      return renderGitGraph(spec);
+    case 'chart':
+      return renderChart(spec);
+    case 'wireframe':
+      return renderWireframe(spec);
+  }
+}
+
+/** `editor: true` keeps the routing metadata the live editor needs to re-route edges while dragging. */
+export async function renderDiagram(spec: DiagramSpec, opts: { editor?: boolean } = {}): Promise<RenderedDiagram> {
+  checkOverlay(spec);
+  const drawn = withOwnIcons(spec);
+  const kind = await drawIn(spec.lang, () => renderKind(drawn));
+  // A file without a `format` keeps the frame that it had.
+  const placed = withOverlay(drawn, spec.format === undefined ? kind : withLinesFrame(kind));
+  const out = withSceneFrame(spec, { ...placed, svg: withOwnSymbols(withFormat(applyStack(spec, placed.svg), spec.format), spec.icons) });
+  return opts.editor ? out : { ...out, svg: out.svg.replace(ROUTE_META, '') };
+}

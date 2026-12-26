@@ -1,0 +1,96 @@
+{
+  "type": "class",
+  "lang": "en",
+  "kicker": "06 · Domain model",
+  "title": "Price calculation per store",
+  "lead": "The PriceList aggregate holds list and promo prices. Rules are injected through an interface; storage stays out of the domain.",
+  "direction": "down",
+  "namespaces": [
+    { "id": "ns_catalog", "title": "domain.catalog", "classes": ["Category", "Product"] },
+    { "id": "ns_prices", "title": "domain.prices", "classes": ["PriceList", "Price", "ListPrice", "PromoPrice", "PriceRule", "RoundingRule", "Currency"] },
+    { "id": "ns_infra", "title": "infrastructure", "classes": ["SqlPriceRepository"] }
+  ],
+  "classes": [
+    {
+      "id": "PriceService",
+      "label": "PriceService",
+      "stereotype": "service",
+      "status": "exist",
+      "attributes": ["- rules: PriceRule[]"],
+      "methods": ["+ currentPrice(sku: Sku, store: int): Money", "+ publish(list: PriceList): void"]
+    },
+    {
+      "id": "PriceList",
+      "stereotype": "aggregate root",
+      "attributes": ["- id: UUID", "- store: int", "- currency: Currency"],
+      "methods": ["+ add(price: Price): void", "+ current(sku: Sku): Price"]
+    },
+    {
+      "id": "Price",
+      "stereotype": "abstract",
+      "attributes": ["# amount: Money", "# validity: Period"],
+      "methods": ["+ isValidOn(date: Date): boolean", "+ compute(): Money*"]
+    },
+    {
+      "id": "ListPrice",
+      "attributes": ["- source: String"],
+      "methods": ["+ compute(): Money"]
+    },
+    {
+      "id": "PromoPrice",
+      "status": "prop",
+      "attributes": ["- discount: Percent", "- limit: int"],
+      "methods": ["+ compute(): Money", "+ from(base: Price): PromoPrice$"]
+    },
+    {
+      "id": "PriceRule",
+      "stereotype": "interface",
+      "methods": ["+ apply(amount: Money): Money"]
+    },
+    {
+      "id": "RoundingRule",
+      "attributes": ["- multiple: int"],
+      "methods": ["+ apply(amount: Money): Money"]
+    },
+    {
+      "id": "Currency",
+      "stereotype": "enum",
+      "attributes": ["USD", "EUR", "GBP"]
+    },
+    {
+      "id": "Category",
+      "label": "Category",
+      "attributes": ["- id: int", "- name: String"],
+      "methods": ["+ path(): String"]
+    },
+    {
+      "id": "Product",
+      "attributes": ["- sku: Sku", "- description: String", "~ soldByWeight: boolean"],
+      "methods": ["+ isSoldByWeight(): boolean"]
+    },
+    {
+      "id": "PriceRepository",
+      "stereotype": "interface",
+      "methods": ["+ save(list: PriceList): void", "+ find(store: int): PriceList"]
+    },
+    {
+      "id": "SqlPriceRepository",
+      "status": "risk",
+      "attributes": ["- pool: Pool"],
+      "methods": ["+ save(list: PriceList): void", "+ find(store: int): PriceList"]
+    }
+  ],
+  "relations": [
+    { "from": "PriceList", "to": "Price", "kind": "composition", "fromCard": "1", "toCard": "1..*", "label": "contains" },
+    { "from": "ListPrice", "to": "Price", "kind": "inheritance" },
+    { "from": "PromoPrice", "to": "Price", "kind": "inheritance" },
+    { "from": "RoundingRule", "to": "PriceRule", "kind": "implementation" },
+    { "from": "PriceList", "to": "Currency", "kind": "association", "toCard": "1" },
+    { "from": "Price", "to": "Product", "kind": "association", "fromCard": "*", "toCard": "1", "label": "applies to" },
+    { "from": "Category", "to": "Product", "kind": "aggregation", "fromCard": "0..1", "toCard": "*" },
+    { "from": "PriceService", "to": "PriceRule", "kind": "dependency", "label": "uses" },
+    { "from": "PriceService", "to": "PriceRepository", "kind": "dependency" },
+    { "from": "PriceService", "to": "PriceList", "kind": "dependency", "label": "publishes" },
+    { "from": "SqlPriceRepository", "to": "PriceRepository", "kind": "implementation" }
+  ]
+}

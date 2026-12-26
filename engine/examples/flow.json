@@ -1,0 +1,51 @@
+{
+  "type": "flow",
+  "lang": "en",
+  "kicker": "08 · Ingest",
+  "title": "Ingest: from message to price table",
+  "lead": "One batch, one transaction: each decision avoids writing what did not change, and the ack only happens after the commit.",
+  "direction": "right",
+  "aspect": 2.4,
+  "lanes": [
+    { "id": "ingest", "title": "Ingest service · NestJS", "nodes": ["start", "recv", "parse", "valid", "rejected", "ack1", "end1", "batch"] },
+    { "id": "pg", "title": "PostgreSQL · one transaction per batch", "nodes": ["begin", "append", "upsert", "changed", "history", "refresh", "commit", "acklote", "end2"] }
+  ],
+  "nodes": [
+    { "id": "start", "kind": "start" },
+    { "id": "recv", "label": "Receive message", "sub": "pull · ≤ 5,000 in flight" },
+    { "id": "parse", "label": "Parse + validate", "sub": "zod" },
+    { "id": "valid", "kind": "decision", "label": "Valid?" },
+    { "id": "rejected", "label": "Log the rejection" },
+    { "id": "ack1", "label": "ack message", "sub": "Pub/Sub" },
+    { "id": "end1", "kind": "end" },
+    { "id": "batch", "label": "Add to the batch", "sub": "2,000 / 200 ms" },
+    { "id": "begin", "label": "BEGIN tx" },
+    { "id": "append", "label": "Append event", "status": "exist" },
+    { "id": "upsert", "label": "Upsert price" },
+    { "id": "changed", "kind": "decision", "label": "Price changed?" },
+    { "id": "history", "label": "Add to the history", "status": "prop" },
+    { "id": "refresh", "label": "Refresh the view", "sub": "only the changed keys" },
+    { "id": "commit", "label": "COMMIT" },
+    { "id": "acklote", "label": "ack batch", "sub": "Pub/Sub" },
+    { "id": "end2", "kind": "end" }
+  ],
+  "edges": [
+    { "from": "start", "to": "recv" },
+    { "from": "recv", "to": "parse" },
+    { "from": "parse", "to": "valid" },
+    { "from": "valid", "to": "batch", "label": "valid" },
+    { "from": "valid", "to": "rejected", "label": "invalid" },
+    { "from": "rejected", "to": "ack1" },
+    { "from": "ack1", "to": "end1" },
+    { "from": "batch", "to": "begin" },
+    { "from": "begin", "to": "append" },
+    { "from": "append", "to": "upsert" },
+    { "from": "upsert", "to": "changed" },
+    { "from": "changed", "to": "history", "label": "yes", "kind": "prop" },
+    { "from": "changed", "to": "refresh", "label": "no" },
+    { "from": "history", "to": "refresh", "kind": "prop" },
+    { "from": "refresh", "to": "commit" },
+    { "from": "commit", "to": "acklote" },
+    { "from": "acklote", "to": "end2" }
+  ]
+}

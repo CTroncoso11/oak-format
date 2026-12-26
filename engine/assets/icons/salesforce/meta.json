@@ -1,0 +1,22 @@
+{
+  "categories": [
+    "Product",
+    "Platform",
+    "Industry"
+  ],
+  "count": 96,
+  "id": "salesforce",
+  "label": "Salesforce",
+  "licence": {
+    "holder": "Salesforce, Inc.",
+    "source": "draw.io c601cf8 · Sidebar-Salesforce.js",
+    "sourceLicence": "draw.io (jgraph/drawio, Apache-2.0 code). Stencil licence: not for use in or with Atlassian products or the Atlassian marketplace; diagram output is unrestricted.",
+    "terms": "Icons converted from the draw.io libraries. Trademarks belong to their owners. Check the vendor's own icon terms at https://architect.salesforce.com/diagrams before redistribution.",
+    "trademark": "Salesforce and the product names are trademarks of Salesforce, Inc.",
+    "url": "https://architect.salesforce.com/diagrams"
+  },
+  "shards": 1,
+  "skipped": 17,
+  "status": "ready",
+  "version": "f6baad04a5fe"
+}

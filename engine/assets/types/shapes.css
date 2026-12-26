@@ -1,0 +1,15 @@
+/* Free shapes drawn over any diagram */
+svg .oak-shape { --sh: var(--blue); --sh-soft: var(--zone-gcp); }
+svg .oak-shape.sh-teal { --sh: var(--c-teal); --sh-soft: var(--c-teal-soft); }
+svg .oak-shape.sh-green { --sh: var(--c-green); --sh-soft: var(--c-green-soft); }
+svg .oak-shape.sh-amber { --sh: var(--c-amber); --sh-soft: var(--c-amber-soft); }
+svg .oak-shape.sh-red { --sh: var(--c-red); --sh-soft: var(--c-red-soft); }
+svg .oak-shape.sh-gray { --sh: var(--c-gray); --sh-soft: var(--c-gray-soft); }
+svg .oak-shape.sh-blue { --sh: var(--c-blue); --sh-soft: var(--c-blue-soft); }
+svg .sh-body { fill: none; stroke: var(--sh); stroke-width: 1.5; }
+svg .sh-fill .sh-body { fill: var(--sh-soft); }
+svg .sh-text .sh-body { stroke: none; }
+svg .sh-arrow .sh-body { stroke-width: 1.6; stroke-linecap: round; }
+svg .sh-head { fill: var(--sh); stroke: none; }
+svg .sh-t { font-size: 11.5px; fill: var(--ink); }
+svg .sh-text .sh-t { fill: var(--sh); }

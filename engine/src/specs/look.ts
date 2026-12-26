@@ -1,0 +1,66 @@
+import { z } from 'zod';
+import { lookTexts } from '../i18n/look.js';
+import { sceneTexts } from '../i18n/scene.js';
+import { ICONS_MAX } from '../model/limits.js';
+import { FORMAT_MAX, FORMAT_STYLES, LOOK_LIMIT, colorProblems, formatProblem, isStyleSelector, styleProblems, type LookProblem } from '../model/look/rules.js';
+import { unknownProperty } from '../model/look/table.js';
+import type { MotionDefinition, PacketDefinition } from '../model/scene/data.js';
+import { iconProblems, motionProblems, packetProblems } from '../model/scene/rules.js';
+import { LOOK_NAME } from './color.js';
+
+/* What a file says about its look: its format, its colours, its styles, its animations, its packets and its icons, as the person wrote them. */
+
+export { FORMAT_MAX, FORMAT_STYLES, LOOK_LIMIT, LOOK_NAME, isStyleSelector };
+
+export const FormatSchema = z.custom<number>().superRefine((format, ctx) => {
+  const message = formatProblem(format);
+  if (message !== undefined) ctx.addIssue({ code: 'custom', message });
+});
+
+export type StyleSelector = 'node' | 'edge' | 'shape' | `.${string}`;
+/** `order` is the place of the style in the file: a later one wins. */
+export interface StyleRule {
+  order: number;
+  [property: string]: string | number | boolean | number[];
+}
+/** The last three are there only when there is one: most files have none. */
+export interface Definitions {
+  colors: Record<string, string>;
+  styles: Record<string, StyleRule>;
+  motions?: Record<string, MotionDefinition>;
+  packets?: Record<string, PacketDefinition>;
+  /** The text of the .svg of each icon, as it was dropped: it is cleaned when it is drawn. */
+  icons?: Record<string, string>;
+}
+/** The definitions that a drawing needs beside its spec. */
+export type SceneDefinitions = Pick<Definitions, 'motions' | 'packets' | 'icons'>;
+
+/** A record drops `__proto__` without a word, so it is refused before. */
+const ownKeys = (message: (key: string) => string) =>
+  z.unknown().superRefine((value, ctx) => {
+    if (typeof value === 'object' && value !== null && Object.hasOwn(value, '__proto__')) ctx.addIssue({ code: 'custom', path: ['__proto__'], message: message('__proto__') });
+  });
+
+const definitions =
+  <T>(problemsOf: (name: string, value: T) => LookProblem[], tooMany: (max: number) => string, max = LOOK_LIMIT) =>
+  (found: Record<string, T>, ctx: z.RefinementCtx): void => {
+    for (const [name, value] of Object.entries(found)) for (const { path, message } of problemsOf(name, value)) ctx.addIssue({ code: 'custom', path: [name, ...path], message });
+    const extra = Object.keys(found)[max];
+    if (extra !== undefined) ctx.addIssue({ code: 'custom', path: [extra], message: tooMany(max) });
+  };
+
+const named = <T>(problemsOf: (name: string, value: unknown) => LookProblem[], tooMany: (max: number) => string, max?: number): z.ZodType<Record<string, T>> =>
+  ownKeys((name) => lookTexts().badName(name)).pipe(z.record(z.string(), z.custom<T>()).superRefine(definitions(problemsOf, tooMany, max)));
+
+export const ColorsSchema = named<string>(colorProblems, (max) => lookTexts().tooManyColors(max));
+export const MotionsSchema = named<MotionDefinition>(motionProblems, (max) => sceneTexts().tooManyMotions(max));
+export const PacketsSchema = named<PacketDefinition>(packetProblems, (max) => sceneTexts().tooManyPackets(max));
+export const IconsSchema = named<string>(iconProblems, (max) => sceneTexts().tooManyIcons(max), ICONS_MAX);
+
+const StyleRuleSchema = ownKeys(unknownProperty)
+  .pipe(z.looseObject({}))
+  .pipe(z.custom<StyleRule>());
+
+export const StylesSchema: z.ZodType<Record<string, StyleRule>> = ownKeys((selector) => lookTexts().badSelector(selector)).pipe(
+  z.record(z.string(), StyleRuleSchema).superRefine(definitions(styleProblems, (max) => lookTexts().tooManyStyles(max))),
+);

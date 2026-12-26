@@ -1,0 +1,19 @@
+/* Mind map */
+svg .mm-c0 { color: var(--s0); }
+svg .mm-c1 { color: var(--s1); }
+svg .mm-c2 { color: var(--s2); }
+svg .mm-c3 { color: var(--s3); }
+svg .mm-c4 { color: var(--s4); }
+svg .mm-c5 { color: var(--s5); }
+svg .mm-root { fill: var(--navy); filter: url(#oak-shadow); }
+svg .mm-n1 { fill: currentColor; filter: url(#oak-shadow); }
+svg .mm-n2 { fill: #FFFFFF; stroke: currentColor; stroke-width: 1.4; filter: url(#oak-shadow); }
+svg .mm-n3 { fill: currentColor; fill-opacity: .1; stroke: currentColor; stroke-opacity: .28; stroke-width: 1; }
+svg .mm-link { fill: currentColor; stroke: none; opacity: .85; }
+svg .mm-tile { fill: currentColor; fill-opacity: .13; }
+svg .mm-t0 { font-size: 15px; font-weight: 700; fill: #FFFFFF; }
+svg .mm-t1 { font-size: 13px; font-weight: 600; fill: #FFFFFF; }
+svg .mm-t2 { font-size: 11.5px; font-weight: 600; fill: var(--navy); }
+svg .mm-t3 { font-size: 11.5px; fill: var(--ink); }
+svg .mm-dark { fill: var(--navy); }
+svg .mm-note-w { fill: #FFFFFF; fill-opacity: .82; }

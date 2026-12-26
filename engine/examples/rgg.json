@@ -1,0 +1,37 @@
+{
+  "type": "gantt",
+  "lang": "en",
+  "title": "New plan",
+  "workdays": true,
+  "sections": [
+    {
+      "title": "Design",
+      "tasks": [
+        {
+          "id": "analysis",
+          "name": "Analysis",
+          "start": "2027-01-04",
+          "duration": "1w",
+          "status": "active"
+        },
+        {
+          "id": "design",
+          "name": "Design approved",
+          "after": "analysis",
+          "milestone": true
+        }
+      ]
+    },
+    {
+      "title": "Build",
+      "tasks": [
+        {
+          "id": "build",
+          "name": "Implementation",
+          "after": "design",
+          "duration": "2w"
+        }
+      ]
+    }
+  ]
+}

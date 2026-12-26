@@ -1,0 +1,293 @@
+{
+  "type": "flow",
+  "lang": "en",
+  "kicker": "08 · Ingest (review)",
+  "title": "Ingest: from message to price table",
+  "lead": "One batch, one transaction: each decision avoids writing what did not change, and the ack only happens after the commit.",
+  "direction": "right",
+  "aspect": 2.4,
+  "lanes": [
+    {
+      "id": "ingest",
+      "title": "Ingest service · NestJS",
+      "nodes": [
+        "start",
+        "recv",
+        "parse",
+        "valid",
+        "rejected",
+        "ack1",
+        "end1",
+        "batch"
+      ]
+    },
+    {
+      "id": "pg",
+      "title": "PostgreSQL · one transaction per batch",
+      "nodes": [
+        "begin",
+        "append",
+        "upsert",
+        "changed",
+        "history",
+        "refresh",
+        "commit",
+        "acklote",
+        "end2"
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "id": "start",
+      "kind": "start"
+    },
+    {
+      "id": "recv",
+      "label": "Receive message",
+      "sub": "pull · ≤ 5,000 in flight"
+    },
+    {
+      "id": "parse",
+      "label": "Parse + validate",
+      "sub": "zod"
+    },
+    {
+      "id": "valid",
+      "kind": "decision",
+      "label": "Valid?"
+    },
+    {
+      "id": "rejected",
+      "label": "Log the rejection"
+    },
+    {
+      "id": "ack1",
+      "label": "ack message",
+      "sub": "Pub/Sub"
+    },
+    {
+      "id": "end1",
+      "kind": "end"
+    },
+    {
+      "id": "batch",
+      "label": "Add to the batch",
+      "sub": "2,000 / 200 ms"
+    },
+    {
+      "id": "begin",
+      "label": "BEGIN tx"
+    },
+    {
+      "id": "append",
+      "label": "Append event",
+      "status": "exist"
+    },
+    {
+      "id": "upsert",
+      "label": "Upsert price"
+    },
+    {
+      "id": "changed",
+      "kind": "decision",
+      "label": "Price changed?"
+    },
+    {
+      "id": "history",
+      "label": "Add to the history",
+      "status": "prop"
+    },
+    {
+      "id": "refresh",
+      "label": "Refresh the view",
+      "sub": "only the changed keys"
+    },
+    {
+      "id": "commit",
+      "label": "COMMIT"
+    },
+    {
+      "id": "acklote",
+      "label": "ack batch",
+      "sub": "Pub/Sub"
+    },
+    {
+      "id": "end2",
+      "kind": "end"
+    }
+  ],
+  "edges": [
+    {
+      "from": "start",
+      "to": "recv"
+    },
+    {
+      "from": "recv",
+      "to": "parse"
+    },
+    {
+      "from": "parse",
+      "to": "valid"
+    },
+    {
+      "from": "valid",
+      "to": "batch",
+      "label": "valid"
+    },
+    {
+      "from": "valid",
+      "to": "rejected",
+      "label": "invalid"
+    },
+    {
+      "from": "rejected",
+      "to": "ack1"
+    },
+    {
+      "from": "ack1",
+      "to": "end1"
+    },
+    {
+      "from": "batch",
+      "to": "begin"
+    },
+    {
+      "from": "begin",
+      "to": "append"
+    },
+    {
+      "from": "append",
+      "to": "upsert"
+    },
+    {
+      "from": "upsert",
+      "to": "changed"
+    },
+    {
+      "from": "changed",
+      "to": "history",
+      "label": "yes",
+      "kind": "prop"
+    },
+    {
+      "from": "changed",
+      "to": "refresh",
+      "label": "no"
+    },
+    {
+      "from": "history",
+      "to": "refresh",
+      "kind": "prop"
+    },
+    {
+      "from": "refresh",
+      "to": "commit"
+    },
+    {
+      "from": "commit",
+      "to": "acklote"
+    },
+    {
+      "from": "acklote",
+      "to": "end2"
+    }
+  ],
+  "shapes": [
+    {
+      "id": "rev",
+      "kind": "rect",
+      "x": 608,
+      "y": 266,
+      "width": 416,
+      "height": 116,
+      "color": "amber",
+      "group": "review"
+    },
+    {
+      "id": "rev-note",
+      "kind": "text",
+      "x": 612,
+      "y": 387,
+      "width": 420,
+      "text": "Check with the DBA: do we need an index before the history goes live?",
+      "color": "amber",
+      "group": "review"
+    },
+    {
+      "id": "valid-mark",
+      "kind": "ellipse",
+      "x": 434,
+      "y": 97,
+      "width": 148,
+      "height": 108,
+      "color": "green"
+    },
+    {
+      "id": "note",
+      "kind": "text",
+      "x": 1010,
+      "y": 18,
+      "width": 250,
+      "text": "Note: each message is acked only after the COMMIT of its batch.",
+      "color": "gray",
+      "fill": true
+    },
+    {
+      "id": "a-note",
+      "kind": "arrow",
+      "x": 1150,
+      "y": 62,
+      "x2": 1096,
+      "y2": 134,
+      "color": "red"
+    },
+    {
+      "id": "phase2",
+      "kind": "rect",
+      "x": 600,
+      "y": 456,
+      "width": 220,
+      "height": 56,
+      "text": "Phase 2: audit of changes",
+      "color": "blue",
+      "fill": true
+    },
+    {
+      "id": "a-phase2",
+      "kind": "arrow",
+      "x": 482,
+      "y": 484,
+      "x2": 600,
+      "y2": 484,
+      "text": "later",
+      "color": "blue"
+    }
+  ],
+  "comments": [
+    {
+      "id": "c1",
+      "x": 1080,
+      "y": 240,
+      "on": "history",
+      "by": "Ana",
+      "at": "2026-12-14T10:00:00Z",
+      "text": "Does the history go in this phase or in the next one?",
+      "replies": [
+        {
+          "by": "Luis",
+          "at": "2026-12-14T11:30:00Z",
+          "text": "In the next one, with the index ready."
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "x": 40,
+      "y": 20,
+      "by": "Ana",
+      "text": "The retry case is missing.",
+      "resolved": true
+    }
+  ]
+}

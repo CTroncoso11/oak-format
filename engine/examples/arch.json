@@ -1,0 +1,282 @@
+{
+  "type": "architecture",
+  "lang": "en",
+  "kicker": "04 · Deployment",
+  "title": "Where each part lives and how it talks",
+  "lead": "Three networks: the cloud, the company network of the region and the store. Every arrow says protocol, port and direction.",
+  "direction": "right",
+  "zones": [
+    {
+      "id": "gcp",
+      "title": "GCP · private VPC · us-east1",
+      "kind": "gcp",
+      "nodes": [
+        {
+          "id": "pubsub",
+          "variant": "ext",
+          "box3d": true,
+          "lines": [
+            "external topics",
+            "pull subscription · DLQ"
+          ],
+          "tech": "gcp.pubsub"
+        },
+        {
+          "id": "bq",
+          "variant": "prop",
+          "lines": [
+            "long-term history"
+          ],
+          "status": "prop",
+          "tech": "gcp.bigquery"
+        },
+        {
+          "id": "secrets",
+          "box3d": true,
+          "tech": "gcp.secretmanager"
+        },
+        {
+          "id": "redis",
+          "title": "Memorystore Redis",
+          "box3d": true,
+          "lines": [
+            "version per store · cache"
+          ],
+          "tech": "gcp.memorystore"
+        },
+        {
+          "id": "logs",
+          "title": "Logging · Monitoring",
+          "box3d": true,
+          "lines": [
+            "logs · metrics · alerts"
+          ],
+          "tech": "gcp.monitoring"
+        },
+        {
+          "id": "sql",
+          "title": "Cloud SQL · PostgreSQL 18",
+          "box3d": true,
+          "lines": [
+            "private IP · catalog database",
+            "price table",
+            "one instance · no replica"
+          ],
+          "tech": "gcp.cloudsql"
+        }
+      ],
+      "zones": [
+        {
+          "id": "run",
+          "title": "Cloud Run",
+          "kind": "plain",
+          "note": "«execution environment»",
+          "nodes": [
+            {
+              "id": "ingest",
+              "title": "Ingest service",
+              "lines": [
+                "NestJS · no HTTP",
+                "min ≥ 1 · CPU always on"
+              ],
+              "status": "exist",
+              "tech": "nestjs"
+            },
+            {
+              "id": "api",
+              "title": "Core API",
+              "lines": [
+                "NestJS + Fastify",
+                "x-api-key · future use"
+              ],
+              "tech": "nestjs"
+            }
+          ]
+        },
+        {
+          "id": "sync",
+          "title": "Store sync server",
+          "kind": "plain",
+          "note": "one per region · to be confirmed",
+          "nodes": [
+            {
+              "id": "sync-north",
+              "title": "Store sync · North",
+              "box3d": true,
+              "lines": [
+                "Windows or Linux"
+              ],
+              "tech": "gcp.compute",
+              "stereotype": "«VM» · OS to be chosen"
+            },
+            {
+              "id": "sync-south",
+              "title": "Store sync · South",
+              "box3d": true,
+              "lines": [
+                "Windows or Linux"
+              ],
+              "tech": "gcp.compute",
+              "stereotype": "«VM» · OS to be chosen"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "country",
+      "title": "Company network of the region",
+      "kind": "country",
+      "nodes": [
+        {
+          "id": "vpn",
+          "title": "VPN / Interconnect",
+          "box3d": true,
+          "lines": [
+            "company network ↔ VPC"
+          ],
+          "tech": "gcp.interconnect"
+        }
+      ]
+    },
+    {
+      "id": "store",
+      "title": "Store · × N stores",
+      "kind": "store",
+      "nodes": [
+        {
+          "id": "scale",
+          "title": "Shop scale",
+          "box3d": true,
+          "lines": [
+            "Sync client",
+            "local database · offline buffer"
+          ],
+          "tech": "scale",
+          "stereotype": "«device»"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "pubsub",
+      "to": "ingest",
+      "label": "gRPC 443 · pull (service starts)"
+    },
+    {
+      "from": "pubsub",
+      "to": "bq",
+      "label": "BigQuery subscription",
+      "kind": "prop"
+    },
+    {
+      "from": "ingest",
+      "to": "sql",
+      "label": "TCP 5432 · TLS · writes"
+    },
+    {
+      "from": "sql",
+      "to": "api",
+      "label": "TCP 5432 · TLS · reads"
+    },
+    {
+      "from": "ingest",
+      "to": "redis",
+      "label": "TCP 6379 · version"
+    },
+    {
+      "from": "api",
+      "to": "redis",
+      "label": "cache",
+      "kind": "both"
+    },
+    {
+      "from": "secrets",
+      "to": "ingest",
+      "label": "secrets",
+      "kind": "ret"
+    },
+    {
+      "from": "ingest",
+      "to": "logs",
+      "label": "logs · metrics",
+      "kind": "ret"
+    },
+    {
+      "from": "sql",
+      "to": "sync-north",
+      "label": "TCP 5432 · TLS · sync starts"
+    },
+    {
+      "from": "sql",
+      "to": "sync-south"
+    },
+    {
+      "from": "sync-north",
+      "to": "vpn",
+      "kind": "both"
+    },
+    {
+      "from": "sync-south",
+      "to": "vpn",
+      "kind": "both"
+    },
+    {
+      "from": "vpn",
+      "to": "scale",
+      "label": "HTTPS 443 · scale starts",
+      "kind": "both"
+    }
+  ],
+  "positions": {
+    "pubsub": {
+      "x": 26,
+      "y": 113
+    },
+    "bq": {
+      "x": 354,
+      "y": 48
+    },
+    "secrets": {
+      "x": 26,
+      "y": 231
+    },
+    "redis": {
+      "x": 786,
+      "y": 256
+    },
+    "logs": {
+      "x": 786,
+      "y": 143
+    },
+    "sql": {
+      "x": 786,
+      "y": 364
+    },
+    "ingest": {
+      "x": 370,
+      "y": 200
+    },
+    "api": {
+      "x": 405,
+      "y": 310
+    },
+    "sync-north": {
+      "x": 1217,
+      "y": 284
+    },
+    "sync-south": {
+      "x": 1217,
+      "y": 392
+    },
+    "vpn": {
+      "x": 1534,
+      "y": 377
+    },
+    "scale": {
+      "x": 2007,
+      "y": 372
+    }
+  }
+}

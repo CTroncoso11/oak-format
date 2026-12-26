@@ -1,0 +1,30 @@
+architecture right format 2
+title "One look, many pieces"
+lead "Two colours and five styles have a name at the top of the file. Every box, arrow and note only says which one it wears."
+legend off
+
+color brand "#c33c00"
+color paper "#fff1e8"
+
+style node [shadow: soft]
+style .critical [fill: paper, stroke: brand, color: brand, weight: 2.4]
+style .external [stroke: gray, shadow: none, line: dashed]
+style .retiring [line: dashed, opacity: 0.45]
+style .money [color: brand, weight: 4, motion: dot]
+
+shop "Shop" [tech: react, stereotype: "web app"]
+checkout "Checkout" [tech: nestjs, stereotype: service, class: critical]
+reports "Old reports" [tech: java, stereotype: service, class: retiring]
+payments "Payments" [tech: nestjs, stereotype: service, class: critical]
+orders "Orders" [tech: postgres, class: critical]
+bank "Bank" [stereotype: partner, icon: lock, class: external]
+courier "Courier" [stereotype: partner, icon: store, class: external]
+
+shop -> checkout : pays [class: money]
+checkout -> payments : charge [class: money]
+payments -> bank : charge and answer [class: money, travel: both]
+checkout -> orders : saves
+orders -> courier : ships
+orders -> reports : nightly copy [class: retiring]
+
+shape key rect "The critical path" [width: 152, height: 34, class: critical, fontSize: 12] @ 296,118

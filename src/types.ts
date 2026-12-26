@@ -1,0 +1,70 @@
+export type OakTheme = 'light' | 'dark' | 'print';
+export type OakBackground = 'solid' | 'transparent';
+export type OakLang = 'es' | 'en';
+export type OakMotion = 'build' | 'walkthrough' | 'pulse' | 'scene';
+
+/** One thing that is wrong in the text. Lines and columns start at 1. */
+export interface OakProblem {
+  line: number;
+  column: number;
+  message: string;
+}
+
+export interface TextOptions {
+  /** Language of the messages and of the words a drawing writes by itself. Default: the language of the page (`<html lang>`), else Spanish. A `lang` in the diagram wins for its words. */
+  lang?: OakLang;
+}
+
+export interface RenderOptions extends TextOptions {
+  /** Default: `light`. */
+  theme?: OakTheme;
+  /** Default: solid in a viewer and with the dark and print themes, else transparent. */
+  background?: OakBackground;
+  /** Id of the page to show in a file with several pages. Default: the first one. */
+  page?: string;
+  /** Moves the drawing: with the preset of its `animate` block, or with running arrows if it has none. */
+  animated?: boolean;
+}
+
+export interface MountOptions extends RenderOptions {
+  /** Shows the zoom and fit buttons. Default: true. */
+  controls?: boolean;
+  /** Lets people move and zoom the drawing. Default: true. Without it there are no buttons either. */
+  interactive?: boolean;
+}
+
+export interface RunOptions extends MountOptions {
+  /** Which elements hold .oak text. Default: `pre.oak, pre > code.language-oak`. */
+  selector?: string;
+}
+
+export interface ParseResult {
+  /** The diagram as a plain object, the same one `stringify` takes. */
+  data: unknown;
+  errors: OakProblem[];
+}
+
+export interface PaintResult {
+  /** Size of the drawing in CSS pixels. */
+  width: number;
+  height: number;
+  warnings: string[];
+}
+
+export interface RenderResult extends PaintResult {
+  /** A standalone SVG, with its styles inside. */
+  svg: string;
+}
+
+export interface OakViewer {
+  /** Shows another text. Resolves when it is drawn; rejects with OakError if it cannot be, and the element shows why. */
+  update(text: string): Promise<void>;
+  /** Shows the whole drawing, never larger than its own size. */
+  fit(): void;
+  /** Zooms on the centre; 1 is the drawing's own size. */
+  zoomTo(scale: number): void;
+  /** Starts the animation: the given preset, else the one of the file, else running arrows. */
+  play(preset?: OakMotion): void;
+  stop(): void;
+  destroy(): void;
+}

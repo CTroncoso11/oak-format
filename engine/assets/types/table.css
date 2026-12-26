@@ -1,0 +1,4 @@
+/* Tables, lists and containers */
+svg .sh-grid { stroke: var(--sh); stroke-opacity: .22; stroke-width: 1; shape-rendering: crispEdges; }
+svg .sh-band { fill: var(--sh-soft); }
+svg .sh-th { font-weight: 700; }

@@ -1,0 +1,192 @@
+{
+  "type": "state",
+  "lang": "en",
+  "kicker": "06 · Orders",
+  "title": "Life of an online order",
+  "lead": "Payment is a composite state: when the bank asks for 3-D Secure the order waits and, once back, it goes on from the substate where it was (history).",
+  "direction": "right",
+  "states": [
+    {
+      "id": "begin",
+      "kind": "start"
+    },
+    {
+      "id": "created",
+      "label": "Created",
+      "entry": "reserve stock",
+      "exit": "release if it expires"
+    },
+    {
+      "id": "payment",
+      "label": "Payment",
+      "entry": "open payment intent",
+      "states": [
+        {
+          "id": "pay_begin",
+          "kind": "start"
+        },
+        {
+          "id": "authorizing",
+          "label": "Authorizing",
+          "do": "ask the gateway"
+        },
+        {
+          "id": "approved",
+          "kind": "choice"
+        },
+        {
+          "id": "captured",
+          "label": "Captured",
+          "entry": "send the receipt",
+          "status": "exist"
+        },
+        {
+          "id": "pay_hist",
+          "kind": "history"
+        },
+        {
+          "id": "pay_end",
+          "kind": "end"
+        }
+      ]
+    },
+    {
+      "id": "waiting",
+      "label": "Waiting for 3-D Secure",
+      "status": "risk",
+      "note": "Expires after 10 min and cancels the order."
+    },
+    {
+      "id": "fork",
+      "kind": "fork"
+    },
+    {
+      "id": "picking",
+      "label": "Picking in store",
+      "do": "pack the boxes"
+    },
+    {
+      "id": "invoice",
+      "label": "Issue invoice",
+      "entry": "send to the tax office"
+    },
+    {
+      "id": "join",
+      "kind": "join"
+    },
+    {
+      "id": "delivered",
+      "label": "Delivered",
+      "exit": "satisfaction survey"
+    },
+    {
+      "id": "return",
+      "label": "Return",
+      "status": "prop"
+    },
+    {
+      "id": "cancelled",
+      "label": "Cancelled",
+      "entry": "refund and release stock"
+    },
+    {
+      "id": "finish",
+      "kind": "end"
+    }
+  ],
+  "transitions": [
+    {
+      "from": "begin",
+      "to": "created",
+      "label": "create order"
+    },
+    {
+      "from": "created",
+      "to": "payment",
+      "label": "confirm"
+    },
+    {
+      "from": "created",
+      "to": "cancelled",
+      "label": "timeout 30 min",
+      "kind": "risk"
+    },
+    {
+      "from": "pay_begin",
+      "to": "authorizing"
+    },
+    {
+      "from": "pay_hist",
+      "to": "authorizing"
+    },
+    {
+      "from": "authorizing",
+      "to": "approved",
+      "label": "answer"
+    },
+    {
+      "from": "approved",
+      "to": "captured",
+      "label": "[approved]"
+    },
+    {
+      "from": "approved",
+      "to": "waiting",
+      "label": "[3-D Secure]"
+    },
+    {
+      "from": "approved",
+      "to": "cancelled",
+      "label": "[rejected]"
+    },
+    {
+      "from": "waiting",
+      "to": "pay_hist",
+      "label": "customer confirms"
+    },
+    {
+      "from": "captured",
+      "to": "pay_end"
+    },
+    {
+      "from": "payment",
+      "to": "fork",
+      "label": "payment done"
+    },
+    {
+      "from": "fork",
+      "to": "picking"
+    },
+    {
+      "from": "fork",
+      "to": "invoice"
+    },
+    {
+      "from": "picking",
+      "to": "join"
+    },
+    {
+      "from": "invoice",
+      "to": "join"
+    },
+    {
+      "from": "join",
+      "to": "delivered",
+      "label": "ship · delivery confirmed"
+    },
+    {
+      "from": "delivered",
+      "to": "finish"
+    },
+    {
+      "from": "delivered",
+      "to": "return",
+      "label": "return request",
+      "kind": "prop"
+    },
+    {
+      "from": "cancelled",
+      "to": "finish"
+    }
+  ]
+}

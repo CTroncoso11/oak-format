@@ -1,0 +1,77 @@
+import { dslTexts } from '../../i18n/dsl.js';
+import { lookTexts } from '../../i18n/look.js';
+import { LOOK_NAME, isHexColor, isPaletteName } from '../../specs/color.js';
+import type { StyleSelector } from '../../specs/look.js';
+import { boxMotionProblem, isLookKey, isOwnMotion, selectorKeys, takesLook, valueProblem } from './table.js';
+
+/* The rules of the format, the colours and the styles of a file. Without Zod: the text is also read in pages that do not carry it. The schemas of specs/look.ts use these same rules. */
+
+export const FORMAT_STYLES = 2;
+/** The highest format this program reads. */
+export const FORMAT_MAX = 2;
+/** Most colours, most styles, most animations and most packets in a file. */
+export const LOOK_LIMIT = 100;
+
+/** `path` starts at the definition: it is empty when its name or its whole value is wrong. */
+export interface LookProblem {
+  path: (string | number)[];
+  message: string;
+}
+
+export const problem = (path: LookProblem['path'], message: string | undefined): LookProblem[] => (message === undefined ? [] : [{ path, message }]);
+
+export const isLookName = (v: string): boolean => LOOK_NAME.test(v);
+export const isStyleSelector = (v: string): v is StyleSelector => v === 'node' || v === 'edge' || v === 'shape' || (v.startsWith('.') && isLookName(v.slice(1)));
+
+export function formatProblem(format: unknown): string | undefined {
+  if (typeof format !== 'number' || !Number.isSafeInteger(format) || format < FORMAT_STYLES) return lookTexts().formatNumber;
+  return format > FORMAT_MAX ? lookTexts().formatTooNew(format, FORMAT_MAX) : undefined;
+}
+
+export function colorProblems(name: string, value: unknown): LookProblem[] {
+  if (!isHexColor(value)) return problem([], dslTexts().spec.freeColor);
+  if (isPaletteName(name)) return problem([], lookTexts().paletteName(name));
+  return problem([], isLookName(name) ? undefined : lookTexts().badName(name));
+}
+
+/** What is wrong with a property of a style. The type of the diagram is not known here: `style edge` takes what a flow connection does. */
+function propertyProblem(selector: StyleSelector, key: string, value: unknown): string | undefined {
+  if (isLookKey(key) && !selectorKeys(selector, 'flow').includes(key)) return lookTexts().notForSelector(key, selector);
+  const wrong = valueProblem(key, value);
+  if (wrong === undefined && key === 'motion' && selector === 'node') return boxMotionProblem(value);
+  if (wrong !== undefined || key !== 'fill') return wrong;
+  if (selector === 'node' && !takesLook('node', key, value)) return lookTexts().paint;
+  return selector === 'shape' && !takesLook('shape', key, value) ? lookTexts().shapeFill : undefined;
+}
+
+const isValue = (v: unknown): boolean => typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean' || (Array.isArray(v) && v.every((item) => typeof item === 'number'));
+
+export function styleProblems(selector: string, rule: Readonly<Record<string, unknown>>): LookProblem[] {
+  const { order, ...look } = rule;
+  const properties = Object.entries(look);
+  const unread = [...problem(['order'], Number.isSafeInteger(order) ? undefined : lookTexts().order), ...properties.flatMap(([key, value]) => problem([key], isValue(value) ? undefined : lookTexts().value))];
+  if (unread.length > 0) return unread;
+  if (!isStyleSelector(selector)) return problem([], lookTexts().badSelector(selector));
+  return properties.flatMap(([key, value]) => problem([key], propertyProblem(selector, key, value)));
+}
+
+/** What a connection cannot say together. Only for what is written on it: between it and a style, its own value wins (`resolveLook`). */
+export function togetherProblems(element: Readonly<Record<string, unknown>>): LookProblem[] {
+  return [
+    ...problem(['carry'], element.carry !== undefined && element.motion === 'dot' ? lookTexts().carryWithDot : undefined),
+    ...problem(['speed'], element.speed !== undefined && element.carry === undefined && isOwnMotion(element.motion) ? lookTexts().speedWithOwnMotion : undefined),
+  ];
+}
+
+/** What follows the first word of each definition line of a text. */
+const DEFINITION_SHAPES: Readonly<Record<string, RegExp>> = {
+  color: /^[a-z][a-z\d-]*\s+"#[\da-f]{6}"$/i,
+  style: /^(?:node|edge|shape|\.[a-z][a-z\d-]*)(?:\s*\[.*)?$/i,
+  motion: /^[a-z][a-z\d-]*\s+\d+(?:\.\d+)?m?s$/i,
+  packet: /^[a-z][a-z\d-]*\s*["[]/i,
+  icon: /^[a-z][a-z\d-]*\s+"\s*<svg/i,
+  at: /^\d+(?:\.\d+)?%/,
+};
+
+/** Whether a line without a `format` was meant as a definition: it has the exact shape of one, but it is read as a box. */
+export const looksDefined = (word: string, rest: string): boolean => (Object.hasOwn(DEFINITION_SHAPES, word) ? (DEFINITION_SHAPES[word]?.test(rest.trim()) ?? false) : false);

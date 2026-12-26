@@ -1,0 +1,123 @@
+/* Wireframe: low-fi grey scale, brand accents used sparingly */
+svg .wf-device { fill: #2A2520; }
+svg .wf-island { fill: #14110E; }
+svg .wf-screen { fill: #FFFFFF; }
+svg .wf-window { fill: #FFFFFF; stroke: #CCC5BD; stroke-width: 1; filter: url(#oak-shadow); }
+svg .wf-chrome { fill: #F3F0EC; }
+svg .wf-url { fill: #FFFFFF; stroke: #DED8D1; stroke-width: 1; }
+svg .wf-tl-r { fill: #E46A5F; }
+svg .wf-tl-y { fill: #E9B949; }
+svg .wf-tl-g { fill: #6CBF5A; }
+svg .wf-sb { fill: #2A2520; }
+svg .wf-sb-outline { fill: none; stroke: #2A2520; stroke-width: 1.2; opacity: .45; }
+svg .wf-sb-t { font-size: 14px; font-weight: 700; fill: #2A2520; }
+svg .wf-sb-sm { font-size: 11px; }
+svg .wf-home { fill: #2A2520; }
+svg .wf-dim { fill: #1E1A16; opacity: .45; }
+
+svg .wf-line { fill: none; stroke: #E0DAD3; stroke-width: 1; }
+svg .wf-line-strong { stroke: #C2B9AF; }
+svg .wf-stroke { fill: none; stroke: #9A9087; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+svg .wf-stroke-strong { stroke: #5C534B; stroke-width: 1.8; }
+svg .wf-glyph { fill: none; stroke: #9A9087; stroke-width: 1.5; }
+svg .wf-frame-line { fill: none; stroke: #DED8D1; stroke-width: 1; }
+svg .wf-fill { fill: #F3F0EC; }
+svg .wf-fill-2 { fill: #E4DED7; }
+svg .wf-bar { fill: #E8E2DB; }
+svg .wf-card { fill: #FFFFFF; stroke: #DED8D1; stroke-width: 1; filter: url(#oak-shadow); }
+svg .wf-modal { stroke: none; }
+svg .wf-field { fill: #FFFFFF; stroke: #C7BFB6; stroke-width: 1.2; }
+svg .wf-side { fill: #F9F6F2; }
+svg .wf-active-bg { fill: #FBEADC; }
+svg .wf-table-hdr { fill: #F6F2ED; }
+svg .wf-primary { fill: var(--accent); }
+svg .wf-accent { fill: var(--brand); }
+svg .wf-accent-line { fill: none; stroke: var(--brand); stroke-width: 3; stroke-linecap: round; }
+svg .wf-check { fill: none; stroke: #FFFFFF; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+svg .wf-box-on { fill: var(--navy); }
+svg .wf-radio-on { stroke: var(--navy); stroke-width: 1.5; }
+svg .wf-on { fill: var(--brand); }
+svg .wf-off { fill: #DED8D1; }
+svg .wf-knob { fill: #FFFFFF; filter: url(#oak-shadow); }
+svg .wf-knob-ring { stroke: var(--navy); stroke-width: 2; }
+svg .wf-avatar { fill: #C2B9AF; }
+svg .wf-img { fill: #F6F2ED; stroke: #D3CCC4; stroke-width: 1; }
+svg .wf-img-x { stroke: #DED8D1; stroke-width: 1; }
+svg .wf-img-frame { fill: none; stroke: #D3CCC4; stroke-width: 1; }
+svg .wf-video { fill: #463E36; }
+svg .wf-play { fill: #FFFFFF; opacity: .92; }
+svg .wf-play-tri { fill: #463E36; }
+svg .wf-scrub { fill: #FFFFFF; opacity: .35; }
+svg .wf-map { fill: #EAF0E8; }
+svg .wf-park { fill: #D5E7CE; }
+svg .wf-water { fill: #D8E7EB; }
+svg .wf-road { fill: none; stroke: #FFFFFF; stroke-width: 8; stroke-linecap: round; }
+svg .wf-road-sm { fill: none; stroke: #FFFFFF; stroke-width: 4; stroke-linecap: round; }
+svg .wf-pin { fill: var(--navy); }
+svg .wf-chart-bar { fill: var(--steel); }
+
+svg .wf-step-line { fill: none; stroke: #DED8D1; stroke-width: 2; }
+svg .wf-step-line-done { fill: none; stroke: var(--brand); stroke-width: 2; }
+svg .wf-step-done { fill: var(--brand); }
+svg .wf-step-cur { fill: var(--navy); }
+svg .wf-step-next { fill: #FFFFFF; stroke: #C7BFB6; stroke-width: 1.5; }
+
+svg .wf-t { font-size: 12px; fill: #625950; }
+svg .wf-t-ink { fill: var(--ink); }
+svg .wf-t-strong { font-size: 12px; font-weight: 700; fill: var(--ink); }
+svg .wf-t-bold { font-weight: 700; }
+svg .wf-t-brand { fill: var(--navy); }
+svg .wf-t-sm { font-size: 10.5px; fill: #80756A; }
+svg .wf-t-caps { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+svg .wf-t-label { font-size: 11px; font-weight: 700; fill: #5C534B; }
+svg .wf-t-ph { font-size: 12px; fill: #A59B91; }
+svg .wf-t-muted { fill: #A2988E; }
+svg .wf-t-w { fill: #FFFFFF; }
+svg .wf-t-link { fill: var(--blue); text-decoration: underline; }
+svg .wf-t-link-plain { fill: var(--blue); }
+svg .wf-h1 { font-size: 22px; font-weight: 700; fill: var(--ink); }
+svg .wf-h1-sm { font-size: 18px; font-weight: 700; fill: var(--ink); }
+svg .wf-h2 { font-size: 15px; font-weight: 700; fill: var(--ink); }
+
+svg .wf-btnt { font-size: 12.5px; font-weight: 700; }
+svg .wf-btn-default { fill: #F6F2ED; stroke: #C7BFB6; stroke-width: 1.2; }
+svg .wf-btn-primary { fill: var(--accent); }
+svg .wf-btn-secondary { fill: #FFFFFF; stroke: var(--navy); stroke-width: 1.4; }
+svg .wf-btn-danger { fill: var(--risk); }
+svg .wf-btn-ghost { fill: none; }
+svg .wf-btnt-default { fill: var(--ink); }
+svg .wf-btnt-primary, svg .wf-btnt-danger { fill: #FFFFFF; }
+svg .wf-btnt-secondary, svg .wf-btnt-ghost { fill: var(--navy); }
+
+svg .wf-badget { font-size: 10px; font-weight: 700; }
+svg .wf-badge-default { fill: #F3F0EC; }
+svg .wf-badge-primary { fill: var(--zone-gcp); stroke: #EBC9AE; }
+svg .wf-badge-secondary { fill: var(--prop-soft); stroke: #E6D694; }
+svg .wf-badge-danger { fill: var(--risk-soft); stroke: #EBBFCB; }
+svg .wf-badge-ghost { fill: #FFFFFF; stroke: #C7BFB6; }
+svg .wf-badget-default, svg .wf-badget-ghost { fill: #5C534B; }
+svg .wf-badget-primary { fill: var(--accent); }
+svg .wf-badget-secondary { fill: var(--prop); }
+svg .wf-badget-danger { fill: var(--risk); }
+
+svg .wf-alert-default { fill: var(--zone-gcp); stroke: #EBC9AE; }
+svg .wf-alert-primary { fill: var(--zone-gcp); stroke: #EBC9AE; }
+svg .wf-alert-secondary { fill: var(--prop-soft); stroke: #E6D694; }
+svg .wf-alert-danger { fill: var(--risk-soft); stroke: #EBBFCB; }
+svg .wf-alert-ghost { fill: #FFFFFF; stroke: #DED8D1; }
+svg .wf-stripe-default { fill: var(--steel); }
+svg .wf-stripe-primary { fill: var(--accent); }
+svg .wf-stripe-secondary { fill: var(--prop); }
+svg .wf-stripe-danger { fill: var(--risk); }
+svg .wf-stripe-ghost { fill: #C7BFB6; }
+svg .wf-ic { color: #80756A; }
+svg .wf-ic-ok { color: var(--ok); }
+
+svg .wf-note { fill: #FFF4B8; stroke: #E9D36A; stroke-width: 1; filter: url(#oak-shadow); }
+svg .wf-note-fold { fill: #F1DE84; }
+svg .wf-note-t { font-size: 10.5px; fill: #5E4E05; }
+svg .wf-note-n { fill: var(--prop); }
+svg .wf-note-nt { font-size: 9px; font-weight: 700; fill: #FFFFFF; }
+svg .wf-leader { fill: none; stroke: #D9B93A; stroke-width: 1; stroke-dasharray: 3 3; }
+svg .wf-screen-title { font-size: 14px; font-weight: 700; fill: var(--navy); }
+svg .wf-screen-sub { font-size: 9.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; fill: var(--muted); }

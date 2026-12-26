@@ -1,0 +1,67 @@
+architecture right format 2
+title "Una versión nueva, sin cortar el servicio"
+lead "La versión 2 aparece al lado de la 1, pasa sus pruebas, recibe el tráfico y recién entonces la versión 1 se retira."
+legend off
+
+color azul "#2f6db5"
+color cielo "#e8f1fb"
+color verde "#2f7d4f"
+color menta "#e4f3e9"
+
+style node [radius: 12, shadow: soft]
+style edge [weight: 1.8]
+style .actual [fill: cielo, stroke: azul, weight: 2]
+style .nueva [fill: "#ffffff", fillTo: menta, stroke: verde, weight: 2]
+style .trafico [weight: 2.5, headSize: 1.2]
+
+motion trabaja 700ms
+  at 0% [scale: 1, shadowBlur: 10]
+  at 50% [scale: 1.05, shadowBlur: 24]
+  at 100% [scale: 1, shadowBlur: 10]
+
+packet cambio [icon: git, color: verde, size: 26]
+packet imagen "v2" [color: verde, shape: hexagon, size: 26]
+packet prueba "¿Lista?" [color: verde, shape: pill, size: 18]
+packet visita [color: azul, size: 10, trail]
+packet visita-nueva [color: verde, size: 10, trail]
+
+codigo "Código" [tech: github, stereotype: "repositorio"]
+pruebas "Pruebas" [tech: githubactions, stereotype: "integración continua"]
+personas "Personas" [icon: user, stereotype: "web y app"]
+entrada "Entrada" [tech: lb, stereotype: "balanceador"]
+zone produccion "Producción" [kind: plain]
+  v1 "Versión 1" [tech: docker, stereotype: "en servicio", class: actual]
+  v2 "Versión 2" [tech: docker, stereotype: "nueva", class: nueva]
+datos "Datos" [tech: postgres, stereotype: "compartida"]
+
+codigo -> pruebas : cambio
+pruebas -> v2 : publica
+personas -> entrada : HTTPS [class: trafico]
+entrada -> v1 [class: trafico, color: azul]
+entrada -> v2 [class: trafico, color: verde]
+v1 -> datos : SQL
+v2 -> datos : SQL
+
+animate scene loop
+  step : "La versión 1 atiende a todos"
+    send visita personas -> entrada -> v1 [count: 5, every: 300ms, over: 1500ms]
+  step : "Un cambio pasa las pruebas y nace la versión 2"
+    send cambio codigo -> pruebas
+      play trabaja on pruebas [times: 2]
+        show pruebas -> v2 [with: draw]
+          send imagen pruebas -> v2
+            show v2 [with: grow, over: 500ms, ease: back]
+              show v2 -> datos [with: draw]
+  step : "La entrada pregunta si está lista"
+    show entrada -> v2 [with: draw, over: 600ms]
+      send prueba entrada -> v2
+        play trabaja on v2
+  step : "El tráfico pasa de a poco"
+    send visita personas -> entrada -> v1 [count: 4, every: 500ms, over: 1500ms]
+    send visita-nueva personas -> entrada -> v2 [count: 8, every: 250ms, over: 1500ms, delay: 900ms]
+    set entrada -> v2 [weight: 4, over: 800ms, delay: 900ms]
+    set entrada -> v1 [opacity: 0.35, dash: [4, 4], delay: 2s]
+  step : "La versión 1 se retira" hold 4s
+    hide entrada -> v1, v1 -> datos [over: 500ms]
+      hide v1 [with: slide-down, over: 600ms, ease: in]
+    send visita-nueva personas -> entrada -> v2 [count: 6, every: 300ms, over: 1500ms]

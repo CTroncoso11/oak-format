@@ -1,0 +1,138 @@
+import { ZodError, type z } from 'zod';
+import { dslTexts } from './i18n/dsl.js';
+import { isObject, type Json, type JsonObject } from './model/model.js';
+import { DEFINITION_KEYS, SCENE_KEYS, definitionsIn, definitionsOf, readsLook } from './model/look/definitions.js';
+import { inlinePages } from './model/look/elements.js';
+import { DEFINITION_LIMITS } from './model/look/limits.js';
+import { formatIssue, lookIssues, type LookIssue } from './model/look/names.js';
+import { resolveLook } from './model/look/resolve.js';
+import { pathText } from './source-map.js';
+import { ColorsSchema, FORMAT_STYLES, IconsSchema, MotionsSchema, PacketsSchema, StylesSchema, type Definitions } from './specs/look.js';
+import { DiagramSpecSchema, IconSchema, PagesSpecSchema, isPagesInput, type DiagramSpec, type PagesSpec } from './types.js';
+
+export type { LookIssue };
+
+export interface ReadDiagram {
+  spec: DiagramSpec;
+  /** What the drawing leaves out: names that do not exist, things that need a `format` the file does not have. */
+  notices: LookIssue[];
+}
+
+type Issue = ZodError['issues'][number];
+
+/** A document after reading it: `issues` stop the drawing, `notices` do not. */
+interface Reading<T> {
+  value?: T;
+  issues: Issue[];
+  notices: LookIssue[];
+}
+
+const asIssue = ({ path, message }: LookIssue): Issue => ({ code: 'custom', path, message });
+const refused = (issue: LookIssue): Reading<never> => ({ issues: [asIssue(issue)], notices: [] });
+
+/** Deepest nesting of a document. No text gives this much, but one that comes from other people over the network can. */
+const MAX_NESTING = 500;
+
+const nestsOver = (v: unknown, left: number): boolean => typeof v === 'object' && v !== null && (left === 0 || Object.values(v).some((child) => nestsOver(child, left - 1)));
+
+const tooDeep = (raw: unknown): Reading<never> | undefined => (nestsOver(raw, MAX_NESTING) ? refused({ path: [], message: dslTexts().source.tooDeep(MAX_NESTING) }) : undefined);
+
+function readingOf<T>(parsed: { success: true; data: T } | { success: false; error: ZodError }, before: Issue[] = [], notices: LookIssue[] = []): Reading<T> {
+  return parsed.success ? { value: parsed.data, issues: before, notices } : { issues: [...before, ...parsed.error.issues], notices };
+}
+
+const DEFINITIONS = { colors: ColorsSchema, styles: StylesSchema, motions: MotionsSchema, packets: PacketsSchema, icons: IconsSchema } satisfies Record<keyof Definitions, z.ZodType>;
+
+const issuesAt = (at: LookIssue['path'], schema: z.ZodType, value: unknown): Issue[] => schema.optional().safeParse(value).error?.issues.map((issue) => ({ ...issue, path: [...at, ...issue.path] })) ?? [];
+
+const definitionIssues = (owner: JsonObject, at: LookIssue['path'] = []): Issue[] => DEFINITION_KEYS.flatMap((key) => issuesAt([...at, key], DEFINITIONS[key], owner[key]));
+
+/** A packet is drawn without an icon that nobody has. `lookIssues` does not know the catalogue, which loads packages. */
+const packetIconNotices = (owner: JsonObject, at: LookIssue['path'] = []): LookIssue[] =>
+  Object.entries(definitionsIn(owner).packets ?? {}).flatMap(([name, { icon }]) => issuesAt([], IconSchema, icon).map(({ message }) => ({ path: [...at, 'packets', name, 'icon'], message })));
+
+/** What the schema reads. The copy is a new key for what `resolveLook` remembers: a caller may change its own object between two readings. */
+const looked = (diagram: JsonObject, shared?: Definitions): JsonObject => ({ ...resolveLook({ ...diagram }, shared), format: FORMAT_STYLES });
+
+/** A diagram that does not read a look: what it calls `motions`, `packets` or `icons` does nothing, as before they existed. */
+function plain(diagram: JsonObject): JsonObject {
+  if (SCENE_KEYS.every((key) => diagram[key] === undefined)) return diagram;
+  const out = { ...diagram };
+  for (const key of SCENE_KEYS) delete out[key];
+  return out;
+}
+
+function inspectDiagram(raw: unknown, shared?: Definitions): Reading<DiagramSpec> {
+  const deep = tooDeep(raw);
+  if (deep) return deep;
+  if (!isObject(raw) || isPagesInput(raw)) return readingOf(DiagramSpecSchema.safeParse(raw));
+  const wrong = shared === undefined ? formatIssue(raw) : undefined;
+  if (wrong) return refused(wrong);
+  if (!readsLook(raw, shared)) return readingOf(DiagramSpecSchema.safeParse(plain(raw)), [], lookIssues(raw, shared));
+  const wrongs = definitionIssues(raw);
+  const broken = wrongs.length > 0 ? wrongs : limitIssues([{ owner: raw, path: [] }]);
+  return readingOf(DiagramSpecSchema.safeParse(looked(raw, shared)), broken, broken.length > 0 ? [] : [...lookIssues(raw, shared), ...packetIconNotices(raw)]);
+}
+
+/** The limit is for the whole file, and the issue goes on the definition that passes it; each level already checked its own. */
+function limitIssues(levels: { owner: JsonObject; path: LookIssue['path'] }[]): Issue[] {
+  const found = levels.map(({ owner, path }) => ({ path, definitions: definitionsIn(owner) }));
+  return DEFINITION_LIMITS.flatMap(({ kind, max, message, sizeOf }) => {
+    let sum = 0;
+    const over = found.flatMap(({ path, definitions }) => Object.entries(definitions[kind] ?? {}).map(([name, value]) => ({ path: [...path, kind, name], size: sizeOf(value) }))).find(({ size }) => (sum += size) > max);
+    return over ? [asIssue({ path: over.path, message: message() })] : [];
+  });
+}
+
+function inspectPages(raw: unknown): Reading<PagesSpec> {
+  const deep = tooDeep(raw);
+  if (deep) return deep;
+  if (!isObject(raw)) return readingOf(PagesSpecSchema.safeParse(raw));
+  const wrong = formatIssue(raw);
+  if (wrong) return refused(wrong);
+  const shared = definitionsOf(raw);
+  const levels = [{ owner: raw, path: [] }, ...inlinePages(raw).map(({ diagram, path }) => ({ owner: diagram, path }))].filter(({ owner }) => readsLook(owner, shared));
+  const resolvePage = (page: Json): Json => (isObject(page) && isObject(page.diagram) ? { ...page, diagram: readsLook(page.diagram, shared) ? looked(page.diagram, shared) : plain(page.diagram) } : page);
+  const resolved = Array.isArray(raw.pages) ? { ...raw, pages: raw.pages.map(resolvePage) } : raw;
+  if (levels.length === 0) return readingOf(PagesSpecSchema.safeParse(resolved), [], lookIssues(raw));
+  const wrongs = levels.flatMap(({ owner, path }) => definitionIssues(owner, path));
+  const broken = wrongs.length > 0 ? wrongs : limitIssues(levels);
+  return readingOf(PagesSpecSchema.safeParse(resolved), broken, broken.length > 0 ? [] : [...lookIssues(raw), ...levels.flatMap(({ owner, path }) => packetIconNotices(owner, path))]);
+}
+
+/** All that is wrong with the document, each field once: the notice of a field says more than the schema. */
+function failure({ issues, notices }: Reading<unknown>): ZodError {
+  const placeOf = (path: readonly PropertyKey[]): string => path.map(String).join('\0');
+  const said = new Set(notices.map(({ path }) => placeOf(path)));
+  return new ZodError([...notices.map(asIssue), ...issues.filter(({ path }) => !said.has(placeOf(path)))]);
+}
+
+function valueOf<T>(reading: Reading<T>): T {
+  if (reading.value === undefined || reading.issues.length > 0) throw failure(reading);
+  return reading.value;
+}
+
+/** The checked spec of a diagram as a person wrote it, with the final look of each element. `shared` are the definitions of the file of a page. */
+export function readDiagram(raw: unknown, shared?: Definitions): ReadDiagram {
+  const reading = inspectDiagram(raw, shared);
+  return { spec: valueOf(reading), notices: reading.notices };
+}
+
+/** The same for a file with several pages; the paths of the notices start at its root. */
+export function readPages(raw: unknown): { doc: PagesSpec; notices: LookIssue[] } {
+  const reading = inspectPages(raw);
+  return { doc: valueOf(reading), notices: reading.notices };
+}
+
+const inspect = (raw: unknown): Reading<DiagramSpec | PagesSpec> => (isPagesInput(raw) ? inspectPages(raw) : inspectDiagram(raw));
+
+/** Refuses a diagram or a pages file with any mistake, also those that a drawing leaves out with a notice. */
+export function checkDiagram(raw: unknown): void {
+  const reading = inspect(raw);
+  if (reading.issues.length > 0 || reading.notices.length > 0) throw failure(reading);
+}
+
+/** Whether a diagram or a pages file can be drawn. */
+export const canRead = (raw: unknown): boolean => inspect(raw).issues.length === 0;
+
+export const noticeLine = ({ path, message }: LookIssue): string => `${pathText(path)}: ${message}`;

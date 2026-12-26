@@ -1,0 +1,189 @@
+import type { ElkNode } from '@openedges/elk-layout';
+import { OakError } from './errors.ts';
+import { parts } from './parts-module.ts';
+import { Pending } from './pending.ts';
+import { DRAW_WORKER, LAYOUT_WORKER, NOT_LOADED, messageOf, type Answer, type DrawJob, type Drawing, type FromDraw, type FromLayout, type Job, type Motion, type Need, type Supply, type ToDraw, type ToLayout } from './protocol.ts';
+import { TEXTS, langOf } from './texts.ts';
+import type { RenderOptions } from './types.ts';
+import { startWorker, wholeUrl } from './workers.ts';
+
+const JOB_TIMEOUT_MS = 60_000;
+const CACHE_SIZE = 60;
+
+/** Something that does its work here or in a worker; `stop` ends a worker, also in the middle of its work. */
+interface Engine<In, Out> {
+  run(input: In): Promise<Out>;
+  stop(reason: Error): void;
+}
+
+const notLoaded = (): never => {
+  throw new Error(NOT_LOADED);
+};
+
+const stopNothing = (): void => undefined;
+
+class Stopped extends Error {}
+
+const wasmUrl = (): string => wholeUrl(parts.wasmUrl()).href;
+
+function remoteLayout(worker: Worker): Engine<ElkNode, ElkNode> {
+  const layouts = new Pending<ElkNode>();
+  const post = (message: ToLayout): void => worker.postMessage(message);
+  worker.onmessage = ({ data }: MessageEvent<FromLayout>) => {
+    if (data.type === 'answer') layouts.settle(data.id, data.graph);
+    if (data.type === 'failed') layouts.fail(data.id, new Error(data.message));
+  };
+  const stop = (reason: Error): void => {
+    worker.terminate();
+    layouts.failAll(reason);
+  };
+  worker.onerror = () => {
+    stop(new Stopped());
+    forget(layoutEngine, new Stopped());
+  };
+  return { run: (graph) => layouts.open((id) => post({ id, wasm: wasmUrl(), graph })), stop };
+}
+
+function remoteDraw(worker: Worker): Engine<Job, Answer> {
+  const answers = new Pending<Answer>();
+  const post = (message: ToDraw): void => worker.postMessage(message);
+  const give = (need: Need, id: number): Promise<void> =>
+    need.need === 'icons'
+      ? supply.icons(need.shard).then((shard) => post({ type: 'icons', id, shard }))
+      : supply.layout(need.graph).then((graph) => post({ type: 'layout', id, graph }));
+  worker.onmessage = ({ data }: MessageEvent<FromDraw>) => {
+    if (data.type === 'answer') answers.settle(data.id, data.answer);
+    if (data.type === 'failed') answers.fail(data.id, new Error(data.message));
+    if (data.type === 'need') {
+      const { id, need } = data;
+      give(need, id).catch((error: unknown) => post({ type: 'failed', need: need.need, id, message: messageOf(error) }));
+    }
+  };
+  const stop = (reason: Error): void => {
+    worker.terminate();
+    answers.failAll(reason);
+  };
+  worker.onerror = () => forget(drawEngine, new Stopped());
+  return { run: (job) => answers.open((id) => post({ type: 'job', id, job })), stop };
+}
+
+/** An engine that starts on first use and again after `forget`. */
+interface Slot<In, Out> {
+  current?: Promise<Engine<In, Out>>;
+  start(): Promise<Engine<In, Out>>;
+}
+
+async function newLayout(): Promise<Engine<ElkNode, ElkNode>> {
+  const worker = await startWorker(parts.layoutUrl(), LAYOUT_WORKER).catch(() => undefined);
+  if (worker) return remoteLayout(worker);
+  const { layout } = await parts.layout().catch(notLoaded);
+  return { run: (graph) => layout(graph, wasmUrl()), stop: stopNothing };
+}
+
+let isLoadingLayout = false;
+
+const layoutEngine: Slot<ElkNode, ElkNode> = {
+  start: async () => {
+    isLoadingLayout = true;
+    try {
+      const engine = await newLayout();
+      const load = engine.run({ id: 'empty' });
+      await load.catch(engine.stop);
+      await load;
+      return engine;
+    } finally {
+      isLoadingLayout = false;
+    }
+  },
+};
+
+const drawEngine: Slot<Job, Answer> = {
+  start: async () => {
+    const worker = await startWorker(parts.drawUrl(), DRAW_WORKER).catch(() => undefined);
+    return worker ? remoteDraw(worker) : { run: (await parts.draw().catch(notLoaded)).createDrawer(supply), stop: stopNothing };
+  },
+};
+
+const supply: Supply = {
+  icons: (shard) => parts.icons(shard).catch(notLoaded),
+  layout: async (graph) => (await engineOf(layoutEngine)).run(graph),
+};
+
+function engineOf<In, Out>(slot: Slot<In, Out>): Promise<Engine<In, Out>> {
+  if (!slot.current) {
+    const starting = slot.start();
+    slot.current = starting;
+    starting.catch(() => {
+      if (slot.current === starting) delete slot.current;
+    });
+  }
+  return slot.current;
+}
+
+function forget<In, Out>(slot: Slot<In, Out>, reason: Error): void {
+  const current = slot.current;
+  delete slot.current;
+  current?.then((engine) => engine.stop(reason), stopNothing);
+}
+
+class TooLong extends Error {}
+
+/** The layout engine is a big file: on a slow connection, the time that it takes to arrive is not time of the drawing. */
+async function work(job: Job): Promise<Answer> {
+  const engine = await engineOf(drawEngine);
+  const startLimit = (): ReturnType<typeof setTimeout> =>
+    setTimeout(() => {
+      if (isLoadingLayout) {
+        timer = startLimit();
+        return;
+      }
+      forget(drawEngine, new TooLong());
+      forget(layoutEngine, new TooLong());
+    }, JOB_TIMEOUT_MS);
+  let timer = startLimit();
+  try {
+    return await engine.run(job);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+let last: Promise<unknown> = Promise.resolve();
+
+/** One job at a time, so that the time limit counts only the work of that job. */
+export function enqueue(job: Job): Promise<Answer> {
+  const answer = last.then(() => work(job));
+  last = answer.catch(() => undefined);
+  return answer.catch((error: unknown) => {
+    const texts = TEXTS[job.lang];
+    if (error instanceof TooLong) throw new OakError([], texts.tooLong);
+    if (error instanceof Stopped) throw new OakError([], texts.stopped);
+    const message = messageOf(error);
+    throw new OakError([], message === NOT_LOADED ? texts.notLoaded : `${texts.failed}: ${message}`);
+  });
+}
+
+const cache = new Map<string, Promise<Drawing>>();
+
+async function drawJob(job: DrawJob): Promise<Drawing> {
+  const answer = await enqueue(job);
+  if ('problems' in answer) throw new OakError(answer.problems);
+  return answer.drawing;
+}
+
+/** The drawing of a text. The same text with the same options is drawn once. */
+export function draw(text: string, options: RenderOptions, motion: Motion | undefined): Promise<Drawing> {
+  const { theme, background, page } = options;
+  const job: DrawJob = { kind: 'draw', text: String(text), lang: langOf(options.lang), theme, background, page, motion };
+  const key = JSON.stringify(job);
+  const drawing = cache.get(key) ?? drawJob(job);
+  cache.delete(key);
+  cache.set(key, drawing);
+  drawing.catch((error: unknown) => {
+    const isFinal = error instanceof OakError && error.errors.length > 0;
+    if (!isFinal && cache.get(key) === drawing) cache.delete(key);
+  });
+  const oldest = cache.size > CACHE_SIZE ? cache.keys().next().value : undefined;
+  if (oldest !== undefined) cache.delete(oldest);
+  return drawing;
+}

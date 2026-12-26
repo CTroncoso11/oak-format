@@ -1,0 +1,176 @@
+{
+  "type": "wireframe",
+  "lang": "en",
+  "kicker": "05 · User experience",
+  "title": "Wireframes: mobile checkout and back office",
+  "lead": "Rough sketches to check the flow and the hierarchy before the visual design. The yellow notes keep the open decisions.",
+  "device": "desktop",
+  "screens": [
+    {
+      "title": "Checkout · payment",
+      "device": "phone",
+      "elements": [
+        { "kind": "navbar", "text": "Acme Market" },
+        { "kind": "stepper", "items": ["Cart", "Delivery", "Payment", "Done"], "value": 66 },
+        { "kind": "title", "text": "Your order" },
+        {
+          "kind": "list",
+          "items": ["Whole milk 1 L|2 × $1.29|$2.58", "Wholemeal bread|1 × $2.35|$2.35", "Avocados 1 kg|1 × $3.49|$3.49"]
+        },
+        {
+          "kind": "section",
+          "text": "Delivery",
+          "children": [
+            { "kind": "radio", "items": ["Home delivery · $2.99", "Store pickup · Free"], "checked": true },
+            { "kind": "datepicker", "items": ["Delivery date"], "note": "2-hour or half-day windows? Waiting for logistics." }
+          ]
+        },
+        {
+          "kind": "section",
+          "text": "Payment method",
+          "children": [
+            { "kind": "select", "items": ["Card"], "text": "Visa •••• 4821" },
+            {
+              "kind": "row",
+              "children": [
+                { "kind": "input", "items": ["Expiry"], "text": "MM/YY" },
+                { "kind": "input", "items": ["CVV"], "text": "123", "width": 110 }
+              ]
+            },
+            { "kind": "checkbox", "text": "Save the card for next time", "checked": true },
+            { "kind": "toggle", "text": "Receipt by email", "checked": true }
+          ]
+        },
+        { "kind": "alert", "variant": "secondary", "text": "Your order arrives in 2 to 3 working days." },
+        {
+          "kind": "row",
+          "children": [
+            { "kind": "text", "text": "Total to pay" },
+            { "kind": "title", "text": "$11.41" }
+          ]
+        },
+        { "kind": "button", "text": "Pay $11.41", "variant": "primary", "width": "fill", "icon": "payment", "note": "Enabled once the terms are accepted; shows a spinner while the gateway answers." },
+        { "kind": "link", "text": "See the terms" },
+        { "kind": "footer", "items": ["Home", "Search", "Cart", "Account"] }
+      ]
+    },
+    {
+      "title": "Back office · sales summary",
+      "device": "desktop",
+      "elements": [
+        { "kind": "navbar", "text": "Back office", "icon": "dashboard", "items": ["Dashboard", "Orders", "Catalog", "Customers"] },
+        { "kind": "sidebar", "text": "Menu", "items": ["Summary", "Orders", "Products", "Promotions", "Reports", "Settings"] },
+        { "kind": "breadcrumb", "items": ["Home", "Sales", "Summary"] },
+        { "kind": "header", "text": "Sales summary", "items": ["Export", "New report"] },
+        { "kind": "tabs", "items": ["Today", "Week", "Month", "Year"] },
+        {
+          "kind": "row",
+          "children": [
+            { "kind": "card", "text": "Sales", "children": [{ "kind": "title", "text": "$48.2 M" }, { "kind": "badge", "text": "+12% vs. last month", "variant": "primary" }] },
+            { "kind": "card", "text": "Orders", "children": [{ "kind": "title", "text": "12,840" }, { "kind": "badge", "text": "+4%", "variant": "primary" }] },
+            { "kind": "card", "text": "Average order", "children": [{ "kind": "title", "text": "$37.55" }, { "kind": "badge", "text": "−2%", "variant": "danger" }] },
+            { "kind": "card", "text": "Out of stock", "children": [{ "kind": "title", "text": "86" }, { "kind": "badge", "text": "Check", "variant": "secondary" }] }
+          ]
+        },
+        {
+          "kind": "row",
+          "children": [
+            { "kind": "card", "text": "Sales per day", "children": [{ "kind": "chart", "height": 170, "items": ["32", "41", "38", "52", "47", "61", "58", "66", "54", "71", "69", "78"] }] },
+            { "kind": "card", "text": "Orders per district", "width": 380, "children": [{ "kind": "map", "height": 170 }] }
+          ]
+        },
+        {
+          "kind": "card",
+          "text": "Latest orders",
+          "note": "The states come from the OMS; it is open whether “Pending” includes payments under review.",
+          "children": [
+            {
+              "kind": "row",
+              "children": [
+                { "kind": "search", "text": "Search by order number or customer", "width": 320 },
+                { "kind": "select", "text": "State: all", "width": 200 },
+                { "kind": "spacer" },
+                { "kind": "button", "text": "Filters", "variant": "secondary", "icon": "filter" }
+              ]
+            },
+            {
+              "kind": "table",
+              "items": [
+                "Order|Customer|Store|Total|State",
+                "#100482|Mary Parker|Riverside|$54.32|[Paid]",
+                "#100481|George Stone|Hillcrest|$18.90|[Pending]",
+                "#100480|Camille Rose|Lakeview|$72.41|[Delivered]",
+                "#100479|David Moore|Downtown|$9.99|[Rejected]"
+              ]
+            },
+            {
+              "kind": "row",
+              "children": [
+                { "kind": "text", "text": "Showing 1–4 of 128 orders" },
+                { "kind": "pagination" }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "row",
+          "children": [
+            { "kind": "progress", "text": "Monthly sales goal", "value": 72 },
+            { "kind": "slider", "text": "Stock alert level", "value": 30 }
+          ]
+        },
+        { "kind": "footer", "text": "© 2026 Acme Market · Back office v2.4", "items": ["Help", "Service status"] }
+      ]
+    },
+    {
+      "title": "Product page · delete",
+      "device": "tablet",
+      "elements": [
+        { "kind": "navbar", "text": "Catalog", "icon": "store", "items": ["Products", "Categories", "Prices"] },
+        {
+          "kind": "row",
+          "children": [
+            { "kind": "image", "text": "Main photo", "width": 320, "height": 260 },
+            {
+              "kind": "column",
+              "children": [
+                { "kind": "title", "text": "Sliced cheese 250 g" },
+                { "kind": "row", "children": [{ "kind": "badge", "text": "Active", "variant": "primary" }, { "kind": "badge", "text": "To be reviewed", "variant": "secondary" }] },
+                { "kind": "text", "text": "Sliced cheese, great for sandwiches. Keep it cold, between 2 and 6 °C." },
+                { "kind": "icon", "icon": "store", "text": "In 42 stores" },
+                { "kind": "row", "children": [{ "kind": "button", "text": "Edit" }, { "kind": "button", "text": "Delete", "variant": "danger" }, { "kind": "button", "text": "Duplicate", "variant": "ghost" }] }
+              ]
+            }
+          ]
+        },
+        { "kind": "section", "text": "How-to video", "children": [{ "kind": "video", "height": 200 }] },
+        {
+          "kind": "section",
+          "text": "Internal comments",
+          "children": [
+            { "kind": "avatar", "text": "Mary Parker", "items": ["2 hours ago · Sales"] },
+            { "kind": "text" },
+            {
+              "kind": "row",
+              "children": [
+                { "kind": "textarea", "items": ["New comment"], "text": "Write a comment for the team…" },
+                { "kind": "menu", "text": "Actions", "items": ["Reply", "Mark as solved", "Copy link"] }
+              ]
+            },
+            { "kind": "divider", "text": "or" }
+          ]
+        },
+        {
+          "kind": "modal",
+          "text": "Delete this product?",
+          "variant": "danger",
+          "items": ["Cancel", "Delete"],
+          "children": [
+            { "kind": "text", "text": "It goes away from the 42 stores and from the app. This cannot be undone." },
+            { "kind": "checkbox", "text": "Delete its current promotions too", "checked": true }
+          ]
+        }
+      ]
+    }
+  ]
+}

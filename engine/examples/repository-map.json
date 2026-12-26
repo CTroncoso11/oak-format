@@ -1,0 +1,104 @@
+{
+  "type": "architecture",
+  "lang": "en",
+  "kicker": "Repository map",
+  "title": "Inside a diagram editor",
+  "lead": "Text → document → canvas. The same compiler runs in the browser, in the MCP server and in the CLI.",
+  "direction": "right",
+  "iconColor": "brand",
+  "nodes": [
+    { "id": "dev", "icon": "user", "title": "Developer", "lines": ["draws, writes DSL"] },
+    { "id": "agent", "icon": "ai", "title": "Coding agent", "lines": ["Claude Code, Cursor, Codex"] },
+    { "id": "github", "tech": "github", "title": "GitHub", "lines": ["public repos (Map)"], "variant": "ext" },
+    { "id": "llm", "icon": "ai", "title": "AI providers", "lines": ["Anthropic, OpenAI, Google, Ollama"], "variant": "ext" }
+  ],
+  "zones": [
+    {
+      "id": "app",
+      "title": "Editor · React + Vite (src/)",
+      "kind": "gcp",
+      "zones": [
+        {
+          "id": "lang",
+          "title": "Language · src/language",
+          "kind": "plain",
+          "nodes": [
+            { "id": "importers", "icon": "sync", "title": "Importers", "lines": ["Mermaid, D2, Structurizr", "one reader per format"] },
+            { "id": "compile", "icon": "function", "title": "Compiler", "lines": ["text → document", "flow, arch, sequence, state…"] },
+            { "id": "serialize", "icon": "file", "title": "Writer", "lines": ["document → text", "says what it leaves out"] },
+            { "id": "discovery", "icon": "search", "title": "Code reader", "lines": ["C4 from compose, k8s, tf", "file:line evidence"] }
+          ]
+        },
+        {
+          "id": "core",
+          "title": "Domain · src/core",
+          "kind": "plain",
+          "nodes": [
+            { "id": "domain", "icon": "layers", "title": "Document", "lines": ["one shape for all types", "commands with undo"] },
+            { "id": "session", "icon": "history", "title": "session + history", "lines": ["one undo per command"] },
+            { "id": "assistant", "icon": "ai", "title": "AI assistant", "lines": ["proposes drafts", "a person accepts them"] }
+          ]
+        },
+        {
+          "id": "ui",
+          "title": "Presentation + infrastructure",
+          "kind": "plain",
+          "nodes": [
+            { "id": "editor", "tech": "react", "stereotype": "React", "title": "Editor page", "lines": ["panels and shortcuts"] },
+            { "id": "canvas", "icon": "monitor", "title": "Canvas", "lines": ["draws each frame"] },
+            { "id": "export", "icon": "file", "title": "Exporters", "lines": ["SVG, PNG, GIF/MP4/WebM", "in a worker"] },
+            { "id": "elk", "icon": "scale", "title": "ELK in a worker", "lines": ["places the pieces"] }
+          ]
+        }
+      ],
+      "nodes": [{ "id": "idb", "icon": "db", "title": "IndexedDB", "lines": ["drafts and history"], "box3d": true }]
+    },
+    {
+      "id": "pkg",
+      "title": "npm packages · packages/",
+      "kind": "store",
+      "nodes": [
+        { "id": "mcp", "tech": "nodejs", "stereotype": "Node · MCP", "title": "MCP server", "lines": ["one tool per command", "works on files too"] },
+        { "id": "bridge", "icon": "network", "title": "Live bridge", "lines": ["only on this computer"] },
+        { "id": "cli", "icon": "run", "title": "Command line", "lines": ["render, convert, drift, map"] },
+        { "id": "action", "tech": "githubactions", "stereotype": "GitHub Action", "title": "PR Action", "lines": ["comments with diagrams"] }
+      ]
+    },
+    {
+      "id": "cf",
+      "title": "Cloudflare · workers/",
+      "kind": "country",
+      "nodes": [
+        { "id": "share", "tech": "cloudflare", "stereotype": "Worker", "title": "Share", "lines": ["encrypted links"] },
+        { "id": "r2", "icon": "bucket", "title": "R2", "lines": ["encrypted text only"], "box3d": true },
+        { "id": "stats", "tech": "cloudflare", "stereotype": "Worker", "title": "Statistics", "lines": ["usage panel"] },
+        { "id": "d1", "icon": "db", "title": "D1", "lines": ["anonymous counts"], "box3d": true }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "dev", "to": "editor", "label": "draws and writes" },
+    { "from": "agent", "to": "mcp", "label": "MCP stdio" },
+    { "from": "agent", "to": "cli", "label": "runs" },
+    { "from": "importers", "to": "compile", "label": "DSL text" },
+    { "from": "compile", "to": "elk", "label": "places", "kind": "async" },
+    { "from": "compile", "to": "domain", "label": "commands" },
+    { "from": "domain", "to": "session" },
+    { "from": "session", "to": "canvas" },
+    { "from": "session", "to": "export" },
+    { "from": "session", "to": "idb", "label": "saves" },
+    { "from": "domain", "to": "serialize", "kind": "ret", "label": "code" },
+    { "from": "editor", "to": "session" },
+    { "from": "assistant", "to": "llm", "label": "HTTPS" },
+    { "from": "discovery", "to": "github", "label": "REST", "kind": "async" },
+    { "from": "mcp", "to": "compile", "label": "same compiler", "kind": "ret" },
+    { "from": "cli", "to": "mcp", "label": "imports" },
+    { "from": "action", "to": "cli" },
+    { "from": "editor", "to": "bridge", "label": "long-poll", "kind": "both" },
+    { "from": "mcp", "to": "bridge" },
+    { "from": "editor", "to": "share", "label": "uploads encrypted" },
+    { "from": "share", "to": "r2" },
+    { "from": "share", "to": "d1", "label": "counts usage" },
+    { "from": "stats", "to": "d1", "label": "reads", "kind": "ret" }
+  ]
+}

@@ -1,0 +1,362 @@
+@page { size: A4 landscape; margin: 0; }
+
+:root {
+  --lime: #FF883D;
+  --brand: #ED5119;
+  --navy: #1E1A16;
+  --blue: #7A3B1C;
+  --accent: #C33C00;
+  --steel: #A3978A;
+  --ink: #1E1A16;
+  --muted: #655F59;
+  --line: #E3DFDA;
+  --soft: #F7F2EC;
+  --white: #FFFFFF;
+  --prop: #8A6D00;
+  --prop-soft: #FBF5DC;
+  --risk: #B5123E;
+  --risk-soft: #FCEBF0;
+  --ok: #3E8A2C;
+  --ok-soft: #EFF7EA;
+  --zone-gcp: #FFF5EC;
+  --zone-gcp-line: #E3A277;
+  --zone-country: #F6F4EF;
+  --zone-country-line: #BFB59E;
+  --zone-store: #F1F8EC;
+  --zone-store-line: #A6D18F;
+  --mono: "Cascadia Mono", Consolas, "Courier New", monospace;
+  --paper: #FFFFFF;
+  --surface: #FFFFFF;
+  --tile: #FBEADC;
+  /* Colours picked by name (specs/color.ts): they never follow the theme's own. */
+  --c-teal: #0B4F59; --c-teal-soft: #EEF5F5;
+  --c-green: #3E8A2C; --c-green-soft: #EFF7EA;
+  --c-amber: #B07D00; --c-amber-soft: #FBF6E6;
+  --c-red: #B23A48; --c-red-soft: #FBEFF1;
+  --c-gray: #576B6E; --c-gray-soft: #F3F7F7;
+  --c-blue: #2F6DB5; --c-blue-soft: #EAF1FA;
+  /* Series of charts, mind maps and git branches, in this order: checked for colour blindness and contrast. */
+  --s0: #D0440F; --s1: #007E9A; --s2: #A67700; --s3: #8A4B9E; --s4: #5C8A2E; --s5: #B0406A; --s6: #3F68B0; --s7: #985618;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Lato", "Segoe UI", Arial, sans-serif;
+  font-size: 10.5pt;
+  line-height: 1.35;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.page-header { display: flex; flex-direction: column; gap: 1.5mm; border-bottom: 1.5px solid var(--navy); padding-bottom: 3mm; position: relative; }
+.page-header::after { content: ""; position: absolute; left: 0; bottom: -1.5px; width: 28mm; height: 1.5px; background: var(--brand); }
+.kicker { font-size: 8pt; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+.page-header h1 { font-size: 19pt; font-weight: 600; color: var(--navy); letter-spacing: -.01em; }
+.page-header .lead { font-size: 10pt; color: var(--muted); max-width: 230mm; }
+
+h2 { font-size: 11pt; font-weight: 600; color: var(--blue); margin-bottom: 1.5mm; }
+h3 { font-size: 9.5pt; font-weight: 600; color: var(--blue); margin-bottom: 1mm; text-transform: uppercase; letter-spacing: .06em; }
+p { margin-bottom: 1.5mm; }
+ul { padding-left: 4.5mm; }
+li { margin-bottom: .8mm; }
+code, .mono { font-family: var(--mono); font-size: 8.5pt; }
+strong { font-weight: 600; color: var(--navy); }
+
+
+.legend { display: flex; flex-wrap: wrap; gap: 5mm; font-size: 7.8pt; color: var(--muted); align-items: center; }
+.legend span { display: inline-flex; align-items: center; gap: 1.5mm; }
+.legend svg { width: 9mm; height: 3mm; }
+
+.note { font-size: 8.3pt; color: var(--muted); }
+pre.code { font-family: var(--mono); font-size: 7.6pt; line-height: 1.4; background: #1E1A16; color: #F6F3EF; border-left: 2.5px solid var(--brand); padding: 2.5mm 3mm; border-radius: 1.5mm; white-space: pre; overflow: hidden; }
+pre.code .c { color: #B9A998; }
+pre.code .k { color: #FFAE38; }
+
+.diagram { width: 100%; flex: 1; min-height: 0; display: flex; }
+.diagram > svg { width: 100%; height: 100%; }
+
+/* ---------- SVG diagram vocabulary ---------- */
+svg text { font-family: "Lato", "Segoe UI", Arial, sans-serif; fill: var(--ink); }
+svg .t-title { font-size: 13px; font-weight: 600; fill: var(--navy); }
+svg .t-lbl { font-size: 11.5px; fill: var(--ink); }
+svg .t-sm { font-size: 9.5px; fill: var(--muted); }
+svg .t-mono { font-family: "Cascadia Mono", Consolas, monospace; font-size: 9.5px; fill: var(--blue); }
+svg .t-zone { font-size: 10px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; fill: var(--muted); }
+svg .t-edge { font-size: 9.5px; fill: var(--blue); }
+svg .t-white { fill: #FFFFFF; }
+
+svg .n { fill: var(--surface); stroke: var(--blue); stroke-width: 1.25; }
+svg .n-hdr { fill: var(--blue); stroke: var(--blue); }
+svg .n-soft { fill: var(--soft); stroke: var(--steel); stroke-width: 1; }
+svg .n-prop { fill: var(--prop-soft); stroke: var(--prop); stroke-width: 1.25; stroke-dasharray: 5 3; }
+svg .n-ext { fill: var(--surface); stroke: var(--muted); stroke-width: 1.25; stroke-dasharray: 2 2; }
+svg .n-risk { fill: var(--risk-soft); stroke: var(--risk); stroke-width: 1.25; }
+
+svg .z-gcp { fill: var(--zone-gcp); stroke: var(--zone-gcp-line); stroke-width: 1; stroke-dasharray: 6 4; }
+svg .z-country { fill: var(--zone-country); stroke: var(--zone-country-line); stroke-width: 1; stroke-dasharray: 6 4; }
+svg .z-store { fill: var(--zone-store); stroke: var(--zone-store-line); stroke-width: 1; stroke-dasharray: 6 4; }
+svg .z-plain { fill: none; stroke: var(--line); stroke-width: 1; stroke-dasharray: 6 4; }
+
+/* UML edges: sync = solid + filled head; async = solid + open head; return/dependency = dashed + open head */
+svg .e-sync { fill: none; stroke: var(--accent); stroke-width: 1.4; marker-end: url(#arr); }
+svg .e-async { fill: none; stroke: var(--accent); stroke-width: 1.4; marker-end: url(#arr-open); }
+svg .e-ret { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 5 3; marker-end: url(#arr-open-muted); }
+svg .e-prop { fill: none; stroke: var(--prop); stroke-width: 1.4; stroke-dasharray: 5 3; marker-end: url(#arr-prop); }
+svg .e-risk { fill: none; stroke: var(--risk); stroke-width: 1.4; marker-end: url(#arr-risk); }
+svg .e-plain { fill: none; stroke: var(--steel); stroke-width: 1.2; }
+svg .e-both { fill: none; stroke: var(--accent); stroke-width: 1.4; marker-start: url(#arr); marker-end: url(#arr); }
+svg .e-flow { fill: none; stroke: var(--accent); stroke-width: 1.4; marker-end: url(#arr); }
+svg .pill { fill: var(--surface); stroke: var(--steel); stroke-width: 1; }
+svg .pill-dark { fill: var(--navy); stroke: none; }
+svg .lifeline { stroke: var(--steel); stroke-width: 1; stroke-dasharray: 4 4; }
+svg .activation { fill: var(--zone-gcp); stroke: var(--blue); stroke-width: 1; }
+
+svg .ic { color: var(--blue); }
+svg .ic-w { color: #FFFFFF; }
+svg .ic-prop { color: var(--prop); }
+svg .ic-risk { color: var(--risk); }
+svg .ic-muted { color: var(--muted); }
+
+/* UML activity */
+svg .act { fill: var(--surface); stroke: var(--blue); stroke-width: 1.25; }
+svg .dec { fill: var(--soft); stroke: var(--blue); stroke-width: 1.25; }
+svg .start { fill: var(--navy); }
+svg .end-outer { fill: none; stroke: var(--navy); stroke-width: 1.5; }
+svg .end-inner { fill: var(--navy); }
+svg .bar { fill: var(--navy); }
+
+/* ER */
+svg .er-hdr { fill: var(--blue); }
+svg .er-hdr-prop { fill: var(--prop); }
+svg .er-body { fill: var(--surface); stroke: var(--blue); stroke-width: 1.1; }
+svg .er-body-prop { fill: var(--prop-soft); stroke: var(--prop); stroke-width: 1.1; stroke-dasharray: 5 3; }
+svg .er-pk { font-weight: 600; }
+svg .er-rel { fill: none; stroke: var(--muted); stroke-width: 1.1; }
+
+/* ===================== Oak additions ===================== */
+
+/* Status tags inside SVG */
+svg .tg-exist { fill: var(--ok-soft); stroke: #C3DCCD; stroke-width: 1; }
+svg .tg-prop { fill: var(--prop-soft); stroke: var(--prop); stroke-width: 1; stroke-dasharray: 3 2; }
+svg .tg-risk { fill: var(--risk-soft); stroke: #EBBFCB; stroke-width: 1; }
+svg .tg-open { fill: var(--zone-gcp); stroke: var(--steel); stroke-width: 1; }
+svg .tgt { font-size: 7.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+svg .tgt-exist { fill: var(--ok); }
+svg .tgt-prop { fill: var(--prop); }
+svg .tgt-risk { fill: var(--risk); }
+svg .tgt-open { fill: var(--accent); }
+svg .edge-bg { fill: var(--paper); stroke: none; }
+svg .n-dark { fill: var(--blue); stroke: var(--blue); stroke-width: 1.25; }
+svg .note-box { fill: var(--prop-soft); stroke: var(--line); stroke-width: 1; }
+svg .lane { fill: none; stroke: var(--line); stroke-width: 1; }
+svg .lane-hdr { fill: var(--soft); stroke: var(--line); stroke-width: 1; }
+
+/* Gantt */
+svg .g-grid { stroke: var(--line); stroke-width: 1; }
+svg .g-grid-major { stroke: var(--steel); stroke-width: 1; }
+svg .g-band { fill: var(--soft); }
+svg .g-hdr { fill: var(--navy); }
+svg .g-sec { fill: var(--zone-gcp); }
+svg .g-row-alt { fill: var(--soft); }
+svg .g-planned { fill: var(--blue); }
+svg .g-active { fill: var(--zone-gcp); stroke: var(--blue); stroke-width: 1.2; }
+svg .g-active-fill { fill: var(--brand); }
+svg .g-done { fill: var(--accent); }
+svg .g-prop { fill: var(--prop-soft); stroke: var(--prop); stroke-width: 1.2; stroke-dasharray: 5 3; }
+svg .g-risk { fill: var(--risk); }
+svg .g-ms { fill: var(--navy); }
+svg .g-ms-prop { fill: var(--prop); }
+svg .g-dep { fill: none; stroke: var(--muted); stroke-width: 1.1; marker-end: url(#arr-open-muted); }
+svg .g-today { stroke: var(--risk); stroke-width: 1.4; stroke-dasharray: 4 3; }
+svg .t-today { font-size: 9px; font-weight: 700; fill: var(--risk); }
+
+/* Standalone diagram page (export) */
+body.oak-diagram { background: var(--paper); }
+.oak-sheet { display: inline-flex; flex-direction: column; gap: 4mm; padding: 8mm 10mm; background: var(--paper); }
+.oak-sheet .page-header { margin-bottom: 1mm; }
+.oak-sheet > svg { display: block; }
+
+svg .lane-title-bg { fill: var(--zone-gcp); stroke: none; }
+
+/* refinement: rounded routes, label halos, card shadows, icon tiles, zone title bands */
+svg [class^="e-"], svg [class*=" e-"] { stroke-linejoin: round; stroke-linecap: round; }
+svg .t-edge { paint-order: stroke; stroke: var(--paper); stroke-width: 3.2px; stroke-linejoin: round; }
+svg .n, svg .n-dark, svg .n-risk, svg .act, svg .dec { filter: url(#oak-shadow); }
+/* A shadow chosen for the element replaces the ones the theme gives its parts. */
+svg g[class^="oak-shadow-"][class] * { filter: none; }
+svg g.oak-shadow-soft > g.oak-cast { filter: url(#oak-shadow-soft); }
+svg g.oak-shadow-deep > g.oak-cast { filter: url(#oak-shadow-deep); }
+svg g.oak-shadow-hard > g.oak-cast { filter: url(#oak-shadow-hard); }
+svg .oak-cast { fill: var(--paper); stroke: none; pointer-events: none; }
+svg .oak-cast-line { fill: none; stroke: var(--paper); stroke-width: 1.5; }
+svg .oak-cast-room { fill: none; }
+svg .ic-tile { fill: var(--tile); }
+svg .ic-tile-logo { fill: #FFFFFF; }
+svg .ic-tile-dark { fill: rgba(255,255,255,.14); }
+svg .ic-tile-prop { fill: #F3E7AE; }
+svg .ic-tile-risk { fill: #F7D3DD; }
+svg .ic-tile-ext { fill: var(--soft); }
+svg .zb-gcp { fill: var(--zone-gcp-line); opacity: .16; }
+svg .zb-country { fill: var(--zone-country-line); opacity: .2; }
+svg .zb-store { fill: var(--zone-store-line); opacity: .2; }
+svg .zb-plain { fill: var(--soft); }
+svg .oak-hit { fill: none; stroke: transparent; stroke-width: 12; pointer-events: stroke; }
+/* look:start: rules that a file carries only when its drawing uses them (withoutIdleRules in src/theme.ts) */
+/* The width and the line of the border of a box (src/render/paint.ts): what is written on it wins over its kind, its status and the print look. */
+svg :is(g.oak-node, g.oak-zone) .oak-bw { stroke-width: var(--nw) !important; }
+svg :is(g.oak-node, g.oak-zone) :is(.oak-bd, .oak-wide:is(.n-prop, .n-ext, .er-frame-prop, .cls-frame-prop, [stroke-dasharray])) { stroke-dasharray: var(--nd); stroke-linecap: round; }
+/* The filter of the theme cuts what a wide border has outside its box; a chosen shadow falls from the border. */
+svg :is(.oak-wide, .sh-wide .sh-body)[data-body]:not(g[class^="oak-shadow-"] *) { filter: drop-shadow(0 1.5px 1.6px rgba(30, 26, 22, .1)); }
+svg :is(g.oak-node, g.oak-zone, g.oak-shape) .oak-cast { stroke: var(--paper); stroke-width: var(--nw, var(--sw, 0)); }
+svg .oak-cast-room { stroke: none; }
+/* A width by number: from 2.4 on, dashes with room for it. */
+svg path.ew-wide:is(.e-ret, .e-prop, .cls-dash, .er-nonid, .el-dashed, .el-dotted):not(.el-solid) { stroke-dasharray: var(--wd); stroke-linecap: round; }
+svg .oak-shape.sh-w-n .sh-body { stroke-width: var(--sw); }
+svg .oak-shape.sh-wide .sh-body[stroke-dasharray] { stroke-dasharray: var(--sd); }
+/* look:end */
+/* own:start: the same for what only a shadow, a gradient or a dash with values of its own uses */
+/* The colours and opacities that a shadow takes from its name (src/render/shadow.ts): the ones of assets/defs.svg. */
+:root { --cast: #1E1A16; --cast-hard: #1E1A16; --cast-soft: .22; --cast-deep: .34; --cast-flat: .85; }
+/* On a gradient that is not dark, the quiet texts of a box would be lost. */
+svg g.oak-node[style*="#oak-g-"]:not([data-ink="light"]) :is(.t-sm, .oak-stereo, .oak-shape-stereo) { fill: var(--ink); }
+/* dash: the numbers of a border (src/render/dash.ts) */
+svg :is(g.oak-node, g.oak-zone)[style*="--nc:"] .oak-bd { stroke-linecap: var(--nc); }
+svg .oak-shape.sh-dash .sh-body[data-body] { stroke-dasharray: var(--sd); stroke-linecap: var(--sc, round); }
+/* own:end */
+
+/* ===================== export looks (class on the root: html, or the standalone svg) ===================== */
+svg .oak-bg { fill: var(--paper); }
+
+.oak-theme-dark {
+  --paper: #15120F;
+  --surface: #211C17;
+  --white: #211C17;
+  --navy: #B85A30;
+  --blue: #B85A30;
+  --accent: #FF7A45;
+  --brand: #FF6937;
+  --steel: #8A7C6E;
+  --ink: #F6F3EF;
+  --muted: #B9B1A8;
+  --line: #3A342E;
+  --soft: #2A231D;
+  --prop: #E3C341;
+  --prop-soft: #2E2810;
+  --risk: #F0708E;
+  --risk-soft: #3A1823;
+  --ok: #6CC04F;
+  --ok-soft: #1C3320;
+  --zone-gcp: #2A1D13;
+  --zone-gcp-line: #A8663A;
+  --zone-country: #26241D;
+  --zone-country-line: #8A8069;
+  --zone-store: #18291A;
+  --zone-store-line: #5F8F4D;
+  color: var(--ink);
+  --tile: #3A2A1E;
+  /* Colours picked by name (specs/color.ts): they never follow the theme's own. */
+  --c-teal: #3A8592; --c-teal-soft: #132A2E;
+  --c-green: #6CC04F; --c-green-soft: #1C3320;
+  --c-amber: #E0B23A; --c-amber-soft: #33291A;
+  --c-red: #E06A79; --c-red-soft: #3A1E23;
+  --c-gray: #9DB2B5; --c-gray-soft: #1B3135;
+  --c-blue: #6A92DB; --c-blue-soft: #1A2740;
+  /* Series of charts, mind maps and git branches, in this order: checked for colour blindness and contrast. */
+  --s0: #F0703C; --s1: #1FA3C0; --s2: #B98A12; --s3: #A874C4; --s4: #6FA544; --s5: #DB6590; --s6: #6A92DB; --s7: #BF7F3E;
+}
+.oak-theme-dark :is(.page-header h1, strong, .stat .v) { color: var(--ink); }
+.oak-theme-dark :is(.t-title, .sm-name, .sm-hist-t, .mm-t2, .ch-name, .ch-total, .ch-val-total, .er-col-pk, .cls-name-interface, .sq-div-t, .gg-tag-t, .wf-screen-title) { fill: var(--ink); }
+.oak-theme-dark :is(.cls-card, .er-card, .sm-state, .sm-hist, .sq-actor, .mm-n2, .ch-dot, .gg-ring, .gg-tag-hole, .oak-mk-ring, .oak-mk-hollow) { fill: var(--surface); }
+.oak-theme-dark :is(.sm-comp, .sq-frame-box) { fill: rgba(255, 255, 255, .04); }
+.oak-theme-dark :is(.ic-tile-ext) { fill: var(--soft); }
+.oak-theme-dark :is(.ch-seg, .ch-slice, .gg-dot, .sq-num, .ch-val-halo, .gg-msg, .gg-id, .sq-guard) { stroke: var(--paper); }
+.oak-theme-dark :is(.ch-val-in, .mm-t1, .gg-pill-t) { fill: #15120F; }
+.oak-theme-dark :is(.g-hdr, .pill-dark, .mm-root) { fill: #5A2E18; }
+.oak-theme-dark .mm-dark { fill: var(--ink); }
+.oak-theme-dark :is(#oak-shadow-soft, #oak-shadow-deep) feDropShadow { flood-color: #000000; flood-opacity: .6; }
+.oak-theme-dark #oak-shadow-hard feDropShadow { flood-color: var(--steel); }
+.oak-theme-dark .cls-ns { fill: rgba(255, 255, 255, .04); }
+.oak-theme-dark .cls-ns-tab { fill: var(--tile); }
+.oak-theme-dark :is(.er-zebra-prop, .er-zebra-risk) { fill: rgba(255, 255, 255, .08); }
+.oak-theme-dark :is(.er-hdr-prop, .er-head-prop, .cls-head-prop) { fill: #8A6D00; }
+.oak-theme-dark :is(.er-head-risk, .cls-head-risk) { fill: #B5123E; }
+/* A wireframe draws screens, which stay white: what is on them keeps the light inks. */
+.oak-theme-dark svg[data-oak="wireframe"], svg.oak-theme-dark[data-oak="wireframe"] { --ink: #1E1A16; --navy: #1E1A16; --blue: #7A3B1C; --accent: #C33C00; --muted: #655F59; --soft: #F7F2EC; --line: #E3DFDA; --prop: #8A6D00; --prop-soft: #FBF5DC; --risk: #B5123E; --risk-soft: #FCEBF0; --ok: #3E8A2C; --ok-soft: #EFF7EA; --zone-gcp: #FFF5EC; }
+.oak-theme-dark .wf-screen-title { fill: #F6F3EF !important; }
+/* own:start */
+.oak-theme-dark { --cast: #000000; --cast-hard: var(--steel); --cast-soft: .6; --cast-deep: .6; }
+/* own:end */
+/* look:start */
+/* In a file with a format, what is on a light colour of its own keeps the light inks: a box by its fill, a free shape by its `#rrggbb`. The title of a group is on a band of the theme. */
+:is(.oak-theme-dark svg, svg.oak-theme-dark)[data-format] :is([data-ink="dark"]:not(.oak-zone), .sh-fill[style*="--sh-soft"]) { --ink: #1E1A16; --navy: #1E1A16; --blue: #7A3B1C; --accent: #C33C00; --steel: #A3978A; --muted: #655F59; --soft: #F7F2EC; --line: #E3DFDA; --prop: #8A6D00; --prop-soft: #FBF5DC; --risk: #B5123E; --risk-soft: #FCEBF0; --ok: #3E8A2C; --ok-soft: #EFF7EA; --tile: #FBEADC; }
+/* look:end */
+
+.oak-theme-print {
+  --navy: #111111;
+  --blue: #333333;
+  --accent: #222222;
+  --brand: #444444;
+  --lime: #888888;
+  --steel: #8A8A8A;
+  --ink: #000000;
+  --muted: #555555;
+  --line: #BDBDBD;
+  --soft: #F2F2F2;
+  --prop: #555555;
+  --prop-soft: #F7F7F7;
+  --risk: #000000;
+  --risk-soft: #EBEBEB;
+  --ok: #333333;
+  --ok-soft: #F2F2F2;
+  --zone-gcp: #F5F5F5;
+  --zone-gcp-line: #9A9A9A;
+  --zone-country: #F7F7F7;
+  --zone-country-line: #A8A8A8;
+  --zone-store: #F3F3F3;
+  --zone-store-line: #A0A0A0;
+  --tile: #EEEEEE;
+  /* Colours picked by name (specs/color.ts): they never follow the theme's own. */
+  --c-teal: #333333; --c-teal-soft: #F5F5F5;
+  --c-green: #333333; --c-green-soft: #F2F2F2;
+  --c-amber: #555555; --c-amber-soft: #F7F7F7;
+  --c-red: #000000; --c-red-soft: #EBEBEB;
+  --c-gray: #555555; --c-gray-soft: #F2F2F2;
+  --c-blue: #444444; --c-blue-soft: #F2F2F2;
+  /* Series of charts, mind maps and git branches, in this order: checked for colour blindness and contrast. */
+  --s0: #222222; --s1: #8A8A8A; --s2: #B5B5B5; --s3: #555555; --s4: #A0A0A0; --s5: #3D3D3D; --s6: #777777; --s7: #C8C8C8;
+}
+svg.oak-theme-print, .oak-theme-print svg { filter: grayscale(1); }
+.oak-theme-print svg :not(svg), svg.oak-theme-print :not(svg) { filter: none !important; }
+.oak-theme-print .oak-cast { display: none; }
+.oak-theme-print :is(.oak-edge > path:not(.oak-hit), .n, .n-soft, .n-prop, .n-ext, .n-risk, .n-dark, .act, .dec, .er-body, .er-rel, .lane, .lane-hdr, .pill, .sm-state, .sm-comp, .cls-frame, .er-frame, .g-dep, .lifeline, .sq-line, .activation) { stroke-width: .75px; }
+.oak-theme-print :is(.z-gcp, .z-country, .z-store, .z-plain) { stroke-width: .6px; }
+
+.oak-bg-transparent, .oak-bg-transparent body, .oak-bg-transparent .oak-sheet { background: transparent; }
+
+@keyframes oak-flow { to { stroke-dashoffset: -24; } }
+.oak-animated :is(.oak-edge:where(:not([data-motion])) > path:not(.oak-hit, .oak-march, [pathLength]), .sq-line, .g-dep):not(.legend *) { stroke-dasharray: 8 4; animation: oak-flow 1s linear infinite; }
+.oak-animated :is(.oak-edge:where(:not([data-motion])) > :is(path.e-ret, path.e-prop, path.cls-dash, path.er-nonid), .sq-line.sq-dash, .sq-dash .sq-line):not(.legend *) { stroke-dasharray: 5 3; }
+/* look:start */
+.oak-animated .oak-edge:where(:not([data-motion])) > path.ew-wide:not(.oak-hit, .oak-march, [pathLength]):not(.legend *) { stroke-dasharray: 12 12; stroke-linecap: butt; }
+/* look:end */
+/* own:start */
+/* dash: a line with its own numbers keeps them, and moves by whole turns of them. */
+@keyframes oak-flow-own { to { stroke-dashoffset: var(--dl); } }
+.oak-animated .oak-edge:where(:not([data-motion])) > path.el-own:not(.oak-hit, .oak-march, [pathLength]):not(.legend *) { animation-name: oak-flow-own; }
+/* own:end */
+@media (prefers-reduced-motion: reduce) {
+  .oak-animated:not(.motion-full, .motion-full *) :is(.oak-edge > path, .sq-line, .g-dep) { animation: none !important; }
+}
+
+@keyframes oak-march { to { stroke-dashoffset: -18; } }
+@keyframes oak-march-both { to { stroke-dashoffset: -48; } }
+.oak-march { display: none; fill: none; stroke: var(--march, var(--ink)); stroke-width: 2.4px; stroke-dasharray: 8 10; stroke-linecap: round; pointer-events: none; marker: none; }
+.oak-on > .oak-march, .oak-pulse .oak-march { display: inline; animation: oak-march .45s linear infinite; }
+.oak-on.oak-both > .oak-march { animation: oak-march-both 1.2s linear infinite alternate; }
+.oak-focus :is(.oak-node, .oak-edge, .oak-elabel):not(.oak-on) { opacity: .3; }
+.oak-focus :is(.oak-node, .oak-edge, .oak-elabel) { transition: opacity .18s ease-out; }
+@media (prefers-reduced-motion: reduce) { :root:not(.motion-full) .oak-march { display: none; } }
+:root.motion-reduced .oak-march { display: none; }

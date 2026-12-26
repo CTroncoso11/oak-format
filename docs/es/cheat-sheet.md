@@ -1,0 +1,112 @@
+# Hoja de referencia
+
+Las palabras del lenguaje .oak en una página, para buscar lo que no recuerdas.
+
+## Todo diagrama
+
+```oak
+flow right                       # tipo y dirección: right o down
+aspect 2                         # ancho / alto
+a "Texto" [status: prop] @ 0,0   # id "Texto" [atributos] y, solo si hace falta, @ x,y
+b "Texto" [fill: "#e0f2fe", shadow: deep] @ 240,0  # colores entre comillas
+a -> b : etiqueta [dashed, blue]  # una conexión por línea, espacios alrededor de la flecha
+
+shape s1 text "Mira aquí" [color: red] @ 240,90
+comment c1 "No se dibuja" [on: a] @ 0,0
+animate build                    # lo muestra paso a paso, en el orden de estas líneas
+  step a
+  step a -> b : "Texto debajo" hold 2s
+```
+
+![El resultado de las líneas de arriba](../images/es/cheat-sheet.svg)
+
+| Quiero | Escribo |
+|---|---|
+| un sentido, los dos sentidos | `a -> b`, `a <-> b` |
+| algo planeado, un peligro | `[status: prop]`, `[status: risk]` |
+| una línea de guiones, gruesa o curva | `[dashed]`, `[thick]`, `[curved]` |
+| un color de la paleta | `teal`, `green`, `amber`, `red`, `gray`, `blue` |
+| un color libre | `"#rrggbb"`, siempre entre comillas |
+| un nombre para un color | `format 2` en la primera línea, y luego `color marca "#c33c00"` y `[fill: marca]` |
+| un aspecto para muchas piezas | `format 2` en la primera línea, y luego `style .critico [fill: "#fff1e8", weight: 2.4]` y `[class: critico]` |
+| una sombra: `none`, `soft`, `deep`, `hard` | `[shadow: deep]` |
+| una pieza girada, en grados | `[rotate: -8]` |
+| una flecha que se mueve: `dashes`, `dot`, `glow`, `none` | `[motion: dot]` |
+| qué tan rápido se mueve: `slow`, `normal`, `fast` | `[motion: dot, speed: fast]` |
+| pasos, con un texto debajo | `animate build` o `animate walkthrough 8s once`, y luego `step a -> b : "Texto"` |
+| paquetes que viajan, cajas que cambian | [una escena](#una-escena) |
+| un ícono | `[tech: postgres]`, `[icon: db]`, `[icon: "si:github"]` |
+| un salto de línea en un texto | `"uno\ndos"` |
+| una nota solo para mí | `# texto` |
+| una palabra reservada como id | `node title "Título"` |
+
+## Una escena
+
+```oak animated
+flow right format 2                    # format 2 va en la primera línea
+packet pedido "Pedido" [color: amber]  # lo que viaja
+motion latido 500ms                    # una animación tuya
+  at 50% [scale: 1.1]                  # cómo se ve a la mitad de su tiempo
+a "Tienda"
+b "API"
+c "Pedidos"
+a -> b
+b -> c
+
+animate scene                          # solo se mueve lo que va debajo
+  step : "Texto debajo" hold 5s
+    send pedido a -> b -> c [over: 2s] # primero esto
+      play latido on c                 # cuando llega
+      set c [fill: green, over: 1s]    # junto con la línea de arriba
+```
+
+![Un pedido pasa por tres cajas; al final, la última late y se pone verde](../images/es/cheat-sheet-scene.svg)
+
+| Quiero | Escribo |
+|---|---|
+| una tras otra, o juntas | más indentada, o con la misma indentación |
+| esperar un poco, durar más | `[delay: 500ms]`, `[over: 2s]`, siempre con `s` o `ms` |
+| tres paquetes | `send pedido a -> b [count: 3, every: 400ms]` |
+| un paquete que pasa siempre | `a -> b [carry: pedido, every: 900ms]` |
+| una pieza que se mueve siempre | `a "Tienda" [motion: latido]` |
+| que algo aparezca o se vaya | `show c, b -> c [with: grow]`, `hide a [with: fade]` |
+| cómo aparece | `fade`, `grow`, `draw` para una línea, `slide-left`, `slide-right`, `slide-up`, `slide-down` |
+| cómo empieza y termina | `[ease: out]`: `linear`, `in`, `out`, `smooth`, `back` |
+| la figura de un paquete | `[shape: pill, size: 20]`: `circle`, `square`, `diamond`, `hexagon`, `pill`, `none` |
+| un paquete con ícono, o con estela | `[icon: mail]`, `[trail]` |
+| un ícono mío | `icon caja "<svg viewBox='0 0 24 24'>…</svg>"`, y luego `[icon: own:caja]` |
+
+Más en [Escenas](scenes.md).
+
+## Cada tipo
+
+| Tipo | Líneas principales |
+|---|---|
+| [flow](types/flow.md) | `start`, `end`, `a "Acción"`, `ok? "Decisión"`, `lane id "Título"` |
+| [architecture](types/architecture.md) | `api "API" [tech: nestjs]`, `zone id "Título"` |
+| [sequence](types/sequence.md) | `actor a "Ana"`, `a -> b : llamada`, `a ->> b : mensaje`, `b --> a : respuesta`, `alt "x"` … `else "y"` … `end` |
+| [er](types/er.md) | `entity users`, indentado `id uuid [pk]`, `users \|\|..o{ orders` |
+| [class](types/class.md) | `class Order`, indentado `+total(): Money`, `A --\|> B`, `A *-- B`, `A --> B` |
+| [state](types/state.md) | `state open "Abierto"`, `choice ok`, `open -> paid : pagar` |
+| [gantt](types/gantt.md) | `section "Construir"`, indentado `api "API" [start: 2027-01-04, duration: 2w]`, `web "Web" [after: api, duration: 1w]` |
+| [mindmap](types/mindmap.md) | `root Idea`, ramas indentadas |
+| [gitgraph](types/gitgraph.md) | `commit Mensaje`, `branch x`, `checkout main`, `merge x` |
+| [chart](types/chart.md) | `chart bar`, `categories Ene, Feb`, `series Ventas 12, 19` |
+| [wireframe](types/wireframe.md) | `screen "Acceso"`, indentado `input Correo`, `button Entrar [variant: primary]` |
+| [varias páginas](pages.md) | `pages "Título"`, `page id "Nombre"` con un diagrama indentado |
+
+## En una página web
+
+```html
+<script src="oak/oak-format.js"></script>
+<pre class="oak">
+flow right
+a "Pedido"
+b "Pagado"
+a -> b
+</pre>
+```
+
+Aquí `oak` es la carpeta `dist` del paquete. Para que un diagrama se mueva desde el principio, escribe `<pre class="oak" data-animated>`.
+
+En código: `parse`, `validate`, `stringify`, `render`, `mount`, `run`, `paint`. Mira la [API](api.md).

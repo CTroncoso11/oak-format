@@ -1,0 +1,131 @@
+import { dslTexts } from '../i18n/dsl.js';
+import { formatWord, type SourceLine } from './lexer.js';
+import { Out, type Path } from './context.js';
+import { DocParser, parseDocument, writeDocument, type DocResult, type Family, type Inherited } from './document.js';
+import { FORMAT_KEYWORD, explainDefinitions, formatIssue, isDefinitionLine, isTooNew, isWritableFormat, readDefinition, writableDefinitions, writeDefinitions } from './look.js';
+import { isObject, list, type FieldTable, type JsonObject } from './values.js';
+import { DIAGRAM_TYPES, includes } from './vocab.js';
+import { declLine, idOf, readDeclTail } from './families/shared.js';
+
+/**
+ * A multi-page document:
+ *   pages "Plataforma" [format: 2]
+ *   color marca "#c33c00"
+ *   page contexto "Contexto"
+ *     architecture right
+ *     api "Core API"
+ *   page flujo "Flujo" [file: "flow.oak"]
+ * The definitions before the first page are for every page written in the file. Each page's diagram is indented under its `page` line, or comes from `[file: …]` (relative to the pages file).
+ */
+const DOC: FieldTable = { title: 'str', format: 'num', colors: 'any', styles: 'any', motions: 'any', packets: 'any', icons: 'any', pages: 'any' };
+const PAGE: FieldTable = { name: 'str', file: 'str', diagram: 'any' };
+
+export const isPagesHead = (roots: SourceLine[]): boolean => {
+  const first = roots[0]?.tokens[0];
+  return first?.kind === 'word' && first.value === 'pages';
+};
+
+export const isPagesData = (data: unknown): data is Record<string, unknown> => isObject(data) && data.type === 'pages';
+
+function readPage(doc: DocParser, line: SourceLine, families: Record<string, Family>, subs: Map<number, DocResult>, inherited: Inherited): void {
+  doc.consume(line);
+  const t = line.tokens;
+  const pages = list(doc.data, 'pages');
+  const index = pages.length;
+  const path: Path = ['pages', index];
+  if (!(t[0]?.kind === 'word' && t[0].value === 'page')) {
+    doc.error(line, dslTexts().pages.expectedPage, t[0]);
+    return;
+  }
+  const id = idOf(t[1]);
+  if (id === undefined) {
+    doc.error(line, dslTexts().pages.missingId, t[0]);
+    return;
+  }
+  const page: JsonObject = { id };
+  doc.mark(path, line);
+  doc.mark([...path, 'id'], line, t[1]);
+  readDeclTail(doc, line, 2, page, path, 'name', PAGE, dslTexts().what.page);
+  const file = page.file;
+  delete page.file;
+  if (file !== undefined) {
+    page.diagram = { file };
+    doc.mark([...path, 'diagram', 'file'], line);
+  }
+  if (line.children.length > 0) {
+    if (page.diagram !== undefined) doc.error(line, dslTexts().pages.fileAndDiagram, t[0]);
+    const sub = parseDocument(line.children, families, inherited);
+    subs.set(index, sub);
+    page.diagram = isObject(sub.data) ? (sub.data as JsonObject) : null;
+    for (const e of sub.errors) doc.errors.push({ ...e, path: e.path ? ['pages', index, 'diagram', e.path].join('.') : e.path });
+  } else if (page.diagram === undefined) {
+    doc.error(line, dslTexts().pages.missingDiagram, t[0], t[1]);
+  }
+  pages.push(page);
+}
+
+export function parsePagesDocument(roots: SourceLine[], families: Record<string, Family>): DocResult {
+  const head = roots[0];
+  const doc = new DocParser({ type: 'pages' });
+  const subs = new Map<number, DocResult>();
+  if (head) {
+    doc.consume(head);
+    doc.mark([], head);
+    doc.mark(['type'], head, head.tokens[0]);
+    readDeclTail(doc, head, 1, doc.data, [], 'title', DOC, dslTexts().what.document);
+    const { format } = doc.data;
+    const issue = format === undefined ? undefined : formatIssue(format);
+    if (issue !== undefined) {
+      if (isTooNew(format)) doc.errors.length = 0;
+      doc.errors.push({ ...(doc.locate([FORMAT_KEYWORD]) ?? doc.span(head)), message: issue, path: FORMAT_KEYWORD });
+      if (isTooNew(format)) return { data: undefined, errors: doc.errors, locate: () => undefined };
+    }
+    list(doc.data, 'pages');
+    const inherited: Inherited = format === undefined ? {} : { format: Number(format) };
+    let inPages = false;
+    for (const line of [...head.children, ...roots.slice(1)]) {
+      if (format === undefined || !isDefinitionLine(line)) {
+        inPages = true;
+        readPage(doc, line, families, subs, inherited);
+      } else if (inPages) {
+        doc.consume(line);
+        doc.error(line, dslTexts().look.afterPage, line.tokens[0]);
+      } else readDefinition(doc, line);
+    }
+    explainDefinitions(doc.errors, roots.slice(1), format !== undefined);
+  }
+  return {
+    data: doc.data,
+    errors: doc.errors,
+    locate: (path) => {
+      const [key, index, field, ...rest] = path;
+      const sub = key === 'pages' && typeof index === 'number' && field === 'diagram' ? subs.get(index) : undefined;
+      return (sub && rest.length > 0 ? sub.locate(rest) : undefined) ?? doc.locate(path);
+    },
+  };
+}
+
+const isDiagram = (v: unknown): v is Record<string, unknown> => isObject(v) && includes(DIAGRAM_TYPES, v.type);
+const isFileRef = (v: unknown): v is { file: string } => isObject(v) && Object.keys(v).length === 1 && typeof v.file === 'string';
+const writablePages = (v: unknown): v is Record<string, unknown>[] => Array.isArray(v) && v.every((p) => isObject(p) && typeof p.id === 'string');
+
+export function writePagesDocument(data: Record<string, unknown>, families: Record<string, Family>): string {
+  const out = new Out();
+  const pages = writablePages(data.pages) ? data.pages : undefined;
+  const inherited: Inherited = isWritableFormat(data.format) ? { format: data.format } : {};
+  const definitions = inherited.format === undefined ? {} : writableDefinitions(data);
+  out.line(0, declLine(['pages'], data.title, data, DOC, { labelKey: 'title', skip: ['type', ...Object.keys(definitions), ...(pages ? ['pages'] : [])] }));
+  writeDefinitions(out, definitions);
+  for (const page of pages ?? []) {
+    const { diagram, ...rest } = page;
+    const view = isFileRef(diagram) ? { ...rest, file: diagram.file } : isDiagram(diagram) ? rest : page;
+    out.blank();
+    out.line(0, declLine(['page', formatWord(String(page.id))], page.name, view, PAGE, { labelKey: 'name', skip: ['id'] }));
+    if (!isDiagram(diagram)) continue;
+    for (const text of writeDocument(diagram, families, inherited).trimEnd().split('\n')) {
+      if (text === '') out.blank();
+      else out.line(1, text);
+    }
+  }
+  return out.toString();
+}

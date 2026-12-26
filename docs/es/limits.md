@@ -1,0 +1,357 @@
+# Límites y errores comunes
+
+Cómo leer un error, cuáles son los más comunes y qué tan grande puede ser un diagrama.
+
+- [Leer un error](#leer-un-error)
+- [Errores comunes](#errores-comunes)
+- [Cosas que fallan sin error](#cosas-que-fallan-sin-error)
+- [Límites](#límites)
+- [Tamaño y velocidad](#tamaño-y-velocidad)
+
+## Leer un error
+
+```oak invalid
+flow right
+a "Pedido"
+b "Pagado" [stauts: prop]
+a -> c
+```
+
+```text
+3:13 Campo desconocido «stauts» en el nodo. ¿Quisiste decir «status»?
+4:6 Conexión a → c: no existe el nodo "c".
+```
+
+Cada error tiene `line` (línea), `column` (columna) y `message` (mensaje). El mensaje dice qué escribir. `validate(text)` te da la lista.
+
+## Errores comunes
+
+**La primera línea no es un tipo.** Un diagrama siempre empieza con su tipo.
+
+```oak invalid
+a "Pedido"
+b "Pagado"
+a -> b
+```
+
+```text
+1:1 La primera línea debe ser el tipo de diagrama (flow, architecture, gantt, sequence, er, class, state, mindmap, gitgraph, chart, wireframe), no «a». ¿Quisiste decir «er»?
+```
+
+**Sin espacios alrededor de la flecha.** Escribe `a -> b`.
+
+```oak invalid
+flow
+a "Pedido"
+b "Pagado"
+a->b
+```
+
+```text
+4:1 id: solo letras, números, _ . -
+```
+
+**Dos conexiones en una línea.** Escribe dos líneas.
+
+```oak invalid
+flow
+a "Pedido"
+b "Pagado"
+c "Enviado"
+a -> b -> c
+```
+
+```text
+5:8 Una conexión por línea: separa a -> b -> c en dos líneas.
+5:8 Se esperaba ":" seguido de la etiqueta, no «->». Escribe una conexión por línea.
+```
+
+**Un color sin comillas.** El `#` empieza un comentario, así que se pierde el final de la línea. Escribe `[fill: "#e0f2fe"]`.
+
+```oak invalid
+flow
+a "Pedido" [fill: #e0f2fe]
+```
+
+```text
+2:12 Texto sobrante después de las comillas: ponlo dentro de las comillas.
+```
+
+**Algo de `format 2` en un archivo que no lo tiene.** Escribe [`flow format 2`](language.md#format-2). Aquí es un nombre como color de una pieza. Un estilo, un paquete, una animación, un ícono propio o un `radius` dan el mismo mensaje.
+
+```oak invalid
+flow
+a "Pedido" [fill: red]
+```
+
+```text
+2:13 esto necesita el formato 2: escribe format 2 en la primera línea del .oak ([format: 2] en una línea pages), o "format": 2 en la raíz del JSON
+```
+
+**Un estilo, un color, un paquete, una animación o un ícono propio que no existe.** `validate` lo da como un problema. El dibujo sigue sin él.
+
+```oak invalid
+flow format 2
+style .critico [fill: teal]
+a "Pedido" [class: critco]
+b "Pagado" [fill: marca]
+a -> b [carry: moneda]
+```
+
+```text
+3:13 no existe el estilo ".critco". ¿Quisiste decir «critico»?
+4:13 no existe el color "marca".
+5:9 no existe el paquete "moneda".
+```
+
+**Un número demasiado grande o demasiado pequeño.** El mensaje dice desde dónde y hasta dónde va.
+
+```oak invalid
+flow format 2
+a "Pedido" [radius: 80, opacity: 40]
+```
+
+```text
+2:13 radius va de 0 a 64
+2:25 opacity va de 0 a 1
+```
+
+**Un ícono propio que Oak no puede leer.** El mensaje dice por qué. Las [reglas](icons.md#tus-propios-íconos) están en la página de los íconos.
+
+```oak invalid
+flow format 2
+icon caja "<svg><rect width='8' height='8'/></svg>"
+a "Pedido" [icon: own:caja]
+```
+
+```text
+2:6 el .svg no dice su tamaño: necesita viewBox, o width y height
+```
+
+**Un archivo para una versión más nueva.** Actualiza `oak-format`.
+
+```oak invalid
+flow format 9
+a "Pedido"
+```
+
+```text
+1:6 Este archivo usa el formato 9 y este programa entiende hasta el 2.
+```
+
+**Una etiqueta sin los dos puntos.** Escribe `a -> b : paga`.
+
+```oak invalid
+flow
+a "Pedido"
+b "Pagado"
+a -> b paga
+```
+
+```text
+4:8 Se esperaba ":" seguido de la etiqueta, no «paga». Escribe una conexión por línea.
+```
+
+**Una palabra que conocen dos campos.** Escribe la clave: `status: prop`.
+
+```oak invalid
+architecture
+a "Pedidos" [prop]
+```
+
+```text
+2:14 «prop» es ambiguo en el nodo: escribe variant: prop o status: prop.
+```
+
+**Una caja sin nombre.** En architecture una caja necesita un título o un `tech`.
+
+```oak invalid
+architecture
+api
+```
+
+```text
+2:1 nodo: falta title o tech
+```
+
+**Una tecnología o un ícono que no existe.** El mensaje muestra cómo se escribe uno. Todos los nombres están en las [listas de esta guía](icons.md).
+
+```oak invalid
+architecture
+db "Pedidos" [tech: postgress]
+```
+
+```text
+2:15 tecnología desconocida: "postgress". Escribe una del catálogo de Oak, como postgres, react o aws.lambda. ¿Quisiste decir «postgres»?
+```
+
+**Un estado sin la palabra `state`.**
+
+```oak invalid
+state
+idle "Libre"
+```
+
+```text
+2:1 Se esperaba state, start, end, choice, fork, join, history, junction, deep-history, entry-point, exit-point, terminate o una transición (a -> b), no «idle».
+```
+
+**Una columna al inicio de la línea.** Las columnas, los miembros y las tareas van indentados.
+
+```oak invalid
+er
+entity users
+id uuid
+```
+
+```text
+3:1 Se esperaba entity id o una relación (a ||--o{ b), no «id». Las columnas van indentadas bajo su entidad.
+```
+
+**Una fecha o una tarea incompleta.**
+
+```oak invalid
+gantt
+section "Construcción"
+  api "API" [start: 2027-1-4, duration: 2w]
+  web "Web" [after: api]
+```
+
+```text
+3:14 fecha: YYYY-MM-DD
+4:3 tarea: falta duration o end (o milestone: true)
+```
+
+**Una forma sin posición.** Agrega `@ x,y`. Recibes un mensaje por `x` y otro por `y`.
+
+```oak invalid
+flow
+a "Pedido"
+shape s1 rect "Mira"
+```
+
+```text
+3:1 Entrada inválida: se esperaba número, recibido indefinido
+3:1 Entrada inválida: se esperaba número, recibido indefinido
+```
+
+**El mismo id dos veces.** Cada pieza necesita su propio id. El error muestra la segunda.
+
+```oak invalid
+flow
+a "Pedido"
+a "Pagado"
+```
+
+```text
+3:1 Id repetido: "a".
+```
+
+**Una conexión sin sus piezas.** La conexión no las crea. Escribe primero una línea por pieza, como `pedido "Pedido"`.
+
+```oak invalid
+flow
+pedido -> pagado
+```
+
+```text
+2:1 Conexión pedido → pagado: no existe el nodo "pedido".
+```
+
+**Una rama que no existe.** En un git graph, escribe `branch fix` antes de `checkout fix`. El mensaje lo dice de otra forma.
+
+```oak invalid
+gitgraph
+commit "Inicio"
+checkout fix
+```
+
+```text
+1:1 gitgraph: no se puede hacer checkout de "fix": la rama no existe. Créala antes con { "do": "branch" }.
+```
+
+## Cosas que fallan sin error
+
+- Un `step` de `animate` con un id que no existe se ignora. También el id de una zona, de un carril, de un namespace, de un estado con otros estados dentro o de una forma libre. En las [acciones](scenes.md#las-acciones-de-un-paso) debajo de un paso no es así: pueden nombrar esas piezas, y un id que no existe es un problema.
+- Los pasos de un `animate` sin preset no se usan, salvo que uno de ellos tenga acciones.
+- `rotate` en un estado con otros estados dentro se conserva en el texto, pero no se dibuja.
+- `shadow` no se dibuja con el tema `print`. Con `shadow: none`, los otros campos de la sombra no hacen nada.
+- `radius` no hace nada en una pieza que no es una caja, como una decisión o una nota.
+- Una forma libre `icon` dibuja solo íconos propios y de las bibliotecas de productos. Con un nombre incluido, `si:` o `cloud:`, su lugar queda vacío.
+- Sin `format 2`, el texto sobre un `fill` claro sigue blanco con el tema `dark` y no se lee. Escribe `format 2` en la primera línea, o agrega `textColor: "#1e1a16"`.
+- Un `chart` cuyas series tienen más o menos números que categorías se dibuja igual.
+
+## Límites
+
+### Lo que el SVG no tiene
+
+El SVG de `render` y el canvas de `paint` son solo el dibujo. No tienen el `title`, el `kicker`, el `lead` ni la leyenda. `mount`, `run`, `<oak-diagram>` y `OakDiagram` sí los muestran, alrededor del dibujo.
+
+Los [paquetes](scenes.md#paquetes) y los textos de los [pasos](animation.md#pasos) solo están en un dibujo que se mueve.
+
+Los nombres de las series y de las partes de un [gráfico](types/chart.md) están en la leyenda. Por eso, para un gráfico con varios colores, usa uno de esos cuatro.
+
+### Lo que tú defines
+
+| Cosa | Límite |
+|---|---|
+| colores, estilos, paquetes y animaciones | 100 de cada uno en un archivo, con los de todas sus páginas |
+| íconos propios | 40 en un archivo, y 256 KB entre todos |
+| uno de esos íconos | 32 KB, y 500 elementos, uno dentro de otro hasta 16 niveles |
+| el nombre de cualquiera de ellos | 40 caracteres |
+| una animación | de `100ms` a `60s`, con 20 puntos |
+| lo que mueve una animación | `x` e `y` hasta 4000 píxeles a cada lado, `rotate` hasta 3600 grados a cada lado, `scale` de 0 a 4 |
+| el `size` de un paquete | de 6 a 64 píxeles |
+| las acciones de un diagrama | 200, una debajo de otra hasta 8 niveles |
+| un `send` | 12 conexiones |
+| `times` y `count` | 600 |
+| paquetes de `send` al mismo tiempo | 60; los de `carry` no cuentan |
+| una vuelta con acciones | 60 segundos |
+
+Cómo usarlos está en [escenas](scenes.md). Los límites de los aspectos están junto a cada campo, en [estilos](styles.md#esquinas-bordes-y-degradados).
+
+Si algo pasa un límite, siempre hay un mensaje. La mayoría son errores, y no se dibuja nada. En cuatro casos el dibujo sigue, y el mensaje está en los [`warnings`](api.md#render) de `render`:
+
+- un ícono con demasiados elementos o niveles: queda fuera;
+- demasiados paquetes de `send` al mismo tiempo;
+- una vuelta de más de 60 segundos;
+- una vuelta que se repite demasiado: se dibujan solo sus primeras veces.
+
+### Lo demás
+
+- La biblioteca solo lee `.oak`.
+- Muestra y no edita: una persona no puede cambiar el diagrama con el ratón.
+- No abre otros archivos: una `page` con `file` no se puede dibujar.
+- La página debe venir de un servidor web. Si la abres como archivo, el diagrama no carga.
+- Si tu sitio tiene una `Content-Security-Policy`, su `script-src` debe tener `'wasm-unsafe-eval'`. Sin eso, los diagramas flow, architecture, er, class y state no se dibujan.
+- Con esa política, un SVG de `render` que pones dentro de la página necesita además `'unsafe-inline'` en `style-src`. Sin eso, usa `mount`, o pon el SVG en un `<img>`.
+- En una página que tiene `require-trusted-types-for 'script'`, `mount`, `run` y `<oak-diagram>` muestran un error en el lugar del diagrama. Ahí, pon un SVG de `render` en un `<img>`.
+- Un dibujo que tarda más de un minuto se detiene con un error.
+- `validate` da solo el primer id malo de cada diagrama. Corrígelo y revisa otra vez. De los nombres de `format 2` que no existen, los da todos.
+- `gantt`, `chart`, `sequence`, `mindmap`, `gitgraph` y `wireframe` no aceptan posiciones a mano: ahí `@ x,y` es un error, o parte del texto si el texto no tiene comillas.
+- `via` acepta 64 puntos como máximo, `fontSize` va de 8 a 48 y `rotate` de -360 a 360.
+- Con más de 1000 piezas el motor usa una disposición más rápida y menos ordenada. `render` te avisa en `warnings`.
+- `stringify` escribe el texto siempre de la misma forma. Tus notas con `#` y tus espacios se pierden.
+
+## Tamaño y velocidad
+
+Lo que descarga una página, comprimido con gzip:
+
+| Archivo | Tamaño | Cuándo |
+|---|---|---|
+| `oak-format.js` | 47 kB | siempre |
+| `draw.js` | 272 kB | con el primer diagrama |
+| `elk.js` y `elk.wasm` | 1854 kB | con el primer diagrama flow, architecture, er, class o state: buscan los lugares |
+| un archivo de `icons` | 66 kB como máximo | cuando un diagrama usa un ícono de ese archivo |
+
+Tu servidor también debe comprimir los archivos `.wasm`: sin eso, `elk.wasm` pesa 5,8 MB. `elk-node.js` es para Node, y ninguna página lo descarga.
+
+Cuánto tarda un dibujo:
+
+| Dibujo | Tiempo |
+|---|---|
+| el primero, con los archivos ya en el computador | 0,1 segundos |
+| los siguientes, de un tamaño normal | 2 a 12 ms |
+| un flow de 200 cajas | 20 a 33 ms |
+
+Son los números de catorce mediciones en Chrome 159 y Node 24, el 25 de diciembre de 2026, en un computador con un AMD Ryzen 9 5900X que estaba ocupado con otro trabajo. El tuyo dará otros números. Los números de la última están en [measurements.json](../../docs-data/measurements.json).

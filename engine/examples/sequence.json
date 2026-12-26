@@ -1,0 +1,66 @@
+{
+  "type": "sequence",
+  "lang": "en",
+  "kicker": "05 · Checkout",
+  "title": "Sign-in and payment in the online store",
+  "lead": "Every message is numbered in order. The API checks the session, reserves stock and leaves the charge to the external gateway; the result comes back as an event.",
+  "autonumber": true,
+  "participants": [
+    { "id": "customer", "label": "Customer", "kind": "actor" },
+    { "id": "web", "label": "Web app", "kind": "participant", "icon": "browser" },
+    { "id": "api", "label": "Checkout API", "kind": "service", "tech": "nestjs" },
+    { "id": "redis", "label": "Sessions", "kind": "database", "tech": "redis" },
+    { "id": "db", "label": "Orders", "kind": "database", "tech": "postgres" },
+    { "id": "gateway", "label": "Payment gateway", "kind": "external", "icon": "payment" },
+    { "id": "events", "label": "Payment events", "kind": "queue", "tech": "gcp.pubsub" }
+  ],
+  "steps": [
+    { "from": "customer", "to": "web", "label": "types email and password" },
+    { "from": "web", "to": "api", "label": "POST /login", "activate": true },
+    { "from": "api", "to": "redis", "label": "look for an active session" },
+    { "from": "redis", "to": "api", "label": "no session", "kind": "reply" },
+    {
+      "block": "alt",
+      "label": "valid credentials",
+      "steps": [
+        { "from": "api", "to": "api", "label": "sign JWT" },
+        { "from": "api", "to": "redis", "label": "save session · TTL 30 min", "kind": "async" },
+        { "from": "api", "to": "web", "label": "200 · token", "kind": "reply", "deactivate": true }
+      ],
+      "else": [
+        {
+          "label": "invalid credentials",
+          "steps": [
+            { "from": "api", "to": "web", "label": "401 · try again", "kind": "reply", "status": "risk" },
+            { "note": "After 5 failed tries the account is locked for 15 min.", "over": ["web", "api"] }
+          ]
+        }
+      ]
+    },
+    { "divider": "Cart and payment" },
+    {
+      "block": "loop",
+      "label": "for each product in the cart",
+      "steps": [
+        { "from": "web", "to": "api", "label": "reserve stock", "activate": true },
+        { "from": "api", "to": "db", "label": "UPDATE stock … FOR UPDATE" },
+        { "from": "api", "to": "web", "label": "reserved", "kind": "reply", "deactivate": true }
+      ]
+    },
+    { "from": "web", "to": "api", "label": "confirm payment", "activate": true },
+    { "from": "api", "to": "gateway", "label": "create payment intent", "activate": true },
+    { "note": "Idempotent by order id", "over": ["gateway"], "side": "right" },
+    { "from": "gateway", "to": "api", "label": "202 · pending", "kind": "reply", "deactivate": true },
+    {
+      "block": "opt",
+      "label": "charge approved",
+      "steps": [
+        { "from": "gateway", "to": "events", "label": "payment.approved", "kind": "async" },
+        { "from": "events", "to": "api", "label": "deliver event", "kind": "async", "status": "prop" },
+        { "from": "api", "to": "db", "label": "mark order as paid" }
+      ]
+    },
+    { "from": "api", "to": "web", "label": "order confirmed", "kind": "reply", "deactivate": true },
+    { "from": "web", "to": "customer", "label": "shows the receipt", "kind": "reply" }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "categories": [
+    "android"
+  ],
+  "count": 76,
+  "id": "android",
+  "label": "Android",
+  "licence": {
+    "holder": "Google LLC",
+    "source": "draw.io c601cf8 · Sidebar-Android.js",
+    "sourceLicence": "draw.io (jgraph/drawio, Apache-2.0 code). Stencil licence: not for use in or with Atlassian products or the Atlassian marketplace; diagram output is unrestricted.",
+    "terms": "Icons converted from the draw.io libraries. Trademarks belong to their owners. Check the vendor's own icon terms at https://developer.android.com/distribute/marketing-tools/brand-guidelines before redistribution.",
+    "trademark": "Android is a trademark of Google LLC.",
+    "url": "https://developer.android.com/distribute/marketing-tools/brand-guidelines"
+  },
+  "shards": 1,
+  "skipped": 31,
+  "status": "ready",
+  "version": "8d39b8cbf97c"
+}

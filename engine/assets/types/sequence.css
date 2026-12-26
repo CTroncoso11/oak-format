@@ -1,0 +1,40 @@
+/* Sequence */
+svg .sq-line { fill: none; stroke: var(--accent); stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
+svg .sq-dash { stroke-dasharray: 5 3; }
+svg .sq-k-reply .sq-line { stroke: var(--muted); stroke-width: 1.2; }
+svg .sq-head { fill: var(--accent); stroke: var(--accent); stroke-width: .6; stroke-linejoin: round; }
+svg .sq-head-open { fill: none; stroke: var(--accent); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+svg .sq-k-reply .sq-head-open { stroke: var(--muted); }
+svg .sq-prop .sq-line { stroke: var(--prop); stroke-dasharray: 5 3; }
+svg .sq-prop .sq-head { fill: var(--prop); stroke: var(--prop); }
+svg .sq-prop .sq-head-open { stroke: var(--prop); }
+svg .sq-risk .sq-line { stroke: var(--risk); }
+svg .sq-risk .sq-head { fill: var(--risk); stroke: var(--risk); }
+svg .sq-risk .sq-head-open { stroke: var(--risk); }
+svg .sq-x { fill: none; stroke: var(--risk); stroke-width: 2; stroke-linecap: round; }
+svg .sq-num { fill: var(--navy); stroke: #FFFFFF; stroke-width: 1.5; }
+svg .sq-prop .sq-num { fill: var(--prop); }
+svg .sq-risk .sq-num { fill: var(--risk); }
+svg .sq-num-t { font-size: 8px; font-weight: 700; fill: #FFFFFF; }
+svg .sq-cap { fill: var(--tile); stroke: var(--blue); stroke-width: 1.25; }
+svg .n-prop + .sq-cap { fill: #F3E7AE; stroke: var(--prop); stroke-dasharray: 5 3; }
+svg .n-risk + .sq-cap { fill: #F7D3DD; stroke: var(--risk); }
+svg .n-ext + .sq-cap { fill: var(--soft); stroke: var(--muted); stroke-dasharray: 2 2; }
+svg .sq-actor { fill: #FFFFFF; stroke: var(--navy); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+svg .sq-actor path { fill: none; }
+svg .sq-actor-prop { stroke: var(--prop); }
+svg .sq-actor-risk { stroke: var(--risk); }
+svg .activation { filter: url(#oak-shadow); }
+svg .t-note { font-size: 9.5px; fill: var(--ink); }
+svg .sq-fold { fill: none; stroke: var(--line); stroke-width: 1; }
+svg .sq-frame-box { fill: rgba(255, 245, 236, .55); stroke: var(--steel); stroke-width: 1; }
+svg .sq-tab { fill: var(--blue); }
+svg .sq-warn .sq-frame-box { fill: rgba(252, 235, 240, .55); stroke: #E39BB0; }
+svg .sq-warn .sq-tab { fill: var(--risk); }
+svg .sq-tab-t { font-size: 9px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; fill: #FFFFFF; }
+svg .sq-guard { font-size: 9.5px; font-weight: 600; fill: var(--blue); }
+svg .sq-else { fill: none; stroke: var(--steel); stroke-width: 1; stroke-dasharray: 5 3; }
+svg .sq-div-line { fill: none; stroke: var(--line); stroke-width: 1; }
+svg .sq-div-t { font-size: 9.5px; font-weight: 600; fill: var(--navy); }
+.legend svg .activation { filter: none; }
+svg .sq-guard { paint-order: stroke; stroke: #FCF9F5; stroke-width: 3px; stroke-linejoin: round; }

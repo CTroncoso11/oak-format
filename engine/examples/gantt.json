@@ -1,0 +1,39 @@
+{
+  "type": "gantt",
+  "lang": "en",
+  "kicker": "07 · Work plan",
+  "title": "Store price service: delivery plan",
+  "lead": "A plan in working days: design closes in November, the build runs in December and a pilot in 3 stores comes before the rollout.",
+  "workdays": true,
+  "today": "2026-12-14",
+  "sections": [
+    {
+      "title": "Analysis and design",
+      "tasks": [
+        { "id": "survey", "name": "Survey of catalog and stores", "start": "2026-11-02", "duration": "2w", "status": "done", "owner": "Architecture" },
+        { "id": "model", "name": "Price data model", "after": "survey", "duration": "1w", "status": "done", "owner": "Architecture" },
+        { "id": "contract", "name": "Contract with the store systems", "after": "survey", "duration": "2w", "status": "done", "owner": "Integrations" },
+        { "id": "design", "name": "Design approved", "after": ["model", "contract"], "milestone": true }
+      ]
+    },
+    {
+      "title": "Build",
+      "tasks": [
+        { "id": "ingest", "name": "Event ingest in batches", "after": "design", "duration": "3w", "status": "active", "progress": 70, "owner": "Core" },
+        { "id": "server", "name": "Price query for the stores", "after": "design", "duration": "3w", "status": "active", "progress": 40, "owner": "Integrations" },
+        { "id": "redis", "name": "Version per store in Redis", "after": "ingest", "duration": "1w", "status": "planned", "owner": "Core" },
+        { "id": "history", "name": "Price history", "after": "ingest", "duration": "2w", "status": "prop", "owner": "Core" },
+        { "id": "load", "name": "Load and retry tests", "after": ["server", "redis"], "duration": "2w", "status": "risk", "owner": "QA" }
+      ]
+    },
+    {
+      "title": "Pilot and rollout",
+      "tasks": [
+        { "id": "pilot", "name": "Pilot in 3 stores", "after": "load", "duration": "3w", "status": "planned", "owner": "Operations" },
+        { "id": "gonogo", "name": "Go / No-Go", "after": "pilot", "milestone": true },
+        { "id": "rollout", "name": "Rollout by region", "after": "gonogo", "duration": "4w", "status": "planned", "owner": "Operations" },
+        { "id": "close", "name": "Project closed", "after": "rollout", "milestone": true }
+      ]
+    }
+  ]
+}

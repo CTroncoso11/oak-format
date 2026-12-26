@@ -1,0 +1,16 @@
+# This file is read by <oak-diagram src="orders.oak">
+state right
+title "Life of an order"
+
+start
+state new "New" [entry: "reserve stock"]
+state paid "Paid"
+state sent "Sent" [do: "track the parcel"]
+state lost "Cancelled" [status: risk]
+end done
+
+start -> new
+new -> paid : card accepted
+new -> lost : no payment
+paid -> sent : parcel left
+sent -> done : delivered

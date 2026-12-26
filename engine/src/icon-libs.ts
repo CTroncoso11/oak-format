@@ -1,0 +1,125 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  ICON_LIB_IDS,
+  IconBodiesFileSchema,
+  IconIndexFileSchema,
+  IconLibMetaSchema,
+  findIconRow,
+  memoryIconCatalog,
+  prepareIndex,
+  type IconBodiesFile,
+  type IconBody,
+  type IconCatalog,
+  type IconIndexFile,
+  type IconLibId,
+  type IconLibMeta,
+  type IconManifest,
+  type IconRef,
+  type PreparedIndex,
+} from './model/icons/index.js';
+import { ROOT } from './platform/root.js';
+
+let dirOverride: string | undefined;
+let manifestCache: IconManifest | undefined;
+let indexFileCache = new Map<IconLibId, IconIndexFile | null>();
+let preparedCache = new Map<IconLibId, PreparedIndex | null>();
+let shardCache = new Map<string, IconBodiesFile | null>();
+
+const iconLibsDir = (): string => dirOverride ?? join(ROOT, 'assets', 'icons');
+
+function resetCaches(): void {
+  manifestCache = undefined;
+  indexFileCache = new Map();
+  preparedCache = new Map();
+  shardCache = new Map();
+}
+
+/** Points the adapter at another icons directory (tests); without arguments restores the default and clears caches. */
+export function useIconLibsDir(dir?: string): void {
+  dirOverride = dir;
+  resetCaches();
+}
+
+export function iconManifest(): IconManifest {
+  if (manifestCache) return manifestCache;
+  const dir = iconLibsDir();
+  const libs: IconLibMeta[] = [];
+  if (existsSync(dir)) {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const metaPath = join(dir, entry.name, 'meta.json');
+      if (!existsSync(metaPath)) continue;
+      libs.push(IconLibMetaSchema.parse(JSON.parse(readFileSync(metaPath, 'utf8'))));
+    }
+  }
+  const order: ReadonlyMap<string, number> = new Map(ICON_LIB_IDS.map((id, i) => [id, i]));
+  libs.sort((a, b) => (order.get(a.id) ?? ICON_LIB_IDS.length) - (order.get(b.id) ?? ICON_LIB_IDS.length));
+  manifestCache = { libs };
+  return manifestCache;
+}
+
+const metaOf = (lib: IconLibId): IconLibMeta | undefined => iconManifest().libs.find((meta) => meta.id === lib);
+
+export function iconIndexFile(lib: IconLibId): IconIndexFile | undefined {
+  const meta = metaOf(lib);
+  if (!meta || meta.status !== 'ready') return undefined;
+  if (indexFileCache.has(lib)) return indexFileCache.get(lib) ?? undefined;
+  const path = join(iconLibsDir(), lib, 'index.json');
+  let file: IconIndexFile | undefined;
+  if (existsSync(path)) {
+    const parsed = IconIndexFileSchema.parse(JSON.parse(readFileSync(path, 'utf8')));
+    if (parsed.lib === lib) file = parsed;
+  }
+  indexFileCache.set(lib, file ?? null);
+  return file;
+}
+
+export function iconIndex(lib: IconLibId): PreparedIndex | undefined {
+  if (preparedCache.has(lib)) return preparedCache.get(lib) ?? undefined;
+  const meta = metaOf(lib);
+  const file = iconIndexFile(lib);
+  const index = meta && file ? prepareIndex(meta, file) : undefined;
+  preparedCache.set(lib, index ?? null);
+  return index;
+}
+
+export function iconShardFile(lib: IconLibId, n: number): IconBodiesFile | undefined {
+  const meta = metaOf(lib);
+  if (!meta || meta.status !== 'ready') return undefined;
+  if (!Number.isInteger(n) || n < 0 || n >= meta.shards) return undefined;
+  const key = `${lib}:${n}`;
+  if (shardCache.has(key)) return shardCache.get(key) ?? undefined;
+  const path = join(iconLibsDir(), lib, `bodies-${n}.json`);
+  let file: IconBodiesFile | undefined;
+  if (existsSync(path)) {
+    const parsed = IconBodiesFileSchema.parse(JSON.parse(readFileSync(path, 'utf8')));
+    if (parsed.lib === lib && parsed.shard === n) file = parsed;
+  }
+  shardCache.set(key, file ?? null);
+  return file;
+}
+
+export function iconBody(ref: IconRef): IconBody | undefined {
+  const index = iconIndex(ref.lib);
+  if (!index) return undefined;
+  const row = findIconRow(index, ref.key);
+  if (!row) return undefined;
+  const shard = iconShardFile(ref.lib, row[3]);
+  return shard && Object.hasOwn(shard.icons, ref.key) ? shard.icons[ref.key] : undefined;
+}
+
+function readyIndexes(): readonly PreparedIndex[] {
+  const out: PreparedIndex[] = [];
+  for (const meta of iconManifest().libs) {
+    if (meta.status !== 'ready') continue;
+    const index = iconIndex(meta.id);
+    if (index) out.push(index);
+  }
+  return out;
+}
+
+export const nodeIconCatalog: IconCatalog = memoryIconCatalog(
+  () => iconManifest().libs,
+  readyIndexes,
+);

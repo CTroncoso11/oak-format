@@ -1,0 +1,59 @@
+{
+  "type": "mindmap",
+  "lang": "en",
+  "kicker": "02 · Scope",
+  "title": "Price platform: capability map",
+  "lead": "Five work streams. Each branch keeps its color; what is proposed goes in amber and what is at risk in red.",
+  "layout": "both",
+  "root": {
+    "label": "Price platform",
+    "icon": "payment",
+    "note": "Acme Market · 3 regions",
+    "children": [
+      {
+        "label": "Ingest",
+        "icon": "stream",
+        "children": [
+          { "tech": "gcp.pubsub", "note": "topics per region", "children": [{ "label": "DLQ with retries" }, { "label": "Order by SKU" }] },
+          { "label": "Message validation", "note": "zod · traceable rejects", "status": "exist" },
+          { "label": "SFTP files from the ERP", "icon": "file", "children": [{ "label": "Nightly load" }] }
+        ]
+      },
+      {
+        "label": "Price engine",
+        "icon": "gear",
+        "children": [
+          { "tech": "nestjs", "label": "Core API", "children": [{ "label": "Rules per store format" }, { "label": "Combined promotions" }] },
+          { "tech": "postgres", "note": "current price + history" },
+          { "label": "Dynamic price with AI", "icon": "ai", "status": "prop", "note": "pilot in one city" }
+        ]
+      },
+      {
+        "label": "Stores",
+        "icon": "store",
+        "children": [
+          { "label": "Shop scales", "icon": "scale", "children": [{ "label": "Offline buffer" }, { "label": "Sync per region", "status": "risk" }] },
+          { "label": "POS tills", "icon": "payment" },
+          { "label": "Electronic labels", "status": "prop" }
+        ]
+      },
+      {
+        "label": "Analytics",
+        "icon": "analytics",
+        "children": [
+          { "tech": "gcp.bigquery", "children": [{ "label": "Margin per category" }, { "label": "Elasticity" }] },
+          { "tech": "gcp.looker", "note": "sales dashboards" }
+        ]
+      },
+      {
+        "label": "Operations",
+        "icon": "monitor",
+        "children": [
+          { "tech": "grafana", "children": [{ "label": "Latency SLO" }] },
+          { "label": "Alerts of price drift", "icon": "bell", "status": "open" },
+          { "label": "Runbooks and on-call", "icon": "file" }
+        ]
+      }
+    ]
+  }
+}

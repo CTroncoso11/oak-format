@@ -1,0 +1,68 @@
+architecture right format 2
+title "Un pedido, de la tienda a tu puerta"
+lead "El pedido viaja como un paquete, el banco responde con su recibo y el almacén lo convierte en cajas que salen a reparto."
+legend off
+
+color marca "#c33c00"
+color papel "#fff6ef"
+color durazno "#ffdcc7"
+color listo "#2f7d4f"
+color menta "#e4f3e9"
+color carton "#a8703a"
+
+style node [radius: 14, shadow: soft, shadowColor: marca, shadowY: 8, shadowBlur: 20, shadowOpacity: 0.16]
+style edge [weight: 1.8, headSize: 1.2]
+style .centro [fill: papel, fillTo: durazno, fillAngle: 120, stroke: marca, weight: 2]
+style .externo [stroke: gray, dash: [6, 4], shadow: none]
+style .camino [color: marca, weight: 3]
+style .avisos [color: gray, dash: [2, 5], carry: aviso, every: 1600ms, speed: slow]
+
+motion latido 500ms
+  at 0% [scale: 1]
+  at 40% [scale: 1.08, ease: back]
+  at 100% [scale: 1, ease: out]
+
+packet pedido "Pedido" [color: marca, shape: pill, size: 18, trail]
+packet cobro [icon: payment, color: marca, size: 26]
+packet recibo "Pagado" [color: listo, shape: pill, size: 18]
+packet caja [icon: own:caja, color: carton, shape: square, size: 28]
+packet aviso [color: gray, size: 8]
+
+icon caja "<svg viewBox='0 0 24 24'><g fill='none' stroke='currentColor' stroke-width='1.8' stroke-linejoin='round'><path d='M12 3l8 4v10l-8 4-8-4V7z'/><path d='M4 7l8 4 8-4M12 11v10'/></g></svg>"
+icon camion "<svg viewBox='0 0 24 24'><g fill='none' stroke='currentColor' stroke-width='1.8' stroke-linejoin='round'><path d='M2 6h12v11H2z'/><path d='M14 10h4l4 4v3h-8z'/><circle cx='7' cy='18' r='2'/><circle cx='18' cy='18' r='2'/></g></svg>"
+
+cliente "Cliente" [tech: mobile, stereotype: "app"] @ 0,104
+tienda "Tienda" [tech: nestjs, stereotype: "servicio", lines: ["carro · total"], class: centro] @ 280,90
+banco "Banco" [icon: lock, stereotype: "externo", class: externo] @ 580,0
+pedidos "Pedidos" [tech: postgres, stereotype: "base de datos"] @ 580,104
+almacen "Almacén" [icon: store, stereotype: "servicio", lines: ["arma · embala"]] @ 880,90
+reparto "Reparto" [icon: own:camion, stereotype: "camión"] @ 880,270
+casa "Tu casa" [icon: user, stereotype: "destino"] @ 430,270
+
+cliente -> tienda : compra [class: camino]
+tienda -> banco : cobra
+tienda -> pedidos : guarda
+tienda -> almacen : prepara [class: camino, via: [456 196, 806 196, 806 141], exit: bottom, enter: left]
+pedidos -> almacen : cambios [class: avisos]
+almacen -> reparto : carga [class: camino]
+reparto -> casa : entrega [class: camino]
+
+animate scene loop
+  step : "El cliente compra" hold 2200ms
+    send pedido cliente -> tienda [over: 1200ms]
+      play latido on tienda
+  step : "El banco cobra y devuelve el recibo"
+    send cobro tienda -> banco
+      set banco [fill: menta, stroke: listo, over: 300ms]
+      send recibo banco -> tienda [delay: 300ms]
+        set tienda -> banco [color: listo, weight: 3, over: 300ms]
+        play latido on tienda
+  step : "Se guarda y se prepara a la vez"
+    send pedido tienda -> pedidos
+      set pedidos [fill: menta, over: 300ms]
+    send pedido tienda -> almacen [over: 1200ms]
+      play latido on almacen [times: 2]
+  step : "Tres cajas salen a reparto" hold 4s
+    send caja almacen -> reparto -> casa [count: 3, every: 400ms, over: 2s, ease: linear]
+      play latido on casa
+      set casa [fill: menta, stroke: listo, shadowColor: listo, over: 400ms, ease: out]

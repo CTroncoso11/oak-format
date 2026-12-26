@@ -1,0 +1,37 @@
+/* Chart */
+svg .ch-c0 { color: var(--s0); }
+svg .ch-c1 { color: var(--s1); }
+svg .ch-c2 { color: var(--s2); }
+svg .ch-c3 { color: var(--s3); }
+svg .ch-c4 { color: var(--s4); }
+svg .ch-c5 { color: var(--s5); }
+svg .ch-c6 { color: var(--s6); }
+svg .ch-c7 { color: var(--s7); }
+svg .ch-prop { color: var(--prop); }
+svg .ch-risk { color: var(--risk); }
+
+svg .ch-bar { fill: currentColor; }
+svg .ch-bar.ch-prop { fill: var(--prop-soft); stroke: var(--prop); stroke-width: 1.2; stroke-dasharray: 4 2; }
+svg .ch-seg { stroke: #FFFFFF; stroke-width: 1; }
+svg .ch-seg.ch-prop { stroke: var(--prop); stroke-dasharray: 4 2; }
+svg .ch-line { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+svg .ch-line.ch-prop { stroke-dasharray: 6 4; }
+svg .ch-area { fill: currentColor; opacity: .16; stroke: none; }
+svg .ch-dot { fill: #FFFFFF; stroke: currentColor; stroke-width: 2; }
+svg .ch-slice { fill: currentColor; stroke: #FFFFFF; stroke-width: 2; stroke-linejoin: round; }
+svg .ch-empty { fill: var(--soft); stroke: var(--line); }
+svg .ch-leader { fill: none; stroke: var(--steel); stroke-width: 1; }
+
+svg .ch-grid { stroke: var(--line); stroke-width: 1; }
+svg .ch-axis { stroke: var(--steel); stroke-width: 1.3; }
+svg .ch-tick { font-size: 10px; fill: var(--muted); }
+svg .ch-cat { font-size: 11px; fill: var(--ink); }
+svg .ch-unit { font-size: 9.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; fill: var(--muted); }
+svg .ch-val { font-size: 9.5px; font-weight: 700; fill: var(--blue); }
+svg .ch-val-halo { paint-order: stroke; stroke: #FFFFFF; stroke-width: 3px; stroke-linejoin: round; }
+svg .ch-val-in { fill: #FFFFFF; }
+svg .ch-val-dark { fill: var(--ink); }
+svg .ch-val-total { fill: var(--navy); }
+svg .ch-total { font-size: 22px; font-weight: 900; fill: var(--navy); }
+svg .ch-caption { font-size: 9.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; fill: var(--muted); }
+svg .ch-name { font-size: 12px; font-weight: 600; fill: var(--navy); }
