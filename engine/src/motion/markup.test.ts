@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { parseDiagram, renderDiagram } from '../render/index.js';
+import { addClass, addStyle, attributeOf, classesOf, elementsIn, isElement, readMarkup, setAttribute, wrapChildren, writeMarkup } from './markup.js';
+
+const first = (markup: string) => {
+  const el = readMarkup(markup).children.find(isElement);
+  if (!el) throw new Error('no element');
+  return el;
+};
+
+describe('the tree of a drawing', () => {
+  it('gives back the same text when nothing changes', async () => {
+    const drawings = [
+      { type: 'flow', nodes: [{ id: 'a', label: 'A & <b> "c"' }, { id: 'b', label: 'B', kind: 'decision' }], edges: [{ from: 'a', to: 'b', label: 'x > y' }] },
+      { type: 'er', entities: [{ id: 'u', name: 'U', columns: [{ name: 'id', type: 'int', pk: true }] }] },
+    ];
+    for (const drawing of drawings) {
+      const { svg } = await renderDiagram(parseDiagram(drawing));
+      expect(writeMarkup(readMarkup(svg))).toBe(svg);
+    }
+  });
+
+  it('keeps comments, styles, sections and tags that do not match', () => {
+    for (const text of ['<!-- <g> --><g a="1>2"/>', '<style>a>b{c:"</g>"}</style>', '<![CDATA[<g>]]>x', '<g><rect></g></p>y', 'only text', '']) expect(writeMarkup(readMarkup(text))).toBe(text);
+  });
+
+  it('writes, changes and takes away attributes, with their text escaped', () => {
+    const el = first('<rect x="1"/>');
+    setAttribute(el, 'y', '"<&>');
+    expect(writeMarkup(el)).toBe('<rect x="1" y="&quot;&lt;&amp;&gt;"/>');
+    expect(attributeOf(el, 'y')).toBe('"<&>');
+    setAttribute(el, 'x', '$&');
+    setAttribute(el, 'y', undefined);
+    expect(writeMarkup(el)).toBe('<rect x="$&amp;"/>');
+  });
+
+  it('does not take for an attribute what is inside the value of another', () => {
+    const el = first('<g data-id="g class=" class="a"/>');
+    setAttribute(el, 'class', 'b');
+    expect(writeMarkup(el)).toBe('<g data-id="g class=" class="b"/>');
+    setAttribute(el, 'class', undefined);
+    setAttribute(el, 'id', undefined);
+    expect(writeMarkup(el)).toBe('<g data-id="g class="/>');
+  });
+
+  it('adds classes once and styles after the own ones', () => {
+    const el = first('<g class="a" style="fill:red;"></g>');
+    addClass(el, 'b');
+    addClass(el, 'b');
+    addStyle(el, 'fill:blue');
+    expect(classesOf(el)).toEqual(['a', 'b']);
+    expect(attributeOf(el, 'style')).toBe('fill:red;fill:blue');
+  });
+
+  it('wraps what is inside and leaves the title out', () => {
+    const el = first('<g><title>t</title><rect/><defs/></g>');
+    wrapChildren(el, 'in', ({ name }) => name === 'defs');
+    expect(writeMarkup(el)).toBe('<g><title>t</title><defs/><g class="in"><rect/></g></g>');
+    expect([...elementsIn(el)].map(({ name }) => name)).toEqual(['title', 'defs', 'g', 'rect']);
+  });
+});

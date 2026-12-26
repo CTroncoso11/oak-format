@@ -1,0 +1,46 @@
+{
+  "type": "sequence",
+  "title": "Login",
+  "autonumber": true,
+  "participants": [
+    { "id": "cli", "label": "Cliente", "kind": "actor" },
+    { "id": "web", "kind": "participant" },
+    { "id": "api", "label": "Core API", "kind": "service", "tech": "nestjs", "status": "exist" },
+    { "id": "db", "kind": "database", "icon": "db" },
+    { "id": "q", "kind": "queue", "status": "prop" },
+    { "id": "ext", "label": "Proveedor externo", "kind": "external" },
+    { "id": "over" }
+  ],
+  "steps": [
+    { "from": "cli", "to": "api", "label": "POST /login", "activate": true },
+    { "from": "api", "to": "db", "label": "SELECT user", "kind": "sync" },
+    { "from": "db", "to": "api", "kind": "reply", "label": "fila" },
+    { "note": "valida hash: bcrypt", "over": ["api"] },
+    { "note": "entre dos", "over": ["api", "db"], "side": "over" },
+    { "note": "a la izquierda", "over": ["cli"], "side": "left" },
+    { "note": "a la derecha", "over": ["ext"], "side": "right" },
+    { "note": "id que parece lado", "over": ["over"] },
+    { "divider": "Autorización" },
+    {
+      "block": "alt",
+      "label": "credenciales ok",
+      "steps": [
+        { "from": "api", "to": "cli", "label": "200", "kind": "reply", "deactivate": true },
+        {
+          "block": "loop",
+          "label": "cada 5 s",
+          "steps": [{ "from": "api", "to": "q", "label": "evento", "kind": "async", "status": "prop" }],
+          "else": []
+        }
+      ],
+      "else": [
+        { "label": "error", "steps": [{ "from": "api", "to": "cli", "label": "401", "kind": "reply" }] },
+        { "steps": [] }
+      ]
+    },
+    { "block": "opt", "steps": [] },
+    { "block": "par", "label": "en paralelo", "steps": [{ "from": "api", "to": "ext", "kind": "create" }], "else": [{ "label": "y", "steps": [{ "from": "api", "to": "web", "kind": "destroy", "activate": false }] }] },
+    { "block": "critical", "steps": [{ "from": "api", "to": "api", "label": "self" }] },
+    { "block": "break", "label": "timeout", "steps": [] }
+  ]
+}

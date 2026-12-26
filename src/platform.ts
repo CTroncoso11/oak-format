@@ -1,4 +1,4 @@
-import { iconStore } from '@engine-web/drawing/icons';
+import { iconStore } from '@engine/icon-reader';
 import type { DrawLang } from '@engine/model/kinds';
 import type { Platform } from '@engine/platform/types';
 import { setAmbientLang } from '@engine/words';

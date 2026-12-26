@@ -7,11 +7,8 @@ import { tsImport } from 'tsx/esm/api';
 
 export const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
-/** The copy of the engine that this package keeps: `npm run engine` writes it. */
-export const ENGINE_COPY = join(ROOT, 'engine');
-
-/** The Oak engine whose source this package is built from. */
-export const ENGINE = resolve(ROOT, process.env.OAK_ENGINE ?? ENGINE_COPY);
+/** The Oak engine: the source that this package is built from. */
+export const ENGINE = join(ROOT, 'engine');
 
 /** The folder where Node finds a package for the code of the engine. */
 export function findPackage(name: string): string | undefined {
@@ -31,12 +28,7 @@ export function packageOf(name: string): string {
 const PLATFORM = join(ENGINE, 'src/platform/index.ts');
 export const ELK = packageOf('@openedges/elk-layout');
 export const ELK_WASM = join(ELK, 'dist/wasm/org_eclipse_elk_wasm_bg.wasm');
-const PREFIXES: readonly [prefix: string, folder: string][] = [
-  ['@engine/', join(ENGINE, 'src')],
-  ['@engine-web/', join(ENGINE, 'web/src')],
-];
-/** The package of the engine that this package shares with it. */
-const SHARED = /^zod$/;
+const ALIAS = '@engine/';
 const VIRTUAL = /^virtual:oak-/;
 const ICON_SHARD = /^virtual:oak-icons\/(\d+)$/;
 
@@ -110,10 +102,8 @@ export function engine(): Plugin {
       order: 'pre',
       handler(id, importer) {
         if (VIRTUAL.test(id)) return `\0${id}`;
-        if (SHARED.test(id)) return this.resolve(id, join(ENGINE, 'src/index.ts'), { skipSelf: true });
-        const alias = PREFIXES.find(([prefix]) => id.startsWith(prefix));
-        const from = importer?.split('?')[0];
-        const path = alias ? join(alias[1], id.slice(alias[0].length)) : id.startsWith('.') && from ? resolve(dirname(from), id) : undefined;
+                const from = importer?.split('?')[0];
+        const path = id.startsWith(ALIAS) ? join(ENGINE, 'src', id.slice(ALIAS.length)) : id.startsWith('.') && from ? resolve(dirname(from), id) : undefined;
         if (path === undefined) return null;
         if (path === join(ROOT, 'src/icons.js')) return '\0virtual:oak-icons';
         if (path === join(ROOT, 'src/elk-node.js')) return '\0virtual:oak-elk-node';

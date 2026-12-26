@@ -23,7 +23,8 @@
   },
   "sideEffects": [
     "./dist/index.js",
-    "./dist/oak-format.js"
+    "./dist/oak-format.js",
+    "./lib/**"
   ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -37,10 +38,17 @@
       "default": "./dist/react.js"
     },
     "./dist/*": "./dist/*",
+    "./engine/*.js": {
+      "types": "./lib/src/*.d.ts",
+      "default": "./lib/src/*.js"
+    },
+    "./assets/*": "./lib/assets/*",
+    "./lib/*": "./lib/*",
     "./package.json": "./package.json"
   },
   "files": [
     "dist",
+    "lib",
     "docs/en",
     "docs/es",
     "docs/images",
@@ -53,7 +61,7 @@
   "scripts": {
     "build": "tsx scripts/build.ts",
     "docs": "tsx docs/images.ts",
-    "engine": "tsx scripts/copy-engine.ts",
+    "engine:watch": "tsx scripts/engine-watch.ts",
     "examples": "tsx scripts/serve.ts",
     "measure": "tsx scripts/measure.ts",
     "typecheck": "tsx scripts/typecheck.ts",
@@ -63,10 +71,26 @@
     "prepublishOnly": "npm run check"
   },
   "peerDependencies": {
-    "react": ">=18"
+    "@openedges/elk-layout": "0.12.7",
+    "jsonc-parser": "^3.3.1",
+    "react": ">=18",
+    "simple-icons": "^16.41.0",
+    "zod": "^4.6.7"
   },
   "peerDependenciesMeta": {
+    "@openedges/elk-layout": {
+      "optional": true
+    },
+    "jsonc-parser": {
+      "optional": true
+    },
     "react": {
+      "optional": true
+    },
+    "simple-icons": {
+      "optional": true
+    },
+    "zod": {
       "optional": true
     }
   },

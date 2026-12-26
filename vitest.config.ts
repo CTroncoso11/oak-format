@@ -8,6 +8,21 @@ const cacheByEngine: Plugin = {
 };
 
 export default defineConfig({
-  plugins: [engine(), cacheByEngine],
-  test: { include: ['test/**/*.test.{ts,tsx}'], testTimeout: 20_000 },
+  test: {
+    projects: [
+      {
+        plugins: [engine(), cacheByEngine],
+        test: { name: 'oak-format', include: ['test/**/*.test.{ts,tsx}'], testTimeout: 20_000 },
+      },
+      {
+        test: {
+          name: 'engine',
+          environment: 'node',
+          include: ['engine/src/**/*.test.ts'],
+          testTimeout: 30_000,
+          hookTimeout: 60_000,
+        },
+      },
+    ],
+  },
 });

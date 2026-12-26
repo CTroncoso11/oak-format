@@ -8,10 +8,10 @@ https://github.com/jgraph/drawio. Its code is under the Apache License 2.0: the 
 stencils, and what comes from them, have other terms: they may not be used in, distributed for use with, or included in
 Atlassian products or the Atlassian marketplace without written permission from draw.io.
 
-The layer-order icons (bring forward, send backward, to front, to back) and the stacking semantics of the order
-commands (one step per command, to front and to back keep the selection's relative order, as in `mxGraph.cellsOrdered`)
-are ported from draw.io (`InlineToolbar.js`, `Editor.js`, `mxGraph.js`) into
-`web/src/components/canvas/order-icons.tsx` and `web/src/spec/stacking.ts`. No draw.io code is bundled.
+The layer-order icons (bring forward, send backward, to front, to back) are in the editor. The stacking semantics of the
+order commands (one step per command, to front and to back keep the selection's relative order, as in
+`mxGraph.cellsOrdered`) are ported from draw.io (`InlineToolbar.js`, `Editor.js`, `mxGraph.js`) into `src/stacking.ts`.
+No draw.io code is bundled.
 
 The geometry of the standard shape library (ISO 5807 flowchart, UML and C4 silhouettes, their proportions, text insets
 and the default C4 colours) in `src/render/shape-geometry.ts`, `src/model/catalog.ts` and

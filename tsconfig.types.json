@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "rootDir": ".",
+    "outDir": "node_modules/.cache/oak-format/types"
+  },
+  "files": ["src/index.ts", "src/react.tsx", "src/virtual.d.ts"],
+  "include": []
+}

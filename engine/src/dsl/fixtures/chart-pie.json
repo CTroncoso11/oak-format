@@ -1,0 +1,1 @@
+{ "type": "chart", "categories": ["Sí", "No"], "series": [{ "name": "Votos", "values": [60, 40] }], "kind": "donut", "legend": true, "showValues": true }

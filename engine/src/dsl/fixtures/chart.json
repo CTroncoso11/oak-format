@@ -1,0 +1,15 @@
+{
+  "type": "chart",
+  "title": "Ventas por mes",
+  "kind": "stacked",
+  "categories": ["Ene", "Feb", "Mar 2027", "1, 2"],
+  "series": [
+    { "name": "Ventas", "values": [12, 19.5, -3, 0] },
+    { "name": "Costos fijos", "values": [8, 9, 7, 1e3], "status": "prop" },
+    { "name": "2027", "values": [], "status": "risk" }
+  ],
+  "unit": "M CLP",
+  "yMin": -10,
+  "yMax": 1000,
+  "showValues": false
+}

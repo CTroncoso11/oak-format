@@ -1,0 +1,30 @@
+{
+  "type": "sankey",
+  "format": 3,
+  "direction": "right",
+  "title": "Pedidos",
+  "unit": "$",
+  "nodes": [
+    {
+      "id": "web",
+      "title": "Sitio web"
+    },
+    {
+      "id": "pagado",
+      "title": "Pagado",
+      "color": "green"
+    }
+  ],
+  "links": [
+    {
+      "from": "web",
+      "to": "tarjeta",
+      "value": 70
+    },
+    {
+      "from": "tarjeta",
+      "to": "pagado",
+      "value": 70.5
+    }
+  ]
+}

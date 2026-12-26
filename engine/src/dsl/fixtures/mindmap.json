@@ -1,0 +1,23 @@
+{
+  "type": "mindmap",
+  "title": "Producto",
+  "layout": "right",
+  "root": {
+    "label": "Producto",
+    "icon": "layers",
+    "children": [
+      {
+        "label": "Crecimiento",
+        "status": "prop",
+        "children": [
+          { "label": "SEO" },
+          { "label": "- con guion", "note": "nota corta" },
+          { "label": "Referidos, campañas [Q3]", "icon": "user", "children": [] }
+        ]
+      },
+      { "tech": "gcp.bigquery", "children": [{ "label": "" }, {}] },
+      { "label": "root" },
+      { "label": "Retención", "status": "risk", "note": "churn # mensual" }
+    ]
+  }
+}

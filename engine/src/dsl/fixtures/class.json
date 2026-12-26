@@ -1,0 +1,27 @@
+{
+  "type": "class",
+  "title": "Dominio de pedidos",
+  "classes": [
+    { "id": "Order", "label": "Pedido", "stereotype": "«entity»", "status": "exist", "attributes": ["+id: UUID", "-items: Item[]", "#total: Money"], "methods": ["+total(): Money", "+save()$"] },
+    { "id": "Item", "attributes": ["sku: string", "f(x) como atributo"], "methods": ["sinParentesis"] },
+    { "id": "Base", "stereotype": "«abstract»", "attributes": [], "methods": [] },
+    { "id": "Serializable", "stereotype": "«interface»", "methods": ["serialize(): string"] },
+    { "id": "Money", "status": "prop" },
+    { "id": "Tag", "attributes": ["attr \"x\"", "  con espacios  "] },
+    { "id": "Customer" }
+  ],
+  "namespaces": [
+    { "id": "ventas", "title": "Ventas", "classes": ["Order", "Item"] },
+    { "id": "comun", "title": "Común", "classes": ["Base", "Serializable"] }
+  ],
+  "relations": [
+    { "from": "Order", "to": "Base", "kind": "inheritance", "label": "extiende" },
+    { "from": "Order", "to": "Serializable", "kind": "implementation" },
+    { "from": "Order", "to": "Item", "kind": "composition", "fromCard": "1", "toCard": "1..*" },
+    { "from": "Order", "to": "Tag", "kind": "aggregation", "toCard": "*" },
+    { "from": "Order", "to": "Customer", "kind": "association", "label": "pertenece a" },
+    { "from": "Order", "to": "Money", "kind": "dependency" },
+    { "from": "Item", "to": "Tag" }
+  ],
+  "positions": { "Order": { "x": 10, "y": 10 }, "ventas": { "x": 0, "y": 0 } }
+}

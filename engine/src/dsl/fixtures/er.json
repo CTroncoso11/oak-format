@@ -1,0 +1,30 @@
+{
+  "type": "er",
+  "title": "Modelo de datos",
+  "direction": "right",
+  "entities": [
+    {
+      "id": "users",
+      "label": "Usuarios",
+      "status": "exist",
+      "columns": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "email", "type": "varchar(255)", "key": "uk", "nullable": false, "note": "único, en minúsculas" },
+        { "name": "full name", "type": "text", "nullable": true },
+        { "name": "org_id", "key": "fk" }
+      ]
+    },
+    { "id": "orders", "columns": [{ "name": "total", "type": "numeric(10, 2)" }, { "name": "tags", "type": "text[]" }] },
+    { "id": "orgs", "status": "prop", "columns": [] },
+    { "id": "audit" }
+  ],
+  "relations": [
+    { "from": "users", "to": "orders", "label": "hace", "fromCard": "one", "toCard": "zero-many", "identifying": false },
+    { "from": "orgs", "to": "users", "fromCard": "zero-one", "toCard": "many", "identifying": true, "status": "prop" },
+    { "from": "users", "to": "audit", "fromCard": "many", "toCard": "one", "identifying": true },
+    { "from": "audit", "to": "orgs", "fromCard": "zero-many", "toCard": "zero-one", "identifying": false },
+    { "from": "orders", "to": "audit" },
+    { "from": "orders", "to": "orgs", "label": "parcial", "toCard": "many" }
+  ],
+  "positions": { "users": { "x": 0, "y": 0 }, "orders": { "x": 300, "y": 0 } }
+}

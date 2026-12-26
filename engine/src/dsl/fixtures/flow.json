@@ -1,0 +1,171 @@
+{
+  "type": "flow",
+  "title": "Flujo completo",
+  "kicker": "Prueba · flow",
+  "lead": "Cubre cada campo: tipos de nodo, carriles, posiciones y tipos de conexión.",
+  "direction": "down",
+  "aspect": 2,
+  "iconColor": "brand",
+  "legend": false,
+  "nodes": [
+    {
+      "id": "s",
+      "kind": "start"
+    },
+    {
+      "id": "start",
+      "kind": "start",
+      "label": "Inicio"
+    },
+    {
+      "id": "recv",
+      "label": "Recibir, validar y guardar",
+      "sub": "payload JSON",
+      "icon": "db",
+      "status": "exist",
+      "fill": "#E0F2FE"
+    },
+    {
+      "id": "act",
+      "kind": "action",
+      "label": "Acción explícita",
+      "tech": "gcp.pubsub"
+    },
+    {
+      "id": "ok",
+      "kind": "decision",
+      "label": "¿Válido?",
+      "stroke": "#b23a48"
+    },
+    {
+      "id": "f",
+      "kind": "fork"
+    },
+    {
+      "id": "n1",
+      "kind": "note",
+      "label": "Nota: \"con comillas\" y # numeral",
+      "status": "open"
+    },
+    {
+      "id": "title",
+      "label": "Un id que es palabra clave",
+      "status": "risk"
+    },
+    {
+      "id": "lane",
+      "label": "[corchetes] @ 1,2"
+    },
+    {
+      "id": "e",
+      "kind": "end",
+      "status": "prop"
+    }
+  ],
+  "lanes": [
+    {
+      "id": "core",
+      "title": "Core ingest",
+      "nodes": [
+        "start",
+        "recv",
+        "act"
+      ]
+    },
+    {
+      "id": "vacio",
+      "title": "Carril vacío",
+      "nodes": []
+    },
+    {
+      "id": "db",
+      "title": "PostgreSQL",
+      "nodes": [
+        "ok",
+        "f"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "s",
+      "to": "start"
+    },
+    {
+      "from": "start",
+      "to": "recv",
+      "label": ""
+    },
+    {
+      "from": "recv",
+      "to": "act",
+      "kind": "flow",
+      "route": "curved",
+      "line": "dotted",
+      "weight": "thick",
+      "color": "blue"
+    },
+    {
+      "from": "act",
+      "to": "ok",
+      "kind": "both",
+      "route": "straight",
+      "color": "#7c3aed"
+    },
+    {
+      "from": "ok",
+      "to": "f",
+      "label": "sí",
+      "kind": "ret"
+    },
+    {
+      "from": "ok",
+      "to": "e",
+      "label": "no: rechazar [todo]",
+      "kind": "prop",
+      "line": "solid",
+      "weight": "thin"
+    },
+    {
+      "from": "f",
+      "to": "n1",
+      "kind": "risk"
+    },
+    {
+      "from": "f",
+      "to": "title",
+      "kind": "sync"
+    },
+    {
+      "from": "title",
+      "to": "lane",
+      "kind": "async"
+    },
+    {
+      "from": "lane",
+      "to": "e",
+      "label": "-> fin",
+      "kind": "plain"
+    }
+  ],
+  "positions": {
+    "s": {
+      "x": 0,
+      "y": 0
+    },
+    "recv": {
+      "x": 120.5,
+      "y": -40,
+      "locked": true
+    },
+    "core": {
+      "x": 10,
+      "y": 20
+    },
+    "fantasma": {
+      "x": 1,
+      "y": 2,
+      "locked": true
+    }
+  }
+}

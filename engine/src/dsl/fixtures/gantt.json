@@ -1,0 +1,25 @@
+{
+  "type": "gantt",
+  "title": "Plan completo",
+  "today": "2027-01-10",
+  "scale": "week",
+  "workdays": false,
+  "sections": [
+    {
+      "title": "Diseño",
+      "tasks": [
+        { "id": "a", "name": "Análisis", "start": "2027-01-04", "duration": "1.5w", "status": "done", "progress": 100, "owner": "Arquitectura y datos" },
+        { "id": "b", "name": "Contrato", "start": "2027-01-04", "end": "2027-01-15", "status": "active", "progress": 40 },
+        { "id": "m", "name": "Diseño aprobado", "after": ["a", "b"], "milestone": true }
+      ]
+    },
+    {
+      "title": "Construcción, pruebas",
+      "tasks": [
+        { "id": "c", "name": "Implementación", "after": "m", "duration": "10d", "status": "risk", "milestone": false },
+        { "id": "d", "name": "Propuesta", "after": "c", "duration": "2w", "status": "prop" },
+        { "id": "e", "name": "Planificada", "after": "d", "duration": "1d", "status": "planned" }
+      ]
+    }
+  ]
+}

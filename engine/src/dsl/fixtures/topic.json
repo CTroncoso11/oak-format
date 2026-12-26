@@ -1,0 +1,43 @@
+{
+  "type": "topic",
+  "format": 3,
+  "id": "pedidos",
+  "title": "Pedidos",
+  "partitions": 3,
+  "keyName": "cliente",
+  "events": [
+    {
+      "key": "Ana",
+      "label": "creado",
+      "partition": 0,
+      "offset": 0
+    },
+    {
+      "key": "Beto",
+      "label": "creado"
+    },
+    {
+      "label": "revisado"
+    }
+  ],
+  "groups": [
+    {
+      "id": "correo",
+      "title": "Correo",
+      "paceMs": 1500,
+      "stopMs": 2300,
+      "backMs": 7300,
+      "committed": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "reportes"
+    }
+  ],
+  "animate": {
+    "loop": false
+  }
+}

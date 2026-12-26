@@ -1,0 +1,32 @@
+{
+  "type": "wireframe",
+  "title": "Onboarding",
+  "device": "phone",
+  "screens": [
+    {
+      "title": "Login",
+      "device": "tablet",
+      "elements": [
+        { "kind": "navbar", "text": "Mi App", "items": ["Inicio", "Perfil, cuenta"], "icon": "user" },
+        {
+          "kind": "column",
+          "width": "fill",
+          "children": [
+            { "kind": "title", "text": "Bienvenido" },
+            { "kind": "input", "text": "Email", "width": 240, "height": 40, "note": "valida formato" },
+            { "kind": "checkbox", "text": "Recordarme", "checked": true },
+            { "kind": "toggle", "checked": false },
+            { "kind": "slider", "value": 60 },
+            { "kind": "button", "text": "Entrar", "variant": "primary" },
+            { "kind": "button", "text": "Cancelar", "variant": "ghost" },
+            { "kind": "alert", "text": "Error # 42", "variant": "danger" }
+          ]
+        },
+        { "kind": "tabs", "items": [] },
+        { "kind": "row", "children": [] },
+        { "kind": "divider" }
+      ]
+    },
+    { "elements": [] }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "type": "state",
+  "title": "Pedido",
+  "direction": "down",
+  "states": [
+    {
+      "id": "start",
+      "kind": "start"
+    },
+    {
+      "id": "idle",
+      "label": "Inactivo",
+      "entry": "limpiar caché",
+      "exit": "registrar",
+      "do": "esperar",
+      "note": "estado inicial real",
+      "status": "exist",
+      "fill": "#fde68a",
+      "stroke": "#b07d00"
+    },
+    {
+      "id": "running",
+      "label": "Procesando",
+      "kind": "state",
+      "states": [
+        {
+          "id": "s0",
+          "kind": "start"
+        },
+        {
+          "id": "fetch",
+          "label": "Leer"
+        },
+        {
+          "id": "h",
+          "kind": "history"
+        },
+        {
+          "id": "inner",
+          "states": [
+            {
+              "id": "deep",
+              "status": "risk"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c",
+      "kind": "choice",
+      "label": "¿Ok?"
+    },
+    {
+      "id": "fk",
+      "kind": "fork"
+    },
+    {
+      "id": "jn",
+      "kind": "join"
+    },
+    {
+      "id": "empty",
+      "states": []
+    },
+    {
+      "id": "done",
+      "kind": "end",
+      "status": "prop"
+    }
+  ],
+  "transitions": [
+    {
+      "from": "start",
+      "to": "idle"
+    },
+    {
+      "from": "idle",
+      "to": "running",
+      "label": "start()",
+      "route": "curved",
+      "color": "red"
+    },
+    {
+      "from": "running",
+      "to": "c",
+      "kind": "flow"
+    },
+    {
+      "from": "c",
+      "to": "fk",
+      "label": "sí",
+      "kind": "prop"
+    },
+    {
+      "from": "fk",
+      "to": "jn",
+      "kind": "both"
+    },
+    {
+      "from": "jn",
+      "to": "done",
+      "kind": "ret",
+      "line": "dashed",
+      "weight": "normal"
+    }
+  ],
+  "positions": {
+    "idle": {
+      "x": 40,
+      "y": 80,
+      "locked": true
+    },
+    "deep": {
+      "x": 1,
+      "y": 1
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "type": "flow",
+  "nodes": [
+    { "id": "a", "label": "A" },
+    { "id": "b", "label": "B" },
+    { "id": "c", "label": "C" }
+  ],
+  "lanes": [
+    { "id": "l1", "title": "Uno", "nodes": ["c", "a"] },
+    { "id": "l2", "title": "Dos", "nodes": ["b", "b", "fantasma"] }
+  ],
+  "edges": [],
+  "positions": {}
+}

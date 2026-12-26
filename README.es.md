@@ -104,6 +104,20 @@ Todos pueden aparecer [paso a paso](https://openarchkit.dev/es/docs/animation/),
 
 Necesitan `format 3` en la primera línea. Su código se carga solo con el primer diagrama que los usa.
 
+## Compilar y probar
+
+Este repositorio es la casa del código que lee y dibuja `.oak`. Desde un clon:
+
+```sh
+npm ci
+npm run build
+npm run check
+```
+
+`npm run engine:watch -- <carpeta>` vigila el motor y escribe su compilación en `node_modules/oak-format` de esa carpeta.
+
+`oak-format/engine/*` es para el editor de Oak. No promete seguir igual entre versiones.
+
 ## Documentación
 
 - [Primeros pasos](https://openarchkit.dev/es/docs/getting-started/)
@@ -117,8 +131,8 @@ Necesitan `format 3` en la primera línea. Su código se carga solo con el prime
 
 ## Licencia
 
-oak-format es de código abierto, con la [licencia Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0): úsalo, cámbialo y ponlo en tus productos, también en los que vendes. Si le das una copia a otras personas, deja los archivos `LICENSE` y `NOTICE`, y di qué cambiaste. Tus diagramas son tuyos y no necesitan ningún aviso.
+oak-format es de código abierto, con la licencia [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0): úsalo, cámbialo y ponlo en tus productos, también en los que vendes. Si le das una copia a otras personas, deja los archivos `LICENSE` y `NOTICE`, y di qué cambiaste. Tus diagramas son tuyos y no necesitan ningún aviso.
 
-El editor de [Oak](https://openarchkit.dev) es otro programa, con otra licencia.
+El editor de [Oak](https://openarchkit.dev) es otro programa, open-arch-kit, con la licencia PolyForm Shield 1.0.0. Vive en otro repositorio.
 
 El trabajo de otras personas que va adentro, con sus licencias, está en `dist/THIRD_PARTY.md`. Los íconos de marcas y productos son de sus dueños. Los que vienen de draw.io no pueden ir en productos de Atlassian (Jira, Confluence).

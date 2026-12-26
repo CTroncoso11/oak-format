@@ -1,0 +1,37 @@
+{
+  "type": "gantt",
+  "title": "Plan con marcas",
+  "workdays": true,
+  "holidays": ["2026-12-25", "2027-01-01"],
+  "summaries": true,
+  "critical": true,
+  "barText": "owner",
+  "workload": true,
+  "markers": [
+    { "date": "2026-12-31", "label": "Cierre Discovery" },
+    { "date": "2027-02-26", "label": "Límite rollout", "color": "amber" }
+  ],
+  "sections": [
+    {
+      "title": "Discovery",
+      "color": "blue",
+      "tasks": [
+        { "id": "a", "name": "Relevamiento", "start": "2026-12-14", "duration": "2w", "owner": "Comercial", "label": "Fase 1" },
+        { "id": "b", "name": "Laboratorio", "after": "a", "lag": "2d", "duration": "1w", "color": "teal", "label": "Prueba, lote 2" }
+      ]
+    },
+    {
+      "title": "Preparación",
+      "collapsed": true,
+      "tasks": [{ "id": "env", "name": "Ambientes", "start": "2026-12-14", "duration": "1w" }]
+    },
+    {
+      "title": "Piloto",
+      "tasks": [{ "id": "m", "name": "Piloto listo", "after": ["b", "env"], "milestone": true, "color": "green" }]
+    }
+  ],
+  "baseline": {
+    "a": { "start": "2026-12-14", "end": "2026-12-23" },
+    "m": { "start": "2027-01-08", "end": "2027-01-08" }
+  }
+}

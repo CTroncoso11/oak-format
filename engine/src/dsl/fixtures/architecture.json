@@ -1,0 +1,124 @@
+{
+  "type": "architecture",
+  "title": "Arquitectura completa",
+  "direction": "right",
+  "nodes": [
+    {
+      "id": "user",
+      "tech": "mobile",
+      "title": "App de clientes",
+      "icon": "user"
+    },
+    {
+      "id": "ext",
+      "title": "Proveedor",
+      "stereotype": "«external»",
+      "variant": "ext",
+      "width": 180,
+      "box3d": false,
+      "status": "open",
+      "fill": "#0b4f59"
+    }
+  ],
+  "zones": [
+    {
+      "id": "gcp",
+      "title": "GCP · VPC",
+      "kind": "gcp",
+      "note": "southamerica-west1",
+      "nodes": [
+        {
+          "id": "api",
+          "tech": "gcp.cloudrun",
+          "title": "Core API",
+          "lines": [
+            "NestJS",
+            "min ≥ 1"
+          ],
+          "variant": "dark",
+          "status": "exist"
+        },
+        {
+          "id": "db",
+          "tech": "gcp.cloudsql",
+          "box3d": true,
+          "lines": []
+        }
+      ],
+      "zones": [
+        {
+          "id": "run",
+          "title": "Cloud Run",
+          "nodes": [
+            {
+              "id": "job",
+              "title": "Job",
+              "variant": "soft"
+            }
+          ],
+          "zones": []
+        },
+        {
+          "id": "vacia",
+          "title": "Zona vacía",
+          "kind": "plain"
+        }
+      ]
+    },
+    {
+      "id": "store",
+      "title": "Tienda",
+      "kind": "store",
+      "nodes": [
+        {
+          "id": "zone",
+          "title": "Nodo con id reservado",
+          "variant": "risk"
+        }
+      ]
+    },
+    {
+      "id": "country",
+      "title": "País",
+      "kind": "country",
+      "nodes": []
+    }
+  ],
+  "edges": [
+    {
+      "from": "user",
+      "to": "api",
+      "label": "HTTPS 443"
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "label": "SQL",
+      "kind": "sync",
+      "route": "ortho",
+      "line": "dashed",
+      "color": "amber",
+      "weight": "thick"
+    },
+    {
+      "from": "api",
+      "to": "ext",
+      "kind": "both"
+    },
+    {
+      "from": "job",
+      "to": "zone",
+      "kind": "async"
+    }
+  ],
+  "positions": {
+    "api": {
+      "x": 100,
+      "y": 50
+    },
+    "gcp": {
+      "x": 0,
+      "y": 0
+    }
+  }
+}

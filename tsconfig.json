@@ -14,8 +14,7 @@
     "noEmit": true,
     "types": ["node"],
     "paths": {
-      "@engine/*": ["./engine/src/*"],
-      "@engine-web/*": ["./engine/web/src/*"]
+      "@engine/*": ["./engine/src/*"]
     }
   },
   "include": ["src", "build", "scripts", "test", "examples", "docs/*.ts", "vitest.config.ts"]

@@ -13,7 +13,7 @@ export interface MindNode {
   h?: number;
   children: MindNode[];
 }
-type MindNodeInput = {
+export type MindNodeInput = {
   label?: string;
   tech?: string;
   icon?: string;

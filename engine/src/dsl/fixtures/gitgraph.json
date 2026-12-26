@@ -1,0 +1,19 @@
+{
+  "type": "gitgraph",
+  "title": "Ramas",
+  "direction": "down",
+  "mainBranch": "trunk",
+  "actions": [
+    { "do": "commit", "id": "c1", "message": "Inicial", "tag": "v1.0" },
+    { "do": "commit" },
+    { "do": "branch", "name": "feature/login" },
+    { "do": "commit", "message": "Login [WIP]", "kind": "highlight" },
+    { "do": "checkout", "name": "trunk" },
+    { "do": "commit", "id": "fix", "kind": "reverse" },
+    { "do": "merge", "name": "feature/login", "id": "m1", "tag": "v1.1" },
+    { "do": "merge", "name": "feature/login" },
+    { "do": "cherry-pick", "id": "fix", "tag": "v1.1.1" },
+    { "do": "cherry-pick", "id": "c1" },
+    { "do": "commit", "kind": "normal", "message": "" }
+  ]
+}
