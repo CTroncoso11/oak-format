@@ -7,7 +7,7 @@ import { fitPeriod, ms, periodMs } from './own.js';
 import { MOTION_TIMING } from './timeline.js';
 import type { MotionBox, MotionEdge, MotionGraph, Timeline, TimelineStep } from './types.js';
 
-const { ease, revealMs, drawMs, glideMs, marchMs, dim } = MOTION_TIMING;
+const { ease, revealMs, drawMs, glideMs, marchMs, dim, dimLine } = MOTION_TIMING;
 const CAMERA_PAD = 40;
 const CAMERA_MAX_ZOOM = 2;
 const HOVER_DIM = 0.3;
@@ -17,6 +17,7 @@ const PULSE_GROUPS = 4;
 const HIDDEN = 'opacity:0';
 const SHOWN = 'opacity:1';
 const DIMMED = `opacity:${dim}`;
+const DIMMED_LINE = `opacity:${dimLine}`;
 
 export const nodeSelector = (key: string): string => `g.oak-node:is([data-id="${cssString(key)}"],[data-path="${cssString(key)}"])`;
 const edgeSelector = (i: number): string => `g.oak-edge[data-index="${i}"]`;
@@ -161,16 +162,16 @@ function cameraCss(t: Timeline, graph: MotionGraph): string {
   return keyframes('oakm-cam', movement(t.totalMs, lookAt(first), glides)) + plays('g.oak-cam', 'oakm-cam', t, 'transform-box:view-box;transform-origin:0 0;');
 }
 
-/** An element is lit in the steps `places` and dim in the others. */
-function spotlight({ steps, totalMs }: Timeline, places: number[]): string {
+/** An element is lit in the steps `places` and has the look `dimmed` in the others. */
+function spotlight({ steps, totalMs }: Timeline, places: number[], dimmed: string): string {
   const changes: Change[] = [];
   for (const [first, last] of stepRuns(places)) {
     const start = steps[first];
     const after = steps[last + 1];
     if (start && first > 0) changes.push({ atMs: start.startMs, lastsMs: revealMs, look: SHOWN });
-    if (after) changes.push({ atMs: after.startMs, lastsMs: revealMs, look: DIMMED });
+    if (after) changes.push({ atMs: after.startMs, lastsMs: revealMs, look: dimmed });
   }
-  return movement(totalMs, places.includes(0) ? SHOWN : DIMMED, changes);
+  return movement(totalMs, places.includes(0) ? SHOWN : dimmed, changes);
 }
 
 function walkthroughCss(t: Timeline, graph: MotionGraph, carried: ReadonlySet<number>): string {
@@ -181,16 +182,16 @@ function walkthroughCss(t: Timeline, graph: MotionGraph, carried: ReadonlySet<nu
     for (const index of edges) addTo(edgePlaces, index, place);
   });
   const lights = new Map<string, string>();
-  const lit = (selector: string, name: string, places: number[] | undefined): string => {
-    if (!places) return `${selector}{${DIMMED}}`;
-    const id = places.join();
-    const light = lights.get(id) ?? spotlight(t, places);
+  const lit = (selector: string, name: string, places: number[] | undefined, dimmed: string): string => {
+    if (!places) return `${selector}{${dimmed}}`;
+    const id = `${dimmed}|${places.join()}`;
+    const light = lights.get(id) ?? spotlight(t, places, dimmed);
     lights.set(id, light);
     return keyframes(name, light) + plays(selector, name, t);
   };
-  const nodeRules = graph.nodes.map(({ key }, i) => lit(nodeSelector(key), nodeName(i), nodePlaces.get(key)));
+  const nodeRules = graph.nodes.map(({ key }, i) => lit(nodeSelector(key), nodeName(i), nodePlaces.get(key), DIMMED));
   const edgeRules = graph.edges.map(({ index }) =>
-    lit(`${edgeSelector(index)},${labelSelector(index)}${carried.has(index) ? `,${cargoSelector(index)}` : ''}`, edgeName(index), edgePlaces.get(index)),
+    lit(`${edgeSelector(index)},${labelSelector(index)}${carried.has(index) ? `,${cargoSelector(index)}` : ''}`, edgeName(index), edgePlaces.get(index), DIMMED_LINE),
   );
   return nodeRules.join('') + edgeRules.join('') + cameraCss(t, graph);
 }

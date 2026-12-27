@@ -30,7 +30,7 @@ animate build 8s loop
 | Preset | Qué se ve | Textos de los pasos |
 |---|---|---|
 | `build` | las piezas aparecen una tras otra | sí |
-| `walkthrough` | un paso se ve cerca y claro, y el resto se atenúa | sí |
+| `walkthrough` | un paso se ve cerca y claro, y el resto se atenúa; las líneas siguen a la vista | sí |
 | `pulse` | todo está a la vista y las conexiones se mueven | no |
 | `scene` | todo está a la vista y solo se mueven las [acciones de los pasos](scenes.md) | sí |
 

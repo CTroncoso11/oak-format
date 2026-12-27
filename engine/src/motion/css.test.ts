@@ -47,10 +47,18 @@ describe('timelineCss', () => {
     expect(css).toContain('g.oak-cam{transform-box:view-box;transform-origin:0 0;animation:oakm-cam 5100ms linear infinite both}');
   });
 
-  it('walkthrough keeps elements of no step at .25', () => {
+  it('walkthrough keeps the nodes of no step at .25, and the lines at .55: thinner, they would not be seen', () => {
     const css = timelineCss(buildTimeline(graph, { steps: [{ ids: ['a'] }] }, 'walkthrough'), graph);
     expect(css).toContain(`${nodeSelector('c')}{opacity:0.25}`);
-    expect(css).toContain('g.oak-edge[data-index="1"],g.oak-elabel[data-index="1"]{opacity:0.25}');
+    expect(css).toContain('g.oak-edge[data-index="1"],g.oak-elabel[data-index="1"]{opacity:0.55}');
+  });
+
+  it('walkthrough: a line that waits its turn or had it is still seen', () => {
+    const t = buildTimeline(graph, { steps: [{ ids: ['a'] }, { ids: ['a', 'b'] }, { ids: ['c'] }] }, 'walkthrough');
+    const line = framesOf(timelineCss(t, graph), 'oakm-e0');
+    expect(line).toMatch(/^0%\{opacity:0\.55\}/);
+    expect(line).toMatch(/100%\{opacity:0\.55\}$/);
+    expect(line).toContain('{opacity:1}');
   });
 
   it('pulse: quarter-period stagger per edge and no marches under reduced motion', () => {

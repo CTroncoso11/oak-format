@@ -14,6 +14,8 @@ export const MOTION_TIMING = {
   marchMs: MARCH_MS,
   pulseMs: 1800,
   dim: 0.25,
+  /** A line is thin: as dim as a node, it could not be seen in a small drawing. */
+  dimLine: 0.55,
   ease: 'cubic-bezier(.215,.61,.355,1)',
 } as const;
 

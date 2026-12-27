@@ -30,7 +30,7 @@ animate build 8s loop
 | Preset | What you see | Texts of the steps |
 |---|---|---|
 | `build` | the pieces appear one after another | yes |
-| `walkthrough` | one step is near and bright, and the rest is dim | yes |
+| `walkthrough` | one step is near and bright, and the rest is dim; the lines stay in sight | yes |
 | `pulse` | everything is there and the connections move | no |
 | `scene` | everything is there and only the [actions of the steps](scenes.md) move | yes |
 

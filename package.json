@@ -1,6 +1,6 @@
 {
   "name": "oak-format",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "author": "Cristian Troncoso (https://openarchkit.dev)",
   "license": "Apache-2.0",
   "description": "Reads the .oak diagram language and shows it in any web page: text in, diagram out.",
