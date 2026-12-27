@@ -5,6 +5,7 @@ import { iconKeyOf } from '../engine/src/model/icons/names.js';
 import { ICON_LIB_LABEL, type IconBody, type IconLibId, type IconLibMeta, type IconLicence } from '../engine/src/model/icons/types.js';
 import { symbolOf } from './icon-svg.js';
 import { MOVED, NETWORK_WORDS, SCREEN } from './icon-old-names.js';
+import { CISCO_GROUPS, CISCO_NAMES, CISCO_SHORT } from './cisco-names.js';
 import { OWN_NETWORK, ownNetworkBody } from './own-network-icons.js';
 
 /*
@@ -17,6 +18,7 @@ import { OWN_NETWORK, ownNetworkBody } from './own-network-icons.js';
  *   carbon      npm @carbon/icons
  *   slds        npm @salesforce-ux/design-system
  *   material    npm @material-symbols/svg-400
+ *   cisco       what scripts/cisco-svg.ts writes
  */
 const from = process.argv[2];
 if (from === undefined || !existsSync(from)) throw new Error('Say the folder that has the official packages.');
@@ -102,6 +104,13 @@ const android = (): Source[] =>
     return [{ key: iconKeyOf(name), title: words(name).replace(/^./, (c) => c.toUpperCase()), category: 'Screen', body: { vb, body: `<g fill="#3c6e47">${body}</g>` } }];
   });
 
+const cisco = (): Source[] =>
+  svgsIn('cisco').map((file) => {
+    const name = CISCO_NAMES[basename(file, '.svg')] ?? words(basename(file, '.svg')).replace(/[()]/g, '');
+    const title = name.split(' ').map((word) => (CISCO_SHORT.has(word.toLowerCase()) ? word.toUpperCase() : word)).join(' ').replace(/^./, (c) => c.toUpperCase());
+    return { key: iconKeyOf(name), title, category: CISCO_GROUPS.find(([test]) => test.test(name))?.[1] ?? 'Devices', file };
+  });
+
 const network = (): Source[] =>
   Object.entries(OWN_NETWORK).map(([key, icon]) => ({ key, title: icon.title, category: { net: 'Network', machine: 'Machines', safe: 'Security', office: 'Office' }[icon.tile], tags: icon.tags, body: { vb: '0 0 48 48', body: ownNetworkBody(icon) } }));
 
@@ -130,6 +139,10 @@ const LIBRARIES: Partial<Record<IconLibId, Library>> = {
     icons: android(),
     licence: { holder: 'Google LLC', source: '@material-symbols/svg-400 0.51.0, Material Symbols', sourceLicence: 'Apache-2.0', terms: 'Under the Apache License 2.0: the text is in notices/Apache-2.0.txt. Oak gives them a colour.', trademark: 'Android is a trademark of Google LLC.', url: 'https://github.com/google/material-design-icons' },
   },
+  cisco19: {
+    icons: cisco(),
+    licence: { holder: 'Cisco Systems, Inc.', source: 'Cisco network topology icons, .eps files in PMS 3015', sourceLicence: 'Terms of the owner', terms: 'The page of the owner on copyright says (read on 2026-12-27): "Use of these element icons (in an unmodified format) is authorized, without additional permission from Cisco". Do not change the drawings; here only the format of the files is another. It does not speak of putting them inside another program.', trademark: 'Cisco and the product names are trademarks of Cisco Systems, Inc. or its affiliates.', url: 'https://www.cisco.com/c/en/us/about/brand-center/copyright-use.html' },
+  },
   network: {
     icons: network(),
     licence: { holder: 'Cristian Troncoso', source: 'Drawn for Oak', sourceLicence: 'Apache-2.0', terms: 'Part of Oak.', trademark: 'None.', url: 'https://openarchkit.dev' },
@@ -141,7 +154,6 @@ const withoutIcons = (id: IconLibId, holder: string, reason: string, substitutes
   licence: { holder, source: 'None', sourceLicence: 'None', terms: 'Oak has no icons of this library.', trademark: `The names are trademarks of ${holder}.`, url: '' },
 });
 const BLOCKED: IconLibMeta[] = [
-  withoutIcons('cisco19', 'Cisco Systems, Inc.', 'Oak draws its own network icons in place of these.', ['network:router', 'network:switch']),
   withoutIcons('cisco-safe', 'Cisco Systems, Inc.', 'Oak draws its own network icons in place of these.', ['network:firewall', 'network:shield']),
   withoutIcons('active-directory', 'Microsoft Corporation', 'Oak draws its own network icons in place of these.', ['network:directory', 'network:server']),
   withoutIcons('ios', 'Apple Inc.', 'Apple allows its symbols only on its own systems. Oak draws those of Material in their place.', ['android:smartphone']),
@@ -231,6 +243,10 @@ function nameNow(lib: string, key: string): string {
   const twice = once.replace(/-\d+$/, '');
   const forms = [...new Set([key, once, twice, twice.replace(/(?<=[a-z]{2})\d$/, '')])];
   const plain = forms.at(-1) ?? key;
+  if (lib === 'cisco19') {
+    const drawn = forms.flatMap((one) => [`cisco19:${one}`, MOVED[`cisco19:${one}`] ?? '']).find(exists);
+    if (drawn !== undefined) return drawn;
+  }
   if (['cisco19', 'cisco-safe', 'active-directory'].includes(lib)) return `network:${NETWORK_WORDS.find(([test]) => test.test(plain))?.[1] ?? 'device'}`;
   for (const name of forms.flatMap((one) => [`${lib}:${one}`, MOVED[`${lib}:${one}`] ?? ''])) if (exists(name)) return name;
   if (lib === 'aws4' && DATABASE_INSTANCE.test(plain)) return 'aws4:aurora-amazon-rds-instance';

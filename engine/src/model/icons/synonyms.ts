@@ -38,7 +38,7 @@ export const LIB_ALIASES: Readonly<Record<string, IconLibId>> = {
   google: 'gcp',
   azure: 'azure',
   microsoft: 'azure',
-  cisco: 'network',
+  cisco: 'cisco19',
   safe: 'network',
   ibm: 'ibm',
   salesforce: 'salesforce',

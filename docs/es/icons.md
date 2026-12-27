@@ -58,7 +58,7 @@ En un dibujo en inglés, los títulos de las tecnologías generales dependen del
 
 Nombres incluidos: `db`, `server`, `cloud`, `pubsub`, `run`, `cache`, `scale`, `store`, `shield`, `lock`, `key`, `user`, `file`, `clock`, `alert`, `check`, `monitor`, `network`, `sync`, `api`, `history`, `analytics`, `layers`, `filter`, `trash`, `gear`, `queue`, `function`, `bucket`, `container`, `lb`, `cdn`, `gateway`, `firewall`, `browser`, `mobile`, `mail`, `search`, `ai`, `stream`, `registry`, `warehouse`, `vm`, `erp`, `chip`, `bell`, `dashboard`, `scheduler`, `cert`, `cluster`, `payment`, `git`.
 
-Las bibliotecas son `aws4`, `azure`, `gcp`, `ibm`, `salesforce`, `android` y `network`. Los nombres de las bibliotecas `cisco19`, `cisco-safe`, `active-directory` e `ios` de antes siguen sirviendo: Oak dibuja en su lugar un ícono de `network` o de `android`. Para las piezas comunes de una nube, [`tech`](#tecnologías) es más corto: también escribe el título y el texto pequeño.
+Las bibliotecas son `aws4`, `azure`, `gcp`, `ibm`, `salesforce`, `cisco19`, `android` y `network`. Los nombres de las bibliotecas `cisco-safe`, `active-directory` e `ios` de antes siguen sirviendo: Oak dibuja en su lugar un ícono de `network` o de `android`. Para las piezas comunes de una nube, [`tech`](#tecnologías) es más corto: también escribe el título y el texto pequeño.
 
 Un nombre que no existe es un error, con su línea. El mensaje muestra cómo se escribe cada familia.
 

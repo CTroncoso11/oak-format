@@ -1,23 +1,29 @@
 {
   "id": "cisco19",
   "label": "Cisco",
-  "status": "blocked",
-  "reason": "Oak draws its own network icons in place of these.",
-  "substitutes": [
-    "network:router",
-    "network:switch"
+  "status": "ready",
+  "count": 289,
+  "shards": 3,
+  "categories": [
+    "Switches",
+    "Routers",
+    "Data center and storage",
+    "Transport",
+    "Devices",
+    "Wireless",
+    "Security",
+    "Voice and video",
+    "People and places",
+    "Computers"
   ],
-  "count": 0,
-  "shards": 0,
-  "categories": [],
-  "version": "0",
+  "version": "716542cc7da3",
   "skipped": 0,
   "licence": {
     "holder": "Cisco Systems, Inc.",
-    "source": "None",
-    "sourceLicence": "None",
-    "terms": "Oak has no icons of this library.",
-    "trademark": "The names are trademarks of Cisco Systems, Inc..",
-    "url": ""
+    "source": "Cisco network topology icons, .eps files in PMS 3015",
+    "sourceLicence": "Terms of the owner",
+    "terms": "The page of the owner on copyright says (read on 2026-12-27): \"Use of these element icons (in an unmodified format) is authorized, without additional permission from Cisco\". Do not change the drawings; here only the format of the files is another. It does not speak of putting them inside another program.",
+    "trademark": "Cisco and the product names are trademarks of Cisco Systems, Inc. or its affiliates.",
+    "url": "https://www.cisco.com/c/en/us/about/brand-center/copyright-use.html"
   }
 }

@@ -58,7 +58,7 @@ In a drawing in English, the titles of the general technologies depend on the ty
 
 Built-in names: `db`, `server`, `cloud`, `pubsub`, `run`, `cache`, `scale`, `store`, `shield`, `lock`, `key`, `user`, `file`, `clock`, `alert`, `check`, `monitor`, `network`, `sync`, `api`, `history`, `analytics`, `layers`, `filter`, `trash`, `gear`, `queue`, `function`, `bucket`, `container`, `lb`, `cdn`, `gateway`, `firewall`, `browser`, `mobile`, `mail`, `search`, `ai`, `stream`, `registry`, `warehouse`, `vm`, `erp`, `chip`, `bell`, `dashboard`, `scheduler`, `cert`, `cluster`, `payment`, `git`.
 
-The libraries are `aws4`, `azure`, `gcp`, `ibm`, `salesforce`, `android` and `network`. The names of the libraries `cisco19`, `cisco-safe`, `active-directory` and `ios` from before are still good: Oak draws an icon of `network` or `android` in their place. For the common pieces of a cloud, [`tech`](#technologies) is shorter: it also writes the title and the small text.
+The libraries are `aws4`, `azure`, `gcp`, `ibm`, `salesforce`, `cisco19`, `android` and `network`. The names of the libraries `cisco-safe`, `active-directory` and `ios` from before are still good: Oak draws an icon of `network` or `android` in their place. For the common pieces of a cloud, [`tech`](#technologies) is shorter: it also writes the title and the small text.
 
 A name that does not exist is an error, with its line. The message shows how to write each family.
 

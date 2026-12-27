@@ -89,11 +89,13 @@ icon comes from draw.io. Each library has the terms and the trademarks of its ow
 - `azure` — Microsoft Azure: [NOTICE](assets/icons/azure/NOTICE.md)
 - `ibm` — IBM, from Carbon: [NOTICE](assets/icons/ibm/NOTICE.md)
 - `salesforce` — Salesforce: [NOTICE](assets/icons/salesforce/NOTICE.md)
+- `cisco19` — Cisco network topology: [NOTICE](assets/icons/cisco19/NOTICE.md)
 - `android` — Material Symbols: [NOTICE](assets/icons/android/NOTICE.md)
 - `network` — network and office, drawn for Oak: [NOTICE](assets/icons/network/NOTICE.md)
 
-The names of the libraries `cisco19`, `cisco-safe`, `active-directory` and `ios` are still read, and an icon of `network` or
-`android` is drawn for them. Oak has no icons of Cisco or of Apple.
+The names of the libraries `cisco-safe`, `active-directory` and `ios` are still read, and an icon of `network` or
+`android` is drawn for them. The names of `cisco19` that Cisco does not
+give in its files also draw one of `network`. Oak has no icons of Cisco SAFE or of Apple.
 
 ## Brand and cloud icons
 
