@@ -55,7 +55,7 @@ En tu página espera su botón de reproducir. Para que empiece de inmediato, esc
 
 ## Galería
 
-Todos son texto, y todos se mueven. Copia uno y cámbialo. Están en inglés.
+Todos son texto, y casi todos se mueven. Copia uno y cámbialo. Están en inglés.
 
 **Datos que cambian.** El mensaje se abre, la tabla recibe una fila, y los gráficos y el contador la siguen. [Texto](https://github.com/CTroncoso11/oak-format/blob/main/gallery/live-order.oak)
 

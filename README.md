@@ -55,7 +55,7 @@ In your page it waits for its play button. To make it start at once, write `<pre
 
 ## Gallery
 
-All of these are text, and all of them move. Copy one and change it.
+All of these are text, and most of them move. Copy one and change it.
 
 **Data that changes.** The message opens, the table gets a row, and the charts and the counter follow. [Text](https://github.com/CTroncoso11/oak-format/blob/main/gallery/live-order.oak)
 
