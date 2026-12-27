@@ -34,6 +34,8 @@ export interface OakExample {
 
 /** The site of the public guide. The README files link to it: npm shows them without the other files of the package. */
 const SITE = 'https://openarchkit.dev/';
+/** The gallery is not in the package nor in the site: the README files show it from the repository. */
+const IN_REPOSITORY = /^https:\/\/(?:raw\.githubusercontent\.com\/CTroncoso11\/oak-format|github\.com\/CTroncoso11\/oak-format\/blob)\/main\/(.*)$/;
 const IN_GUIDE = /^(es\/)?docs\/(.*)$/;
 
 /** The path of a link of `page` from the root of the repository, with its #, or nothing if it leaves it. */
@@ -45,7 +47,7 @@ export function localLink(page: DocPage, link: string): string | undefined {
     const file = path === '' || path.endsWith('/') ? `docs/${spanish ? 'es' : 'en'}/${path.slice(0, -1) || 'README'}.md` : `docs/${path}`;
     return anchor === undefined ? file : `${file}#${anchor}`;
   }
-  if (/^[a-z]+:/.test(link)) return undefined;
+  if (/^[a-z]+:/.test(link)) return IN_REPOSITORY.exec(link)?.[1];
   return link.startsWith('#') ? page.path + link : posix.join(posix.dirname(page.path), link);
 }
 

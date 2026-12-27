@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { JSDOM } from 'jsdom';
 import { describe, expect, test } from 'vitest';
 import { ROOT, docPages, examplesOf, localLink, nameOf, renderOptions, type DocPage, type OakExample } from '../docs/examples.ts';
+import { GALLERY_OPTIONS, galleryDrawings } from '../docs/gallery.ts';
 import * as oak from '../src/index.ts';
 
 const { parse, render, stringify, validate } = oak;
@@ -12,6 +13,8 @@ const examples = pages.flatMap((page) => examplesOf(page));
 const named = (list: readonly OakExample[]): [string, OakExample][] => list.map((example) => [nameOf(example), example]);
 const right = examples.filter(({ problems }) => problems === undefined);
 const wrong = examples.filter(({ problems }) => problems !== undefined);
+
+const gallery = galleryDrawings();
 
 const { DOMParser } = new JSDOM().window;
 
@@ -79,13 +82,25 @@ describe('.oak examples of the docs', () => {
   });
 });
 
+describe('gallery', () => {
+  test.each(gallery.map((drawing) => [drawing.name, drawing] as const))('%s is right and draws without warnings', async (_name, { text }) => {
+    expect(await validate(text, GALLERY_OPTIONS)).toEqual([]);
+    expect((await render(text, GALLERY_OPTIONS)).warnings).toEqual([]);
+  });
+
+  test('the README shows every drawing', () => {
+    const readme = pages.find(({ path }) => path === 'README.md')?.markdown ?? '';
+    expect(gallery.filter(({ name }) => !readme.includes(`/gallery/${name}.`)).map(({ name }) => name)).toEqual([]);
+  });
+});
+
 describe('links and pictures of the docs', () => {
   test.each(pages.map((page): [string, DocPage] => [page.path, page]))('%s has no broken links', (_path, page) => {
     expect(brokenLinks(page)).toEqual([]);
   });
 
   test('every picture of the docs is made from the example above it', () => {
-    const made = new Set(examples.flatMap(({ picture }) => picture ?? []));
+    const made = new Set([...examples, ...gallery].flatMap(({ picture }) => picture ?? []));
     expect(pages.flatMap(picturesOf).filter((path) => !made.has(join(ROOT, path)))).toEqual([]);
   });
 
@@ -96,9 +111,10 @@ describe('links and pictures of the docs', () => {
 
   test.each(pages.filter(({ path }) => path.startsWith('README')).map((page): [string, DocPage] => [page.path, page]))('%s links only to addresses that work outside of the package', (_path, page) => {
     const inGuide = new Set(pages.filter(({ path }) => path.startsWith('docs/')).flatMap(picturesOf));
+    const inGallery = new Set(gallery.map(({ picture }) => picture));
     expect(linksOf(page).filter((link) => !link.startsWith('https://'))).toEqual([]);
     expect(picturesOf(page)).not.toEqual([]);
-    expect(picturesOf(page).filter((path) => !inGuide.has(path))).toEqual([]);
+    expect(picturesOf(page).filter((path) => !inGuide.has(path) && !inGallery.has(join(ROOT, path)))).toEqual([]);
   });
 });
 
