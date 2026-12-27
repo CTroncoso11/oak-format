@@ -51,7 +51,7 @@ b -> c
 
 ![Three boxes with their own colours; the text on the dark one is white](../images/en/styles-colours.svg)
 
-- `fill` is the inside and `stroke` is the border. Both take `"#rrggbb"`, always in quotes and with six digits. With [`format 2`](#your-own-colours-and-styles) they take names too.
+- `fill` is the inside and `stroke` is the border. Both take `#rrggbb`, or `#rgb` for short, with or without quotes. With [`format 2`](#your-own-colours-and-styles) they take names too.
 - On a dark `fill` the text becomes white by itself.
 - `z` is a whole number. If two pieces overlap, the higher one is in front. The default is 0.
 
@@ -210,7 +210,7 @@ checkout -> reports : nightly copy [class: old]
 
 | Line | What it does |
 |---|---|
-| `color brand "#c33c00"` | gives a name to a colour, always `"#rrggbb"` in quotes |
+| `color brand "#c33c00"` | gives a name to a colour, `#rrggbb` or `#rgb` |
 | `style .critical […]` | a style with a name; you use it with `[class: critical]`, without the dot |
 | `style node […]` | the look of all the pieces: also the tables of er and the classes of class |
 | `style edge […]` | the look of all the connections |

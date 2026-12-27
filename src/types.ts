@@ -7,6 +7,8 @@ export type OakMotion = 'build' | 'walkthrough' | 'pulse' | 'scene';
 export interface OakProblem {
   line: number;
   column: number;
+  /** The column after the last letter of what is wrong. */
+  endColumn?: number;
   message: string;
 }
 

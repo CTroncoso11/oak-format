@@ -80,7 +80,7 @@ a -> b`);
 function validate(text: string, options?: TextOptions): Promise<OakProblem[]>;
 ```
 
-Gives everything that is wrong: the writing, the fields, and the names that point to nothing. An empty list means that the diagram can be drawn. In a file with several pages it looks at all of them.
+Gives everything that is wrong, all at once and in the order of the text: the writing, the fields, and the names that point to nothing. An empty list means that the diagram can be drawn. In a file with several pages it looks at all of them.
 
 ```ts
 import { validate } from 'oak-format';
@@ -93,7 +93,7 @@ export async function report(text: string): Promise<void> {
 
 For example, `3:6 Connection a → c: node "c" does not exist.`
 
-To know if a name exists, it has to draw. So it stops at the first wrong name of each diagram. Correct it and check again. The styles, colours, packets and animations that do not exist, and the names in the actions of a step, all come at once.
+Each problem is on the exact word. `column` is where it starts and `endColumn` is the column after its last letter, so you can underline it. Only when nothing is wrong does it also draw the diagram, for the few things that only the drawing sees.
 
 ## stringify
 
@@ -304,6 +304,7 @@ type OakMotion = 'build' | 'walkthrough' | 'pulse' | 'scene';
 interface OakProblem {
   line: number; // starts at 1
   column: number; // starts at 1
+  endColumn?: number; // the column after the last letter of what is wrong
   message: string;
 }
 

@@ -1,5 +1,6 @@
 import { dslTexts } from '../i18n/dsl.js';
 import { FORMAT_DATA } from '../model/look/rules.js';
+import type { Hint } from './hints.js';
 
 export type TokenKind = 'word' | 'str' | 'punct';
 
@@ -14,6 +15,7 @@ export interface LexError {
   col: number;
   endCol: number;
   message: string;
+  hints?: Hint[];
 }
 
 export interface SourceLine {
@@ -26,6 +28,9 @@ export interface SourceLine {
   /** The raw text between """ that starts at the end of this line. */
   block?: string;
 }
+
+/** The line that names a colour: `color brand #c33c00`. */
+const COLOR_KEYWORD = 'color';
 
 /** Crow's-foot relation arrows (`||--o{`), which contain the punctuation `{` and `}`. */
 const CROW = /^([|}][|o](?:--|\.\.)[|o][|{])(?=\s|$)/;
@@ -63,10 +68,16 @@ function readWord(raw: string, i: number): number {
   return j;
 }
 
+/** Where a `#` is the start of a colour and not of a comment: at a value inside brackets, which a comment would leave open. */
+const isValueStart = (last: Token | undefined, open: number): boolean => open > 0 && last?.kind === 'punct' && last.value !== ']' && last.value !== '}';
+const VALUE_WORD = /^#\w+(?=[\s,\]}]|$)/;
+const COLOR_WORD = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})(?=\s|$)/;
+
 /** `end` is where the line stops being read: at its comment, or after its last character. */
 export function tokenize(raw: string): { tokens: Token[]; errors: LexError[]; end: number } {
   const tokens: Token[] = [];
   const errors: LexError[] = [];
+  let open = 0;
   let i = 0;
   while (i < raw.length) {
     const c = raw[i] ?? '';
@@ -74,7 +85,10 @@ export function tokenize(raw: string): { tokens: Token[]; errors: LexError[]; en
       i++;
       continue;
     }
-    if (c === '#') break;
+    if (c === '#') {
+      const isColor = isValueStart(tokens.at(-1), open) ? VALUE_WORD.test(raw.slice(i)) : tokens.length === 2 && tokens[0]?.value === COLOR_KEYWORD && COLOR_WORD.test(raw.slice(i));
+      if (!isColor) break;
+    }
     const crow = CROW.exec(raw.slice(i));
     if (crow) {
       tokens.push({ kind: 'word', value: crow[1] ?? '', start: i, end: i + (crow[1]?.length ?? 0) });
@@ -88,6 +102,8 @@ export function tokenize(raw: string): { tokens: Token[]; errors: LexError[]; en
       continue;
     }
     if (PUNCT.has(c) || c === ':') {
+      if (c === '[' || c === '{') open++;
+      else if (c === ']' || c === '}') open--;
       tokens.push({ kind: 'punct', value: c, start: i, end: i + 1 });
       i++;
       continue;
@@ -166,9 +182,16 @@ function openingOf(raw: string, first: Token | undefined, second: Token | undefi
     if (after.includes(FENCE)) return undefined;
     const text = after.trimStart();
     const isRest = text !== '' && !text.startsWith('#');
-    return { tokens, ...(isRest ? { error: { col: start + 1, endCol: raw.trimEnd().length + 1, message: dslTexts().data.afterBlock } } : {}) };
+    return { tokens, ...(isRest ? { error: { col: start + 1, endCol: raw.trimEnd().length + 1, message: dslTexts().data.afterBlock, hints: [{ kind: 'add', text: '\n', edits: [{ from: start, to: start, insert: '\n' }] }] } } : {}) };
   }
   return undefined;
+}
+
+/** Whether a line opens a block, in a file whose format has them. */
+export function opensBlock(raw: string): boolean {
+  if (!raw.includes(FENCE)) return false;
+  const [first, second] = tokenize(raw).tokens;
+  return openingOf(raw, first, second) !== undefined;
 }
 
 /** A line of a block without the indent of the line that opens it. */

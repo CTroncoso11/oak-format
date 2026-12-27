@@ -1,6 +1,7 @@
 import './no-eval.ts';
 import type { OakResult } from '@engine/dsl/index';
-import { textDiagnostic } from '@engine/editable-source';
+import { analyze } from '@engine/analysis/analyze';
+import { FIRST_LINE as FIRST, textDiagnostic } from '@engine/editable-source';
 import { isTooDeep } from '@engine/failure';
 import { langFrom } from '@engine/i18n/lang';
 import { inOwnLang } from '@engine/i18n/own-lang';
@@ -35,7 +36,6 @@ type Path = (string | number)[];
 type Reading = OakResult & { text: string; lang: Job['lang'] };
 
 const MAX_PASSES = 5;
-const FIRST = { line: 1, col: 1 };
 const sheetCss = hostCss(css);
 
 const isObject = (value: unknown): value is object => typeof value === 'object' && value !== null;
@@ -63,15 +63,15 @@ function repeatedId(reading: Reading, sheet: Sheet, message: string): OakProblem
   const [, second = FIRST] = pathsWith(id, sheet.diagram, pathOf(reading, sheet))
     .flatMap((path) => reading.locate(path) ?? [])
     .sort((a, b) => a.line - b.line);
-  return problemOf({ line: second.line, col: second.col, message: text });
+  return problemOf({ ...second, message: text });
 }
 
 /** The engine finds the place of an error by its words, so it gets only the text from the sheet on. */
 function problemOfError(reading: Reading, error: unknown, sheet?: Sheet): OakProblem {
   const message = isTooDeep(error) ? serverTexts().live.tooDeep : messageOf(error);
   const before = sheet ? (reading.locate(pathOf(reading, sheet))?.line ?? 1) - 1 : 0;
-  const { line, col } = textDiagnostic(reading.text.split('\n').slice(before).join('\n'), message);
-  return (sheet && repeatedId(reading, sheet, message)) ?? problemOf({ line: line + before, col, message });
+  const { line, ...place } = textDiagnostic(reading.text.split('\n').slice(before).join('\n'), message);
+  return (sheet && repeatedId(reading, sheet, message)) ?? problemOf({ ...place, line: line + before, message });
 }
 
 /** The issues on their place in the text, without those of the fields that the text itself already complains about. */
@@ -125,12 +125,13 @@ async function render(reading: Reading, sheet: Sheet, moment?: number): Promise<
   }
 }
 
+/** Everything that is wrong. The drawing knows a few things more, such as a table that does not fit, but it is slow and it stops at the first one. */
 async function check(reading: Reading): Promise<OakProblem[]> {
-  const found = reading.errors.map(problemOf);
-  if (reading.data === undefined) return found;
+  const { problems } = analyze(reading.text);
+  const found = problems.map(problemOf);
+  if (problems.some(({ isNotice }) => !isNotice)) return found;
   const read = sheetsOf(reading);
   if ('problems' in read) return [...found, ...read.problems];
-  found.push(...problemsAt(reading, read.notices));
   for (const sheet of read.sheets) {
     const out = await render(reading, sheet);
     if ('problem' in out) found.push(out.problem);

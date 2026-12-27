@@ -51,7 +51,7 @@ b -> c
 
 ![Tres cajas con sus propios colores; el texto de la oscura es blanco](../images/es/styles-colours.svg)
 
-- `fill` es el interior y `stroke` es el borde. Los dos aceptan `"#rrggbb"`, siempre entre comillas y con seis dígitos. Con [`format 2`](#tus-propios-colores-y-estilos) aceptan también nombres.
+- `fill` es el interior y `stroke` es el borde. Los dos aceptan `#rrggbb`, o `#rgb` en corto, con comillas o sin ellas. Con [`format 2`](#tus-propios-colores-y-estilos) aceptan también nombres.
 - Sobre un `fill` oscuro el texto pasa a blanco solo.
 - `z` es un número entero. Si dos piezas se tapan, la mayor queda delante. Por defecto es 0.
 
@@ -210,7 +210,7 @@ checkout -> reports : copia nocturna [class: viejo]
 
 | Línea | Qué hace |
 |---|---|
-| `color marca "#c33c00"` | da nombre a un color, siempre `"#rrggbb"` entre comillas |
+| `color marca "#c33c00"` | da nombre a un color, `#rrggbb` o `#rgb` |
 | `style .critico […]` | un estilo con nombre; se usa con `[class: critico]`, sin el punto |
 | `style node […]` | el aspecto de todas las piezas: también las tablas de er y las clases de class |
 | `style edge […]` | el aspecto de todas las conexiones |

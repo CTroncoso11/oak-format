@@ -87,7 +87,7 @@ function readEnd(doc: DocParser, line: SourceLine, shape: JsonObject, path: Path
   if (x && y && isPunct(t[k + 2], ',') && isNumberText(x.value) && isNumberText(y.value)) {
     shape.x2 = Number(x.value);
     shape.y2 = Number(y.value);
-    for (const key of ['x2', 'y2']) doc.mark([...path, key], line, t[k], y);
+    for (const key of ['x2', 'y2']) doc.mark([...path, key], line, key === 'x2' ? x : y);
   } else doc.error(line, dslTexts().overlay.badEnd, t[k], y ?? t[t.length - 1]);
   return { ...line, tokens: [...t.slice(0, k), ...t.slice(k + 4)] };
 }

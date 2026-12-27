@@ -14,6 +14,7 @@ import { applyKnown, isFree, report } from './definition.js';
 import type { DocParser } from './document.js';
 import { durationMs, formatDuration } from '../model/duration.js';
 import { idOf } from './families/shared.js';
+import { addsAfter, fixesTime, type Hint } from './hints.js';
 import { formatWord, isNumberText, quote, type SourceLine, type Token } from './lexer.js';
 import { record, type FieldKind, type FieldTable, type JsonObject } from './values.js';
 import { EDGE_LINES, EDGE_WEIGHTS, SHADOWS, SHAPE_COLORS } from './vocab.js';
@@ -65,7 +66,8 @@ const PACKET_FIELD: FieldTable = { private: 'bool' };
 
 /* ---------- reading ---------- */
 
-const lineError = (doc: DocParser, line: SourceLine, message: string): void => doc.error(line, message, line.tokens[0], line.tokens.at(-1));
+/** `tok` is the first word that does not fit. */
+const lineError = (doc: DocParser, line: SourceLine, message: string, tok = line.tokens[0], hint?: Hint): void => doc.error(line, message, tok, undefined, [], [hint]);
 
 function percentOf(tok: Token | undefined): number | undefined {
   const digits = tok?.kind === 'word' && tok.value.endsWith('%') ? tok.value.slice(0, -1) : '';
@@ -78,7 +80,9 @@ function readPoint(doc: DocParser, line: SourceLine, path: Path): JsonObject | u
   const tail = doc.tail(line, 1, false);
   const at = word?.kind === 'word' && word.value === POINT_WORD && tail.end === 2 ? percentOf(place) : undefined;
   if (at === undefined) {
-    lineError(doc, line, dslTexts().look.badPoint);
+    const isWord = word?.value === POINT_WORD;
+    const isBare = isWord && tail.end === 2 && place?.kind === 'word' && isNumberText(place.value);
+    lineError(doc, line, dslTexts().look.badPoint, isWord ? (line.tokens[tail.end > 2 && percentOf(place) !== undefined ? 2 : 1] ?? word) : word, isBare ? addsAfter(place, '%') : undefined);
     return undefined;
   }
   const frame: JsonObject = { at };
@@ -96,7 +100,7 @@ export function readMotion(doc: DocParser, line: SourceLine): void {
   const duration = t[2]?.kind === 'word' ? durationMs(t[2].value) : undefined;
   const tail = doc.hasData ? doc.tail(line, 1, false) : { end: t.length, attrs: [] };
   if (name === undefined || duration === undefined || tail.end !== 3) {
-    lineError(doc, line, dslTexts().look.badMotion);
+    lineError(doc, line, dslTexts().look.badMotion, name === undefined ? t[0] : duration === undefined ? (t[2] ?? t[1]) : t[3], name !== undefined && duration === undefined && t[2] && tail.end === 3 ? fixesTime(t[2]) : undefined);
     return;
   }
   if (!isFree(doc, line, 'motions', name, t[1])) return;
@@ -127,7 +131,8 @@ function readField(doc: DocParser, line: SourceLine, path: Path): JsonObject | u
   const found = name && name.kind !== 'punct' && isPunct(colon, ':') ? readCells(doc, line, 2, tail.end) : [];
   const [value, more] = found;
   if (!name || !value || more) {
-    lineError(doc, line, dslTexts().data.badPacketField);
+    const isBare = name !== undefined && name.kind !== 'punct' && tail.end === 2 && line.tokens.length >= 2 && colon !== undefined && colon.kind !== 'punct';
+    lineError(doc, line, dslTexts().data.badPacketField, more?.first ?? (isPunct(colon, ':') ? name : (colon ?? name)), isBare ? addsAfter(name, ':') : undefined);
     return undefined;
   }
   doc.mark(path, line);
@@ -153,7 +158,7 @@ export function readPacket(doc: DocParser, line: SourceLine): void {
   const tail = doc.tail(line, 1, false);
   const label = tail.end === 3 && t[2]?.kind === 'str' ? t[2] : undefined;
   if (name === undefined || (tail.end !== 2 && !label)) {
-    lineError(doc, line, dslTexts().look.badPacket);
+    lineError(doc, line, dslTexts().look.badPacket, name === undefined ? t[0] : t[2]);
     return;
   }
   if (!isFree(doc, line, 'packets', name, t[1])) return;
@@ -177,11 +182,11 @@ export function readIcon(doc: DocParser, line: SourceLine): void {
   const name = idOf(t[1]);
   const svg = t[2]?.kind === 'str' ? t[2].value : undefined;
   if (name === undefined || svg === undefined || t.length > 3) {
-    lineError(doc, line, dslTexts().look.badIcon);
+    lineError(doc, line, dslTexts().look.badIcon, t[3] ?? (name === undefined ? t[0] : (t[2] ?? t[1])));
     return;
   }
   if (!isFree(doc, line, 'icons', name, t[1])) return;
-  doc.mark(['icons', name], line, t[1], t[2]);
+  doc.mark(['icons', name], line, isLookName(name) ? t[2] : t[1]);
   if (isLookName(name)) record(doc.data, 'icons')[name] = svg;
   report(doc, line, ['icons', name], iconProblems(name, svg));
 }

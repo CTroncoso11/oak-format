@@ -29,15 +29,16 @@ export const freeKeyOf = (kind: ActionKind): string | undefined => Object.entrie
 /** With quotes, the name of an option is a name like any other. */
 export const isOption = ({ key, first }: AttrItem, table: FieldTable): boolean => key !== undefined && first.kind !== 'str' && Object.hasOwn(table, key);
 
-const bad = (doc: DocParser, line: SourceLine, message: string): undefined => {
-  doc.error(line, message, line.tokens[0], line.tokens.at(-1));
+/** `tok` is the first word that does not fit, or the last one when more are missing. */
+const bad = (doc: DocParser, line: SourceLine, message: string, tok = line.tokens[0]): undefined => {
+  doc.error(line, message, tok);
 };
 
 const readCount: HeadReader = (doc, line, end, path) => {
   const [, piece, from, arrow, to] = line.tokens;
   const on = idOf(piece);
   const isRight = end === 5 && arrow?.value === '->' && from?.kind === 'word' && to?.kind === 'word' && isNumberText(from.value) && isNumberText(to.value);
-  if (on === undefined || !isRight) return bad(doc, line, dslTexts().data.badCount);
+  if (on === undefined || !isRight) return bad(doc, line, dslTexts().data.badCount, on === undefined ? line.tokens[0] : (line.tokens.slice(2, end).find((tok, i) => (i === 1 ? tok.value !== '->' : !isNumberText(tok.value)) || i > 2) ?? line.tokens[end - 1]));
   doc.mark([...path, 'on'], line, piece);
   doc.mark([...path, 'from'], line, from);
   doc.mark([...path, 'to'], line, to);
@@ -48,7 +49,7 @@ const readWrite: HeadReader = (doc, line, end, path) => {
   const [, piece, first] = line.tokens;
   const on = idOf(piece);
   const text = doc.text(line, 2, end);
-  if (on === undefined || text === undefined) return bad(doc, line, dslTexts().data.badWrite);
+  if (on === undefined || text === undefined) return bad(doc, line, dslTexts().data.badWrite, piece ?? line.tokens[0]);
   doc.mark([...path, 'on'], line, piece);
   doc.mark([...path, 'text'], line, first, line.tokens[end - 1]);
   return { on, text };
@@ -62,7 +63,7 @@ const readCamera: HeadReader = (doc, line, end, path): JsonObject | undefined =>
     return { [FOLLOW]: second?.value ?? '' };
   }
   const to = idOf(first);
-  if (end !== 2 || to === undefined || word === FOLLOW) return bad(doc, line, dslTexts().data.badCamera);
+  if (end !== 2 || to === undefined || word === FOLLOW) return bad(doc, line, dslTexts().data.badCamera, end > 2 ? line.tokens[end - 1] : (first ?? line.tokens[0]));
   if (word === ALL) return {};
   doc.mark([...path, 'to'], line, first);
   return { to };
@@ -78,7 +79,7 @@ function readRowHead(doc: DocParser, line: SourceLine, end: number, path: Path):
 
 const readInsert: HeadReader = (doc, line, end, path) => {
   const head = readRowHead(doc, line, end, path);
-  if (!head || head.cells.length === 0) return bad(doc, line, dslTexts().data.badInsert);
+  if (!head || head.cells.length === 0) return bad(doc, line, dslTexts().data.badInsert, line.tokens[1] ?? line.tokens[0]);
   doc.mark([...path, 'row'], line, line.tokens[2], line.tokens[end - 1]);
   head.cells.forEach(({ first, last }, i) => doc.mark([...path, 'row', i], line, first, last));
   return { data: head.data, row: head.cells.map(({ cell }) => cell) };
@@ -89,14 +90,14 @@ const keyReader =
   (doc, line, end, path) => {
     const head = readRowHead(doc, line, end, path);
     const [key, more] = head?.cells ?? [];
-    if (!head || !key || key.cell === null || more) return bad(doc, line, message());
+    if (!head || !key || key.cell === null || more) return bad(doc, line, message(), more?.first ?? line.tokens[end - 1]);
     doc.mark([...path, 'key'], line, key.first, key.last);
     return { data: head.data, key: key.cell };
   };
 
 const readSelect: HeadReader = (doc, line, end, path) => {
   const data = idOf(line.tokens[1]);
-  if (data === undefined || end !== 2) return bad(doc, line, dslTexts().data.badSelect);
+  if (data === undefined || end !== 2) return bad(doc, line, dslTexts().data.badSelect, line.tokens[end - 1]);
   doc.mark([...path, 'data'], line, line.tokens[1]);
   return { data };
 };
@@ -115,7 +116,7 @@ const readData: HeadReader = (doc, line, end, path): JsonObject | undefined => {
 const readValue: HeadReader = (doc, line, end, path) => {
   const head = readRowHead(doc, line, end, path);
   const [value, more] = head?.cells ?? [];
-  if (!head || !value || more) return bad(doc, line, dslTexts().data.badValue);
+  if (!head || !value || more) return bad(doc, line, dslTexts().data.badValue, more?.first ?? line.tokens[end - 1]);
   doc.mark([...path, 'to'], line, value.first, value.last);
   return { data: head.data, to: value.cell };
 };

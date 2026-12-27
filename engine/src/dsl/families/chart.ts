@@ -1,4 +1,5 @@
 import { dslTexts } from '../../i18n/dsl.js';
+import { nearHint } from '../hints.js';
 import { formatWord, isNumberText, type SourceLine } from '../lexer.js';
 import { isPunct, writeAttrs, type Path } from '../context.js';
 import type { DocParser, DocWriter, Family } from '../document.js';
@@ -8,6 +9,7 @@ import { formatAny, isObject, list, type FieldTable, type JsonObject, type JsonV
 import { CHART_KINDS, NEW_CHART_KINDS, STATUSES } from '../vocab.js';
 import { asArray, asRecord, idOf, join } from './shared.js';
 
+const DIRECTIVES: FieldTable = { kind: { enum: CHART_KINDS }, unit: 'str', yMin: 'num', yMax: 'num', showValues: 'bool', categories: 'strs' };
 const SERIES: FieldTable = { name: 'str', values: 'any', status: { enum: STATUSES } };
 const POINT: FieldTable = { size: 'num', label: 'str' };
 const POINTS_WORD = 'points';
@@ -50,7 +52,7 @@ function readPoint(doc: DocParser, line: SourceLine): void {
   const [px, py] = [numberOf(x), numberOf(y)];
   const [first, last] = [group?.[0], group?.at(-1)];
   if (px === undefined || py === undefined || more.length > 0 || (group && !first)) {
-    doc.error(line, dslTexts().data.badPoints, line.tokens[0], line.tokens.at(-1));
+    doc.error(line, dslTexts().data.badPoints, px === undefined ? (x?.[0] ?? line.tokens[0]) : py === undefined ? (y?.[0] ?? x?.[0]) : line.tokens[tail.end - 1]);
     return;
   }
   const point: JsonObject = { x: px, y: py };
@@ -83,7 +85,7 @@ function readLine(doc: DocParser, line: SourceLine, series: JsonValue[]): void {
   doc.consume(line);
   if (doc.hasData && word === POINTS_WORD) readPoint(doc, line);
   else if (word === 'series') readSeries(doc, line, series);
-  else doc.error(line, dslTexts().simple.expectedSeries(line.tokens[0]?.value ?? ''), line.tokens[0]);
+  else doc.error(line, dslTexts().simple.expectedSeries(line.tokens[0]?.value ?? ''), line.tokens[0], undefined, [], [nearHint(line.tokens[0], ['series', ...Object.keys(DIRECTIVES), ...(doc.hasData ? [DATA_WORD, POINTS_WORD] : [])])]);
 }
 
 function writeSeries(w: DocWriter): void {
@@ -96,7 +98,7 @@ function writeSeries(w: DocWriter): void {
 }
 
 export const chart: Family = {
-  directives: { kind: { enum: CHART_KINDS }, unit: 'str', yMin: 'num', yMax: 'num', showValues: 'bool', categories: 'strs' },
+  directives: DIRECTIVES,
   bodyKeys: ['series'],
   dataKeys: ({ points }) => [DATA_WORD, ...(arePoints(points) ? [POINTS_WORD] : [])],
   keywords: ['series'],

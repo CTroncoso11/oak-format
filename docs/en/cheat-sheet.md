@@ -8,7 +8,7 @@ The words of the .oak language on one page, to look up what you do not remember.
 flow right                       # type and direction: right or down
 aspect 2                         # width / height
 a "Text" [status: prop] @ 0,0    # id "Text" [attributes] and, only if you need it, @ x,y
-b "Text" [fill: "#e0f2fe", shadow: deep] @ 240,0  # colours in quotes
+b "Text" [fill: "#e0f2fe", shadow: deep] @ 240,0  # a free colour
 a -> b : label [dashed, blue]    # one connection per line, spaces around the arrow
 
 shape s1 text "Look here" [color: red] @ 240,90
@@ -26,7 +26,7 @@ animate build                    # shows it step by step, in the order of these 
 | something planned, a danger | `[status: prop]`, `[status: risk]` |
 | a dashed, thick or curved line | `[dashed]`, `[thick]`, `[curved]` |
 | a colour from the palette | `teal`, `green`, `amber`, `red`, `gray`, `blue` |
-| a free colour | `"#rrggbb"`, always in quotes |
+| a free colour | `#rrggbb` or `#rgb`, with or without quotes |
 | a name for a colour | `format 2` on the first line, then `color brand "#c33c00"` and `[fill: brand]` |
 | one look for many pieces | `format 2` on the first line, then `style .critical [fill: "#fff1e8", weight: 2.4]` and `[class: critical]` |
 | a shadow: `none`, `soft`, `deep`, `hard` | `[shadow: deep]` |

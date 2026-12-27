@@ -1,7 +1,8 @@
 import { dslTexts } from '../i18n/dsl.js';
+import { nearHint, type Hint } from './hints.js';
 import { formatOfHead, formatWord, type SourceLine } from './lexer.js';
 import { Out, type Path } from './context.js';
-import { FORMAT_DATA, FORMAT_STYLES } from '../model/look/rules.js';
+import { FORMAT_DATA, FORMAT_MAX, FORMAT_STYLES } from '../model/look/rules.js';
 import { DocParser, parseDocument, writeLines, type DocResult, type Family, type Inherited } from './document.js';
 import { FORMAT_KEYWORD, explainDefinitions, formatIssue, isSharedLine, isTooNew, isWritableFormat, readDefinition, writableDefinitions, writeDefinitions } from './look.js';
 import { isObject, list, type FieldTable, type JsonObject } from './values.js';
@@ -36,7 +37,7 @@ function readPage(doc: DocParser, line: SourceLine, families: Record<string, Fam
   const index = pages.length;
   const path: Path = ['pages', index];
   if (!(t[0]?.kind === 'word' && t[0].value === 'page')) {
-    doc.error(line, dslTexts().pages.expectedPage, t[0]);
+    doc.error(line, dslTexts().pages.expectedPage, t[0], undefined, [], [nearHint(t[0], ['page'])]);
     return;
   }
   const id = idOf(t[1]);
@@ -52,7 +53,7 @@ function readPage(doc: DocParser, line: SourceLine, families: Record<string, Fam
   delete page.file;
   if (file !== undefined) {
     page.diagram = { file };
-    doc.mark([...path, 'diagram', 'file'], line);
+    doc.markAs([...path, 'diagram', 'file'], [...path, 'file']);
   }
   if (line.children.length > 0) {
     if (page.diagram !== undefined) doc.error(line, dslTexts().pages.fileAndDiagram, t[0]);
@@ -61,7 +62,7 @@ function readPage(doc: DocParser, line: SourceLine, families: Record<string, Fam
     page.diagram = isObject(sub.data) ? (sub.data as JsonObject) : null;
     for (const e of sub.errors) doc.errors.push({ ...e, path: e.path ? ['pages', index, 'diagram', e.path].join('.') : e.path });
   } else if (page.diagram === undefined) {
-    doc.error(line, dslTexts().pages.missingDiagram, t[0], t[1]);
+    doc.error(line, dslTexts().pages.missingDiagram, t[1]);
   }
   pages.push(page);
 }
@@ -79,7 +80,9 @@ export function parsePagesDocument(roots: SourceLine[], families: Record<string,
     const issue = format === undefined ? undefined : formatIssue(format);
     if (issue !== undefined) {
       if (isTooNew(format)) doc.errors.length = 0;
-      doc.errors.push({ ...(doc.locate([FORMAT_KEYWORD]) ?? doc.span(head)), message: issue, path: FORMAT_KEYWORD });
+      const place = doc.locate([FORMAT_KEYWORD]) ?? doc.span(head);
+      const hint: Hint = { kind: 'use', text: String(FORMAT_MAX), edits: [{ from: place.col - 1, to: place.endCol - 1, insert: String(FORMAT_MAX) }] };
+      doc.errors.push({ ...place, message: issue, path: FORMAT_KEYWORD, hints: isTooNew(format) ? [] : [hint] });
       if (isTooNew(format)) return { data: undefined, errors: doc.errors, locate: () => undefined };
     }
     list(doc.data, 'pages');

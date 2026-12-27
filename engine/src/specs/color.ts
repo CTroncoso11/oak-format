@@ -1,6 +1,7 @@
 /* Colour helpers with no imports, shared by the schema, the renderer and the browser editor. */
 
-export const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+/** `#rrggbb`, or `#rgb` for short. */
+export const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
 /** The name a person gives to a colour or a style. */
 export const LOOK_NAME = /^[a-z][a-z0-9-]{0,39}$/;
@@ -20,10 +21,19 @@ export const isPaletteName = (v: unknown): v is PaletteName => typeof v === 'str
 
 export const isHexColor = (v: unknown): v is string => typeof v === 'string' && HEX_COLOR.test(v);
 
+/** `#abc` as `#aabbcc`; anything else stays. */
+export const longHex = (color: string): string => (color.length === 4 && isHexColor(color) ? color.replace(/[^#]/g, '$&$&') : color);
+
 /** A colour as the person writes it: the palette, `#rrggbb` or the name of a colour of the file. */
 export const isWrittenColor = (v: unknown): v is string => isHexColor(v) || (typeof v === 'string' && LOOK_NAME.test(v));
 
-const channels = (hex: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
+/** The red, the green and the blue of a colour, from 0 to 255. */
+export function channels(hex: string): [number, number, number] {
+  const long = longHex(hex);
+  const at = (i: number): number => parseInt(long.slice(i, i + 2), 16);
+  return [at(1), at(3), at(5)];
+}
+
 const toHex = (c: number[]): string => `#${c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
 
 /** The colour mixed with white: `amount` 0 keeps it, 1 is white. */

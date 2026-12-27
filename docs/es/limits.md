@@ -22,7 +22,7 @@ a -> c
 4:6 Conexión a → c: no existe el nodo "c".
 ```
 
-Cada error tiene `line` (línea), `column` (columna) y `message` (mensaje). El mensaje dice qué escribir. `validate(text)` te da la lista.
+Cada error tiene `line` (línea), `column` (columna) y `message` (mensaje). El mensaje dice qué escribir. `validate(text)` te da la lista completa de una vez.
 
 ## Errores comunes
 
@@ -63,18 +63,17 @@ a -> b -> c
 
 ```text
 5:8 Una conexión por línea: separa a -> b -> c en dos líneas.
-5:8 Se esperaba ":" seguido de la etiqueta, no «->». Escribe una conexión por línea.
 ```
 
-**Un color sin comillas.** El `#` empieza un comentario, así que se pierde el final de la línea. Escribe `[fill: "#e0f2fe"]`.
+**Un color con un dígito de más o de menos.** Después del `#` van 6 dígitos, o 3 en la forma corta.
 
 ```oak invalid
 flow
-a "Pedido" [fill: #e0f2fe]
+a "Pedido" [fill: #e0f2f]
 ```
 
 ```text
-2:12 Texto sobrante después de las comillas: ponlo dentro de las comillas.
+2:19 color libre: #rrggbb o #rgb (6 o 3 dígitos hexadecimales, p. ej. #2f6db5)
 ```
 
 **Algo de `format 2` en un archivo que no lo tiene.** Escribe [`flow format 2`](language.md#format-2). Aquí es un nombre como color de una pieza. Un estilo, un paquete, una animación, un ícono propio o un `radius` dan el mismo mensaje.
@@ -85,7 +84,7 @@ a "Pedido" [fill: red]
 ```
 
 ```text
-2:13 esto necesita el formato 2: escribe format 2 en la primera línea del .oak ([format: 2] en una línea pages), o "format": 2 en la raíz del JSON
+2:19 esto necesita el formato 2: escribe format 2 en la primera línea del .oak ([format: 2] en una línea pages), o "format": 2 en la raíz del JSON
 ```
 
 **Un estilo, un color, un paquete, una animación o un ícono propio que no existe.** `validate` lo da como un problema. El dibujo sigue sin él.
@@ -99,9 +98,9 @@ a -> b [carry: moneda]
 ```
 
 ```text
-3:13 no existe el estilo ".critco". ¿Quisiste decir «critico»?
-4:13 no existe el color "marca".
-5:9 no existe el paquete "moneda".
+3:20 no existe el estilo ".critco". ¿Quisiste decir «critico»?
+4:19 no existe el color "marca".
+5:16 no existe el paquete "moneda".
 ```
 
 **Un número demasiado grande o demasiado pequeño.** El mensaje dice desde dónde y hasta dónde va.
@@ -112,8 +111,8 @@ a "Pedido" [radius: 80, opacity: 40]
 ```
 
 ```text
-2:13 radius va de 0 a 64
-2:25 opacity va de 0 a 1
+2:21 radius va de 0 a 64
+2:34 opacity va de 0 a 1
 ```
 
 **Un ícono propio que Oak no puede leer.** El mensaje dice por qué. Las [reglas](icons.md#tus-propios-íconos) están en la página de los íconos.
@@ -125,7 +124,7 @@ a "Pedido" [icon: own:caja]
 ```
 
 ```text
-2:6 el .svg no dice su tamaño: necesita viewBox, o width y height
+2:11 el .svg no dice su tamaño: necesita viewBox, o width y height
 ```
 
 **Un archivo para una versión más nueva.** Actualiza `oak-format`.
@@ -136,7 +135,7 @@ a "Pedido"
 ```
 
 ```text
-1:6 Este archivo usa el formato 9 y este programa entiende hasta el 3.
+1:13 Este archivo usa el formato 9 y este programa entiende hasta el 3.
 ```
 
 **Una etiqueta sin los dos puntos.** Escribe `a -> b : paga`.
@@ -182,7 +181,7 @@ db "Pedidos" [tech: postgress]
 ```
 
 ```text
-2:15 tecnología desconocida: "postgress". Escribe una del catálogo de Oak, como postgres, react o aws.lambda. ¿Quisiste decir «postgres»?
+2:21 tecnología desconocida: "postgress". Escribe una del catálogo de Oak, como postgres, react o aws.lambda. ¿Quisiste decir «postgres»?
 ```
 
 **Un estado sin la palabra `state`.**
@@ -218,11 +217,11 @@ section "Construcción"
 ```
 
 ```text
-3:14 fecha: YYYY-MM-DD
+3:21 fecha: YYYY-MM-DD
 4:3 tarea: falta duration o end (o milestone: true)
 ```
 
-**Una forma sin posición.** Agrega `@ x,y`. Recibes un mensaje por `x` y otro por `y`.
+**Una forma sin posición.** Agrega `@ x,y`.
 
 ```oak invalid
 flow
@@ -231,8 +230,7 @@ shape s1 rect "Mira"
 ```
 
 ```text
-3:1 Entrada inválida: se esperaba número, recibido indefinido
-3:1 Entrada inválida: se esperaba número, recibido indefinido
+3:7 Entrada inválida: se esperaba número, recibido indefinido
 ```
 
 **El mismo id dos veces.** Cada pieza necesita su propio id. El error muestra la segunda.
@@ -256,6 +254,7 @@ pedido -> pagado
 
 ```text
 2:1 Conexión pedido → pagado: no existe el nodo "pedido".
+2:11 Conexión pedido → pagado: no existe el nodo "pagado".
 ```
 
 **Una rama que no existe.** En un git graph, escribe `branch fix` antes de `checkout fix`. El mensaje lo dice de otra forma.
@@ -267,7 +266,7 @@ checkout fix
 ```
 
 ```text
-1:1 gitgraph: no se puede hacer checkout de "fix": la rama no existe. Créala antes con { "do": "branch" }.
+3:10 gitgraph: no se puede hacer checkout de "fix": la rama no existe. Créala antes con { "do": "branch" }.
 ```
 
 ## Cosas que fallan sin error
@@ -344,7 +343,7 @@ Si algo pasa un límite, siempre hay un mensaje. La mayoría son errores, y no s
 - Con esa política, un SVG de `render` que pones dentro de la página necesita además `'unsafe-inline'` en `style-src`. Sin eso, usa `mount`, o pon el SVG en un `<img>`.
 - En una página que tiene `require-trusted-types-for 'script'`, `mount`, `run` y `<oak-diagram>` muestran un error en el lugar del diagrama. Ahí, pon un SVG de `render` en un `<img>`.
 - Un dibujo que tarda más de un minuto se detiene con un error.
-- `validate` da solo el primer id malo de cada diagrama. Corrígelo y revisa otra vez. De los nombres de `format 2` que no existen, los da todos.
+- `validate` da todos los problemas del texto de una vez. Los pocos que solo ve el dibujo salen cuando el resto está bien, y de esos cada diagrama da el primero.
 - `gantt`, `chart`, `sequence`, `mindmap`, `gitgraph`, `wireframe`, `sankey` y `topic` no aceptan posiciones a mano: ahí `@ x,y` es un error, o parte del texto si el texto no tiene comillas.
 - `via` acepta 64 puntos como máximo, `fontSize` va de 8 a 48 y `rotate` de -360 a 360.
 - Con más de 1000 piezas el motor usa una disposición más rápida y menos ordenada. `render` te avisa en `warnings`.

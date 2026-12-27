@@ -22,7 +22,7 @@ describe('parse', () => {
     const en = parse(text, { lang: 'en' }).errors;
     const es = parse(text, { lang: 'es' }).errors;
     expect(en.length).toBeGreaterThan(1);
-    expect(en[0]).toEqual({ line: 2, column: 3, message: expect.stringMatching(/quote/i) });
+    expect(en[0]).toEqual({ line: 2, column: 3, endColumn: 8, message: expect.stringMatching(/quote/i) });
     expect(es.map(({ line, column }) => [line, column])).toEqual(en.map(({ line, column }) => [line, column]));
     expect(es[0]?.message).not.toBe(en[0]?.message);
   });

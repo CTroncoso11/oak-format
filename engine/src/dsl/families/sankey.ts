@@ -2,6 +2,7 @@ import { sankeyTexts } from '../../i18n/sankey.js';
 import { formatText, formatWord, isNumberText, type SourceLine } from '../lexer.js';
 import { isArrowTok, isPunct, writeAttrs, type Path } from '../context.js';
 import type { DocParser, Family } from '../document.js';
+import { addsAfter } from '../hints.js';
 import { readQuery, writeQuery } from '../query.js';
 import { formatAny, list, type FieldTable, type JsonObject, type JsonValue } from '../values.js';
 import { asArray, asRecord, idOf, join, readDeclTail } from './shared.js';
@@ -37,7 +38,9 @@ function readLink(doc: DocParser, line: SourceLine, links: JsonValue[]): void {
   const to = idOf(second);
   const tail = doc.tail(line, 3, false);
   if (from === undefined || to === undefined || !isPunct(colon, ':') || !amount || tail.end !== 5) {
-    doc.error(line, sankeyTexts().linkSyntax, first, t[t.length - 1]);
+    const lacksColon = t.length === 4 && second !== undefined && colon?.kind === 'word' && isNumberText(colon.value);
+    if (lacksColon) doc.error(line, sankeyTexts().linkSyntax, colon, undefined, [], [addsAfter(second, ':', ' :')]);
+    else doc.error(line, sankeyTexts().linkSyntax, first, t[t.length - 1]);
     return;
   }
   const path: Path = ['links', links.length];

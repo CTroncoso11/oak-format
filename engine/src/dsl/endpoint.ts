@@ -26,7 +26,7 @@ export function readEndpoint(doc: DocParser, line: SourceLine, node: JsonObject 
   const id = idOf(name);
   const address = doc.text(line, 3, tail.end);
   if (id === undefined || method?.kind !== 'word' || address === undefined) {
-    doc.error(line, dslTexts().data.badEndpoint, word, line.tokens.at(-1));
+    doc.error(line, dslTexts().data.badEndpoint, line.tokens[tail.end - 1] ?? word);
     return;
   }
   const endpoints = list(node, 'endpoints');

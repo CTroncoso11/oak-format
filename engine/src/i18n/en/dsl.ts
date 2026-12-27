@@ -175,7 +175,7 @@ export const dslEn: typeof dslEs = {
   look: {
     missingFormat: 'Missing the format number: write format 2.',
     formatInPage: 'The format is of the whole file: it goes on the first line, pages "Name" [format: 2].',
-    badColor: 'Badly written color: use color name "#rrggbb", with the quotes.',
+    badColor: 'Badly written color: use color name "#rrggbb".',
     badStyle: 'Badly written style: use style node, edge, shape or .name, and then [key: value].',
     repeated: (name: string) => `“${name}” is already defined above.`,
     withChildren: 'A definition has no indented lines below it.',
@@ -259,7 +259,7 @@ export const dslEn: typeof dslEs = {
     dateTime: 'ISO date and time: 2026-12-14T10:00:00Z',
     erColumns: 'fromColumns and toColumns go together and with the same number of columns.',
     branchName: 'branch: letters, numbers, _ . / -',
-    freeColor: 'free color: #rrggbb (6 hexadecimal digits, e.g. #2f6db5)',
+    freeColor: 'free color: #rrggbb or #rgb (6 or 3 hexadecimal digits, e.g. #2f6db5)',
     paint: 'color: teal, green, amber, red, gray, blue or #rrggbb',
     zInteger: 'z: an integer',
     zRange: 'z goes from -1000000 to 1000000',

@@ -1,13 +1,13 @@
 import { dslTexts } from '../i18n/dsl.js';
 import { lookTexts } from '../i18n/look.js';
-import type { Diagnostic } from '../source-map.js';
+import { addsAfter, removes, usesInstead, type Hint, type ReadError } from './hints.js';
 import { ARROWS, formatOfHead, formatWord, quote, isNumberText, type SourceLine, type Token } from './lexer.js';
 import { isArrowTok, isPunct, LOCKED_WORD, Out, ParseContext, suggest, type Path, type Span, type Tail } from './context.js';
 import { coerce, formatAny, formatValue, isObject, plain, put, record, ValueReader, type FieldKind, type FieldTable, type JsonObject, type JsonValue } from './values.js';
 import { DIAGRAM_TYPES, DIRECTIONS, includes } from './vocab.js';
 import { ANIMATE_KEYWORD, animateKeys, isAnimateLine, readAnimate, writeAnimate } from './animate.js';
 import { FORMAT_KEYWORD, definitionWords, explainDefinitions, formatIssue, isDefinitionLine, isTooNew, isWritableFormat, readDefinition, writableDefinitions, writeDefinitions } from './look.js';
-import { FORMAT_DATA, FORMAT_STYLES } from '../model/look/rules.js';
+import { FORMAT_DATA, FORMAT_MAX, FORMAT_STYLES } from '../model/look/rules.js';
 import { sceneBlocks, writeSceneBlocks } from './scene-blocks.js';
 import { OVERLAY_KEYWORDS, isOverlayLine, overlayKeys, readOverlay, writeOverlay } from './overlay.js';
 
@@ -122,22 +122,27 @@ const BASE: FieldTable = {
 
 export interface DocResult {
   data: unknown;
-  errors: Diagnostic[];
+  errors: ReadError[];
   locate: (path: Path) => Span | undefined;
 }
 
 function directiveValue(doc: DocParser, line: SourceLine, kind: FieldKind): JsonValue | undefined {
   const t = line.tokens;
+  const [first] = t;
+  if (!first) return undefined;
   const start = isPunct(t[1], ':') ? 2 : 1;
   if (kind === 'str') return doc.text(line, start, t.length);
-  const reader = new ValueReader(line.raw, t, start, t.length, (tok: Token | undefined, m: string) => doc.error(line, m, tok));
+  const reader = new ValueReader(line.raw, t, start, t.length, (tok, m, hint) => doc.error(line, m, tok, undefined, [], [hint]));
   if (kind === 'strs' && !isPunct(t[start], '[')) {
     const out: JsonValue[] = [];
     const stops = new Set([',']);
     while (!reader.done) {
       const v = reader.value(stops);
       if (v) out.push(coerce(v, 'str'));
-      else doc.error(line, dslTexts().document.missingBetweenCommas, t[reader.index]);
+      else {
+        const comma = t[Math.min(reader.index, t.length - 1)] ?? first;
+        doc.error(line, dslTexts().document.missingBetweenCommas, comma, undefined, [], [removes(line, comma)]);
+      }
       if (!reader.skip(',')) break;
     }
     if (!reader.done) doc.error(line, dslTexts().document.extraAfterValues, t[reader.index], t[t.length - 1]);
@@ -153,17 +158,17 @@ function readSet(doc: DocParser, line: SourceLine): void {
   const t = line.tokens;
   const key = t[1];
   if (!key || key.kind === 'punct' || !isPunct(t[2], ':')) {
-    doc.error(line, dslTexts().document.setSyntax, t[0], t[t.length - 1]);
+    doc.error(line, dslTexts().document.setSyntax, key?.kind === 'punct' ? t[0] : (key ?? t[0]), undefined, [], [key && t[2] && key.kind === 'word' && t[2].kind !== 'punct' ? addsAfter(key, ':') : undefined]);
     return;
   }
-  const reader = new ValueReader(line.raw, t, 3, t.length, (tok, m) => doc.error(line, m, tok));
+  const reader = new ValueReader(line.raw, t, 3, t.length, (tok, m, hint) => doc.error(line, m, tok, undefined, [], [hint]));
   const v = reader.value(new Set());
   if (!v) {
     doc.error(line, dslTexts().document.missingValue(key.value), key);
     return;
   }
   put(doc.data, key.value, plain(v));
-  doc.mark([key.value], line);
+  doc.mark([key.value], line, t[3], t[t.length - 1]);
 }
 
 function readPositions(doc: DocParser, line: SourceLine): void {
@@ -183,14 +188,14 @@ function readPositions(doc: DocParser, line: SourceLine): void {
     if ((t.length === 4 || locked) && x && y && isPunct(t[2], ',') && isNumberText(x.value) && isNumberText(y.value)) {
       put(positions, id.value, locked ? { x: Number(x.value), y: Number(y.value), locked: true } : { x: Number(x.value), y: Number(y.value) });
     } else {
-      const v = new ValueReader(child.raw, t, 1, t.length, (tok, m) => doc.error(child, m, tok)).value(new Set());
+      const v = new ValueReader(child.raw, t, 1, t.length, (tok, m, hint) => doc.error(child, m, tok, undefined, [], [hint])).value(new Set());
       if (!v) {
         doc.error(child, dslTexts().document.missingPosition(id.value), id);
         continue;
       }
       put(positions, id.value, plain(v));
     }
-    doc.mark(['positions', id.value], child);
+    doc.mark(['positions', id.value], child, t[1], t[t.length - 1]);
   }
 }
 
@@ -198,6 +203,10 @@ function readPositions(doc: DocParser, line: SourceLine): void {
 export interface Inherited {
   format?: number;
 }
+
+/** `formt 3` is not near any other word of the first line. */
+const formatHint = (tok: Token, next: Token | undefined): Hint | undefined =>
+  next?.kind === 'word' && isNumberText(next.value) && suggest(tok.value, [FORMAT_KEYWORD]) !== '' ? usesInstead(tok, FORMAT_KEYWORD) : undefined;
 
 const isFormatWord = (tok: Token): boolean => tok.kind === 'word' && tok.value === FORMAT_KEYWORD;
 const isHeadWord = (word: string): boolean => word === FORMAT_KEYWORD || includes(DIRECTIONS, word);
@@ -251,16 +260,16 @@ export function parseDocument(roots: SourceLine[], families: Record<string, Fami
       if (value) i++;
       const format = value?.kind === 'word' && isNumberText(value.value) ? Number(value.value) : undefined;
       if (inherited) doc.error(head, dslTexts().look.formatInPage, tok, value);
-      else if (format === undefined) doc.error(head, dslTexts().look.missingFormat, tok, value);
+      else if (format === undefined) doc.error(head, dslTexts().look.missingFormat, value ?? tok, undefined, [], [value ? usesInstead(value, String(FORMAT_MAX)) : addsAfter(tok, String(FORMAT_MAX), ` ${FORMAT_MAX}`)]);
       else {
         const issue = formatIssue(format);
         if (isTooNew(format) && issue !== undefined) {
-          probe.error(head, issue, tok, value, [FORMAT_KEYWORD]);
+          probe.error(head, issue, value, undefined, [FORMAT_KEYWORD]);
           return { data: undefined, errors: probe.errors, locate: () => undefined };
         }
         data.format = format;
-        doc.mark([FORMAT_KEYWORD], head, tok, value);
-        if (issue !== undefined) doc.error(head, issue, tok, value, [FORMAT_KEYWORD]);
+        doc.mark([FORMAT_KEYWORD], head, value);
+        if (issue !== undefined) doc.error(head, issue, value, undefined, [FORMAT_KEYWORD], [value && usesInstead(value, String(FORMAT_MAX))]);
       }
     } else if (includes(DIRECTIONS, tok.value)) {
       data.direction = tok.value;
@@ -270,7 +279,9 @@ export function parseDocument(roots: SourceLine[], families: Record<string, Fami
       if (!doc.hasData && family.headWord.newer?.includes(tok.value)) doc.error(head, lookTexts().needsFormat(FORMAT_DATA), tok);
       doc.mark([family.headWord.key], head, tok);
     } else {
-      doc.error(head, dslTexts().document.badHeadWord(tok.value, allowed.join(', '), suggest(tok.value, allowed)), tok);
+      const hint = formatHint(tok, head.tokens[i + 1]);
+      doc.error(head, dslTexts().document.badHeadWord(tok.value, allowed.join(', '), suggest(tok.value, allowed)), tok, undefined, [], [hint]);
+      if (hint) i++;
     }
   }
   const directives: FieldTable = { ...BASE, direction: { enum: DIRECTIONS }, ...family.directives };
@@ -297,7 +308,8 @@ export function parseDocument(roots: SourceLine[], families: Record<string, Fami
       if (v === undefined) doc.error(line, dslTexts().document.missingValue(word), first);
       else {
         data[word] = v;
-        doc.mark([word], line);
+        const valueAt = isPunct(line.tokens[1], ':') ? 2 : 1;
+        doc.mark([word], line, line.tokens[valueAt] ?? first, line.tokens.at(-1));
       }
       if (line.children.length > 0) doc.error(line.children[0] ?? line, dslTexts().document.directiveWithChildren(word));
     } else body.push(line);

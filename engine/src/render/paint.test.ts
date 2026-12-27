@@ -12,7 +12,7 @@ describe('paintHex', () => {
   });
 
   it('drops anything that is not a palette name or #rrggbb, so it never reaches the SVG', () => {
-    for (const bad of ['#fff', 'red;stroke:url(x)', '"><script>', 'toString', 'constructor']) expect(paintHex(bad), bad).toBeUndefined();
+    for (const bad of ['#ffff', 'red;stroke:url(x)', '"><script>', 'toString', 'constructor']) expect(paintHex(bad), bad).toBeUndefined();
   });
 });
 
@@ -118,7 +118,7 @@ describe('rendered styles', () => {
   });
 
   it('rejects a colour that is neither a palette name nor #rrggbb', () => {
-    const bad = FlowSpecSchema.safeParse({ type: 'flow', nodes: [{ id: 'a', fill: 'red' }], edges: [{ from: 'a', to: 'a', color: '#fff' }] });
+    const bad = FlowSpecSchema.safeParse({ type: 'flow', nodes: [{ id: 'a', fill: 'red' }], edges: [{ from: 'a', to: 'a', color: '#ffff' }] });
     expect(bad.success).toBe(false);
     expect(bad.error?.issues.map((i) => i.path.join('.'))).toEqual(['nodes.0.fill', 'edges.0.color']);
   });

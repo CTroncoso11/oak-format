@@ -24,9 +24,9 @@ export function report(doc: DocParser, line: SourceLine, at: Path, problems: rea
 
 /** Applies the attributes that `table` has; each of the others is an error with the text of `unknown`, and is left out. */
 export function applyKnown(doc: DocParser, line: SourceLine, attrs: readonly AttrItem[], table: FieldTable, target: JsonObject, path: Path, what: string, unknown: (key: string) => string): void {
-  const known = attrs.filter(({ key, first, last }) => {
+  const known = attrs.filter(({ key, first }) => {
     if (key === undefined || Object.hasOwn(table, key)) return true;
-    doc.error(line, unknown(key), first, last, [...path, key]);
+    doc.error(line, unknown(key), first, undefined, [...path, key]);
     return false;
   });
   doc.applyAttrs(line, known, table, target, path, what);

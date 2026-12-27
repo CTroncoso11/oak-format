@@ -34,7 +34,7 @@ export function readChartShape(doc: DocParser, line: SourceLine, shape: JsonObje
   doc.applyAttrs(line, items, QUERY, query, [...path, DATA_WORD], what);
   if (items.length > 0) {
     shape.data = query;
-    doc.mark([...path, DATA_WORD], line, items[0]?.first, items[0]?.last);
+    doc.mark([...path, DATA_WORD], line, items[0]?.start ?? items[0]?.first, items[0]?.last);
   }
   placeFields(doc, line, tail, shape, path, what);
 }

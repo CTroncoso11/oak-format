@@ -4,11 +4,12 @@ import { tapProblems } from '../model/data/scenario-rules.js';
 import { TAP_HINTS } from '../model/data/types.js';
 import type { Tap } from '../model/scene/data.js';
 import { areWritableActions, readActions, writeActions } from './actions.js';
-import { writeAttrs, type Out, type Path } from './context.js';
+import { suggest, writeAttrs, type Out, type Path } from './context.js';
 import { report } from './definition.js';
 import type { DocParser } from './document.js';
 import { idOf } from './families/shared.js';
-import { formatWord, type SourceLine } from './lexer.js';
+import { addsBefore, usesInstead, type Hint } from './hints.js';
+import { formatWord, type SourceLine, type Token } from './lexer.js';
 import { isObject, list, type FieldTable, type JsonObject } from './values.js';
 
 /**
@@ -20,6 +21,13 @@ export const ON_WORD = 'on';
 const TAP_WORD = 'tap';
 const TAP: FieldTable = { hint: { enum: TAP_HINTS } };
 
+/** `on api` lacks its word, and in `on tpa api` it is badly written. */
+function tapHint(tap: Token, piece: Token | undefined): Hint | undefined {
+  if (tap.kind !== 'word' || tap.value === TAP_WORD) return undefined;
+  if (piece === undefined || piece.kind === 'punct') return addsBefore(tap, TAP_WORD, `${TAP_WORD} `);
+  return suggest(tap.value, [TAP_WORD]) === '' ? undefined : usesInstead(tap, TAP_WORD);
+}
+
 export function readTap(doc: DocParser, line: SourceLine): void {
   const [word, tap, piece] = line.tokens;
   const on = idOf(piece);
@@ -28,7 +36,7 @@ export function readTap(doc: DocParser, line: SourceLine): void {
   const taps = isRight ? list(doc.data, 'taps') : [];
   const path: Path = ['taps', taps.length];
   if (!isRight) {
-    doc.error(line, dslTexts().data.badTap, word, line.tokens.at(-1));
+    doc.error(line, dslTexts().data.badTap, tail.end > 3 ? line.tokens[3] : (tap ?? word), undefined, [], [tap ? tapHint(tap, piece) : undefined]);
     readActions(doc, line.children, [...path, 'actions']);
     return;
   }

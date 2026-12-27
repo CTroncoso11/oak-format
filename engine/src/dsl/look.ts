@@ -9,10 +9,10 @@ import { NEW_IN_MOTION, NEW_IN_PACKET, SIDE_KEYS } from '../model/look/newer.js'
 import type { MotionDefinition, PacketDefinition } from '../model/scene/data.js';
 import { iconProblems, motionProblems, packetProblems } from '../model/scene/rules.js';
 import type { Definitions, StyleRule } from '../specs/look.js';
-import type { Diagnostic } from '../source-map.js';
 import { readBody, writeBody } from './body.js';
 import { readDataset, writeDataset } from './dataset.js';
 import { applyKnown, isFree, report } from './definition.js';
+import type { ReadError } from './hints.js';
 import { BLOCK_WORD, FENCE, FORMAT_KEYWORD, flatten, isFence, quote, type SourceLine } from './lexer.js';
 import { BLOCK_READERS, BLOCK_WORDS } from './scene-blocks.js';
 import { POINT_WORD, readIcon, readMotion, readPacket, writeIcon, writeMotion, writePacket } from './moves.js';
@@ -85,7 +85,7 @@ function linesOf(line: SourceLine, all: readonly SourceLine[]): number[] {
  * The errors of the definitions of a file with a smaller `format` say what they lack, once: one number fixes all of them. With one, an
  * animation point that is not under its line says where it goes. A line that is right as a box stays one.
  */
-export function explainDefinitions(errors: Diagnostic[], lines: readonly SourceLine[], format: number): void {
+export function explainDefinitions(errors: ReadError[], lines: readonly SourceLine[], format: number): void {
   const isPoint = (line: SourceLine): boolean => format >= FORMAT_STYLES && line.tokens[0]?.value === POINT_WORD;
   const meant = lines.filter((line) => (meantBy(line) ?? 0) > format || (isPoint(line) && meantBy(line) !== undefined));
   if (meant.length === 0) return;
@@ -97,7 +97,9 @@ export function explainDefinitions(errors: Diagnostic[], lines: readonly SourceL
   if (!found) return;
   const owner = meant.find((line) => taken.get(line)?.has(found.line));
   const message = owner && isPoint(owner) ? dslTexts().look.loosePoint : lookTexts().needsFormat(Math.max(...meant.map((line) => meantBy(line) ?? 0)));
-  const kept = errors.filter(({ line }, i) => i === first || !isTaken(line)).map((error) => (error === found && owner ? { line: owner.no, col: owner.indent + 1, endCol: owner.raw.trimEnd().length + 1, message, path: '' } : error));
+  const word = owner?.tokens[0];
+  const place = owner && word ? { line: owner.no, col: word.start + 1, endCol: word.end + 1 } : undefined;
+  const kept = errors.filter(({ line }, i) => i === first || !isTaken(line)).map((error) => (error === found && place ? { ...place, message, path: '' } : error));
   errors.splice(0, errors.length, ...kept);
 }
 
@@ -106,13 +108,15 @@ function readColor(doc: DocParser, line: SourceLine): void {
   const name = idOf(t[1]);
   const value = idOf(t[2]);
   if (name === undefined || value === undefined || t.length > 3) {
-    doc.error(line, dslTexts().look.badColor, t[0], t[t.length - 1]);
+    doc.error(line, dslTexts().look.badColor, t[3] ?? t[2] ?? t[1] ?? t[0]);
     return;
   }
   if (!isFree(doc, line, 'colors', name, t[1])) return;
-  doc.mark(['colors', name], line, t[1], t[2]);
+  const problems = colorProblems(name, value);
+  const isValueRight = problems.every(({ message }) => message !== dslTexts().spec.freeColor);
+  doc.mark(['colors', name], line, isValueRight ? t[1] : t[2]);
   if (isLookName(name)) record(doc.data, 'colors')[name] = value;
-  report(doc, line, ['colors', name], colorProblems(name, value));
+  report(doc, line, ['colors', name], problems);
 }
 
 function readStyle(doc: DocParser, line: SourceLine): void {
@@ -120,7 +124,7 @@ function readStyle(doc: DocParser, line: SourceLine): void {
   const selector = idOf(t[1]);
   const tail = doc.tail(line, 1, false);
   if (selector === undefined || tail.end !== 2) {
-    doc.error(line, dslTexts().look.badStyle, t[0], t[t.length - 1]);
+    doc.error(line, dslTexts().look.badStyle, t[tail.end > 2 ? 2 : 0]);
     return;
   }
   if (!isFree(doc, line, 'styles', selector, t[1])) return;

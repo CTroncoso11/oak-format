@@ -1,5 +1,5 @@
 import type { ChartSpec } from '../types.js';
-import { chartTexts } from '../i18n/chart.js';
+import { chartNotice, chartTexts } from '../i18n/chart.js';
 import { queryRuleProblems } from '../model/data/query-rules.js';
 import { applyChange } from '../model/data/rows.js';
 import type { DataQuery, Dataset, RowChange } from '../model/data/types.js';
@@ -214,11 +214,10 @@ export function drawChartShape(diagram: JsonObject, shape: JsonObject, box: Box)
   return inDiagramLang(diagram, () => {
     const plan = planChart(diagram, shape);
     const resolved = plan.resolve(plan.set);
-    const texts = chartTexts(drawLang()).warnings;
     const name = typeof shape.id === 'string' ? shape.id : '';
     return {
       svg: `${chartFrame({ ...plan.shape, kind: 'chart' }, box)}<g data-slot="chart">${chartContent(plan.shape, resolved, box)}</g>`,
-      warnings: resolved.warnings.map((code) => `${code}: ${texts[code]} (${name})`),
+      warnings: resolved.warnings.map((code) => `${chartNotice(code)} (${name})`),
     };
   });
 }

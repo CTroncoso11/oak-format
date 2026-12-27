@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { langFrom } from '../i18n/lang.js';
 import type { JsonObject } from '../model/model.js';
 import type { Dataset } from '../model/data/types.js';
 import { ChartSpecSchema } from '../specs/chart.js';
 import { between, chartContent, drawChartShape, planChart } from './chart-shape.js';
+import { renderChart } from './chart.js';
 import { resolveChart } from './chart-data.js';
 import { CHART_KINDS } from '../model/parts/chart.js';
 import { shapeSize } from '../size/shape.js';
@@ -124,5 +126,26 @@ describe('a funnel that names its stages', () => {
 
   it('is blank without rows', () => {
     expect(resolveChart(spec, { pedidos: { ...orders, rows: [] } }).spec.categories).toEqual([]);
+  });
+});
+
+describe('the language of the notices', () => {
+  afterEach(() => langFrom(() => 'es'));
+
+  it('is the one of the interface, and what is drawn keeps the one of the diagram', async () => {
+    const line = shape({ chart: 'line' });
+    const lost = shape({ data: { from: 'nada', by: 'hora' } });
+    const own = ChartSpecSchema.parse({ type: 'chart', kind: 'radar', categories: ['a', 'b'], series: [{ name: 's', values: [1, 2] }] });
+    const said = async (): Promise<(string | undefined)[]> => [drawChartShape(diagram(), line, box).warnings[0], (await renderChart(own)).warnings?.[0]];
+    const spanish = await said();
+    const drawn = drawChartShape(diagram(), lost, box).svg;
+
+    langFrom(() => 'en');
+    expect(await said()).toEqual([expect.stringContaining('need an ordered axis'), expect.stringMatching(/^chart-radar-axes: /)]);
+    expect(await said()).not.toEqual(spanish);
+    expect(drawChartShape(diagram(), lost, box).svg).toBe(drawn);
+
+    langFrom(() => 'es');
+    expect(drawChartShape({ ...diagram(), lang: 'en' }, line, box).warnings).toEqual([spanish[0]]);
   });
 });

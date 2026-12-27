@@ -1,11 +1,9 @@
-import { isHexColor } from '../specs/color.js';
+import { channels, isHexColor } from '../specs/color.js';
 import type { SceneValue } from './types.js';
 
 /* What is seen between two values of a property. */
 
 const round = (v: number): number => Math.round(v * 1e4) / 1e4 || 0;
-
-const channels = (hex: string): number[] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
 /** Between two colours; one of the theme is not known here, so the browser mixes it. */
 function mixColors(from: string, to: string, part: number): string {

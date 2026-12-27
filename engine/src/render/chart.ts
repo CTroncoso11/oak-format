@@ -1,7 +1,7 @@
 import type { ChartSeries, ChartSpec, RenderedDiagram } from '../types.js';
 import { legendHtml, r, svgDoc, text, type Anchor } from '../svg.js';
 import { measure, wrap } from '../text.js';
-import { chartTexts } from '../i18n/chart.js';
+import { chartNotice, chartTexts } from '../i18n/chart.js';
 import {
   CHART_TEXT,
   LabelPlacer,
@@ -372,8 +372,7 @@ export async function renderChart(spec: ChartSpec & { datasets?: Datasets }): Pr
   const { width, height, body } = drawKind(chart);
   const legend = legendHtml(legendMarks(chart).map((m) => ({ html: `<svg viewBox="0 0 36 12">${m.swatch}</svg>`, label: m.label })));
   const out: RenderedDiagram = { svg: svgDoc(width, height, body, { kind: 'chart' }), width, height, legend };
-  const texts = chartTexts(drawLang()).warnings;
-  return warnings.length > 0 ? { ...out, warnings: warnings.map((code) => `${code}: ${texts[code]}`) } : out;
+  return warnings.length > 0 ? { ...out, warnings: warnings.map(chartNotice) } : out;
 }
 
 /* ---------- A chart inside a box ---------- */

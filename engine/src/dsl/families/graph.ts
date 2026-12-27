@@ -2,14 +2,15 @@ import { dslTexts } from '../../i18n/dsl.js';
 import { latencyProblem } from '../../model/data/trace-rules.js';
 import { METER_KINDS } from '../../model/data/types.js';
 import { ENDPOINT_WORD, areWritableEndpoints, isEndpointLine, readEndpoint, writeEndpoints } from '../endpoint.js';
-import { formatWord, looksLikeArrow, type SourceLine } from '../lexer.js';
+import { addsBefore, arrowHint, nearHint, usesInstead, type Hint } from '../hints.js';
+import { formatWord, looksLikeArrow, type SourceLine, type Token } from '../lexer.js';
 import { isArrowTok, type Path } from '../context.js';
 import type { DocParser, DocWriter, Family } from '../document.js';
 import { list, type FieldTable, type JsonObject } from '../values.js';
 import { ARCH_KINDS, ARCH_VARIANTS, BPMN_MARKERS, EDGE_KINDS, EDGE_MARKERS, EDGE_ROUTES, EDGE_SIDES, FLOW_NODE_KINDS, SHAPE_COLORS, STATE_KINDS, STATUSES, ZONE_KINDS, includes } from '../vocab.js';
 import { CARGO_FIELDS, MOTION_FIELDS, PAINT_FIELDS, STROKE_FIELDS, TEXT_FIELDS, asArray, asRecord, declLine, idOf, join, readDeclTail, readLinkTail, writeGrouped, writeLink } from './shared.js';
 
-/** `color` also takes a free `"#rrggbb"` (quoted: a bare `#` starts a comment). */
+/** `color` also takes a free `"#rrggbb"`. */
 const EDGE: FieldTable = {
   kind: { enum: EDGE_KINDS },
   label: 'str',
@@ -44,7 +45,8 @@ function readEdge(doc: DocParser, line: SourceLine, key: string, what: string, f
   const from = idOf(t[0]);
   const to = idOf(t[2]);
   if (!sugar || from === undefined || to === undefined) {
-    doc.error(line, sugar ? dslTexts().graph.incompleteEdge : dslTexts().graph.badArrowHere(arrow), t[0], t[2] ?? t[1]);
+    if (sugar) doc.error(line, dslTexts().graph.incompleteEdge, t[1]);
+    else doc.error(line, dslTexts().graph.badArrowHere(arrow), t[1], undefined, [], [arrowHint(t[1], '->', '<->')]);
     return;
   }
   if (isArrowTok(t[3])) doc.error(line, dslTexts().graph.oneEdgePerLine, t[3]);
@@ -93,7 +95,7 @@ function declHead(doc: DocParser, line: SourceLine, kinds: readonly string[], de
   }
   const second = t[1];
   if (second?.kind === 'word' && looksLikeArrow(second.value)) {
-    doc.error(line, dslTexts().graph.badArrow(second.value), second);
+    doc.error(line, dslTexts().graph.badArrow(second.value), second, undefined, [], [arrowHint(second, '->', '<->')]);
     return undefined;
   }
   return { id: first.value, from: 1 };
@@ -116,6 +118,7 @@ function flowStatement(doc: DocParser, line: SourceLine, lane: JsonObject | unde
     const obj: JsonObject = { id: id ?? '', title: '', nodes: [] };
     if (id === undefined) doc.error(line, dslTexts().graph.missingLaneId, t[0]);
     doc.mark(path, line);
+    doc.mark([...path, 'id'], line, t[id === undefined ? 0 : 1]);
     readDeclTail(doc, line, 2, obj, path, 'title', LANE, dslTexts().what.lane, true);
     lanes.push(obj);
     for (const child of line.children) flowStatement(doc, child, obj);
@@ -239,6 +242,7 @@ function archStatement(doc: DocParser, line: SourceLine, owner: JsonObject, owne
     if (id === undefined) doc.error(line, dslTexts().graph.missingZoneId, t[0]);
     const zone: JsonObject = { id: id ?? '', title: '' };
     doc.mark(path, line);
+    doc.mark([...path, 'id'], line, t[id === undefined ? 0 : 1]);
     readDeclTail(doc, line, 2, zone, path, 'title', ZONE, dslTexts().what.zone, true);
     zones.push(zone);
     for (const child of line.children) archStatement(doc, child, zone, path);
@@ -309,6 +313,12 @@ const STATE: FieldTable = {
 };
 const STATE_KEYWORDS = STATE_KINDS.filter((k) => k !== 'state');
 
+/** `decision ok "Enough?"` has the word of another diagram, and `ok "Enough?"` has none. */
+function stateHint([first, second]: readonly Token[]): Hint | undefined {
+  if (!first || first.kind === 'punct') return undefined;
+  return nearHint(first, ['state', ...STATE_KEYWORDS]) ?? (second?.kind === 'word' ? usesInstead(first, 'state') : addsBefore(first, 'state', 'state '));
+}
+
 function stateStatement(doc: DocParser, line: SourceLine, owner: JsonObject, ownerPath: Path): void {
   doc.consume(line);
   const t = line.tokens;
@@ -323,13 +333,14 @@ function stateStatement(doc: DocParser, line: SourceLine, owner: JsonObject, own
         ? declHead(doc, line, STATE_KEYWORDS, true)
         : undefined;
     if (!head && isState) doc.error(line, dslTexts().graph.missingStateId, t[0]);
-    else if (!head) doc.error(line, dslTexts().graph.expectedState(STATE_KEYWORDS.join(', '), t[0]?.value ?? ''), t[0]);
+    else if (!head) doc.error(line, dslTexts().graph.expectedState(STATE_KEYWORDS.join(', '), t[0]?.value ?? ''), t[0], undefined, [], [stateHint(t)]);
     if (head?.id !== undefined) {
       const states = list(owner, 'states');
       const path: Path = [...ownerPath, 'states', states.length];
       const node: JsonObject = { id: head.id };
       if (head.kind !== undefined) node.kind = head.kind;
       doc.mark(path, line);
+      doc.mark([...path, 'id'], line, t[head.from - 1]);
       readDeclTail(doc, line, head.from, node, path, 'label', STATE, dslTexts().what.state, true);
       states.push(node);
       for (const child of line.children) stateStatement(doc, child, node, path);

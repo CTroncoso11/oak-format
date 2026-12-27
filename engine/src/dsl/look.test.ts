@@ -152,10 +152,10 @@ describe('without format the lines mean what they always did', () => {
 describe('a line that starts with a definition word', () => {
   test.each([
     ['style without its dot', 'style critico [fill: "#ffffff"]'],
-    ['short colour', 'style .critico [fill: "#fff"]'],
+    ['colour with four digits', 'style .critico [fill: "#ffff"]'],
     ['capital letter', 'color Marca "#c33c00"'],
     ['colour that is not hexadecimal', 'color marca rojo'],
-    ['colour without quotes', 'color marca #c33c00'],
+    ['colour without quotes and one digit short', 'color marca #c33c0'],
     ['name of the palette', 'color teal "#c33c00"'],
     ['colour without a value', 'color marca'],
     ['only the word', 'color'],
@@ -191,9 +191,9 @@ describe('a line that starts with a definition word', () => {
     expect(r.data).not.toHaveProperty('nodes');
   });
 
-  test('the error points at the property', () => {
+  test('the error points at the value of the property', () => {
     const [error] = parseOak('flow format 2\nstyle .a [fill: red, weight: 90]\n').errors;
-    expect(error).toMatchObject({ line: 2, col: 22 });
+    expect(error).toMatchObject({ line: 2, col: 30 });
     expect(parseOak('flow format 2\nstyle .a [fil: red]\n').errors[0]?.message).toContain('«fill»');
   });
 
@@ -373,5 +373,36 @@ describe('flags', () => {
 
   test('travel and opacity have none', () => {
     for (const flag of ['forward', 'back', 'opacity', 'travel']) expect(errorLines(`flow\na -> b [${flag}]\n`)).toEqual([2]);
+  });
+});
+
+describe('a colour without quotes', () => {
+  const nodeOf = (attrs: string): unknown => {
+    const r = parseOak(`flow format 2\na "A" [${attrs}]\n`);
+    expect(r.errors).toEqual([]);
+    return r.data;
+  };
+
+  test.each([
+    ['fill: #c33c00', { fill: '#c33c00' }],
+    ['fill: #C30, stroke: teal', { fill: '#C30', stroke: 'teal' }],
+    ['stroke: teal, fill:#c30', { fill: '#c30', stroke: 'teal' }],
+    ['fill: "#c30", stroke: #112233 ', { fill: '#c30', stroke: '#112233' }],
+  ])('[%s] is read', (attrs, look) => {
+    expect(nodeOf(attrs)).toMatchObject({ nodes: [{ id: 'a', ...look }] });
+  });
+
+  test('names a colour, with a comment after it', () => {
+    const r = parseOak('flow format 2\ncolor marca #c30 # la de la marca\na "A" [fill: marca] #abc\n');
+    expect(r).toMatchObject({ errors: [], data: { colors: { marca: '#c30' }, nodes: [{ id: 'a', fill: 'marca' }] } });
+  });
+
+  test('is the same file as with quotes, and it is written with them', () => {
+    expect(toOak(nodeOf('fill: #c30'))).toContain('[fill: "#c30"]');
+  });
+
+  test.each(['a "A" #abc', 'a "A" [fill: red] #c33c00', 'a: #abc', 'a "A" # fill: #abc', '#c33c00'])('%j still has a comment', (line) => {
+    const r = parseOak(`flow format 2\na\n${line.replace(/^a/, 'b')}\n`);
+    expect(JSON.stringify(r)).not.toMatch(/#(abc|c33c00)/);
   });
 });

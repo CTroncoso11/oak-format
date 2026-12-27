@@ -56,7 +56,7 @@ function readBaseline(doc: DocParser, line: SourceLine): void {
   if (Object.hasOwn(baseline, id)) doc.error(line, dslTexts().gantt.repeatedBaseline(id), tok);
   const path: Path = ['baseline', id];
   const obj: JsonObject = {};
-  doc.mark(path, line);
+  doc.mark(path, line, tok);
   readDeclTail(doc, line, 2, obj, path, undefined, BASELINE, dslTexts().what.baseline);
   put(baseline, id, obj);
   if (line.children.length > 0) doc.error(line.children[0] ?? line, dslTexts().gantt.baselineWithChildren);

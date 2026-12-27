@@ -1,4 +1,5 @@
-import { anchorIds } from '../model/comments.js';
+import { overlayIssues } from '../analysis/names/overlay.js';
+import { refuseWrong } from '../analysis/names/refuse.js';
 import { NOT_PIECES, allDocIds } from '../model/shapes.js';
 import { BOXY_SHAPES, type EdgeMarker, type GeometryParams, type ShapeGeometry } from '../model/kinds.js';
 import { catalogEntryOfShape, fallbackEntry, type CatalogEntry } from '../model/catalog.js';
@@ -28,7 +29,6 @@ import { arrowStroke, drawFittedShape, drawTextShape, lineParams, shapeLook, sha
 import { chartShapeSize, shapeMetrics, textShapeMetrics } from '../size/shape.js';
 import { isObject, type JsonObject } from '../model/model.js';
 import { drawChartShape } from './chart-shape.js';
-import { serverTexts } from '../i18n/server.js';
 
 const MARGIN = 16;
 const ARROW_LABEL_W = 150;
@@ -380,18 +380,7 @@ export const diagramIds = (spec: DiagramSpec): Set<string> => allDocIds(spec, NO
 
 /** Reference checks the schema cannot do alone: shape ids apart from diagram ids, and `on` of each comment. */
 export function checkOverlay(spec: DiagramSpec): void {
-  const shapes = spec.shapes ?? [];
-  const comments = spec.comments ?? [];
-  if (shapes.length === 0 && comments.length === 0) return;
-  const ids = diagramIds(spec);
-  for (const s of shapes) {
-    if (ids.has(s.id)) throw new Error(serverTexts().render.shapeIdTaken(s.id));
-  }
-  const drawn: unknown = spec;
-  const anchors = comments.length > 0 && isObject(drawn) ? anchorIds(drawn) : ids;
-  for (const c of comments) {
-    if (c.on !== undefined && !anchors.has(c.on)) throw new Error(serverTexts().render.commentWithoutElement(c.id, c.on));
-  }
+  refuseWrong(spec, overlayIssues);
 }
 
 /** Draws the shapes over the rendered diagram and grows its frame to hold them. Comments are never drawn. */

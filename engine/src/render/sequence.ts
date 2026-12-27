@@ -8,6 +8,8 @@ import { bounds } from './graph.js';
 import type { Box, Point } from './geometry.js';
 import { GUARD_TEXT, SECTION_H, TAB_H, dividerSvg, frameSvg, guardText, partGroup, tabWidth, type Divider, type Frame } from './sequence-frames.js';
 import { HEAD_OF, LINE_CLASS, foldedNote, measureNote, type NoteMetrics, arrowHead, destroyMark, connectionClass, drawHead, headMetrics, messageLegend, statusLegend, type HeadMetrics } from './sequence-shapes.js';
+import { refuseWrong } from '../analysis/names/refuse.js';
+import { sequenceIssues } from '../analysis/names/sequence.js';
 import { serverTexts } from '../i18n/server.js';
 
 const LABEL_MAX = 220;
@@ -419,25 +421,11 @@ class SequenceLayout {
   }
 }
 
-function validate(spec: SequenceSpec): void {
-  const ids = new Set<string>();
-  for (const p of spec.participants) {
-    if (ids.has(p.id)) throw new Error(serverTexts().render.duplicateId(p.id));
-    ids.add(p.id);
-  }
-  for (const m of messages(spec.steps)) {
-    for (const end of [m.from, m.to]) if (!ids.has(end)) throw new Error(serverTexts().render.messageWithoutParticipant(m.from, m.to, end));
-  }
-  for (const n of notes(spec.steps)) {
-    for (const id of n.over) if (!ids.has(id)) throw new Error(serverTexts().render.noteWithoutParticipant(n.note, id));
-  }
-}
-
 /** Invisible box under a participant head so open shapes (actor) are clickable on the canvas. */
 const headHit = (b: { x: number; y: number; width: number; height: number }): string =>
   `<rect x="${r(b.x)}" y="${r(b.y)}" width="${r(b.width)}" height="${r(b.height)}" fill="transparent" stroke="none"/>`;
 
 export async function renderSequence(spec: SequenceSpec): Promise<RenderedDiagram> {
-  validate(spec);
+  refuseWrong(spec, sequenceIssues);
   return new SequenceLayout(spec, spec.iconColor === 'brand').render();
 }

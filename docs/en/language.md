@@ -138,7 +138,7 @@ a -> b
 
 ![Two boxes; the notes are not drawn](../images/en/language-comments.svg)
 
-A `#` starts a comment only at the start of a word. So `C#` is safe. Inside quotes, `#` is always text.
+A `#` starts a comment only at the start of a word. So `C#` is safe. Inside quotes, `#` is always text, and `[fill: #e0f2fe]` is a colour.
 
 These notes stay in the text only. To pin a note on a diagram for other people, see [review comments](shapes-and-comments.md#review-comments).
 
@@ -157,7 +157,7 @@ Write quotes when the text has one of these: `"`, `[`, `]`, `{`, `}`, `#`, `@`. 
 
 Inside quotes, `\"` is a quote, `\\` is a backslash and `\n` is a new line.
 
-Free colours always need quotes: `[fill: "#e0f2fe"]`. Without them, `#` starts a comment.
+A free colour works with quotes and without them: `[fill: "#e0f2fe"]` and `[fill: #e0f2fe]` are the same. `#fc0` is short for `#ffcc00`.
 
 If you are not sure, use quotes. They are never wrong around a text.
 

@@ -7,6 +7,7 @@ import { suggest, writeAttrs, type AttrItem, type Out, type Path } from './conte
 import { report } from './definition.js';
 import type { DocParser } from './document.js';
 import { idOf } from './families/shared.js';
+import { removes } from './hints.js';
 import { formatWord, quote, type SourceLine } from './lexer.js';
 import { list, record, type FieldTable, type JsonObject } from './values.js';
 
@@ -37,7 +38,7 @@ function readValues(doc: DocParser, line: SourceLine, scenario: JsonObject, path
   const data = record(scenario, DATA);
   const known = Object.keys(data);
   const isKnown = (key: string | undefined): boolean => key !== undefined && known.includes(key);
-  for (const { key = '', first, last } of items.filter((item) => isKnown(item.key))) doc.error(line, dslTexts().data.repeatedName(key), first, last);
+  for (const { key = '', first, last } of items.filter((item) => isKnown(item.key))) doc.error(line, dslTexts().data.repeatedName(key), first, undefined, [], [items.length > 1 ? removes(line, first, last) : undefined]);
   const cells = cellsOf(doc, line, items.filter((item) => !isKnown(item.key)), at);
   scenario.data = Object.fromEntries([...Object.entries(data), ...Object.entries(cells)]);
   if (tail.attrs.length > 0) readPlace(doc, line, tail.attrs, Object.keys(cells), scenario, [...path, SEEN]);
@@ -58,7 +59,7 @@ export function readScenario(doc: DocParser, line: SourceLine): void {
   const id = idOf(name);
   const tail = doc.tail(line, 1, false);
   if (id === undefined || tail.end < 2) {
-    doc.error(line, dslTexts().data.badScenario, word, line.tokens.at(-1));
+    doc.error(line, dslTexts().data.badScenario, word);
     return;
   }
   const scenarios = list(doc.data, 'scenarios');

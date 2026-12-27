@@ -1,7 +1,7 @@
 import type { Shadow } from '../model/kinds.js';
 import { SHADOW_DETAILS } from '../model/look/table.js';
 import { attrsOf } from '../motion/markup.js';
-import { HEX_COLOR } from '../specs/color.js';
+import { HEX_COLOR, channels } from '../specs/color.js';
 import type { Effects } from '../specs/style.js';
 import { idColor, idNumber } from './ids.js';
 import { paintHex } from './paint.js';
@@ -63,7 +63,7 @@ export function shadowReach(paint: ShadowPaint | undefined): { left: number; top
 
 const faded = (color: string, opacity: number): string => {
   if (!HEX_COLOR.test(color)) return `color-mix(in srgb, ${color} ${Math.round(opacity * 1e4) / 100}%, transparent)`;
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+  const [r, g, b] = channels(color);
   return `rgba(${r}, ${g}, ${b}, ${opacity})`;
 };
 

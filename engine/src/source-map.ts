@@ -27,7 +27,8 @@ export interface ParsedSource {
   errors: Diagnostic[];
 }
 
-class LineIndex {
+/** The lines of a text: from an offset to its place, and back. */
+export class LineIndex {
   private readonly starts: number[] = [0];
 
   constructor(private readonly text: string) {
@@ -43,6 +44,11 @@ class LineIndex {
       else hi = mid - 1;
     }
     return lo;
+  }
+
+  /** The offset of a place counted from 0. */
+  offsetOf(line: number, col: number): number {
+    return Math.min((this.starts[line] ?? this.text.length) + col, this.text.length);
   }
 
   range(offset: number, length: number): { line: number; col: number; endCol: number } {

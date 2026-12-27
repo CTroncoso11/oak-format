@@ -1,5 +1,6 @@
 import { dslTexts } from '../i18n/dsl.js';
 import { DURATION, durationMs, formatDuration } from '../model/duration.js';
+import { addsAfter, addsBefore, removes, type Hint } from './hints.js';
 import { formatAttrText, formatWord, isNumberText, quote, type Token } from './lexer.js';
 
 export type JsonValue = string | number | boolean | null | JsonValue[] | JsonObject;
@@ -63,7 +64,7 @@ export class ValueReader {
     private readonly tokens: Token[],
     start: number,
     private readonly end: number,
-    private readonly fail: (tok: Token | undefined, message: string) => void,
+    private readonly fail: (tok: Token | undefined, message: string, hint?: Hint) => void,
   ) {
     this.i = start;
   }
@@ -111,7 +112,9 @@ export class ValueReader {
       this.i++;
       return true;
     }
-    this.fail(tok ?? this.tokens[this.end - 1], dslTexts().values.missing(value));
+    const last = this.tokens[this.end - 1];
+    const kind = value === ':' ? 'add' : 'close';
+    this.fail(tok ?? last, dslTexts().values.missing(value), tok ? { ...addsBefore(tok, value), kind } : last && { ...addsAfter(last, value), kind });
     return false;
   }
 
@@ -122,7 +125,10 @@ export class ValueReader {
     while (!this.done && !(this.peek()?.kind === 'punct' && this.peek()?.value === ']')) {
       const v = this.value(stops);
       if (v) items.push(v);
-      else this.fail(this.peek(), dslTexts().values.missingInList);
+      else {
+        const tok = this.peek();
+        this.fail(tok, dslTexts().values.missingInList, tok && removes({ tokens: this.tokens }, tok));
+      }
       if (this.peek()?.value === ',' && this.peek()?.kind === 'punct') this.i++;
       else break;
     }

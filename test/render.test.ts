@@ -73,6 +73,39 @@ describe('render', () => {
     expect(rules.filter(({ cssText }) => !cssText.slice(0, cssText.indexOf(' {')).includes(mark))).toEqual([]);
   });
 
+  const WITH_COLORS = `flow format 3
+color brand "#1"
+style .soft [fill: "#2", textColor: "#3"]
+packet box "Box" [color: "#4"]
+zone z "Zone" [stroke: "#5"]
+  a "A" [fill: "#6", fillTo: "#7", stroke: "#8", textColor: "#9", shadow: deep, shadowColor: "#1"]
+b "B" [class: soft]
+c "C" [fill: brand]
+a -> b [color: "#2"]
+b -> c [color: "#3"]
+shape s rect "S" @ 400,40 [color: "#4", fill: true]
+animate scene
+  step "One"
+    set a [fill: "#5", stroke: "#6", over: 400ms]
+    send box a -> b
+  step "Two"
+    set s [color: "#7", over: 400ms]
+`.replace(/"#(\d)"/g, (_all, digit: string) => `"#${digit.repeat(6)}"`);
+
+  test.each([['every colour', WITH_COLORS], ...movingExamples()].map(([name = '', text = '']) => [name, text]))('%s: a short colour and one without quotes draw the same', async (_name, text) => {
+    const SHORT = ['#c30', '#ABC', '#0f8', '#fff', '#123'];
+    const written = (form: (short: string) => string): string => {
+      let i = 0;
+      return text.replace(/"#[0-9a-f]{6}"/gi, () => form(SHORT[i++ % SHORT.length] ?? ''));
+    };
+    const long = written((short) => `"${short.replace(/[^#]/g, '$&$&')}"`);
+    for (const options of [{}, { animated: true }]) {
+      const { svg } = await render(long, options);
+      expect((await render(written((short) => `"${short}"`), options)).svg).toBe(svg);
+      expect((await render(written((short) => short), options)).svg).toBe(svg);
+    }
+  });
+
   test.each(movingExamples())('%s: every rule finds its animations, and the drawing stays in its place', async (_name, text) => {
     const moving = await drawn(text, { animated: true });
     const played = [...moving.svg.matchAll(/animation:([^;}]+)/g)].flatMap(([, list = '']) => list.match(/\boak[\w-]*/g) ?? []);
@@ -163,7 +196,7 @@ describe('render', () => {
   test('rejects with every error of the text', async () => {
     const error = await failureOf(render('flow right\na "A" [stauts: prop]\nb "B" [icon: nope]\n', { lang: 'en' }));
     expect(error.name).toBe('OakError');
-    expect(error.errors.map(({ line, column }) => [line, column])).toEqual([[2, 8], [3, 8]]);
+    expect(error.errors.map(({ line, column }) => [line, column])).toEqual([[2, 8], [3, 14]]);
     expect(error.message).toContain('2:8');
   });
 });
@@ -174,9 +207,21 @@ describe('validate', () => {
   });
 
   test('finds a wrong word, a wrong value and a name that points to nothing', async () => {
-    expect(await validate('flow right\na "A"\na -> missing\n', { lang: 'en' })).toEqual([{ line: 3, column: 6, message: expect.stringContaining('missing') }]);
+    expect(await validate('flow right\na "A"\na -> missing\n', { lang: 'en' })).toEqual([{ line: 3, column: 6, endColumn: 13, message: expect.stringContaining('missing') }]);
     expect(await validate('chart bar\ncategories A\nseries S one\n')).not.toEqual([]);
     expect(await validate('')).toHaveLength(1);
+  });
+
+  test('gives all the problems at once, in the order of the text and each one on its word', async () => {
+    const text = 'architecture right format 3\napi "API" [tehc: react]\ndb "Data" [tech: postgress]\napi -> dbb\nweb -> db [motion: beat]\n';
+    const found = await validate(text, { lang: 'en' });
+    const words = found.map(({ line, column, endColumn }) => text.split('\n')[line - 1]?.slice(column - 1, (endColumn ?? column) - 1));
+    expect(words).toEqual(['tehc', 'postgress', 'dbb', 'web', 'beat']);
+  });
+
+  test('says what only the drawing sees when the rest is right', async () => {
+    const pages = 'pages\npage a "A" [file: "other.oak"]\npage b "B"\n  flow\n  x "X"\n';
+    expect((await validate(pages)).map(({ line }) => line)).toEqual([2]);
   });
 
   test('looks at every page, each on its own', async () => {
@@ -194,8 +239,8 @@ describe('validate', () => {
     ['architecture', 'architecture\nzone z "Z"\n  a "A"\na "B"\n', 4],
     ['pages', 'pages\npage p "P"\n  flow\n  a "A"\npage q "Q"\n  flow\n  a "A"\n  a "B"\n', 8],
   ])('%s: shows the second element with the same id, in the language asked for', async (_name, text, line) => {
-    expect(await validate(text, { lang: 'en' })).toEqual([{ line, column: expect.any(Number), message: 'Duplicate id: "a".' }]);
-    expect(await validate(text, { lang: 'es' })).toEqual([{ line, column: expect.any(Number), message: 'Id repetido: "a".' }]);
+    expect(await validate(text, { lang: 'en' })).toEqual([{ line, column: expect.any(Number), endColumn: expect.any(Number), message: 'Duplicate id: "a".' }]);
+    expect(await validate(text, { lang: 'es' })).toEqual([{ line, column: expect.any(Number), endColumn: expect.any(Number), message: 'Id repetido: "a".' }]);
   });
 
   test('a text nested without end is an error, not a crash', async () => {
@@ -206,7 +251,7 @@ describe('validate', () => {
 
 describe('a page in another file', () => {
   test('is refused with its line and column, and never read', async () => {
-    const problem = { line: 7, column: expect.any(Number), message: expect.stringContaining('https://example.com/other.oak') };
+    const problem = { line: 7, column: expect.any(Number), endColumn: expect.any(Number), message: expect.stringContaining('https://example.com/other.oak') };
     expect(await validate(FILE_PAGE, { lang: 'en' })).toEqual([problem]);
     expect((await failureOf(render(FILE_PAGE, { page: 'other', lang: 'en' }))).errors).toEqual([problem]);
   });

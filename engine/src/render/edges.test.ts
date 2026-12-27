@@ -3,7 +3,7 @@ import { EDGE_CLASS, EDGE_TEXT } from '../svg.js';
 import { measure } from '../text.js';
 import { theme } from '../theme.js';
 import { EdgeKindSchema, EdgeSchema, type Edge, type EdgeKind } from '../types.js';
-import { checkEdgeEnds, edgeInputs, edgeLegend, prepareEdges, renderEdges } from './edges.js';
+import { edgeInputs, edgeLegend, prepareEdges, renderEdges } from './edges.js';
 import type { LaidEdge, Layout } from './graph.js';
 import { count } from './test-helpers.js';
 
@@ -115,16 +115,6 @@ describe('edgeLegend', () => {
 
   it('covers every edge kind', () => {
     expect(edgeLegend(KINDS.map((kind) => edge({ from: 'a', to: 'b', kind })))).toHaveLength(KINDS.length);
-  });
-});
-
-describe('checkEdgeEnds', () => {
-  it('accepts edges between known nodes', () => {
-    expect(() => checkEdgeEnds([edge({ from: 'a', to: 'b' })], new Set(['a', 'b']))).not.toThrow();
-  });
-
-  it('names the missing node in Spanish', () => {
-    expect(() => checkEdgeEnds([edge({ from: 'a', to: 'zz' })], new Set(['a']))).toThrow('Conexión a → zz: no existe el nodo "zz".');
   });
 });
 

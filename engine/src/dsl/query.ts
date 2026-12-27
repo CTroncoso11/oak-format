@@ -36,7 +36,7 @@ export function readQuery(doc: DocParser, line: SourceLine): JsonObject | undefi
   const from = idOf(line.tokens[1]);
   const tail = doc.tail(line, 1, false);
   if (from === undefined || tail.end !== 2) {
-    doc.error(line, dslTexts().data.badQuery, line.tokens[0], line.tokens.at(-1));
+    doc.error(line, dslTexts().data.badQuery, from === undefined ? line.tokens[0] : line.tokens[2]);
     return undefined;
   }
   const path: Path = [DATA_WORD];

@@ -1,8 +1,9 @@
 import { dslTexts } from '../i18n/dsl.js';
 import { NONE_WORD, cellOfWord } from '../model/data/cells.js';
 import type { Cell, Cells } from '../model/data/types.js';
-import { isPunct, type AttrItem, type Path } from './context.js';
+import { isPunct, valueStart, type AttrItem, type Path } from './context.js';
 import type { DocParser } from './document.js';
+import { addsAfter, addsBefore, removes } from './hints.js';
 import { formatAttrText, formatWord, quote, type SourceLine, type Token } from './lexer.js';
 import { put, type JsonObject, type ParsedValue } from './values.js';
 
@@ -39,9 +40,15 @@ function cellFrom(doc: DocParser, line: SourceLine, group: readonly Token[]): Wr
 export function readCells(doc: DocParser, line: SourceLine, start: number, end: number): WrittenCell[] {
   const near = line.tokens[Math.max(0, start - 1)];
   if (!near || start >= end) return [];
+  let at = start;
   return splitAtCommas(line.tokens, start, end).map((group) => {
+    at += group.length;
+    // The comma after an empty place, or the last one of the line.
+    const comma = line.tokens[Math.min(at, end - 1)] ?? near;
+    const isLast = at === end;
+    at += 1;
     const found = cellFrom(doc, line, group);
-    if (!found) doc.error(line, dslTexts().data.emptyCell, line.tokens[start], line.tokens[end - 1]);
+    if (!found) doc.error(line, dslTexts().data.emptyCell, comma, undefined, [], [isLast ? addsAfter(comma, NONE_WORD, ` ${NONE_WORD}`) : addsBefore(comma, NONE_WORD, line.raw[comma.start - 1] === ' ' ? NONE_WORD : ` ${NONE_WORD}`)]);
     return found ?? { cell: null, first: near, last: near };
   });
 }
@@ -51,18 +58,19 @@ const cellOfValue = (v: ParsedValue): Cell | undefined => (v.t !== 'scalar' ? un
 /** `estado: pagado, total: 10`, already cut in items. */
 export function cellsOf(doc: DocParser, line: SourceLine, items: readonly AttrItem[], path: Path): JsonObject {
   const cells: JsonObject = {};
-  for (const { key, flag, value, first, last } of items) {
+  for (const item of items) {
+    const { key, flag, value, first, last } = item;
     if (key === undefined) {
       doc.error(line, dslTexts().context.missingValue(flag ?? ''), first, last);
       continue;
     }
     if (!value) continue;
     const cell = cellOfValue(value);
-    if (cell === undefined) doc.error(line, dslTexts().data.badCell(key), first, last);
-    else if (Object.hasOwn(cells, key)) doc.error(line, dslTexts().data.repeatedName(key), first, last);
+    if (cell === undefined) doc.error(line, dslTexts().data.badCell(key), valueStart(item), last);
+    else if (Object.hasOwn(cells, key)) doc.error(line, dslTexts().data.repeatedName(key), first, undefined, [], [removes(line, first, last)]);
     else {
       put(cells, key, cell);
-      doc.mark([...path, key], line, first, last);
+      doc.mark([...path, key], line, valueStart(item), last);
     }
   }
   return cells;

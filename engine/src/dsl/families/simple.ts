@@ -1,4 +1,5 @@
 import { dslTexts } from '../../i18n/dsl.js';
+import { nearHint } from '../hints.js';
 import { formatText, formatWord } from '../lexer.js';
 import { writeAttrs, type Path } from '../context.js';
 import type { Family } from '../document.js';
@@ -33,7 +34,7 @@ export const gitgraph: Family = {
         readDeclTail(doc, line, 2, action, path, undefined, { do: 'str' }, dslTexts().what.action(t[1].value));
         actions.push(action);
       } else if (!spec) {
-        doc.error(line, dslTexts().simple.expectedAction(t[0]?.value ?? ''), t[0]);
+        doc.error(line, dslTexts().simple.expectedAction(t[0]?.value ?? ''), t[0], undefined, [], [nearHint(t[0], Object.keys(ACTIONS))]);
       } else {
         const action: JsonObject = { do: verb };
         doc.mark(path, line);

@@ -1,5 +1,6 @@
 import { dslTexts } from '../../i18n/dsl.js';
-import { formatText, formatWord, type SourceLine } from '../lexer.js';
+import { arrowHint, nearHint, type Hint } from '../hints.js';
+import { flatten, formatText, formatWord, looksLikeArrow, type SourceLine } from '../lexer.js';
 import { isArrowTok, isPunct, writeAttrs, type Path } from '../context.js';
 import type { DocParser, DocWriter, Family } from '../document.js';
 import { isObject, list, type FieldTable, type JsonObject, type JsonValue } from '../values.js';
@@ -30,6 +31,7 @@ function readParticipant(doc: DocParser, line: SourceLine, kw: string): void {
   const p: JsonObject = { id };
   if (kw !== 'participant') p.kind = kw;
   doc.mark(path, line);
+  doc.mark([...path, 'id'], line, line.tokens[1]);
   readDeclTail(doc, line, 2, p, path, 'label', PARTICIPANT, dslTexts().what.participant);
   participants.push(p);
 }
@@ -54,11 +56,14 @@ function readNote(doc: DocParser, line: SourceLine, obj: JsonObject, path: Path)
     if (isPunct(tok, ',')) continue;
     const id = idOf(tok);
     if (id === undefined) doc.error(line, dslTexts().sequence.expectedParticipantId, tok);
-    else over.push(id);
+    else {
+      doc.mark([...path, 'over', over.length], line, tok);
+      over.push(id);
+    }
   }
   obj.over = over;
   const text = colon < tail.end ? doc.text(line, colon + 1, tail.end) : undefined;
-  if (text === undefined) doc.error(line, dslTexts().sequence.missingNoteText, t[0], t[tail.end - 1]);
+  if (text === undefined) doc.error(line, dslTexts().sequence.missingNoteText, t[tail.end - 1]);
   obj.note = text ?? '';
   doc.applyAttrs(line, tail.attrs, NOTE, obj, path, dslTexts().what.note);
 }
@@ -73,13 +78,15 @@ function readSimple(doc: DocParser, line: SourceLine, steps: JsonValue[], path: 
     const from = idOf(t[0]);
     const to = idOf(t[2]);
     if (!(arrow in ARROW_KIND) || from === undefined || to === undefined) {
-      doc.error(line, arrow in ARROW_KIND ? dslTexts().sequence.incompleteMessage : dslTexts().sequence.badArrow(arrow), t[0], t[2] ?? t[1]);
+      doc.error(line, arrow in ARROW_KIND ? dslTexts().sequence.incompleteMessage : dslTexts().sequence.badArrow(arrow), t[1], undefined, [], [arrow in ARROW_KIND ? undefined : arrowHint(t[1], '->', '->')]);
       return;
     }
     const msg: JsonObject = { from, to };
     const kind = ARROW_KIND[arrow];
     if (kind !== undefined) msg.kind = kind;
     doc.mark(stepPath, line);
+    doc.mark([...stepPath, 'from'], line, t[0]);
+    doc.mark([...stepPath, 'to'], line, t[2]);
     readLinkTail(doc, line, 3, msg, stepPath, doc.hasData ? MESSAGE_3 : MESSAGE, dslTexts().what.message);
     steps.push(msg);
   } else if (w === 'note') {
@@ -98,7 +105,35 @@ function readSimple(doc: DocParser, line: SourceLine, steps: JsonValue[], path: 
     steps.push(div);
   } else if (w !== undefined && includes(PARTICIPANT_KINDS, w)) readParticipant(doc, line, w);
   else
-    doc.error(line, dslTexts().sequence.expectedStatement(BLOCK_KINDS.join(', '), t[0]?.value ?? ''), t[0]);
+    doc.error(line, dslTexts().sequence.expectedStatement(BLOCK_KINDS.join(', '), t[0]?.value ?? ''), t[0], undefined, [], [looksLikeArrow(t[1]?.value ?? '') ? arrowHint(t[1], '->', '->') : nearHint(t[0], [...PARTICIPANT_KINDS, ...BLOCK_KINDS, 'note', 'divider', 'else', 'end'])]);
+}
+
+/** How many of the blocks in these lines would take an `end` written after them. */
+function openBlocks(lines: readonly SourceLine[]): number {
+  /** For each one, whether its lines are further in: then it also ends at the next line. */
+  const open: boolean[] = [];
+  for (const line of lines) {
+    const w = word(line);
+    if (w === 'end') open.pop();
+    else if (w === 'else') {
+      if (open.length > 0) open[open.length - 1] = line.children.length > 0;
+    } else {
+      while (open.at(-1)) open.pop();
+      if (w !== undefined && includes(BLOCK_KINDS, w)) open.push(line.children.length > 0);
+    }
+  }
+  return open.length;
+}
+
+/** Every line after the block is its own, so it ends with the last of them. */
+function endHint(lines: readonly SourceLine[], line: SourceLine): Hint | undefined {
+  const last = flatten([...lines]).at(-1);
+  const at = last?.raw.length ?? 0;
+  // A line of the block can be less far in than its first one, and `end` is not inside of it.
+  const [least = line] = [line, ...lines.slice(-1)].sort((a, b) => a.indent - b.indent);
+  const end = `\n${least.raw.slice(0, least.tokens[0]?.start)}end`;
+  const ends = 1 + openBlocks(lines.slice(lines.indexOf(line) + 1));
+  return last && { kind: 'close', text: 'end', edits: [{ line: last.no, from: at, to: at, insert: end.repeat(ends) }] };
 }
 
 function readBlock(doc: DocParser, lines: SourceLine[], i: number, steps: JsonValue[], path: Path): number {
@@ -119,7 +154,7 @@ function readBlock(doc: DocParser, lines: SourceLine[], i: number, steps: JsonVa
     const next = lines[i];
     const w = word(next);
     if (!next) {
-      if (!indented) doc.error(line, dslTexts().sequence.missingEnd(String(block.block)), line.tokens[0]);
+      if (!indented) doc.error(line, dslTexts().sequence.missingEnd(String(block.block)), line.tokens[0], undefined, [], [endHint(lines, line)]);
       return i;
     }
     if (w === 'end') {

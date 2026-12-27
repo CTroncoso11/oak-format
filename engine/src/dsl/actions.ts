@@ -8,11 +8,12 @@ import { FORMAT_DATA } from '../model/look/rules.js';
 import type { Action, ActionTarget } from '../model/scene/data.js';
 import { actionListProblems } from '../model/scene/rules.js';
 import { cellsOf } from './cells.js';
-import { isPunct, suggest, writeAttrs, type AttrItem, type Out, type Path } from './context.js';
+import { isArrowTok, isPunct, suggest, valueStart, writeAttrs, type AttrItem, type Out, type Path } from './context.js';
 import { DATA_HEADS, dataHeadText, freeItems, freeKeyOf, isNewAction, isOption } from './data-actions.js';
 import { applyKnown } from './definition.js';
 import type { DocParser } from './document.js';
 import { idOf } from './families/shared.js';
+import { addsBefore, removes, type Hint } from './hints.js';
 import { formatWord, isNumberText, quote, type SourceLine, type Token } from './lexer.js';
 import { EASE_FIELD, SET_FIELDS, withoutSides } from './moves.js';
 import { put, type FieldTable, type JsonObject, type JsonValue } from './values.js';
@@ -58,6 +59,12 @@ const fieldOf = (kind: ActionKind, key: string): string => (kind === 'write' && 
 
 const isTo = (tok: Token | undefined): boolean => tok?.kind === 'word' && tok.value === TO;
 
+/** A comma between each two words in a row; none when there is more than words. */
+function separates(tokens: readonly Token[]): Hint | undefined {
+  if (tokens.some((tok) => tok.kind !== 'word' || isArrowTok(tok))) return undefined;
+  return { kind: 'add', text: ',', edits: tokens.slice(0, -1).map(({ end }) => ({ from: end, to: end, insert: ',' })) };
+}
+
 interface WrittenTarget {
   target: ActionTarget;
   first: Token;
@@ -78,7 +85,7 @@ export function readTargets(doc: DocParser, line: SourceLine, start: number, end
     if (isTo(t[k + 1])) {
       const to = t[k + 2];
       if (k + 2 >= end || !to || to.kind === 'punct') {
-        doc.error(line, dslTexts().animate.missingTarget(from.value), from, t[k + 1]);
+        doc.error(line, dslTexts().animate.missingTarget(from.value), t[k + 1]);
         return undefined;
       }
       found.push({ target: { from: from.value, to: to.value }, first: from, last: to });
@@ -89,12 +96,12 @@ export function readTargets(doc: DocParser, line: SourceLine, start: number, end
     }
     if (k < end) {
       if (!isPunct(t[k], ',')) {
-        doc.error(line, dslTexts().animate.separateIds(t[k]?.value ?? ''), t[k], t[end - 1]);
+        doc.error(line, dslTexts().animate.separateIds(t[k]?.value ?? ''), t[k], undefined, [], [separates(t.slice(k - 1, end))]);
         return undefined;
       }
       k += 1;
       if (k >= end) {
-        doc.error(line, dslTexts().animate.trailingComma, t[k - 1]);
+        doc.error(line, dslTexts().animate.trailingComma, t[k - 1], undefined, [], [removes(line, t[k - 1] ?? from)]);
         return undefined;
       }
     }
@@ -102,8 +109,9 @@ export function readTargets(doc: DocParser, line: SourceLine, start: number, end
   return found;
 }
 
-const badLine = (doc: DocParser, line: SourceLine, message: string): undefined => {
-  doc.error(line, message, line.tokens[0], line.tokens.at(-1));
+/** `tok` is the first word that does not fit, or the last one when more are missing. */
+const badLine = (doc: DocParser, line: SourceLine, message: string, tok = line.tokens[0], hint?: Hint): undefined => {
+  doc.error(line, message, tok, undefined, [], [hint]);
 };
 
 function readSend(doc: DocParser, line: SourceLine, end: number, path: Path): JsonObject | undefined {
@@ -112,7 +120,10 @@ function readSend(doc: DocParser, line: SourceLine, end: number, path: Path): Js
   const way = t.slice(2, end);
   const ids = way.filter((_, i) => i % 2 === 0);
   const isWay = way.length >= 3 && way.length % 2 === 1 && way.every((tok, i) => (i % 2 === 0 ? idOf(tok) !== undefined && !isTo(tok) : isTo(tok)));
-  if (packet === undefined || !isWay) return badLine(doc, line, dslTexts().animate.badSend);
+  if (packet === undefined || !isWay) {
+    const wrong = way.findIndex((tok, i) => (i % 2 === 0 ? idOf(tok) === undefined || isTo(tok) : !isTo(tok)));
+    return badLine(doc, line, dslTexts().animate.badSend, packet === undefined ? t[0] : (way[wrong] ?? t[end - 1]));
+  }
   doc.mark([...path, 'packet'], line, t[1]);
   doc.mark([...path, 'path'], line, t[2], t[end - 1]);
   ids.forEach((tok, i) => doc.mark([...path, 'path', i], line, tok));
@@ -124,7 +135,7 @@ function readOne(doc: DocParser, line: SourceLine, start: number, end: number, p
   const targets = readTargets(doc, line, start, end);
   if (!targets) return undefined;
   const [only, second] = targets;
-  if (!only || second) return badLine(doc, line, message);
+  if (!only || second) return badLine(doc, line, message, second?.first ?? line.tokens[0]);
   doc.mark([...path, 'on'], line, only.first, only.last);
   return only.target;
 }
@@ -132,7 +143,10 @@ function readOne(doc: DocParser, line: SourceLine, start: number, end: number, p
 function readPlay(doc: DocParser, line: SourceLine, end: number, path: Path): JsonObject | undefined {
   const [, name, word] = line.tokens;
   const motion = idOf(name);
-  if (motion === undefined || end < 4 || word?.kind !== 'word' || word.value !== ON_WORD) return badLine(doc, line, dslTexts().animate.badPlay);
+  if (motion === undefined || end < 4 || word?.kind !== 'word' || word.value !== ON_WORD) {
+    const hint = motion !== undefined && word && end === 3 && word.kind === 'word' && word.value !== ON_WORD ? addsBefore(word, ON_WORD, `${ON_WORD} `) : undefined;
+    return badLine(doc, line, dslTexts().animate.badPlay, motion === undefined ? line.tokens[0] : (word ?? name), hint);
+  }
   doc.mark([...path, 'motion'], line, name);
   const on = readOne(doc, line, 3, end, path, dslTexts().animate.badPlay);
   return on === undefined ? undefined : { motion, on };
@@ -158,11 +172,12 @@ const isMetric = (item: AttrItem): boolean => item.value?.t === 'scalar' && item
 
 function readMetrics(doc: DocParser, line: SourceLine, items: readonly AttrItem[], path: Path): JsonObject {
   const metrics: JsonObject = {};
-  for (const { key = '', value, first, last } of items) {
+  for (const item of items) {
+    const { key = '', value, first, last } = item;
     if (value?.t !== 'scalar') continue;
-    if (Object.hasOwn(metrics, key)) doc.error(line, dslTexts().data.repeatedName(key), first, last);
+    if (Object.hasOwn(metrics, key)) doc.error(line, dslTexts().data.repeatedName(key), first, undefined, [], [removes(line, first, last)]);
     else put(metrics, key, Number(value.text));
-    doc.mark([...path, key], line, first, last);
+    doc.mark([...path, key], line, valueStart(item), last);
   }
   return metrics;
 }

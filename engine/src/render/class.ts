@@ -3,7 +3,7 @@ import { CLASS_RELATION_LOOK, type RelationLook } from '../model/catalog.js';
 import type { ClassItem, ClassRelation, ClassRelationKind, ClassSpec, Namespace, RenderedDiagram } from '../types.js';
 import { dataBox, esc, legendBox, legendHtml, svgDoc, text, type LegendItem } from '../svg.js';
 import { measure } from '../text.js';
-import { checkEdgeEnds, edgeInputs, turnedBody } from './edges.js';
+import { edgeInputs, turnedBody } from './edges.js';
 import { holdShadows, warningsOf, type Box, type Layout, type LayoutItem } from './graph.js';
 import { nodeGroup, ownLayer } from './effects.js';
 import { turnOf } from './turned.js';
@@ -12,7 +12,8 @@ import { endText, layoutRelations, legendGlyph, markLook, ownDefs, placedMark, r
 import { markerDefs, markerGlyph, markerId } from './markers.js';
 import { classMetrics, type BoxKind, type ClassMetrics, type Member, type Visibility } from '../size/class.js';
 import { classPaint, drawClass } from './nodes/class.js';
-import { serverTexts } from '../i18n/server.js';
+import { classIssues } from '../analysis/names/class.js';
+import { refuseWrong } from '../analysis/names/refuse.js';
 
 const NS_TITLE = { size: 10, weight: 600, letterSpacing: 0.12, upper: true } as const;
 const NS_TAB = 20;
@@ -105,10 +106,10 @@ function reversedRelation(rel: ClassRelation): ClassRelation & { backwards: true
 }
 
 export async function renderClass(spec: ClassSpec): Promise<RenderedDiagram> {
+  refuseWrong(spec, classIssues);
   const classes = new Map<string, ClassItem>();
   const measured = new Map<string, ClassMetrics>();
   for (const c of spec.classes) {
-    if (classes.has(c.id)) throw new Error(serverTexts().render.duplicateId(c.id));
     classes.set(c.id, c);
     measured.set(c.id, classMetrics(c));
   }
@@ -116,12 +117,7 @@ export async function renderClass(spec: ClassSpec): Promise<RenderedDiagram> {
   const namespaces = spec.namespaces ?? [];
   const nsOf = new Map<string, Namespace>();
   for (const ns of namespaces) {
-    if (classes.has(ns.id) || namespaces.filter((n) => n.id === ns.id).length > 1) throw new Error(serverTexts().render.duplicateId(ns.id));
-    for (const id of ns.classes) {
-      if (!classes.has(id)) throw new Error(serverTexts().render.namespaceWithoutClass(ns.id, id));
-      if (nsOf.has(id)) throw new Error(serverTexts().render.classInTwoNamespaces(id));
-      nsOf.set(id, ns);
-    }
+    for (const id of ns.classes) nsOf.set(id, ns);
   }
 
   const leaf = (id: string): LayoutItem => {
@@ -150,7 +146,6 @@ export async function renderClass(spec: ClassSpec): Promise<RenderedDiagram> {
     return { ...(lk.reversed ? reversedRelation(labelled) : labelled), start: lk.start, end: lk.end };
   });
   const edges = relationEdges(oriented);
-  checkEdgeEnds(edges, new Set(classes.keys()));
   const inputs = edgeInputs(edges);
   const layout = holdShadows(await layoutRelations(items, inputs, spec.direction ?? 'down', spec), classes.values());
 

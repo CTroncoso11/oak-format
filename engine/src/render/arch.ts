@@ -7,7 +7,7 @@ import { isObject } from '../model/model.js';
 import { lateSubtitles } from '../model/scene/late-subtitles.js';
 import { word } from './lang.js';
 import { holdShadows, layoutGraph, warningsOf, type Box, type LayoutItem } from './graph.js';
-import { checkEdgeEnds, edgeInputs, edgeLegend, prepareEdges, renderEdges, withMarks } from './edges.js';
+import { edgeInputs, edgeLegend, prepareEdges, renderEdges, withMarks } from './edges.js';
 import { nodeGroup } from './effects.js';
 import { betweenBoxes, reachRows, rowOwners } from './row-ends.js';
 import { turnOf } from './turned.js';
@@ -16,7 +16,8 @@ import { drawLabelLines } from './shape-label.js';
 import { SHAPE_TEXT, TEXT_PAD, textLook } from './text-style.js';
 import { archMetrics, worded, type ArchMetrics } from '../size/arch.js';
 import { archPaint, drawArchNode } from './nodes/arch.js';
-import { serverTexts } from '../i18n/server.js';
+import { archIssues } from '../analysis/names/graphs.js';
+import { refuseWrong } from '../analysis/names/refuse.js';
 
 const ZONE_TITLE = { size: 10, weight: 600, letterSpacing: 0.12, upper: true } as const;
 
@@ -122,6 +123,7 @@ function evidenceHint(evidence: string[] | undefined): string | undefined {
 }
 
 export async function renderArch(spec: ArchSpec): Promise<RenderedDiagram> {
+  refuseWrong(spec, archIssues);
   const nodes = new Map<string, ArchNode>();
   const zones = new Map<string, ArchZone>();
   const measured = new Map<string, ArchMetrics>();
@@ -129,14 +131,12 @@ export async function renderArch(spec: ArchSpec): Promise<RenderedDiagram> {
 
   const register = (raw: ArchNode): LayoutItem => {
     const n = worded(raw);
-    if (nodes.has(n.id) || zones.has(n.id)) throw new Error(serverTexts().render.duplicateId(n.id));
     nodes.set(n.id, n);
     const m = archMetrics(n, late.has(n.id));
     measured.set(n.id, m);
     return { kind: 'leaf', id: n.id, width: m.width, height: m.height, turn: turnOf(n, m, m) };
   };
   const registerZone = (z: ArchZone): LayoutItem => {
-    if (nodes.has(z.id) || zones.has(z.id)) throw new Error(serverTexts().render.duplicateId(z.id));
     zones.set(z.id, z);
     const typeLine = boundaryTypeLine(z);
     const minTitle = Math.max(
@@ -158,7 +158,6 @@ export async function renderArch(spec: ArchSpec): Promise<RenderedDiagram> {
 
   const items = [...spec.nodes.map(register), ...spec.zones.map(registerZone)];
   const rows = rowOwners(nodes);
-  checkEdgeEnds(spec.edges, new Set([...nodes.keys(), ...rows.keys()]));
   const edges = withMarks(prepareEdges(betweenBoxes(spec.edges, rows)), spec).map((e, i) => ({ ...e, hint: evidenceHint(spec.edges[i]?.evidence) }));
   const between = holdShadows(await layoutGraph(items, edgeInputs(edges), spec.direction ?? 'right', spec.aspect, spec.positions), nodes.values());
   const layout = reachRows(between, edges, nodes, measured);

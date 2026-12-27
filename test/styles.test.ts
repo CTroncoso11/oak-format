@@ -89,14 +89,14 @@ describe('format 2', () => {
     const text = 'flow format 2\nstyle .big [fill: teal]\na "A" [class: bgi]\nb "B" [stroke: brnd]\n';
     const { warnings, lookOf } = await drawn(text);
     expect(lookOf('a')).not.toBe('');
-    expect(warnings).toEqual([expect.stringMatching(/^Line 3, column 8: style "\.bgi" does not exist/), expect.stringMatching(/^Line 4, column 8: color "brnd" does not exist/)]);
-    expect((await render(text, { lang: 'es' })).warnings[0]).toMatch(/^Línea 3, columna 8: no existe el estilo "\.bgi"/);
-    expect(await errorsOf(text)).toEqual([expect.stringMatching(/^3:8 style "\.bgi" does not exist/), expect.stringMatching(/^4:8 color "brnd" does not exist/)]);
+    expect(warnings).toEqual([expect.stringMatching(/^Line 3, column 15: style "\.bgi" does not exist/), expect.stringMatching(/^Line 4, column 16: color "brnd" does not exist/)]);
+    expect((await render(text, { lang: 'es' })).warnings[0]).toMatch(/^Línea 3, columna 15: no existe el estilo "\.bgi"/);
+    expect(await errorsOf(text)).toEqual([expect.stringMatching(/^3:15 style "\.bgi" does not exist/), expect.stringMatching(/^4:16 color "brnd" does not exist/)]);
   });
 
   test('a wrong name does not hide the other problems of the text', async () => {
     const found = await errorsOf('flow format 2\na "A" [class: gone]\na -> nowhere\n');
-    expect(found).toEqual([expect.stringMatching(/^2:8 style/), expect.stringMatching(/^3:6 .*"nowhere"/)]);
+    expect(found).toEqual([expect.stringMatching(/^2:15 style/), expect.stringMatching(/^3:6 .*"nowhere"/)]);
   });
 
   test('pages share the styles of the file, and each one gives only its own warnings', async () => {
@@ -105,8 +105,8 @@ describe('format 2', () => {
     expect(one.warnings).toEqual([]);
     const two = await drawn(PAGES, { page: 'two' });
     expect(two.lookOf('b')).toContain('#123456');
-    expect(two.warnings).toEqual([expect.stringMatching(/^Line 11, column 10: /)]);
-    expect(await errorsOf(PAGES)).toEqual([expect.stringMatching(/^11:10 style "\.critcal"/)]);
+    expect(two.warnings).toEqual([expect.stringMatching(/^Line 11, column 17: /)]);
+    expect(await errorsOf(PAGES)).toEqual([expect.stringMatching(/^11:17 style "\.critcal"/)]);
   });
 
   test('an object draws the same as its text', async () => {
@@ -122,7 +122,7 @@ describe('format 2', () => {
   });
 
   test('a wrong value of a style is said once, on its line', async () => {
-    expect(await errorsOf('flow format 2\nstyle .a [weight: 90]\nb "B" [class: a]\n')).toEqual([expect.stringMatching(/^2:11 weight/)]);
+    expect(await errorsOf('flow format 2\nstyle .a [weight: 90]\nb "B" [class: a]\n')).toEqual([expect.stringMatching(/^2:19 weight/)]);
   });
 
   test.each([
@@ -136,6 +136,6 @@ describe('format 2', () => {
 
   test('a style without its format draws without it and says what to write', async () => {
     const { warnings } = await drawn('flow\na "A" [class: big]\n');
-    expect(warnings).toEqual([expect.stringMatching(/^Line 2, column 8: this needs format 2/)]);
+    expect(warnings).toEqual([expect.stringMatching(/^Line 2, column 15: this needs format 2/)]);
   });
 });

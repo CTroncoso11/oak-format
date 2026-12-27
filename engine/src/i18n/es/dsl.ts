@@ -174,7 +174,7 @@ export const dslEs = {
   look: {
     missingFormat: 'Falta el número del formato: escribe format 2.',
     formatInPage: 'El formato es de todo el archivo: va en la primera línea, pages "Nombre" [format: 2].',
-    badColor: 'Color mal escrito: usa color nombre "#rrggbb", con las comillas.',
+    badColor: 'Color mal escrito: usa color nombre "#rrggbb".',
     badStyle: 'Estilo mal escrito: usa style node, edge, shape o .nombre, y después [clave: valor].',
     repeated: (name: string) => `«${name}» ya está definido más arriba.`,
     withChildren: 'Una definición no lleva líneas indentadas debajo.',
@@ -258,7 +258,7 @@ export const dslEs = {
     dateTime: 'fecha y hora ISO: 2026-12-14T10:00:00Z',
     erColumns: 'fromColumns y toColumns van juntas y con la misma cantidad de columnas.',
     branchName: 'rama: letras, números, _ . / -',
-    freeColor: 'color libre: #rrggbb (6 dígitos hexadecimales, p. ej. #2f6db5)',
+    freeColor: 'color libre: #rrggbb o #rgb (6 o 3 dígitos hexadecimales, p. ej. #2f6db5)',
     paint: 'color: teal, green, amber, red, gray, blue o #rrggbb',
     zInteger: 'z: un entero',
     zRange: 'z va de -1000000 a 1000000',

@@ -7,6 +7,7 @@ import { suggest, type Out, type Path } from './context.js';
 import { isFree, report } from './definition.js';
 import type { DocParser } from './document.js';
 import { idOf, readDeclTail } from './families/shared.js';
+import { nearHint } from './hints.js';
 import { formatWord, quote, type SourceLine } from './lexer.js';
 import { put, record, type JsonObject, type JsonValue } from './values.js';
 import { includes } from './vocab.js';
@@ -29,7 +30,7 @@ function readColumns(doc: DocParser, line: SourceLine, path: Path): Column[] {
     const [name, type] = group;
     const written = type?.kind === 'word' ? type.value : undefined;
     if (!name || name.kind === 'punct' || group.length > 2 || (type && !includes(COLUMN_TYPES, written))) {
-      doc.error(line, dslTexts().data.badColumns(COLUMN_TYPES.join(', ')), type ?? name ?? line.tokens[0], group.at(-1));
+      doc.error(line, dslTexts().data.badColumns(COLUMN_TYPES.join(', ')), group[2] ?? type ?? name ?? line.tokens[0], undefined, path, [nearHint(group.length === 2 ? type : undefined, COLUMN_TYPES)]);
       return [];
     }
     doc.mark([...path, i], line, name, type);
@@ -48,7 +49,7 @@ function readRow(doc: DocParser, line: SourceLine, columns: readonly Column[], p
 export function readDataset(doc: DocParser, line: SourceLine): void {
   const id = idOf(line.tokens[1]);
   if (id === undefined || id === '') {
-    doc.error(line, dslTexts().data.badDataset, line.tokens[0], line.tokens.at(-1));
+    doc.error(line, dslTexts().data.badDataset, line.tokens[0]);
     return;
   }
   const path: Path = ['datasets', id];
@@ -63,7 +64,7 @@ export function readDataset(doc: DocParser, line: SourceLine): void {
   const heads = line.children.filter((child) => wordOf(child) === COLUMNS);
   const [head, again] = heads;
   if (again) doc.error(again, dslTexts().data.repeatedLine(COLUMNS), again.tokens[0]);
-  if (!head) doc.error(line, dslTexts().data.noColumns, line.tokens[0], line.tokens[1]);
+  if (!head) doc.error(line, dslTexts().data.noColumns, line.tokens[1], undefined, [...path, 'columns']);
   const before = doc.errors.length;
   const columns = head ? readColumns(doc, head, [...path, 'columns']) : [];
   const isRight = head !== undefined && doc.errors.length === before;

@@ -138,7 +138,7 @@ a -> b
 
 ![Dos cajas; las notas no se dibujan](../images/es/language-comments.svg)
 
-Un `#` empieza un comentario solo al inicio de una palabra. Por eso `C#` no da problemas. Dentro de comillas, `#` siempre es texto.
+Un `#` empieza un comentario solo al inicio de una palabra. Por eso `C#` no da problemas. Dentro de comillas, `#` siempre es texto, y `[fill: #e0f2fe]` es un color.
 
 Estas notas quedan solo en el texto. Para fijar una nota en un diagrama para otras personas, mira los [comentarios de revisión](shapes-and-comments.md#comentarios-de-revisión).
 
@@ -157,7 +157,7 @@ Usa comillas cuando el texto tiene uno de estos: `"`, `[`, `]`, `{`, `}`, `#`, `
 
 Dentro de las comillas, `\"` es una comilla, `\\` es una barra invertida y `\n` es una línea nueva.
 
-Los colores libres siempre van entre comillas: `[fill: "#e0f2fe"]`. Sin ellas, `#` empieza un comentario.
+Un color libre va con comillas o sin ellas: `[fill: "#e0f2fe"]` y `[fill: #e0f2fe]` son lo mismo. `#fc0` es la forma corta de `#ffcc00`.
 
 Si no estás seguro, usa comillas. Nunca están mal alrededor de un texto.
 

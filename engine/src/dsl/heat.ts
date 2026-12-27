@@ -17,7 +17,7 @@ export function readHeat(doc: DocParser, line: SourceLine): void {
   const tail = doc.tail(line, 1, false);
   if (line.children[0]) doc.error(line.children[0], dslTexts().data.noChildren);
   if (metric === undefined || tail.end !== 2) {
-    doc.error(line, dslTexts().data.badHeat, word, line.tokens.at(-1));
+    doc.error(line, dslTexts().data.badHeat, metric === undefined ? word : line.tokens[2]);
     return;
   }
   if (doc.data.heat !== undefined) {

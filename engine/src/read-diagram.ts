@@ -20,10 +20,10 @@ export interface ReadDiagram {
   notices: LookIssue[];
 }
 
-type Issue = ZodError['issues'][number];
+export type Issue = ZodError['issues'][number];
 
 /** A document after reading it: `issues` stop the drawing, `notices` do not. */
-interface Reading<T> {
+export interface Reading<T> {
   value?: T;
   issues: Issue[];
   notices: LookIssue[];
@@ -70,17 +70,17 @@ function plain(raw: JsonObject): JsonObject {
   return out;
 }
 
-function inspectDiagram(raw: unknown, shared?: Definitions): Reading<DiagramSpec> {
+function inspectDiagram(raw: unknown, shared?: Definitions, hasNotices = true): Reading<DiagramSpec> {
   const deep = tooDeep(raw);
   if (deep) return deep;
   if (!isObject(raw) || isPagesInput(raw)) return readingOf(DiagramSpecSchema.safeParse(raw));
   const wrong = shared === undefined ? formatIssue(raw) : undefined;
   if (wrong) return refused(wrong);
-  if (!readsLook(raw, shared)) return readingOf(DiagramSpecSchema.safeParse(plain(raw)), [], lookIssues(raw, shared));
+  if (!readsLook(raw, shared)) return readingOf(DiagramSpecSchema.safeParse(plain(raw)), [], hasNotices ? lookIssues(raw, shared) : []);
   const format = formatOf(raw, shared);
   const wrongs = definitionIssues(raw, format);
   const broken = wrongs.length > 0 ? wrongs : limitIssues([{ owner: raw, path: [] }], format);
-  return readingOf(DiagramSpecSchema.safeParse(looked(raw, shared)), broken, broken.length > 0 ? [] : [...lookIssues(raw, shared), ...packetIconNotices(raw)]);
+  return readingOf(DiagramSpecSchema.safeParse(looked(raw, shared)), broken, broken.length > 0 || !hasNotices ? [] : [...lookIssues(raw, shared), ...packetIconNotices(raw)]);
 }
 
 /** The limit is for the whole file, and the issue goes on the definition that passes it; each level already checked its own. */
@@ -94,7 +94,7 @@ function limitIssues(levels: { owner: JsonObject; path: LookIssue['path'] }[], f
   });
 }
 
-function inspectPages(raw: unknown): Reading<PagesSpec> {
+function inspectPages(raw: unknown, hasNotices = true): Reading<PagesSpec> {
   const deep = tooDeep(raw);
   if (deep) return deep;
   if (!isObject(raw)) return readingOf(PagesSpecSchema.safeParse(raw));
@@ -104,11 +104,11 @@ function inspectPages(raw: unknown): Reading<PagesSpec> {
   const levels = [{ owner: raw, path: [] }, ...inlinePages(raw).map(({ diagram, path }) => ({ owner: diagram, path }))].filter(({ owner }) => readsLook(owner, shared));
   const resolvePage = (page: Json): Json => (isObject(page) && isObject(page.diagram) ? { ...page, diagram: readsLook(page.diagram, shared) ? looked(page.diagram, shared) : plain(page.diagram) } : page);
   const resolved = Array.isArray(raw.pages) ? { ...raw, pages: raw.pages.map(resolvePage) } : raw;
-  if (levels.length === 0) return readingOf(PagesSpecSchema.safeParse(resolved), [], lookIssues(raw));
+  if (levels.length === 0) return readingOf(PagesSpecSchema.safeParse(resolved), [], hasNotices ? lookIssues(raw) : []);
   const format = formatOf(raw);
   const wrongs = levels.flatMap(({ owner, path }) => definitionIssues(owner, format, path));
   const broken = wrongs.length > 0 ? wrongs : limitIssues(levels, format);
-  return readingOf(PagesSpecSchema.safeParse(resolved), broken, broken.length > 0 ? [] : [...lookIssues(raw), ...levels.flatMap(({ owner, path }) => packetIconNotices(owner, path))]);
+  return readingOf(PagesSpecSchema.safeParse(resolved), broken, broken.length > 0 || !hasNotices ? [] : [...lookIssues(raw), ...levels.flatMap(({ owner, path }) => packetIconNotices(owner, path))]);
 }
 
 /** All that is wrong with the document, each field once: the notice of a field says more than the schema. */
@@ -135,7 +135,8 @@ export function readPages(raw: unknown): { doc: PagesSpec; notices: LookIssue[] 
   return { doc: valueOf(reading), notices: reading.notices };
 }
 
-const inspect = (raw: unknown): Reading<DiagramSpec | PagesSpec> => (isPagesInput(raw) ? inspectPages(raw) : inspectDiagram(raw));
+/** What a diagram or a pages file is read as, without refusing it. The notices take a third of the time, and who only asks if it can be drawn does not need them. */
+export const inspect = (raw: unknown, hasNotices = true): Reading<DiagramSpec | PagesSpec> => (isPagesInput(raw) ? inspectPages(raw, hasNotices) : inspectDiagram(raw, undefined, hasNotices));
 
 /** Refuses a diagram or a pages file with any mistake, also those that a drawing leaves out with a notice. */
 export function checkDiagram(raw: unknown): void {
@@ -156,6 +157,6 @@ export function wrongIn(raw: unknown): string | undefined {
 }
 
 /** Whether a diagram or a pages file can be drawn. */
-export const canRead = (raw: unknown): boolean => inspect(raw).issues.length === 0;
+export const canRead = (raw: unknown): boolean => inspect(raw, false).issues.length === 0;
 
 export const noticeLine = ({ path, message }: LookIssue): string => `${pathText(path)}: ${message}`;

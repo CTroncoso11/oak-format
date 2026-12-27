@@ -22,7 +22,7 @@ a -> c
 4:6 Connection a → c: node "c" does not exist.
 ```
 
-Each error has a `line`, a `column` and a `message`. The message says what to write. `validate(text, { lang: 'en' })` gives you the list.
+Each error has a `line`, a `column` and a `message`. The message says what to write. `validate(text, { lang: 'en' })` gives you the whole list at once.
 
 ## Common errors
 
@@ -63,18 +63,17 @@ a -> b -> c
 
 ```text
 5:8 One connection per line: split a -> b -> c into two lines.
-5:8 Expected ":" followed by the label, not “->”. Write one connection per line.
 ```
 
-**A colour without quotes.** The `#` starts a comment, so the end of the line is lost. Write `[fill: "#e0f2fe"]`.
+**A colour with a digit too few or too many.** After the `#` there are 6 digits, or 3 in the short form.
 
 ```oak invalid
 flow
-a "Order" [fill: #e0f2fe]
+a "Order" [fill: #e0f2f]
 ```
 
 ```text
-2:11 Extra text after the quotes: put it inside the quotes.
+2:18 free color: #rrggbb or #rgb (6 or 3 hexadecimal digits, e.g. #2f6db5)
 ```
 
 **Something of `format 2` in a file without it.** Write [`flow format 2`](language.md#format-2). Here it is a name as the colour of a piece. A style, a packet, an animation, an icon of your own or a `radius` gives the same message.
@@ -85,7 +84,7 @@ a "Order" [fill: red]
 ```
 
 ```text
-2:12 this needs format 2: write format 2 on the first line of the .oak ([format: 2] on a pages line), or "format": 2 at the root of the JSON
+2:18 this needs format 2: write format 2 on the first line of the .oak ([format: 2] on a pages line), or "format": 2 at the root of the JSON
 ```
 
 **A style, a colour, a packet, an animation or an icon of your own that does not exist.** `validate` gives it as a problem. The drawing goes on without it.
@@ -99,9 +98,9 @@ a -> b [carry: coin]
 ```
 
 ```text
-3:12 style ".critcal" does not exist. Did you mean “critical”?
-4:11 color "brand" does not exist.
-5:9 packet "coin" does not exist.
+3:19 style ".critcal" does not exist. Did you mean “critical”?
+4:17 color "brand" does not exist.
+5:16 packet "coin" does not exist.
 ```
 
 **A number that is too big or too small.** The message says from where to where it goes.
@@ -112,8 +111,8 @@ a "Order" [radius: 80, opacity: 40]
 ```
 
 ```text
-2:12 radius goes from 0 to 64
-2:24 opacity goes from 0 to 1
+2:20 radius goes from 0 to 64
+2:33 opacity goes from 0 to 1
 ```
 
 **An icon of your own that Oak cannot read.** The message says why. The [rules](icons.md#your-own-icons) are on the page of the icons.
@@ -125,7 +124,7 @@ a "Order" [icon: own:box]
 ```
 
 ```text
-2:6 the .svg does not say its size: it needs viewBox, or width and height
+2:10 the .svg does not say its size: it needs viewBox, or width and height
 ```
 
 **A file for a newer version.** Update `oak-format`.
@@ -136,7 +135,7 @@ a "Order"
 ```
 
 ```text
-1:6 This file uses format 9 and this program understands up to 3.
+1:13 This file uses format 9 and this program understands up to 3.
 ```
 
 **A label without the colon.** Write `a -> b : pays`.
@@ -182,7 +181,7 @@ db "Orders" [tech: postgress]
 ```
 
 ```text
-2:14 unknown technology: "postgress". Write one of the Oak catalog, such as postgres, react or aws.lambda. Did you mean “postgres”?
+2:20 unknown technology: "postgress". Write one of the Oak catalog, such as postgres, react or aws.lambda. Did you mean “postgres”?
 ```
 
 **A state without the word `state`.**
@@ -218,11 +217,11 @@ section "Build"
 ```
 
 ```text
-3:14 date: YYYY-MM-DD
+3:21 date: YYYY-MM-DD
 4:3 task: missing duration or end (or milestone: true)
 ```
 
-**A shape without a position.** Add `@ x,y`. You get one message for `x` and one for `y`.
+**A shape without a position.** Add `@ x,y`.
 
 ```oak invalid
 flow
@@ -231,8 +230,7 @@ shape s1 rect "Look"
 ```
 
 ```text
-3:1 Invalid input: expected number, received undefined
-3:1 Invalid input: expected number, received undefined
+3:7 Invalid input: expected number, received undefined
 ```
 
 **The same id two times.** Each piece needs its own id. The error shows the second one.
@@ -256,6 +254,7 @@ order -> paid
 
 ```text
 2:1 Connection order → paid: node "order" does not exist.
+2:10 Connection order → paid: node "paid" does not exist.
 ```
 
 **A branch that does not exist.** In a git graph, write `branch fix` before `checkout fix`. The message says it in another form.
@@ -267,7 +266,7 @@ checkout fix
 ```
 
 ```text
-1:1 gitgraph: cannot checkout "fix": the branch does not exist. Create it first with { "do": "branch" }.
+3:10 gitgraph: cannot checkout "fix": the branch does not exist. Create it first with { "do": "branch" }.
 ```
 
 ## Things that fail without an error
@@ -344,7 +343,7 @@ Over a limit there is always a message. Most of them are errors, and nothing is 
 - With that policy, an SVG of `render` that you put inside the page also needs `'unsafe-inline'` in `style-src`. Without it, use `mount`, or put the SVG in an `<img>`.
 - In a page that has `require-trusted-types-for 'script'`, `mount`, `run` and `<oak-diagram>` show an error in the place of the diagram. There, put an SVG of `render` in an `<img>`.
 - A drawing that takes more than one minute is stopped with an error.
-- `validate` gives only the first wrong id of each diagram. Correct it and check again. Of the names of `format 2` that do not exist, it gives all.
+- `validate` gives all the problems of the text at once. The few that only the drawing sees come when the rest is right, and of those each diagram gives the first one.
 - `gantt`, `chart`, `sequence`, `mindmap`, `gitgraph`, `wireframe`, `sankey` and `topic` take no positions by hand: there `@ x,y` is an error, or part of the text if the text has no quotes.
 - `via` takes 64 points at most, `fontSize` goes from 8 to 48 and `rotate` from -360 to 360.
 - Above 1000 pieces the engine uses a faster and less tidy layout. `render` tells you in `warnings`.

@@ -1,4 +1,4 @@
-import { HEX_COLOR, PALETTE, isPaletteName } from '../specs/color.js';
+import { HEX_COLOR, PALETTE, isPaletteName, longHex } from '../specs/color.js';
 import type { EdgeKind, EdgeLine, EdgeStyle, EdgeWeight, EdgeWeightName, NodePaint, Paint } from '../specs/common.js';
 import { flowShift, ownDash } from './dash.js';
 import { r } from './geometry.js';
@@ -11,7 +11,7 @@ export { PALETTE, isDark, isPaletteName, tint } from '../specs/color.js';
 export function paintHex(p: Paint | string | undefined): string | undefined {
   if (p === undefined) return undefined;
   if (isPaletteName(p)) return PALETTE[p];
-  return HEX_COLOR.test(p) ? p.toLowerCase() : undefined;
+  return HEX_COLOR.test(p) ? longHex(p.toLowerCase()) : undefined;
 }
 
 /* ---------- Widths ---------- */

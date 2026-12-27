@@ -3,7 +3,7 @@ import { dataBox, esc, legendHtml, r, svgDoc, type LegendItem, type Point } from
 import { measure } from '../text.js';
 import { holdShadows, layoutGraph, warningsOf, type Box, type LayoutEdgeIn, type LayoutItem } from './graph.js';
 import { routeContext, routeFromContext, type Obstacle } from './route.js';
-import { checkEdgeEnds, edgeInputs, edgeLegend, prepareEdges, renderEdges, withMarks } from './edges.js';
+import { edgeInputs, edgeLegend, prepareEdges, renderEdges, withMarks } from './edges.js';
 import { nodeGroup, withEffects } from './effects.js';
 import { center } from './geometry.js';
 import { straightLanding, turnIn, type Turns } from './turn.js';
@@ -11,7 +11,8 @@ import { turnOf } from './turned.js';
 import { drawState, statePaint } from './nodes/state.js';
 import { drawComposite, drawNote, noteMetrics } from './state-shapes.js';
 import { compositePadTop, stateMetrics, stateTitleStyle, type StateMetrics } from '../size/state.js';
-import { serverTexts } from '../i18n/server.js';
+import { stateIssues } from '../analysis/names/graphs.js';
+import { refuseWrong } from '../analysis/names/refuse.js';
 
 const NOTE_SUFFIX = '__note';
 const CENTERED = new Set<StateNode['kind']>(['start', 'end', 'choice', 'history']);
@@ -51,6 +52,7 @@ function legend(spec: StateSpec, reg: Registry): LegendItem[] {
 }
 
 export async function renderState(spec: StateSpec): Promise<RenderedDiagram> {
+  refuseWrong(spec, stateIssues);
   const horizontal = (spec.direction ?? 'right') === 'right';
   const reg: Registry = { states: new Map(), composites: new Map(), metrics: new Map(), notes: new Map(), members: new Map() };
   const noteEdges: LayoutEdgeIn[] = [];
@@ -60,10 +62,8 @@ export async function renderState(spec: StateSpec): Promise<RenderedDiagram> {
     degree.set(`${t.from}:out`, (degree.get(`${t.from}:out`) ?? 0) + 1);
     degree.set(`${t.to}:in`, (degree.get(`${t.to}:in`) ?? 0) + 1);
   }
-  const taken = (id: string): boolean => reg.states.has(id) || reg.composites.has(id);
 
   const register = (s: StateNode): LayoutItem[] => {
-    if (taken(s.id)) throw new Error(serverTexts().render.duplicateId(s.id));
     let item: LayoutItem;
     if (s.states.length > 0) {
       reg.composites.set(s.id, s);
@@ -88,7 +88,6 @@ export async function renderState(spec: StateSpec): Promise<RenderedDiagram> {
   };
 
   const items = spec.states.flatMap(register);
-  checkEdgeEnds(spec.transitions, new Set([...reg.states.keys(), ...reg.composites.keys()]));
   const edges = withMarks(prepareEdges(spec.transitions), spec);
   const inputs = edgeInputs(edges);
   const pinnedMode = !!spec.positions && Object.keys(spec.positions).length > 0;

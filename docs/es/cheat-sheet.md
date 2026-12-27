@@ -8,7 +8,7 @@ Las palabras del lenguaje .oak en una página, para buscar lo que no recuerdas.
 flow right                       # tipo y dirección: right o down
 aspect 2                         # ancho / alto
 a "Texto" [status: prop] @ 0,0   # id "Texto" [atributos] y, solo si hace falta, @ x,y
-b "Texto" [fill: "#e0f2fe", shadow: deep] @ 240,0  # colores entre comillas
+b "Texto" [fill: "#e0f2fe", shadow: deep] @ 240,0  # un color libre
 a -> b : etiqueta [dashed, blue]  # una conexión por línea, espacios alrededor de la flecha
 
 shape s1 text "Mira aquí" [color: red] @ 240,90
@@ -26,7 +26,7 @@ animate build                    # lo muestra paso a paso, en el orden de estas 
 | algo planeado, un peligro | `[status: prop]`, `[status: risk]` |
 | una línea de guiones, gruesa o curva | `[dashed]`, `[thick]`, `[curved]` |
 | un color de la paleta | `teal`, `green`, `amber`, `red`, `gray`, `blue` |
-| un color libre | `"#rrggbb"`, siempre entre comillas |
+| un color libre | `#rrggbb` o `#rgb`, con o sin comillas |
 | un nombre para un color | `format 2` en la primera línea, y luego `color marca "#c33c00"` y `[fill: marca]` |
 | un aspecto para muchas piezas | `format 2` en la primera línea, y luego `style .critico [fill: "#fff1e8", weight: 2.4]` y `[class: critico]` |
 | una sombra: `none`, `soft`, `deep`, `hard` | `[shadow: deep]` |

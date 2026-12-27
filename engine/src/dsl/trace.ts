@@ -42,7 +42,7 @@ export function readTrace(doc: DocParser, line: SourceLine): void {
   const tail = doc.tail(line, 1, false);
   const title = doc.text(line, 1, tail.end);
   if (title === undefined) {
-    doc.error(line, dslTexts().data.badTrace, line.tokens[0], line.tokens.at(-1));
+    doc.error(line, dslTexts().data.badTrace, line.tokens[0]);
     return;
   }
   const traces = list(doc.data, 'traces');

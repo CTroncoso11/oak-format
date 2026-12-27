@@ -6,6 +6,7 @@ import { STEP_KEYS } from '../model/scene/rules.js';
 import { isArrowTok, isPunct, suggest, type Out, type Path } from './context.js';
 import type { DocParser, DocWriter } from './document.js';
 import { DURATION, durationMs, formatDuration } from '../model/duration.js';
+import { fixesTime, nearHint, removes } from './hints.js';
 import { isObject, type JsonObject } from './values.js';
 import { MOTION_PRESETS } from '../model/kinds.js';
 import { includes } from './vocab.js';
@@ -37,11 +38,16 @@ interface StepItems {
   edges: { from: string; to: string }[];
 }
 
-function readItems(doc: DocParser, line: SourceLine, end: number): StepItems | undefined {
-  const targets = readTargets(doc, line, 1, end)?.map(({ target }) => target);
-  if (!targets) return undefined;
+function readItems(doc: DocParser, line: SourceLine, end: number, path: Path): StepItems | undefined {
+  const written = readTargets(doc, line, 1, end);
+  if (!written) return undefined;
+  const targets = written.map(({ target }) => target);
   const ids = targets.flatMap((target) => (typeof target === 'string' ? [target] : [target.from, target.to]));
-  return { ids: [...new Set(ids)], edges: targets.flatMap((target) => (typeof target === 'string' ? [] : [target])) };
+  const names = written.flatMap(({ first, last }) => (first === last ? [first] : [first, last]));
+  const known = [...new Set(ids)];
+  known.forEach((id, i) => doc.mark([...path, 'ids', i], line, names.find(({ value }) => value === id)));
+  written.filter(({ target }) => typeof target !== 'string').forEach(({ first, last }, i) => doc.mark([...path, 'edges', i], line, first, last));
+  return { ids: known, edges: targets.flatMap((target) => (typeof target === 'string' ? [] : [target])) };
 }
 
 export function readStep(doc: DocParser, line: SourceLine, steps: JsonObject[], stepPath: Path): void {
@@ -49,7 +55,7 @@ export function readStep(doc: DocParser, line: SourceLine, steps: JsonObject[], 
   const word = t[0];
   doc.consume(line);
   if (!(word?.kind === 'word' && word.value === 'step')) {
-    doc.error(line, dslTexts().animate.onlySteps(word?.value ?? ''), word);
+    doc.error(line, dslTexts().animate.onlySteps(word?.value ?? ''), word, undefined, [], [nearHint(word, ['step'])]);
     return;
   }
   const actions = readActions(doc, line.children, [...stepPath, 'actions']);
@@ -60,10 +66,10 @@ export function readStep(doc: DocParser, line: SourceLine, steps: JsonObject[], 
   if (holdWord?.kind === 'word' && holdWord.value === 'hold' && t[end - 1]) {
     const hold = t[end - 1];
     const ms = readDuration(hold?.value ?? '');
-    if (ms === undefined) doc.error(line, dslTexts().animate.badHold(hold?.value ?? ''), hold);
+    if (ms === undefined) doc.error(line, dslTexts().animate.badHold(hold?.value ?? ''), hold, undefined, [], [hold && fixesTime(hold)]);
     else {
       step.holdMs = ms;
-      doc.mark([...stepPath, 'holdMs'], line, holdWord, hold);
+      doc.mark([...stepPath, 'holdMs'], line, hold);
     }
     end -= 2;
   } else if (holdWord === undefined || !isPunct(holdWord, ':')) {
@@ -86,10 +92,11 @@ export function readStep(doc: DocParser, line: SourceLine, steps: JsonObject[], 
     doc.error(line, dslTexts().animate.missingStepId, t[0]);
     return;
   }
-  const items = readItems(doc, line, itemsEnd);
+  const items = readItems(doc, line, itemsEnd, stepPath);
   if (colon >= 0) {
     const text = doc.text(line, colon + 1, end);
-    if (text === undefined) doc.error(line, dslTexts().animate.missingLabel, t[colon]);
+    const mark = t[colon];
+    if (text === undefined) doc.error(line, dslTexts().animate.missingLabel, mark, undefined, [], [mark && (hasItems || actions.length > 0) ? removes(line, mark) : undefined]);
     else {
       step.label = text;
       doc.mark([...stepPath, 'label'], line, t[colon + 1], t[end - 1]);
@@ -113,7 +120,7 @@ export function readAnimate(doc: DocParser, line: SourceLine): void {
         seen.add(key);
         return true;
       }
-      doc.error(line, dslTexts().animate.repeated(tok.value), tok);
+      doc.error(line, dslTexts().animate.repeated(tok.value), tok, undefined, [], [removes(line, tok)]);
       return false;
     };
     if (tok.kind === 'word' && includes(MOTION_PRESETS, tok.value)) {
@@ -135,7 +142,7 @@ export function readAnimate(doc: DocParser, line: SourceLine): void {
       }
     } else {
       const options = [...MOTION_PRESETS, 'loop', 'once'];
-      doc.error(line, dslTexts().animate.unknownWord(tok.value, options.join(', '), suggest(tok.value, options)), tok);
+      doc.error(line, dslTexts().animate.unknownWord(tok.value, options.join(', '), suggest(tok.value, options)), tok, undefined, [], [fixesTime(tok)]);
     }
   }
   const steps: JsonObject[] = [];

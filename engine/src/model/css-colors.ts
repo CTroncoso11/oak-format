@@ -1,4 +1,4 @@
-import { HEX_COLOR } from '../specs/color.js';
+import { HEX_COLOR, longHex } from '../specs/color.js';
 
 const NAMED = `
 aliceblue f0f8ff antiquewhite faebd7 aqua 00ffff aquamarine 7fffd4 azure f0ffff beige f5f5dc bisque ffe4c4 black 000000 blanchedalmond ffebcd
@@ -29,8 +29,7 @@ const RGB = /^rgb\(\s*(\d{1,3})[\s,]+(\d{1,3})[\s,]+(\d{1,3})\s*\)$/;
 /** A CSS colour as `#rrggbb`: by name, `#rgb`, `#rrggbb` or `rgb(…)`; undefined for the others, such as the ones with transparency. */
 export function cssHex(raw: string): string | undefined {
   const value = raw.trim().toLowerCase();
-  if (HEX_COLOR.test(value)) return value;
-  if (/^#[0-9a-f]{3}$/.test(value)) return `#${[...value.slice(1)].map((c) => c + c).join('')}`;
+  if (HEX_COLOR.test(value)) return longHex(value);
   const channels = RGB.exec(value)?.slice(1).map(Number);
   if (channels) return channels.every((c) => c <= 255) ? `#${channels.map((c) => c.toString(16).padStart(2, '0')).join('')}` : undefined;
   return nameTable().get(value);

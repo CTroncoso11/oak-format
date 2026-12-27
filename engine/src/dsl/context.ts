@@ -1,5 +1,6 @@
 import { dslTexts } from '../i18n/dsl.js';
 import type { Diagnostic } from '../source-map.js';
+import { addsAfter, addsBefore, fixesTime, removes, usesInstead, type Hint, type ReadError } from './hints.js';
 import { suggest } from '../suggest.js';
 import { ARROWS, formatWord, isNumberText, type SourceLine, type Token } from './lexer.js';
 import { coerce, formatAny, formatValue, plain, put, timeOf, ValueReader, type FieldTable, type JsonObject, type JsonValue } from './values.js';
@@ -13,9 +14,15 @@ export interface AttrItem {
   key?: string;
   flag?: string;
   value?: ReturnType<ValueReader['value']>;
+  /** The name of an attribute, or the flag. */
   first: Token;
+  /** The first word of the value of an attribute. */
+  start?: Token;
   last: Token;
 }
+
+/** What is wrong when the value of an attribute is. */
+export const valueStart = ({ first, start }: AttrItem): Token => start ?? first;
 
 export interface Tail {
   /** Index after the last token of the statement head/label. */
@@ -27,10 +34,13 @@ export interface Tail {
 
 export const LOCKED_WORD = 'locked';
 
+/** The actions that say what they do in their brackets. */
+const NEED_VALUES = new Set(['set', 'update', 'select']);
+
 const pathKey = (path: Path): string => path.map(String).join('\u0000');
 
 export class ParseContext {
-  readonly errors: Diagnostic[] = [];
+  readonly errors: ReadError[] = [];
   private readonly spans = new Map<string, Span>();
 
   span(line: SourceLine, first?: Token, last?: Token): Span {
@@ -40,14 +50,15 @@ export class ParseContext {
     return { line: line.no, col, endCol: Math.max(col + 1, (b?.end ?? line.raw.length) + 1) };
   }
 
-  error(line: SourceLine, message: string, first?: Token, last?: Token, path: Path = []): void {
-    this.errors.push({ ...this.span(line, first, last), message, path: path.join('.') });
+  error(line: SourceLine, message: string, first?: Token, last?: Token, path: Path = [], hints: readonly (Hint | undefined)[] = []): void {
+    const known = hints.filter((hint) => hint !== undefined);
+    this.errors.push({ ...this.span(line, first, last), message, path: path.join('.'), ...(known.length > 0 ? { hints: known } : {}) });
   }
 
   /** Reports lexer problems of a line the parser actually consumed; only a line that defines a body takes a block. */
   consume(line: SourceLine, takesBlock = false): void {
     if (line.block !== undefined && !takesBlock) this.error(line, dslTexts().data.blockPlace, line.tokens[0], line.tokens.at(-1));
-    for (const e of line.lexErrors) this.errors.push({ line: line.no, col: e.col, endCol: e.endCol, message: e.message, path: '' });
+    for (const e of line.lexErrors) this.errors.push({ line: line.no, ...e, path: '' });
   }
 
   mark(path: Path, line: SourceLine, first?: Token, last?: Token): void {
@@ -64,7 +75,8 @@ export class ParseContext {
   locate(path: Path): Span | undefined {
     for (let n = path.length; n >= 0; n--) {
       const hit = this.spans.get(pathKey(path.slice(0, n)));
-      if (hit) return hit;
+      // What an element lacks has no place of its own: it goes on its name, which says more than its whole line.
+      if (hit) return (n > 0 && this.spans.get(pathKey([...path.slice(0, n), 'id']))) || hit;
     }
     return undefined;
   }
@@ -104,7 +116,8 @@ export class ParseContext {
           }
         }
         if (open < 0) {
-          this.error(line, dslTexts().context.missingBracket, close);
+          const key = t.slice(from, end).find((tok, k) => tok.kind === 'word' && isPunct(t[from + k + 1], ':') && !isArrowTok(t[from + k - 1]));
+          this.error(line, dslTexts().context.missingBracket, close, undefined, [], [key && addsBefore(key, '['), removes(line, close)]);
           end -= 1;
           continue;
         }
@@ -118,6 +131,13 @@ export class ParseContext {
     if (positions && stray) this.error(line, dslTexts().context.misplacedPosition, stray);
     result.end = end;
     return result;
+  }
+
+  /** Takes away an attribute without its value, unless its line says nothing without it. */
+  private withoutItem(line: SourceLine, start: number, end: number, first: Token, last: Token): Hint | undefined {
+    if (!isPunct(line.tokens[start - 1], '[')) return undefined;
+    const isAlone = first === line.tokens[start] && last === line.tokens[end - 1];
+    return isAlone && NEED_VALUES.has(line.tokens[0]?.value ?? '') ? undefined : removes(line, first, last);
   }
 
   /** The `key: value` and the flags between two places of a line. */
@@ -134,17 +154,17 @@ export class ParseContext {
         continue;
       }
       const second = i + 1 < end ? t[i + 1] : undefined;
-      const fail = (tok: Token | undefined, message: string): void => this.error(line, message, tok ?? first);
+      const fail = (tok: Token | undefined, message: string, hint?: Hint): void => this.error(line, message, tok ?? first, undefined, [], [hint]);
       if (first.kind !== 'punct' && second?.kind === 'punct' && second.value === ':') {
         const reader = new ValueReader(line.raw, t, i + 2, end, fail);
         const value = reader.value(stops);
         let j = reader.index;
         if (j < end && !isPunct(t[j], ',')) {
-          this.error(line, dslTexts().context.extraInAttribute, t[j]);
+          this.error(line, dslTexts().context.extraInAttribute, t[j], undefined, [], [value && isPunct(t[j + 1], ':') ? addsAfter(t[j - 1] ?? first, ',') : undefined]);
           while (j < end && !isPunct(t[j], ',')) j++;
         }
-        if (!value) this.error(line, dslTexts().context.missingValue(first.value), first, second);
-        items.push({ key: first.value, value, first, last: t[j - 1] ?? second });
+        if (!value) this.error(line, dslTexts().context.missingValue(first.value), first, undefined, [], [this.withoutItem(line, start, end, first, second)]);
+        items.push({ key: first.value, value, first, start: t[i + 2], last: t[j - 1] ?? second });
         i = j;
         continue;
       }
@@ -152,7 +172,8 @@ export class ParseContext {
         const colon = first.value.indexOf(':');
         if (colon > 0) {
           const text = first.value.slice(colon + 1);
-          items.push({ key: first.value.slice(0, colon), value: { t: 'scalar', value: isNumberText(text) ? Number(text) : text, bare: true, text }, first, last: first });
+          const at = first.start + colon;
+          items.push({ key: first.value.slice(0, colon), value: { t: 'scalar', value: isNumberText(text) ? Number(text) : text, bare: true, text }, first: { ...first, value: first.value.slice(0, colon), end: at }, start: { ...first, value: text, start: at + 1 }, last: first });
         } else items.push({ flag: first.value, first, last: first });
         i++;
         continue;
@@ -164,7 +185,8 @@ export class ParseContext {
       }
       let j = i;
       while (j < end && !(t[j]?.kind === 'punct' && t[j]?.value === ',')) j++;
-      this.error(line, dslTexts().context.badAttribute, first, t[j - 1]);
+      const isPair = j - i === 2 && first.kind === 'word' && t[i + 1]?.kind !== 'punct';
+      this.error(line, dslTexts().context.badAttribute, first, t[j - 1], [], [isPair ? addsAfter(first, ':') : undefined]);
       i = j;
     }
     return items;
@@ -199,11 +221,30 @@ export class ParseContext {
       if (item.key === undefined || !item.value) continue;
       const kind = Object.hasOwn(table, item.key) ? table[item.key] : undefined;
       if (kind === undefined) {
-        this.error(line, dslTexts().context.unknownField(item.key, what, suggest(item.key, Object.keys(table))), item.first, item.last, [...path, item.key]);
+        this.error(line, dslTexts().context.unknownField(item.key, what, suggest(item.key, Object.keys(table))), item.first, undefined, [...path, item.key]);
       }
-      if (kind === 'ms' && timeOf(item.value) === undefined) this.error(line, dslTexts().context.badTime(item.key, item.value.t === 'scalar' ? item.value.text : '[]'), item.first, item.last, [...path, item.key]);
+      if (kind === 'ms' && timeOf(item.value) === undefined) this.error(line, dslTexts().context.badTime(item.key, item.value.t === 'scalar' ? item.value.text : '[]'), valueStart(item), item.last, [...path, item.key], [item.start && fixesTime(item.start, item.last)]);
       put(target, item.key, kind === undefined ? plain(item.value) : coerce(item.value, kind));
-      this.mark([...path, item.key], line, item.first, item.last);
+      this.mark([...path, item.key], line, valueStart(item), item.last);
+      if (item.value.t === 'list') this.markItems([...path, item.key], line, item);
+    }
+  }
+
+  /** The place of each value of a list. */
+  private markItems(path: Path, line: SourceLine, { start, last }: AttrItem): void {
+    const from = line.tokens.findIndex((tok) => tok === start) + 1;
+    let depth = 0;
+    let index = 0;
+    let first: Token | undefined;
+    for (let k = from; k < line.tokens.length; k++) {
+      const tok = line.tokens[k];
+      if (!tok || tok.start > last.start) return;
+      const isEnd = depth === 0 && (isPunct(tok, ',') || tok === last);
+      if (isEnd && first) this.mark([...path, index++], line, first, line.tokens[k - 1]);
+      if (isEnd) first = undefined;
+      else first ??= tok;
+      if (isPunct(tok, '[') || isPunct(tok, '{')) depth++;
+      if (isPunct(tok, ']') || isPunct(tok, '}')) depth--;
     }
   }
 
@@ -215,7 +256,7 @@ export class ParseContext {
     const owners = (first.length > 0 ? first : takers).map((k) => k.key);
     if (owners.length === 1) return owners[0];
     if (owners.length > 1) {
-      this.error(line, dslTexts().context.ambiguousFlag(flag, what, owners.map((o) => `${o}: ${flag}`)), item.first);
+      this.error(line, dslTexts().context.ambiguousFlag(flag, what, owners.map((o) => `${o}: ${flag}`)), item.first, undefined, [], owners.map((o) => usesInstead(item.first, `${o}: ${flag}`)));
       return undefined;
     }
     const known = Object.entries(table).flatMap(([key, k]) => (k === 'bool' ? [key] : typeof k === 'object' ? [...k.enum] : []));

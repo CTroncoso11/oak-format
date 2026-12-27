@@ -31,12 +31,18 @@ export function ymd(day: number): { y: number; m: number; d: number; dow: number
   return { y: dt.getUTCFullYear(), m: dt.getUTCMonth(), d: dt.getUTCDate(), dow: (dt.getUTCDay() + 6) % 7 };
 }
 
-export function parseDay(iso: string): number {
+/** The day number of a date, or what is wrong with it. */
+export function dayIn(iso: string): number | string {
   const [y, m, d] = iso.split('-').map(Number);
-  if (y === undefined || m === undefined || d === undefined) throw new Error(serverTexts().gantt.badDate(iso));
+  if (y === undefined || m === undefined || d === undefined) return serverTexts().gantt.badDate(iso);
   const day = Math.round(Date.UTC(y, m - 1, d) / DAY_MS);
   const back = ymd(day);
-  if (back.y !== y || back.m !== m - 1 || back.d !== d) throw new Error(serverTexts().gantt.noSuchDate(iso));
+  return back.y !== y || back.m !== m - 1 || back.d !== d ? serverTexts().gantt.noSuchDate(iso) : day;
+}
+
+export function parseDay(iso: string): number {
+  const day = dayIn(iso);
+  if (typeof day === 'string') throw new Error(day);
   return day;
 }
 
@@ -59,7 +65,8 @@ export const calendarOf = (workdays: boolean, holidays: readonly string[] = []):
   holidays: new Set(holidays.map(parseDay)),
 });
 
-export const isWeekend = (day: number): boolean => ymd(day).dow >= 5;
+/** Day 0 is a Thursday. A date for each day would be slow: a plan asks this for all of its days. */
+export const isWeekend = (day: number): boolean => (((day + 3) % 7) + 7) % 7 >= 5;
 
 const plain = (cal: Calendar): boolean => !cal.workdays && cal.holidays.size === 0;
 
@@ -137,48 +144,112 @@ export function predecessors(task: TaskDates): string[] {
   return typeof task.after === 'string' ? [task.after] : [...task.after];
 }
 
-/** Places every task: max(start, end of its predecessors + lag), non-working days skipped (see Calendar). Throws Spanish errors. */
-export function resolveTasks<T extends TaskDates>(sections: readonly { tasks: readonly T[] }[], cal: Calendar): Map<string, Resolved<T>> {
+/** What stops one task: `field` is the wrong one, and `index` its place in `after`. */
+export interface TaskProblem<T extends TaskDates = TaskDates> {
+  task: T;
+  field: 'id' | 'start' | 'after' | 'duration' | 'end';
+  index?: number;
+  message: string;
+}
+
+const refuse = ({ message }: TaskProblem): void => {
+  throw new Error(message);
+};
+
+/** A task that is being placed: what is known of its start, and which task before it comes next. */
+interface Waiting<T extends TaskDates> {
+  task: T;
+  preds: string[];
+  next: number;
+  start: number;
+  isKnown: boolean;
+}
+
+/**
+ * Places every task: max(start, end of its predecessors + lag), non-working days skipped (see Calendar). It throws at the first
+ * problem, unless `report` takes them: then a wrong task is not placed, and those after it are not blamed for that.
+ */
+export function resolveTasks<T extends TaskDates>(sections: readonly { tasks: readonly T[] }[], cal: Calendar, report: (problem: TaskProblem<T>) => void = refuse): Map<string, Resolved<T>> {
   const byId = new Map<string, T>();
+  const repeated = new Set<string>();
   for (const section of sections) {
     for (const task of section.tasks) {
-      if (byId.has(task.id)) throw new Error(serverTexts().gantt.repeatedTask(task.id));
-      byId.set(task.id, task);
+      if (byId.has(task.id)) {
+        repeated.add(task.id);
+        report({ task, field: 'id', message: serverTexts().gantt.repeatedTask(task.id) });
+      } else byId.set(task.id, task);
     }
   }
 
-  const resolved = new Map<string, Resolved<T>>();
-  const stack: string[] = [];
+  const visited = new Map<string, Resolved<T> | undefined>();
+  /** The tasks that wait for the ones before them, the last one at the end. It is a list because a plan can be longer than the stack of calls. */
+  const open = new Map<string, Waiting<T>>();
 
-  const visit = (id: string, from: string | undefined): Resolved<T> => {
-    const cached = resolved.get(id);
-    if (cached) return cached;
-    const task = byId.get(id);
-    if (!task) throw new Error(serverTexts().gantt.missingDependency(from ?? id, id));
-    if (stack.includes(id)) {
-      const cycle = [...stack.slice(stack.indexOf(id)), id].join(' → ');
-      throw new Error(serverTexts().gantt.circular(id, cycle));
-    }
-    stack.push(id);
-    const preds = predecessors(task);
-    let start = task.start !== undefined ? parseDay(task.start) + (task.milestone ? 1 : 0) : Number.NEGATIVE_INFINITY;
-    const lag = lagDays(task.lag, cal);
-    for (const p of preds) start = Math.max(start, afterLag(visit(p, id).end, lag, cal));
-    if (!task.milestone) start = nextWorkday(start, cal);
-
-    let end: number;
-    if (task.milestone) end = start;
-    else if (task.end !== undefined) end = parseDay(task.end) + 1;
-    else if (task.duration !== undefined) end = addDays(start, durationDays(task.duration, cal), cal);
-    else throw new Error(serverTexts().gantt.noDuration(id));
-    if (end <= start && !task.milestone) throw new Error(serverTexts().gantt.endsBeforeStart(id));
-
-    stack.pop();
-    const res: Resolved<T> = { task, start, end, preds };
-    resolved.set(id, res);
-    return res;
+  const wrong = (from: Waiting<T>, field: TaskProblem['field'], message: string, index?: number): void => {
+    from.isKnown = false;
+    report({ task: from.task, field, message, ...(index === undefined ? {} : { index }) });
+  };
+  const dayOfField = (from: Waiting<T>, field: 'start' | 'end', iso: string): number | undefined => {
+    const day = dayIn(iso);
+    if (typeof day === 'number') return day;
+    wrong(from, field, day);
+    return undefined;
   };
 
-  for (const id of byId.keys()) visit(id, undefined);
-  return resolved;
+  const wait = (task: T): Waiting<T> => {
+    const from: Waiting<T> = { task, preds: predecessors(task), next: 0, start: Number.NEGATIVE_INFINITY, isKnown: true };
+    const day = task.start === undefined ? undefined : dayOfField(from, 'start', task.start);
+    if (day !== undefined) from.start = day + (task.milestone ? 1 : 0);
+    open.set(task.id, from);
+    return from;
+  };
+  /** Takes the tasks before one until it finds one that has no place yet. */
+  const nextBefore = (from: Waiting<T>): T | undefined => {
+    const { task, preds } = from;
+    const lag = lagDays(task.lag, cal);
+    for (; from.next < preds.length; from.next++) {
+      const name = preds[from.next] ?? '';
+      const before = byId.get(name);
+      if (!before) wrong(from, 'after', serverTexts().gantt.missingDependency(task.id, name), from.next);
+      else if (open.has(name)) {
+        const trail = [...open.keys()];
+        wrong(from, 'after', serverTexts().gantt.circular(name, [...trail.slice(trail.indexOf(name)), name].join(' → ')), from.next);
+      } else if (!visited.has(name)) return before;
+      else {
+        const found = visited.get(name);
+        if (found && !repeated.has(name)) from.start = Math.max(from.start, afterLag(found.end, lag, cal));
+        else from.isKnown = false;
+      }
+    }
+    return undefined;
+  };
+  const place = (from: Waiting<T>): Resolved<T> | undefined => {
+    const { task, preds } = from;
+    const start = task.milestone ? from.start : nextWorkday(from.start, cal);
+    let end: number | undefined;
+    if (task.milestone) end = start;
+    else if (task.end !== undefined) {
+      const last = dayOfField(from, 'end', task.end);
+      end = last === undefined ? undefined : last + 1;
+    } else if (task.duration !== undefined) end = addDays(start, durationDays(task.duration, cal), cal);
+    else wrong(from, 'duration', serverTexts().gantt.noDuration(task.id));
+    if (end === undefined) return undefined;
+    // What is known of the start is the earliest it can be: a task that ends before that is wrong anyway.
+    if (end <= start && !task.milestone && (from.isKnown || Number.isFinite(start))) wrong(from, 'end', serverTexts().gantt.endsBeforeStart(task.id));
+    return from.isKnown ? { task, start, end, preds } : undefined;
+  };
+
+  for (const task of byId.values()) {
+    const trail = visited.has(task.id) ? [] : [wait(task)];
+    for (let from = trail.at(-1); from; from = trail.at(-1)) {
+      const before = nextBefore(from);
+      if (before) trail.push(wait(before));
+      else {
+        visited.set(from.task.id, place(from));
+        open.delete(from.task.id);
+        trail.pop();
+      }
+    }
+  }
+  return new Map([...visited].flatMap(([id, found]) => (found ? [[id, found]] : [])));
 }

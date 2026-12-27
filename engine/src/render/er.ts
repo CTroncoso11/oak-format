@@ -1,8 +1,7 @@
 import type { EdgeMarker } from '../model/kinds.js';
 import type { Cardinality, ColumnKey, ErEntity, ErRelation, ErSpec, RenderedDiagram } from '../types.js';
-import { serverTexts } from '../i18n/server.js';
 import { legendBox, legendHtml, svgDoc, type LegendItem } from '../svg.js';
-import { checkEdgeEnds, edgeInputs, markShift, turnedBody } from './edges.js';
+import { edgeInputs, markShift, turnedBody } from './edges.js';
 import { holdShadows, warningsOf, type LayoutItem } from './graph.js';
 import { nodeGroup } from './effects.js';
 import { turnOf } from './turned.js';
@@ -10,6 +9,8 @@ import { word } from './lang.js';
 import { layoutRelations, legendGlyph, markLook, markerDef, ownDefs, placedMark, relationEdges, renderMarkedEdges, type EndMark, type Glyph } from './er-edges.js';
 import { markerGlyph } from './markers.js';
 import { erMetrics, type EntityMetrics } from '../size/er.js';
+import { erIssues } from '../analysis/names/graphs.js';
+import { refuseWrong } from '../analysis/names/refuse.js';
 import { KEY_LABEL, drawEntity, entityPaint, tone, type Tone } from './nodes/er.js';
 
 const KEY_NAME: Record<ColumnKey, string> = { pk: 'Clave primaria', fk: 'Clave foránea', uk: 'Clave única' };
@@ -79,10 +80,10 @@ function legend(spec: ErSpec): LegendItem[] {
 }
 
 export async function renderEr(spec: ErSpec): Promise<RenderedDiagram> {
+  refuseWrong(spec, erIssues);
   const entities = new Map<string, ErEntity>();
   const measured = new Map<string, EntityMetrics>();
   const items: LayoutItem[] = spec.entities.map((e) => {
-    if (entities.has(e.id)) throw new Error(serverTexts().render.duplicateId(e.id));
     entities.set(e.id, e);
     const m = erMetrics(e);
     measured.set(e.id, m);
@@ -90,7 +91,6 @@ export async function renderEr(spec: ErSpec): Promise<RenderedDiagram> {
   });
   const relations = spec.relations;
   const edges = relationEdges(relations.map((rel) => ({ ...rel, start: cardMarker(rel.fromCard), end: cardMarker(rel.toCard) })));
-  checkEdgeEnds(edges, new Set(entities.keys()));
   const inputs = edgeInputs(edges);
   const layout = holdShadows(await layoutRelations(items, inputs, spec.direction ?? 'right', spec), entities.values());
 

@@ -1,4 +1,4 @@
-import { LOOK_NAME, PALETTE, isPaletteName } from '../../specs/color.js';
+import { LOOK_NAME, PALETTE, isPaletteName, longHex } from '../../specs/color.js';
 import type { Definitions, SceneDefinitions } from '../../specs/look.js';
 import { isObject, type Json, type JsonObject } from '../model.js';
 import { DATA_KEYS, NO_DEFINITIONS, SCENE_KEYS, definitionsFor, definitionsIn, formatOf, inOrder, joinDefinitions, readsLook } from './definitions.js';
@@ -23,8 +23,9 @@ const KEEPS_NAME: readonly string[] = ['color', 'textColor'];
 /** The colour to draw, or undefined for a name that does not exist. What is not a colour stays, for the schema to refuse it. */
 export function paintOf(key: string, value: string, colors: Definitions['colors']): string | undefined {
   if (isPaletteName(value)) return KEEPS_NAME.includes(key) ? value : PALETTE[value];
-  if (!LOOK_NAME.test(value)) return value;
-  return Object.hasOwn(colors, value) ? colors[value] : undefined;
+  if (!LOOK_NAME.test(value)) return longHex(value);
+  const own = Object.hasOwn(colors, value) ? colors[value] : undefined;
+  return own && longHex(own);
 }
 
 const finalValue = (key: string, value: Json, colors: Definitions['colors']): Json | undefined => (typeof value === 'string' && isPaintKey(key) ? paintOf(key, value, colors) : value);

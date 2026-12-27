@@ -60,7 +60,7 @@ Each `step` goes indented below `animate`. They play in the order of the lines.
 
 **A message of a sequence** has no id, so use its place: `step steps.0` is the first one.
 
-An id in a step that is not in the diagram is ignored. There is no error, and the step still takes its time.
+An id in a step that is not in the diagram is ignored, and the step still takes its time. The diagram is drawn, and `validate` gives a notice with the line.
 
 ## One arrow that moves
 

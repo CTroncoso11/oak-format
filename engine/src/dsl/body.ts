@@ -23,7 +23,7 @@ export function readBody(doc: DocParser, line: SourceLine): void {
   const text = line.block ?? quoted;
   const isHead = name?.kind === 'word' && format?.kind === 'word' && tail.end === (line.block === undefined ? 4 : 3);
   if (!isHead || text === undefined) {
-    if (line.lexErrors.length === 0) doc.error(line, dslTexts().data.badBody(BODY_FORMATS.join(', ')), word, line.tokens.at(-1));
+    if (line.lexErrors.length === 0) doc.error(line, dslTexts().data.badBody(BODY_FORMATS.join(', ')), word, tail.end > 1 ? line.tokens[Math.min(tail.end - 1, 3)] : word);
     return;
   }
   if (line.children[0]) doc.error(line.children[0], dslTexts().data.noChildren);

@@ -59,7 +59,7 @@ describe('the lines of a topic', () => {
     expect(at('event a b c')).toEqual(['2:1 ']);
     expect(at('event')).toEqual(['2:1 ']);
     expect(at('group')).toEqual(['2:1 ']);
-    expect(at('group g [pace: lento]')).toEqual(['2:10 groups.0.paceMs']);
+    expect(at('group g [pace: lento]')).toEqual(['2:16 groups.0.paceMs']);
     expect(at('event a b [offset: 1, color: red]')).toEqual(['2:23 events.0.color']);
     expect(at('otra cosa')).toEqual(['2:1 ']);
     expect(at('a -> b')).toHaveLength(1);
@@ -70,9 +70,9 @@ describe('the lines of a topic', () => {
     const { locate } = read('partitions 3 [key: cliente]\nevent Ana "creado" [offset: 9]\ngroup g [pace: 1s]');
     expect(locate(['id'])).toMatchObject({ line: 1, col: 7 });
     expect(locate(['title'])).toMatchObject({ line: 1, col: 15 });
-    expect(locate(['keyName'])).toMatchObject({ line: 2, col: 15 });
-    expect(locate(['events', 0, 'offset'])).toMatchObject({ line: 3, col: 21 });
-    expect(locate(['groups', 0, 'paceMs'])).toMatchObject({ line: 4, col: 10 });
+    expect(locate(['keyName'])).toMatchObject({ line: 2, col: 20 });
+    expect(locate(['events', 0, 'offset'])).toMatchObject({ line: 3, col: 29 });
+    expect(locate(['groups', 0, 'paceMs'])).toMatchObject({ line: 4, col: 16 });
   });
 });
 

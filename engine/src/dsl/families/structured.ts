@@ -1,4 +1,5 @@
 import { dslTexts } from '../../i18n/dsl.js';
+import { arrowHint, nearHint } from '../hints.js';
 import { CROW_LEFT, CROW_RIGHT, flatten, formatText, formatWord, quote, type SourceLine } from '../lexer.js';
 import { isArrowTok, writeAttrs, type Path } from '../context.js';
 import type { DocParser, DocWriter, Family } from '../document.js';
@@ -48,7 +49,7 @@ function readErRelation(doc: DocParser, line: SourceLine): void {
   const fromCard = crow ? CROW_LEFT[crow[1] ?? ''] : undefined;
   const toCard = crow ? CROW_RIGHT[crow[3] ?? ''] : undefined;
   if ((arrow !== '->' && (!fromCard || !toCard)) || from === undefined || to === undefined) {
-    doc.error(line, dslTexts().structured.badErRelation, t[0], t[2] ?? t[1]);
+    doc.error(line, dslTexts().structured.badErRelation, t[1], undefined, [], [from !== undefined && to !== undefined ? arrowHint(t[1], '->') : undefined]);
     return;
   }
   const rel: JsonObject = { from, to };
@@ -58,6 +59,8 @@ function readErRelation(doc: DocParser, line: SourceLine): void {
     rel.identifying = crow?.[2] === '--';
   }
   doc.mark(path, line);
+  doc.mark([...path, 'from'], line, t[0]);
+  doc.mark([...path, 'to'], line, t[2]);
   readLinkTail(doc, line, 3, rel, path, ER_RELATION, dslTexts().what.relation);
   relations.push(rel);
 }
@@ -72,6 +75,7 @@ function readEntity(doc: DocParser, line: SourceLine): void {
   }
   const entity: JsonObject = { id };
   doc.mark(path, line);
+  doc.mark([...path, 'id'], line, line.tokens[1]);
   readDeclTail(doc, line, 2, entity, path, 'label', ENTITY, dslTexts().what.entity, true);
   entities.push(entity);
   for (const col of flatten(line.children)) {
@@ -85,6 +89,7 @@ function readEntity(doc: DocParser, line: SourceLine): void {
     }
     const column: JsonObject = { name };
     doc.mark(colPath, col);
+    doc.mark([...colPath, 'name'], col, col.tokens[0]);
     readDeclTail(doc, col, 1, column, colPath, 'type', COLUMN, dslTexts().what.column);
     columns.push(column);
   }
@@ -98,7 +103,7 @@ function erStatement(doc: DocParser, line: SourceLine): void {
   }
   if (isArrowTok(line.tokens[1])) readErRelation(doc, line);
   else
-    doc.error(line, dslTexts().structured.expectedEntity(line.tokens[0]?.value ?? ''), line.tokens[0]);
+    doc.error(line, dslTexts().structured.expectedEntity(line.tokens[0]?.value ?? ''), line.tokens[0], undefined, [], [nearHint(line.tokens[0], ['entity'])]);
   for (const child of line.children) erStatement(doc, child);
 }
 
@@ -178,7 +183,7 @@ function readClassRelation(doc: DocParser, line: SourceLine): void {
   let fromCard = k === 2 ? t[1]?.value : undefined;
   let toCard = hasToCard ? t[k + 1]?.value : undefined;
   if (!(arrow in REL_ARROWS) || from === undefined || to === undefined) {
-    doc.error(line, dslTexts().structured.badClassRelation, t[0], t[k]);
+    doc.error(line, dslTexts().structured.badClassRelation, t[k], undefined, [], [from !== undefined && to !== undefined ? arrowHint(t[k], '-->') : undefined]);
     return;
   }
   if (written !== arrow) {
@@ -191,6 +196,10 @@ function readClassRelation(doc: DocParser, line: SourceLine): void {
   if (fromCard !== undefined) rel.fromCard = fromCard;
   if (toCard !== undefined) rel.toCard = toCard;
   doc.mark(path, line);
+  const ends = [t[0], t[hasToCard ? k + 2 : k + 1]];
+  if (written !== arrow) ends.reverse();
+  doc.mark([...path, 'from'], line, ends[0]);
+  doc.mark([...path, 'to'], line, ends[1]);
   readLinkTail(doc, line, hasToCard ? k + 3 : k + 2, rel, path, CLASS_RELATION, dslTexts().what.relation);
   relations.push(rel);
 }
@@ -219,6 +228,7 @@ function readClass(doc: DocParser, line: SourceLine, ns: JsonObject | undefined)
   }
   const cls: JsonObject = { id };
   doc.mark(path, line);
+  doc.mark([...path, 'id'], line, line.tokens[1]);
   readDeclTail(doc, line, 2, cls, path, 'label', CLASS, dslTexts().what.class, true);
   classes.push(cls);
   if (ns) list(ns, 'classes').push(id);
@@ -244,10 +254,11 @@ function classStatement(doc: DocParser, line: SourceLine, ns: JsonObject | undef
     if (id === undefined) doc.error(line, dslTexts().structured.missingNamespaceId, t[0]);
     const obj: JsonObject = { id: id ?? '', title: '', classes: [] };
     doc.mark(path, line);
+    doc.mark([...path, 'id'], line, t[id === undefined ? 0 : 1]);
     readDeclTail(doc, line, 2, obj, path, 'title', NAMESPACE, dslTexts().what.namespace, true);
     namespaces.push(obj);
     for (const child of line.children) classStatement(doc, child, obj);
-  } else doc.error(line, dslTexts().structured.expectedClass(t[0]?.value ?? ''), t[0]);
+  } else doc.error(line, dslTexts().structured.expectedClass(t[0]?.value ?? ''), t[0], undefined, [], [nearHint(t[0], ['class', 'namespace'])]);
 }
 
 const memberSafe = (s: string): boolean => s !== '' && s === s.trim() && !/[#\n\r\t]/.test(s) && !/^(attr|method)\s/.test(s);

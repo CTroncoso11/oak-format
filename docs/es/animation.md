@@ -60,7 +60,7 @@ Cada `step` va indentado debajo de `animate`. Se ven en el orden de las líneas.
 
 **Un mensaje de una secuencia** no tiene id, así que usa su lugar: `step steps.0` es el primero.
 
-Un id de un paso que no está en el diagrama se ignora. No hay error, y el paso igual ocupa su tiempo.
+Un id de un paso que no está en el diagrama se ignora, y el paso igual ocupa su tiempo. El diagrama se dibuja, y `validate` da un aviso con la línea.
 
 ## Una flecha que se mueve
 

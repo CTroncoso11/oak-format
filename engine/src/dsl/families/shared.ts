@@ -1,7 +1,8 @@
 import { dslTexts } from '../../i18n/dsl.js';
 import { formatText, formatWord, quote, type SourceLine, type Token } from '../lexer.js';
-import { isPunct, writeAttrs, type Path, type AttrWriteOptions, type Tail } from '../context.js';
+import { isArrowTok, isPunct, writeAttrs, type Path, type AttrWriteOptions, type Tail } from '../context.js';
 import type { DocParser, DocWriter } from '../document.js';
+import { addsBefore, removes } from '../hints.js';
 import { isObject, type FieldTable, type JsonObject } from '../values.js';
 import { ARROW_MOTIONS, ARROW_SPEEDS, EDGE_LINES, EDGE_WEIGHTS, FONTS, SHADOWS, TEXT_ALIGNS, TEXT_VALIGNS } from '../vocab.js';
 
@@ -14,7 +15,7 @@ export const CARGO_FIELDS: FieldTable = { carry: 'str', every: 'ms' };
 /** `travel` is a plain text and not an enum, so no bare word is read as one: `both` is a kind of connection. */
 export const STROKE_FIELDS: FieldTable = { line: { enum: EDGE_LINES }, dash: 'any', travel: 'str', weight: { enum: EDGE_WEIGHTS, num: true }, opacity: 'num', headSize: 'num' };
 
-/** Styles and free colours of a box (`"#rrggbb"` goes quoted: a bare `#` starts a comment), its border, stacking order `z`, shadow and turn. */
+/** Styles and free colours of a box (`"#rrggbb"`), its border, stacking order `z`, shadow and turn. */
 export const PAINT_FIELDS: FieldTable = {
   class: 'idOrIds',
   fill: 'str',
@@ -31,7 +32,7 @@ export const PAINT_FIELDS: FieldTable = {
   ...EFFECT_FIELDS,
 };
 
-/** Text look of a box; `textColor` is a palette name or a quoted `"#rrggbb"`. */
+/** Text look of a box; `textColor` is a palette name or `"#rrggbb"`. */
 export const TEXT_FIELDS: FieldTable = {
   textColor: 'str',
   font: { enum: FONTS },
@@ -51,12 +52,12 @@ export function readLinkTail(doc: DocParser, line: SourceLine, from: number, obj
   if (from < tail.end) {
     if (isPunct(t[from], ':')) {
       const text = doc.text(line, from + 1, tail.end);
-      if (text === undefined) doc.error(line, dslTexts().shared.missingLabel, t[from]);
+      if (text === undefined) doc.error(line, dslTexts().shared.missingLabel, t[from], undefined, [], [t[from] && removes(line, t[from])]);
       else {
         obj.label = text;
         doc.mark([...path, 'label'], line, t[from + 1], t[tail.end - 1]);
       }
-    } else doc.error(line, dslTexts().shared.expectedColon(t[from]?.value ?? ''), t[from], t[tail.end - 1]);
+    } else doc.error(line, dslTexts().shared.expectedColon(t[from]?.value ?? ''), t[from], undefined, [], [t[from] && !isArrowTok(t[from]) ? addsBefore(t[from], ':', ': ') : undefined]);
   }
   doc.applyAttrs(line, tail.attrs, table, obj, path, what);
 }
@@ -64,7 +65,7 @@ export function readLinkTail(doc: DocParser, line: SourceLine, from: number, obj
 /** `@ x,y` in the own `x` and `y` of an object. */
 export function placeFields(doc: DocParser, line: SourceLine, { pos }: Tail, obj: JsonObject, path: Path, what: string): void {
   if (!pos) return;
-  if (pos.locked) doc.error(line, dslTexts().shared.lockedNotAllowed(what), pos.last);
+  if (pos.locked) doc.error(line, dslTexts().shared.lockedNotAllowed(what), pos.last, undefined, [], [removes(line, pos.last)]);
   obj.x = pos.x;
   obj.y = pos.y;
   for (const key of ['x', 'y']) doc.mark([...path, key], line, pos.first, pos.last);

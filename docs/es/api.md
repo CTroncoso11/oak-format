@@ -80,7 +80,7 @@ a -> b`);
 function validate(text: string, options?: TextOptions): Promise<OakProblem[]>;
 ```
 
-Da todo lo que está mal: la escritura, los campos y los nombres que no apuntan a nada. Una lista vacía significa que el diagrama se puede dibujar. En un archivo con varias páginas las mira todas.
+Da todo lo que está mal, de una vez y en el orden del texto: la escritura, los campos y los nombres que no apuntan a nada. Una lista vacía significa que el diagrama se puede dibujar. En un archivo con varias páginas las mira todas.
 
 ```ts
 import { validate } from 'oak-format';
@@ -93,7 +93,7 @@ export async function report(text: string): Promise<void> {
 
 Por ejemplo, `3:6 Conexión a → c: no existe el nodo "c".`
 
-Para saber si un nombre existe tiene que dibujar. Por eso se detiene en el primer nombre malo de cada diagrama. Corrígelo y revisa otra vez. Los estilos, los colores, los paquetes y las animaciones que no existen, y los nombres de las acciones de un paso, salen todos de una vez.
+Cada problema está en la palabra exacta. `column` es donde empieza y `endColumn` es la columna después de su última letra, así que puedes subrayarla. Solo cuando nada está mal dibuja también el diagrama, por las pocas cosas que solo ve el dibujo.
 
 ## stringify
 
@@ -304,6 +304,7 @@ type OakMotion = 'build' | 'walkthrough' | 'pulse' | 'scene';
 interface OakProblem {
   line: number; // empieza en 1
   column: number; // empieza en 1
+  endColumn?: number; // la columna después de la última letra de lo que está mal
   message: string;
 }
 

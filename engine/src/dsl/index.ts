@@ -1,6 +1,7 @@
 import { dslTexts } from '../i18n/dsl.js';
 import type { Diagnostic } from '../source-map.js';
 import { NestingError, buildTree } from './lexer.js';
+import type { ReadError } from './hints.js';
 import { parseDocument, writeDocument, type Family } from './document.js';
 import { isPagesData, isPagesHead, parsePagesDocument, writePagesDocument } from './pages.js';
 import { architecture, flow, state } from './families/graph.js';
@@ -22,7 +23,7 @@ export { UnsupportedConversionError } from './document.js';
  */
 export interface OakResult {
   data: unknown;
-  errors: Diagnostic[];
+  errors: ReadError[];
   /** Where in the text a JSON path of `data` came from, so schema errors point at the right line. */
   locate: (path: (string | number)[]) => Pick<Diagnostic, 'line' | 'col' | 'endCol'> | undefined;
 }

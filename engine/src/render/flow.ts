@@ -3,12 +3,14 @@ import { ICONS, dataBox, esc, legendHtml, r, svgDoc, text, type LegendItem, type
 import { measure } from '../text.js';
 import { allPinned, bounds, holdShadows, layoutGraph, linesRoom, pinned, routeContext, unplaced, warningsOf, type Box, type LaidEdge, type Layout, type LayoutItem, type Positions } from './graph.js';
 import { hasManualPath, routeFromContext, type Obstacle } from './route.js';
-import { checkEdgeEnds, edgeInputs, edgeLegend, prepareEdges, renderEdges, withMarks, type PreparedEdge } from './edges.js';
+import { edgeInputs, edgeLegend, prepareEdges, renderEdges, withMarks, type PreparedEdge } from './edges.js';
 import { nodeGroup } from './effects.js';
 import { footprint, footprints, landEnds, turnIn, type Turns } from './turn.js';
 import { turnOf } from './turned.js';
 import { drawFlowNode, flowPaint } from './nodes/flow.js';
 import { flowMetrics, type FlowMetrics } from '../size/flow.js';
+import { flowIssues } from '../analysis/names/graphs.js';
+import { refuseWrong } from '../analysis/names/refuse.js';
 import { serverTexts } from '../i18n/server.js';
 import { latencySuffix, latencyText } from './latency.js';
 
@@ -193,13 +195,9 @@ function pinFlow(layout: Layout, lanes: FlowLane[], ids: string[], edges: Prepar
 }
 
 export async function renderFlow(spec: FlowSpec): Promise<RenderedDiagram> {
+  refuseWrong(spec, flowIssues);
   const horizontal = (spec.direction ?? 'right') === 'right';
-  const nodes = new Map<string, FlowNode>();
-  for (const n of spec.nodes) {
-    if (nodes.has(n.id)) throw new Error(serverTexts().render.duplicateId(n.id));
-    nodes.set(n.id, n);
-  }
-  checkEdgeEnds(spec.edges, new Set(nodes.keys()));
+  const nodes = new Map(spec.nodes.map((n) => [n.id, n]));
 
   const measured = new Map<string, FlowMetrics>();
   const turns: Turns = {};
@@ -213,14 +211,7 @@ export async function renderFlow(spec: FlowSpec): Promise<RenderedDiagram> {
     return { kind: 'leaf', id: n.id, width: m.width, height: m.height, turn };
   };
 
-  const inLane = new Map<string, string>();
-  for (const lane of spec.lanes ?? []) {
-    for (const id of lane.nodes) {
-      if (!nodes.has(id)) throw new Error(serverTexts().render.laneWithoutNode(lane.id, id));
-      if (inLane.has(id)) throw new Error(serverTexts().render.nodeInTwoLanes(id));
-      inLane.set(id, lane.id);
-    }
-  }
+  const inLane = new Set((spec.lanes ?? []).flatMap((lane) => lane.nodes));
   const loose = spec.nodes.filter((n) => !inLane.has(n.id)).map((n) => n.id);
   const annotationEdge = (e: Edge): boolean => nodes.get(e.from)?.kind === 'annotation' || nodes.get(e.to)?.kind === 'annotation';
   const edges = withMarks(

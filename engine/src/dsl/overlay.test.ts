@@ -228,7 +228,7 @@ page plan "Plan"
     const r = parseOak(TEXT);
     const issue = PagesSpecSchema.safeParse(r.data).error?.issues[0];
     expect(issue?.path).toEqual(['pages', 0, 'diagram', 'nodes', 1, 'tech']);
-    expect(issue && r.locate(jsonPath(issue.path))).toMatchObject({ line: 6, col: 7 });
+    expect(issue && r.locate(jsonPath(issue.path))).toMatchObject({ line: 6, col: 13 });
     expect(r.locate(['pages', 1, 'name'])).toMatchObject({ line: 8 });
   });
 

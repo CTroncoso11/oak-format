@@ -322,7 +322,7 @@ describe('diagnostics', () => {
     expect(first('flow\na "sin cerrar\n')).toMatchObject({ line: 2, col: 3 });
     expect(first('flow\na -> b -> c\n')).toMatchObject({ line: 2, col: 8, endCol: 10 });
     expect(first('flow\na => b\n')).toMatchObject({ line: 2, col: 3, endCol: 5 });
-    expect(first('flow\na "A" [stauts: prop]\n')).toMatchObject({ line: 2, col: 8, endCol: 20 });
+    expect(first('flow\na "A" [stauts: prop]\n')).toMatchObject({ line: 2, col: 8, endCol: 14 });
     expect(first('flow\na "A" [stauts: prop]\n').message).toMatch(/«status»/);
     expect(first('architecture\na [prop]\n').message).toMatch(/ambiguo/);
     expect(first('architecture\na [box4d]\n').message).toMatch(/«box3d»/);
@@ -344,7 +344,7 @@ describe('diagnostics', () => {
     const text = 'architecture\nzone z "Z"\n  a "A"\n  b "B" [tech: nope.nope, box3d]\na -> b : x\n';
     const r = parseOak(text);
     expect(r.errors).toEqual([]);
-    expect(r.locate(['zones', 0, 'nodes', 1, 'tech'])).toEqual({ line: 4, col: 10, endCol: 25 });
+    expect(r.locate(['zones', 0, 'nodes', 1, 'tech'])).toEqual({ line: 4, col: 16, endCol: 25 });
     expect(r.locate(['zones', 0, 'nodes', 1, 'lines'])).toMatchObject({ line: 4, col: 3 });
     expect(r.locate(['edges', 0, 'label'])).toEqual({ line: 5, col: 10, endCol: 11 });
     expect(r.locate(['type'])).toEqual({ line: 1, col: 1, endCol: 13 });

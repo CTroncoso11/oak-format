@@ -11,7 +11,6 @@ import { aheadGlyph, headLength, shortenLine, underHead, type HeadName } from '.
 import { HEAD, KIND_COLOR, KIND_LINE, WEIGHT_WIDTH, edgeLook, headScale, isWide, paintHex, sideOver, weightPx } from './paint.js';
 import type { RouteStyle } from './route.js';
 import { touchesBody, turnIn, type Turn } from './turn.js';
-import { serverTexts } from '../i18n/server.js';
 
 const LABEL_MAX = 150;
 
@@ -283,12 +282,4 @@ export function edgeLegend(edges: Edge[]): LegendItem[] {
   const order: EdgeKind[] = ['flow', 'both', 'sync', 'async', 'ret', 'prop', 'risk', 'plain', 'message', 'association'];
   const used = new Set(edges.map((e) => e.kind));
   return order.filter((k) => used.has(k)).map(legendEdge);
-}
-
-export function checkEdgeEnds(edges: Edge[], ids: Set<string>): void {
-  for (const e of edges) {
-    for (const end of [e.from, e.to]) {
-      if (!ids.has(end)) throw new Error(serverTexts().render.edgeWithoutNode(e.from, e.to, end));
-    }
-  }
 }
