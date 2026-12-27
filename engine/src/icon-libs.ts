@@ -18,6 +18,7 @@ import {
   type IconRef,
   type PreparedIndex,
 } from './model/icons/index.js';
+import { builtIconBody } from './icon-built.js';
 import { ROOT } from './platform/root.js';
 
 let dirOverride: string | undefined;
@@ -84,18 +85,30 @@ export function iconIndex(lib: IconLibId): PreparedIndex | undefined {
   return index;
 }
 
+/** The package leaves these files out: the icons are in the ones of the browser. */
+function bodiesFromBuilt(lib: IconLibId, n: number): IconBodiesFile | undefined {
+  const rows = dirOverride === undefined ? (iconIndexFile(lib)?.rows ?? []) : [];
+  const icons = rows.flatMap(([key, , , shard]) => {
+    const body = shard === n ? builtIconBody({ lib, key }) : undefined;
+    return body ? [[key, body] as const] : [];
+  });
+  return icons.length > 0 ? { lib, shard: n, icons: Object.fromEntries(icons) } : undefined;
+}
+
+const bodiesPath = (lib: IconLibId, n: number): string => join(iconLibsDir(), lib, `bodies-${n}.json`);
+
 export function iconShardFile(lib: IconLibId, n: number): IconBodiesFile | undefined {
   const meta = metaOf(lib);
   if (!meta || meta.status !== 'ready') return undefined;
   if (!Number.isInteger(n) || n < 0 || n >= meta.shards) return undefined;
   const key = `${lib}:${n}`;
   if (shardCache.has(key)) return shardCache.get(key) ?? undefined;
-  const path = join(iconLibsDir(), lib, `bodies-${n}.json`);
+  const path = bodiesPath(lib, n);
   let file: IconBodiesFile | undefined;
   if (existsSync(path)) {
     const parsed = IconBodiesFileSchema.parse(JSON.parse(readFileSync(path, 'utf8')));
     if (parsed.lib === lib && parsed.shard === n) file = parsed;
-  }
+  } else file = bodiesFromBuilt(lib, n);
   shardCache.set(key, file ?? null);
   return file;
 }
@@ -105,6 +118,8 @@ export function iconBody(ref: IconRef): IconBody | undefined {
   if (!index) return undefined;
   const row = findIconRow(index, ref.key);
   if (!row) return undefined;
+  // One icon needs one of those files, and not all the icons that go with it.
+  if (dirOverride === undefined && !existsSync(bodiesPath(ref.lib, row[3]))) return builtIconBody(ref);
   const shard = iconShardFile(ref.lib, row[3]);
   return shard && Object.hasOwn(shard.icons, ref.key) ? shard.icons[ref.key] : undefined;
 }

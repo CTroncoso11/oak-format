@@ -53,9 +53,9 @@
   "files": [
     "dist",
     "lib",
+    "!lib/assets/icons/*/bodies-*.json",
     "docs/en",
     "docs/es",
-    "docs/images",
     "docs-data",
     "README.md",
     "README.es.md",
