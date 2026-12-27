@@ -1,4 +1,5 @@
-import { drawCode, iconShards, layoutCode, wasm } from 'virtual:oak-embedded';
+import { drawCode, layoutCode, wasm } from 'virtual:oak-embedded';
+import { iconText } from './icon-files.ts';
 import type { Parts } from './parts.ts';
 
 /** The parts are inside this file, compressed with gzip, in base 64. */
@@ -36,9 +37,9 @@ export const parts: Parts = {
   layout: async (): ReturnType<Parts['layout']> => import((await script(layoutCode)).href),
   play: () => import('./play.ts'),
   body: () => import('./body.ts'),
+  /** Read as data and never run. */
   async icons(shard) {
-    const packed = iconShards[shard];
-    if (packed === undefined) throw new Error(`No icon file ${shard}.`);
-    return (await unpacked(packed)).json();
+    const text = await iconText(shard);
+    return text === undefined ? undefined : JSON.parse(text.replace(/^export default |;\s*$/g, ''));
   },
 };

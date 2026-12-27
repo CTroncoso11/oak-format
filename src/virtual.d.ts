@@ -14,10 +14,12 @@ declare module 'virtual:oak-elk' {
   export function whenReady<T>(engine: RustElk, work: (engine: RustElk) => T): T | Promise<T>;
 }
 
-/** Files of the package as text: gzip in base 64. */
+/** Files of the package as text: gzip in base 64. The icons stay out, because they are as big as all the rest. */
 declare module 'virtual:oak-embedded' {
   export const drawCode: string;
   export const layoutCode: string;
   export const wasm: string;
-  export const iconShards: readonly string[];
+  /** The address of the published files of icons, and the SHA-256 of each one. */
+  export const iconFolder: string;
+  export const iconHashes: readonly string[];
 }

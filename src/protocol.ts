@@ -73,6 +73,8 @@ export interface Drawing extends RenderResult {
   /** The styles of the whole sheet, and the classes that apply its theme. */
   css: string;
   classes: string[];
+  /** Some icons did not come, so it is worth drawing it again later. */
+  hasStandIns?: boolean;
   /** The file says how to animate it. */
   animates: boolean;
   play?: Playable;
@@ -85,7 +87,8 @@ export type Answer = { drawing: Drawing } | { problems: OakProblem[] };
 
 /** What drawing needs and does not carry with it: both parts are big and most diagrams do not use them. */
 export interface Supply {
-  icons(shard: number): Promise<IconShard>;
+  /** Undefined where a drawing may go on without them. */
+  icons(shard: number): Promise<IconShard | undefined>;
   layout(graph: ElkNode): Promise<ElkNode>;
 }
 
@@ -93,7 +96,7 @@ export type Need = { need: 'icons'; shard: number } | { need: 'layout'; graph: E
 
 export type ToDraw =
   | { type: 'job'; id: number; job: Job }
-  | { type: 'icons'; id: number; shard: IconShard }
+  | { type: 'icons'; id: number; shard: IconShard | undefined }
   | { type: 'layout'; id: number; graph: ElkNode }
   | { type: 'failed'; need: Need['need']; id: number; message: string };
 

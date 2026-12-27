@@ -298,7 +298,7 @@ A person who asks for less motion does not see the alarm. If the danger is in th
 
 ## Put Oak inside a plugin of one file
 
-Some apps take a plugin as only one script: Obsidian, for example. `oak-format/embedded` has the parts, the icons and the layout engine inside, and asks for no other file:
+Some apps take a plugin as only one script: Obsidian, for example. `oak-format/embedded` has the parts and the layout engine inside. Only the icons are apart:
 
 ```ts
 import { close, mount, type OakViewer } from 'oak-format/embedded';
@@ -310,7 +310,9 @@ export const switchOff = (): void => close();
 
 - It has `parse`, `validate`, `stringify`, `render`, `mount` and `paint`. It has no `run` and no `<oak-diagram>`.
 - `close()` stops the workers. Call it when the app switches your plugin off.
-- It is 10 MB, so do not use it in a web page: `oak-format` only downloads what each diagram needs.
+- It is 3 MB, so do not use it in a web page: `oak-format` only downloads what each diagram needs.
+- The icons come from jsDelivr when a diagram needs them. Each file is checked with its SHA-256 and is read as data. If one does not come, the drawing has a generic icon and says so in `warnings`.
+- `loadIconsWith` changes where the icons come from, and `iconFiles` lists them all. With both, your app can keep them and work without a connection.
 
 ## Let an AI agent write .oak
 

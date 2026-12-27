@@ -298,7 +298,7 @@ Una persona que pide menos movimiento no ve la alarma. Si el peligro es parte de
 
 ## Poner Oak dentro de un plugin de un solo archivo
 
-Algunas aplicaciones reciben un plugin como un único script: Obsidian, por ejemplo. `oak-format/embedded` lleva dentro las partes, los íconos y el motor de orden, y no pide ningún otro archivo:
+Algunas aplicaciones reciben un plugin como un único script: Obsidian, por ejemplo. `oak-format/embedded` lleva dentro las partes y el motor de orden. Solo los íconos van aparte:
 
 ```ts
 import { close, mount, type OakViewer } from 'oak-format/embedded';
@@ -310,7 +310,9 @@ export const switchOff = (): void => close();
 
 - Tiene `parse`, `validate`, `stringify`, `render`, `mount` y `paint`. No tiene `run` ni `<oak-diagram>`.
 - `close()` detiene los workers. Llámala cuando la aplicación apague tu plugin.
-- Pesa 10 MB, así que no la uses en una página web: `oak-format` solo descarga lo que cada diagrama necesita.
+- Pesa 3 MB, así que no la uses en una página web: `oak-format` solo descarga lo que cada diagrama necesita.
+- Los íconos llegan desde jsDelivr cuando un diagrama los necesita. Cada archivo se revisa con su SHA-256 y se lee como datos. Si uno no llega, el dibujo tiene un ícono genérico y lo dice en `warnings`.
+- `loadIconsWith` cambia de dónde vienen los íconos, e `iconFiles` los lista todos. Con las dos, tu aplicación puede guardarlos y funcionar sin conexión.
 
 ## Dejar que un agente de IA escriba .oak
 

@@ -172,10 +172,11 @@ async function draw(reading: Reading, job: DrawJob): Promise<Answer> {
     title: spec.title ?? '',
     width,
     height,
-    warnings: [...warningsOf(reading, sheet, read.notices), ...(rendered.warnings ?? [])],
+    warnings: [...warningsOf(reading, sheet, read.notices), ...(rendered.warnings ?? []), ...(icons.hasStandIns() ? [TEXTS[reading.lang].noIcons] : [])],
     css: sheetCss,
     classes: lookClasses(look),
     animates: spec.animate !== undefined || movesByItself(rendered.svg, spec),
+    ...(icons.hasStandIns() ? { hasStandIns: true } : {}),
     ...(play ? { play } : {}),
     ...(round ? { round } : {}),
     ...(bodies ? { bodies } : {}),
@@ -209,7 +210,7 @@ export function createDrawer(supply: Supply): (job: Job) => Promise<Answer> {
 
 const scope = workerScope<ToDraw, FromDraw>(DRAW_WORKER);
 if (scope) {
-  const shards = new Pending<IconShard>();
+  const shards = new Pending<IconShard | undefined>();
   const layouts = new Pending<ElkNode>();
   const ask = (id: number, need: Need): void => scope.postMessage({ type: 'need', id, need });
   const answer = createDrawer({

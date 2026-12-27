@@ -188,10 +188,13 @@ export function draw(text: string, options: RenderOptions, scenery: Scenery): Pr
   const drawing = cache.get(key) ?? drawJob(job);
   cache.delete(key);
   cache.set(key, drawing);
-  drawing.catch((error: unknown) => {
-    const isFinal = error instanceof OakError && error.errors.length > 0;
-    if (!isFinal && cache.get(key) === drawing) cache.delete(key);
-  });
+  const drop = (): void => {
+    if (cache.get(key) === drawing) cache.delete(key);
+  };
+  drawing.then(
+    ({ hasStandIns }) => hasStandIns && drop(),
+    (error: unknown) => !(error instanceof OakError && error.errors.length > 0) && drop(),
+  );
   const oldest = cache.size > CACHE_SIZE ? cache.keys().next().value : undefined;
   if (oldest !== undefined) cache.delete(oldest);
   return drawing;

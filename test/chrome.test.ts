@@ -313,6 +313,13 @@ describe.skipIf(!hasPlaywright || !existsSync(join(DIST, 'index.js')))('in Chrom
 
   describe('the layout engine', () => {
     const WASM = '/dist/elk.wasm';
+    const BRANDS = 'architecture\na "A" [icon: "si:react"]\nb "B" [icon: "si:nestjs"]\na -> b\n';
+    /** The file for plugins, which takes the icons of this build and not the published ones. */
+    const embedded = (answer = 'get(file)'): string => `import('/dist/embedded.js').then((oak) => {
+      const get = ({ url }) => fetch('/dist/icons/' + url.split('/').pop()).then((response) => response.text());
+      oak.loadIconsWith(async (file) => ${answer});
+      return oak;
+    })`;
     /** This type finds its places without the layout engine. */
     const MINDMAP = 'mindmap\nroot Idea\n  One\n';
     const MODULE = `import('/dist/index.js')`;
@@ -349,20 +356,33 @@ describe.skipIf(!hasPlaywright || !existsSync(join(DIST, 'index.js')))('in Chrom
     test.each<[keyof typeof PAGES, string[]]>([
       ['/empty', ['oak-draw', 'oak-layout']],
       ['/no-workers', []],
-    ])('%s: the file for plugins carries every part, and draws again after it is closed', async (path, workers) => {
-      const EMBEDDED = `import('/dist/embedded.js')`;
-      const icons = 'architecture\na "A" [tech: react]\nb "B" [tech: nestjs]\na -> b\n';
-      const [flow, withIcons] = await Promise.all([FLOW, icons].map((text) => render(text, { lang: 'en' })));
+    ])('%s: the file for plugins carries every part but the icons, and draws again after it is closed', async (path, workers) => {
+      const [flow, withIcons] = await Promise.all([FLOW, BRANDS].map((text) => render(text, { lang: 'en' })));
       await inTab(path, async (tab) => {
         const before = chrome.requests.length;
         await tab.evaluate(WORKERS);
-        expect(await tab.evaluate(drawn(EMBEDDED, FLOW))).toBe(flow?.svg);
-        expect(await tab.evaluate(drawn(EMBEDDED, icons))).toBe(withIcons?.svg);
-        expect(await tab.evaluate('names')).toEqual(workers);
-        await tab.evaluate(`${EMBEDDED}.then(({ close }) => close())`);
-        expect(await tab.evaluate(drawn(EMBEDDED, `${FLOW}extra "Extra"\n`))).toContain('Extra');
-        expect(await tab.evaluate('names')).toEqual([...workers, ...workers]);
+        expect(await tab.evaluate(drawn(embedded(), FLOW))).toBe(flow?.svg);
         expect(chrome.requests.slice(before)).toEqual(['/dist/embedded.js']);
+        expect(await tab.evaluate(drawn(embedded(), BRANDS))).toBe(withIcons?.svg);
+        expect(chrome.requests.slice(before + 1).every((url) => /^\/dist\/icons\/\d+\.js$/.test(url))).toBe(true);
+        expect(await tab.evaluate('names')).toEqual(workers);
+        await tab.evaluate(`library.then(({ close }) => close())`);
+        expect(await tab.evaluate(drawn(embedded(), `${FLOW}extra "Extra"\n`))).toContain('Extra');
+        expect(await tab.evaluate('names')).toEqual([...workers, ...workers]);
+      });
+    });
+
+    test.each([
+      ['do not come', `Promise.reject(new Error('offline'))`],
+      ['were changed on their way', `get(file).then((text) => text.replace('M', 'L'))`],
+      ['are another thing', `'<!doctype html>'`],
+    ])('in the file for plugins, icons that %s leave a generic one, and they are asked for again', async (_name, answer) => {
+      await inTab('/empty', async (tab) => {
+        const result = `library.then(({ render }) => render(${JSON.stringify(BRANDS)}, { lang: 'en' })).then(({ svg, warnings }) => [svg.includes('id="si-'), warnings])`;
+        await tab.evaluate(`window.library = ${embedded(`window.isBack ? get(file) : ${answer}`)}; undefined`);
+        expect(await tab.evaluate(result)).toEqual([false, [TEXTS.en.noIcons]]);
+        await tab.evaluate('window.isBack = true');
+        expect(await tab.evaluate(result)).toEqual([true, []]);
       });
     });
 

@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { JSDOM } from 'jsdom';
@@ -20,6 +21,12 @@ describe.skipIf(!existsSync(join(DIST, 'index.js')))('the built files', () => {
   test('the page side has neither the drawing engine nor the layout engine nor the validator', () => {
     for (const file of ['index.js', 'mount.js', 'oak-format.js', 'play.js', 'body.js']) expect(codeOf(file)).not.toMatch(/layered\.|ZodError|oak-shadow/);
     expect(codeOf('draw.js')).not.toContain('org.eclipse.elk');
+  });
+
+  test('the file for plugins is small enough for an app that copies it between computers, and knows every file of icons', () => {
+    const code = codeOf('embedded.js');
+    expect(Buffer.byteLength(code)).toBeLessThan(4_000_000);
+    expect(readdirSync(join(DIST, 'icons')).filter((_file, n) => !code.includes(createHash('sha256').update(codeOf(`icons/${n}.js`)).digest('hex')))).toEqual([]);
   });
 
   test('the types mention nothing outside the package', () => {

@@ -2,6 +2,7 @@ import { forgetAddresses } from './parts-embedded.ts';
 import { stopEngines } from './service.ts';
 
 export { OakError } from './errors.ts';
+export { iconFiles, loadIconsWith, type IconFile, type IconLoader } from './icon-files.ts';
 export { parse, stringify } from './language.ts';
 export { mount } from './mount.ts';
 export { paint, render } from './render.ts';

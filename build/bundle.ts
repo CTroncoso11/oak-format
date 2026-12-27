@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises';
 import { join, normalize } from 'node:path';
@@ -56,17 +57,19 @@ const instead = (file: string) => ({ name: 'oak-other-parts', resolveId: { order
 
 const pack = (content: string | Uint8Array): string => gzipSync(content, { level: 9 }).toString('base64');
 
-/** Gives the files that are already in `dist` to the build that carries them all. */
+/** Gives the files that are already in `dist` to the build that carries them, all but the icons. */
 const embeddedFiles = {
   name: 'oak-embedded-files',
   resolveId: { order: 'pre' as const, handler: (id: string) => (id === 'virtual:oak-embedded' ? `\0${id}` : null) },
   async load(id: string): Promise<string | null> {
     if (id !== '\0virtual:oak-embedded') return null;
-    const icons = (await iconShards()).map((code) => pack(code.replace(/^export default |;\s*$/g, '')));
+    const { version }: { version: string } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+    const hashes = (await iconShards()).map((code) => createHash('sha256').update(code).digest('hex'));
     const files = { drawCode: 'draw.js', layoutCode: 'elk.js', wasm: 'elk.wasm' };
     return [
       ...Object.entries(files).map(([name, file]) => `export const ${name} = ${JSON.stringify(pack(readFileSync(join(DIST, file))))};`),
-      `export const iconShards = ${JSON.stringify(icons)};`,
+      `export const iconFolder = ${JSON.stringify(`https://cdn.jsdelivr.net/npm/oak-format@${version}/dist/icons/`)};`,
+      `export const iconHashes = ${JSON.stringify(hashes)};`,
     ].join('\n');
   },
 };

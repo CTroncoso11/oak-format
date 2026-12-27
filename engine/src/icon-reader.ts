@@ -4,6 +4,8 @@ import type { IconEntry, IconShard } from './model/icons/shards.js';
 import { shardOf } from './model/icons/shards.js';
 
 const MAX_NAME_LENGTH = 64;
+/** What an icon looks like while its file cannot be had. */
+const STAND_IN: ResolvedIcon = { kind: 'local', id: 'i-layers' };
 const BRAND_KEY_PATTERN = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/;
 
 type ResolvedIcon = IconEntry['icon'];
@@ -56,7 +58,9 @@ export interface IconStore {
   resolve(name: string): ResolvedIcon | undefined;
   /** The `<symbol>` with this id from any loaded file. */
   symbol(id: string): string | undefined;
-  /** Clears names waiting from the previous job; loaded files stay cached. */
+  /** Whether this job shows a stand-in for an icon whose file did not come. */
+  hasStandIns(): boolean;
+  /** Clears names waiting from the previous job; loaded files stay cached, and those that did not come are asked for again. */
   begin(): void;
   /** Names waiting for a file that has not been loaded. */
   pending(): string[];
@@ -71,19 +75,23 @@ function isStoredName(name: string): boolean {
   return parseIconName(name) !== undefined;
 }
 
-/** Brand, vendor and library icons fetched from static shard files. */
-export function iconStore(load: (shard: number) => Promise<IconShard>): IconStore {
+/** Brand, vendor and library icons fetched from static shard files. Where `load` gives undefined, the drawing goes on with a stand-in. */
+export function iconStore(load: (shard: number) => Promise<IconShard | undefined>): IconStore {
   const shards = new Map<number, IconShard>();
   const symbols = new Map<string, string>();
   const pending = new Map<string, number>();
   const inFlight = new Map<number, Promise<void>>();
+  const absent = new Set<number>();
   let generation = 0;
 
-  function applyShard(shard: number, data: IconShard, from: number): void {
-    const parsed = parseShard(data);
-    shards.set(shard, parsed);
-    for (const entry of Object.values(parsed)) {
-      for (const [id, svg] of Object.entries(entry.symbols)) symbols.set(id, svg);
+  function applyShard(shard: number, data: IconShard | undefined, from: number): void {
+    if (data === undefined) absent.add(shard);
+    else {
+      const parsed = parseShard(data);
+      shards.set(shard, parsed);
+      for (const entry of Object.values(parsed)) {
+        for (const [id, svg] of Object.entries(entry.symbols)) symbols.set(id, svg);
+      }
     }
     for (const [name, version] of [...pending]) {
       if (version === from && shardOf(name) === shard) pending.delete(name);
@@ -111,7 +119,9 @@ export function iconStore(load: (shard: number) => Promise<IconShard>): IconStor
     begin() {
       generation += 1;
       pending.clear();
+      absent.clear();
     },
+    hasStandIns: () => absent.size > 0,
     resolve(name) {
       if (!isStoredName(name)) return undefined;
       const shard = shardOf(name);
@@ -120,6 +130,7 @@ export function iconStore(load: (shard: number) => Promise<IconShard>): IconStor
         pending.delete(name);
         return data[name]?.icon;
       }
+      if (absent.has(shard)) return STAND_IN;
       pending.set(name, generation);
       return undefined;
     },
