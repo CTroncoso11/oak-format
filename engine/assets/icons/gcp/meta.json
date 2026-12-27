@@ -1,42 +1,22 @@
 {
-  "categories": [
-    "AI and Machine Learning",
-    "API Management",
-    "Compute",
-    "Data Analytics",
-    "Databases",
-    "Developer Tools",
-    "Expanded Product Card Icons",
-    "Hybrid and Multi Cloud",
-    "Security",
-    "Internet of Things",
-    "Management Tools",
-    "Migration",
-    "Networking",
-    "Open Source Icons",
-    "Storage",
-    "General Icons",
-    "Serverless",
-    "Analytics",
-    "Operations",
-    "CI/CD",
-    "Integration Services",
-    "GCP Categories",
-    "GCP Core Products"
-  ],
-  "count": 322,
   "id": "gcp",
   "label": "Google Cloud",
+  "status": "ready",
+  "count": 252,
+  "shards": 3,
+  "categories": [
+    "Core products",
+    "Categories",
+    "Products"
+  ],
+  "version": "393f6239715a",
+  "skipped": 9,
   "licence": {
     "holder": "Google LLC",
-    "source": "draw.io c601cf8 · Sidebar-GCPIcons.js, Sidebar-GCP2.js, Sidebar-GCP3.js",
-    "sourceLicence": "draw.io (jgraph/drawio, Apache-2.0 code). Stencil licence: not for use in or with Atlassian products or the Atlassian marketplace; diagram output is unrestricted.",
-    "terms": "Icons converted from the draw.io libraries. Trademarks belong to their owners. Check the vendor's own icon terms at https://cloud.google.com/icons before redistribution.",
+    "source": "Google Cloud product icons: core products, categories and legacy console icons",
+    "sourceLicence": "Terms of the owner",
+    "terms": "The page of the owner says (read on 2026-12-27): \"Here you can find the Google Cloud product icons you need for your diagrams, technical documentation, and more.\" It does not speak of putting them inside another program.",
     "trademark": "Google Cloud and the product names are trademarks of Google LLC.",
     "url": "https://cloud.google.com/icons"
-  },
-  "shards": 3,
-  "skipped": 572,
-  "status": "ready",
-  "version": "9c2d2d4595aa"
+  }
 }

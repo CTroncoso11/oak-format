@@ -72,7 +72,7 @@ shape parcel icon "A parcel" [icon: own:box, color: amber, width: 60, height: 60
 ![Two steps and, below them, a table of prices, a list with numbers and a drawing of a parcel](../images/en/shapes-more.svg)
 
 - `rows` has the cells, row by row. `header` marks the first row of a table. `listStyle` is `none`, `bullet` or `number`.
-- The shape `icon` takes [your own icons](icons.md#your-own-icons) and those of the libraries of products, like `"cisco19:router"`.
+- The shape `icon` takes [your own icons](icons.md#your-own-icons) and those of the libraries of products, like `"network:router"`.
 
 ## Notes that are part of the diagram
 

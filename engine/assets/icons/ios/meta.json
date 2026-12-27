@@ -1,21 +1,22 @@
 {
-  "categories": [
-    "iOS Icons",
-    "iOS UI"
-  ],
-  "count": 163,
   "id": "ios",
   "label": "iOS",
+  "status": "blocked",
+  "reason": "Apple allows its symbols only on its own systems. Oak draws those of Material in their place.",
+  "substitutes": [
+    "android:smartphone"
+  ],
+  "count": 0,
+  "shards": 0,
+  "categories": [],
+  "version": "0",
+  "skipped": 0,
   "licence": {
-    "holder": "Apple Inc. (trademarks)",
-    "source": "draw.io c601cf8 · Sidebar-Ios7.js",
-    "sourceLicence": "draw.io (jgraph/drawio, Apache-2.0 code). Stencil licence: not for use in or with Atlassian products or the Atlassian marketplace; diagram output is unrestricted.",
-    "terms": "Icons converted from the draw.io libraries. Trademarks belong to their owners. Check the vendor's own icon terms at https://www.apple.com/legal/intellectual-property/guidelinesfor3rdparties.html before redistribution.",
-    "trademark": "Apple and iOS are trademarks of Apple Inc.",
-    "url": "https://www.apple.com/legal/intellectual-property/guidelinesfor3rdparties.html"
-  },
-  "shards": 2,
-  "skipped": 33,
-  "status": "ready",
-  "version": "eb31825a114e"
+    "holder": "Apple Inc.",
+    "source": "None",
+    "sourceLicence": "None",
+    "terms": "Oak has no icons of this library.",
+    "trademark": "The names are trademarks of Apple Inc..",
+    "url": ""
+  }
 }

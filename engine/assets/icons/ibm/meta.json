@@ -1,31 +1,26 @@
 {
-  "categories": [
-    "Analytics",
-    "Applications",
-    "Blockchain",
-    "Data",
-    "DevOps",
-    "Infrastructure",
-    "Management",
-    "Miscellaneous",
-    "Security",
-    "Social",
-    "Users",
-    "VPC"
-  ],
-  "count": 165,
   "id": "ibm",
   "label": "IBM Cloud",
+  "status": "ready",
+  "count": 1302,
+  "shards": 11,
+  "categories": [
+    "File",
+    "Systems",
+    "User",
+    "Data",
+    "AI",
+    "IBM",
+    "Technology"
+  ],
+  "version": "b6cc8f937140",
+  "skipped": 0,
   "licence": {
     "holder": "IBM Corp.",
-    "source": "draw.io c601cf8 · Sidebar-IBM.js, Sidebar-IBMCloud.js",
-    "sourceLicence": "draw.io (jgraph/drawio, Apache-2.0 code). Stencil licence: not for use in or with Atlassian products or the Atlassian marketplace; diagram output is unrestricted.",
-    "terms": "Icons converted from the draw.io libraries. Trademarks belong to their owners. Check the vendor's own icon terms at https://www.ibm.com/legal/copyright-trademark before redistribution.",
-    "trademark": "IBM and IBM Cloud are trademarks of International Business Machines Corp.",
-    "url": "https://www.ibm.com/legal/copyright-trademark"
-  },
-  "shards": 2,
-  "skipped": 174,
-  "status": "ready",
-  "version": "e019f5f46902"
+    "source": "@carbon/icons 11.94.0",
+    "sourceLicence": "Apache-2.0",
+    "terms": "Under the Apache License 2.0: the text is in notices/Apache-2.0.txt. Oak draws them in the blue of IBM.",
+    "trademark": "IBM and the product names are trademarks of International Business Machines Corporation.",
+    "url": "https://github.com/carbon-design-system/carbon"
+  }
 }

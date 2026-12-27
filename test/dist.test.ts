@@ -56,7 +56,7 @@ describe.skipIf(!existsSync(join(DIST, 'index.js')))('the built files', () => {
 
   test('the notices only speak of this package, in English', () => {
     const files = ['THIRD_PARTY.md', ...readdirSync(join(DIST, 'notices/icons')).map((file) => `notices/icons/${file}`)];
-    expect(files).toHaveLength(12);
+    expect(files).toHaveLength(10);
     for (const file of files) expect(codeOf(file), file).not.toMatch(/`(?:web|src|scripts|assets)\/|\bpicker\b|\b(?:Biblioteca|Licencia|Términos|íconos)\b/);
   });
 

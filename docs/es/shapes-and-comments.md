@@ -72,7 +72,7 @@ shape parcel icon "Un paquete" [icon: own:caja, color: amber, width: 60, height:
 ![Dos pasos y, debajo, una tabla de precios, una lista con números y el dibujo de un paquete](../images/es/shapes-more.svg)
 
 - `rows` tiene las celdas, fila por fila. `header` destaca la primera fila de una tabla. `listStyle` es `none`, `bullet` o `number`.
-- La forma `icon` acepta [tus propios íconos](icons.md#tus-propios-íconos) y los de las bibliotecas de productos, como `"cisco19:router"`.
+- La forma `icon` acepta [tus propios íconos](icons.md#tus-propios-íconos) y los de las bibliotecas de productos, como `"network:router"`.
 
 ## Notas que son parte del diagrama
 

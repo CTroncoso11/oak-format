@@ -1,0 +1,23 @@
+{
+  "id": "network",
+  "label": "Network and office",
+  "status": "ready",
+  "count": 43,
+  "shards": 1,
+  "categories": [
+    "Network",
+    "Machines",
+    "Security",
+    "Office"
+  ],
+  "version": "aa223250df29",
+  "skipped": 0,
+  "licence": {
+    "holder": "Cristian Troncoso",
+    "source": "Drawn for Oak",
+    "sourceLicence": "Apache-2.0",
+    "terms": "Part of Oak.",
+    "trademark": "None.",
+    "url": "https://openarchkit.dev"
+  }
+}

@@ -1,5 +1,5 @@
 export const ICON_LIB_IDS = [
-  'aws4', 'gcp', 'azure', 'cisco19', 'cisco-safe', 'ibm', 'salesforce', 'atlassian', 'android', 'ios', 'active-directory',
+  'aws4', 'gcp', 'azure', 'cisco19', 'cisco-safe', 'ibm', 'salesforce', 'atlassian', 'android', 'ios', 'active-directory', 'network',
 ] as const;
 export type IconLibId = (typeof ICON_LIB_IDS)[number];
 
@@ -15,6 +15,7 @@ export const ICON_LIB_LABEL: Readonly<Record<IconLibId, string>> = {
   android: 'Android',
   ios: 'iOS',
   'active-directory': 'Active Directory',
+  network: 'Network and office',
 };
 
 export type IconLibStatus = 'ready' | 'blocked';

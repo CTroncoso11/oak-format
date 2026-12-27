@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as simpleIcons from 'simple-icons';
 import type { SimpleIcon } from 'simple-icons';
-import { iconIndex, iconManifest } from './icon-libs.js';
+import { iconIndex, iconManifest, movedIcons } from './icon-libs.js';
 import { iconSymbols, resolveIcon, type ResolvedIcon } from './icons.js';
 import { BRAND_PREFIX, VENDOR_PREFIX } from './model/icons/index.js';
 import { ICON_SHARDS, shardOf, type IconEntry, type IconShard } from './model/icons/shards.js';
@@ -21,9 +21,10 @@ function vendorNames(): string[] {
 }
 
 function libraryNames(): string[] {
-  return iconManifest()
+  const present = iconManifest()
     .libs.filter((meta) => meta.status === 'ready')
     .flatMap((meta) => (iconIndex(meta.id)?.rows ?? []).map((row) => `${meta.id}:${row[0]}`));
+  return [...present, ...Object.keys(movedIcons())];
 }
 
 /** An icon of Oak has none: every drawing has those already. */

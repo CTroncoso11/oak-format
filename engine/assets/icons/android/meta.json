@@ -1,20 +1,20 @@
 {
-  "categories": [
-    "android"
-  ],
-  "count": 76,
   "id": "android",
   "label": "Android",
+  "status": "ready",
+  "count": 155,
+  "shards": 2,
+  "categories": [
+    "Screen"
+  ],
+  "version": "05cae0997f68",
+  "skipped": 0,
   "licence": {
     "holder": "Google LLC",
-    "source": "draw.io c601cf8 · Sidebar-Android.js",
-    "sourceLicence": "draw.io (jgraph/drawio, Apache-2.0 code). Stencil licence: not for use in or with Atlassian products or the Atlassian marketplace; diagram output is unrestricted.",
-    "terms": "Icons converted from the draw.io libraries. Trademarks belong to their owners. Check the vendor's own icon terms at https://developer.android.com/distribute/marketing-tools/brand-guidelines before redistribution.",
+    "source": "@material-symbols/svg-400 0.51.0, Material Symbols",
+    "sourceLicence": "Apache-2.0",
+    "terms": "Under the Apache License 2.0: the text is in notices/Apache-2.0.txt. Oak gives them a colour.",
     "trademark": "Android is a trademark of Google LLC.",
-    "url": "https://developer.android.com/distribute/marketing-tools/brand-guidelines"
-  },
-  "shards": 1,
-  "skipped": 31,
-  "status": "ready",
-  "version": "8d39b8cbf97c"
+    "url": "https://github.com/google/material-design-icons"
+  }
 }
