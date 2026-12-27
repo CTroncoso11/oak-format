@@ -1,20 +1,23 @@
 {
-  "categories": [
-    "Active Directory"
-  ],
-  "count": 69,
   "id": "active-directory",
   "label": "Active Directory",
+  "status": "blocked",
+  "reason": "Oak draws its own network icons in place of these.",
+  "substitutes": [
+    "network:directory",
+    "network:server"
+  ],
+  "count": 0,
+  "shards": 0,
+  "categories": [],
+  "version": "0",
+  "skipped": 0,
   "licence": {
     "holder": "Microsoft Corporation",
-    "source": "draw.io c601cf8 · Sidebar-ActiveDirectory.js",
-    "sourceLicence": "draw.io (jgraph/drawio, Apache-2.0 code). Stencil licence: not for use in or with Atlassian products or the Atlassian marketplace; diagram output is unrestricted.",
-    "terms": "Icons converted from the draw.io libraries. Trademarks belong to their owners. Check the vendor's own icon terms at https://learn.microsoft.com/azure/architecture/icons/ before redistribution.",
-    "trademark": "Microsoft and Active Directory are trademarks of Microsoft Corporation.",
-    "url": "https://learn.microsoft.com/azure/architecture/icons/"
-  },
-  "shards": 1,
-  "skipped": 0,
-  "status": "ready",
-  "version": "ec8041dd97c3"
+    "source": "None",
+    "sourceLicence": "None",
+    "terms": "Oak has no icons of this library.",
+    "trademark": "The names are trademarks of Microsoft Corporation.",
+    "url": ""
+  }
 }

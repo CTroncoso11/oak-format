@@ -1,22 +1,20 @@
 {
-  "categories": [
-    "Product",
-    "Platform",
-    "Industry"
-  ],
-  "count": 96,
   "id": "salesforce",
   "label": "Salesforce",
+  "status": "ready",
+  "count": 645,
+  "shards": 6,
+  "categories": [
+    "Objects"
+  ],
+  "version": "261287df46fb",
+  "skipped": 0,
   "licence": {
     "holder": "Salesforce, Inc.",
-    "source": "draw.io c601cf8 · Sidebar-Salesforce.js",
-    "sourceLicence": "draw.io (jgraph/drawio, Apache-2.0 code). Stencil licence: not for use in or with Atlassian products or the Atlassian marketplace; diagram output is unrestricted.",
-    "terms": "Icons converted from the draw.io libraries. Trademarks belong to their owners. Check the vendor's own icon terms at https://architect.salesforce.com/diagrams before redistribution.",
+    "source": "@salesforce-ux/design-system 2.264.3, standard icons",
+    "sourceLicence": "CC-BY-ND-4.0",
+    "terms": "Under the Creative Commons Attribution-NoDerivatives 4.0 licence (https://creativecommons.org/licenses/by-nd/4.0/): nobody may share a changed drawing. The drawings have no changes; behind each one goes the colour that the design system gives it.",
     "trademark": "Salesforce and the product names are trademarks of Salesforce, Inc.",
-    "url": "https://architect.salesforce.com/diagrams"
-  },
-  "shards": 1,
-  "skipped": 17,
-  "status": "ready",
-  "version": "f6baad04a5fe"
+    "url": "https://github.com/salesforce-ux/design-system"
+  }
 }

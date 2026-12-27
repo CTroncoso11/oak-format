@@ -52,12 +52,13 @@ In a drawing in English, the titles of the general technologies depend on the ty
 | Built in | the name alone | `[icon: db]` |
 | Brands, from [Simple Icons](https://simpleicons.org) | `si:` and the name of the brand | `[icon: "si:github"]` |
 | Cloud services, with their official icon | `cloud:`, the cloud and the service | `[icon: "cloud:gcp-cloudrun"]` |
-| Libraries of products, from draw.io | the library, `:` and the name of the piece | `[icon: "cisco19:router"]` |
+| Libraries of products, from the files of their owners | the library, `:` and the name of the piece | `[icon: "aws4:lambda"]` |
+| Network and office, drawn for Oak | `network:` and the name of the piece | `[icon: "network:router"]` |
 | [Your own](#your-own-icons) | `own:` and the name that you gave it | `[icon: own:box]` |
 
 Built-in names: `db`, `server`, `cloud`, `pubsub`, `run`, `cache`, `scale`, `store`, `shield`, `lock`, `key`, `user`, `file`, `clock`, `alert`, `check`, `monitor`, `network`, `sync`, `api`, `history`, `analytics`, `layers`, `filter`, `trash`, `gear`, `queue`, `function`, `bucket`, `container`, `lb`, `cdn`, `gateway`, `firewall`, `browser`, `mobile`, `mail`, `search`, `ai`, `stream`, `registry`, `warehouse`, `vm`, `erp`, `chip`, `bell`, `dashboard`, `scheduler`, `cert`, `cluster`, `payment`, `git`.
 
-The libraries are `aws4`, `azure`, `gcp`, `cisco19`, `cisco-safe`, `ibm`, `salesforce`, `android`, `ios`, `active-directory`. For the common pieces of a cloud, [`tech`](#technologies) is shorter: it also writes the title and the small text.
+The libraries are `aws4`, `azure`, `gcp`, `ibm`, `salesforce`, `android` and `network`. The names of the libraries `cisco19`, `cisco-safe`, `active-directory` and `ios` from before are still good: Oak draws an icon of `network` or `android` in their place. For the common pieces of a cloud, [`tech`](#technologies) is shorter: it also writes the title and the small text.
 
 A name that does not exist is an error, with its line. The message shows how to write each family.
 

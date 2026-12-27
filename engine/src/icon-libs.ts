@@ -1,12 +1,15 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { z } from 'zod';
 import {
   ICON_LIB_IDS,
   IconBodiesFileSchema,
   IconIndexFileSchema,
   IconLibMetaSchema,
   findIconRow,
+  iconName,
   memoryIconCatalog,
+  parseIconName,
   prepareIndex,
   type IconBodiesFile,
   type IconBody,
@@ -20,6 +23,8 @@ import {
 } from './model/icons/index.js';
 import { ROOT } from './platform/root.js';
 
+/** Names that had another icon before, or none now, and the icon that is drawn for them: a file that has one is still good. */
+let movedCache: Readonly<Record<string, string>> | undefined;
 let dirOverride: string | undefined;
 let manifestCache: IconManifest | undefined;
 let indexFileCache = new Map<IconLibId, IconIndexFile | null>();
@@ -30,6 +35,7 @@ const iconLibsDir = (): string => dirOverride ?? join(ROOT, 'assets', 'icons');
 
 function resetCaches(): void {
   manifestCache = undefined;
+  movedCache = undefined;
   indexFileCache = new Map();
   preparedCache = new Map();
   shardCache = new Map();
@@ -40,6 +46,15 @@ export function useIconLibsDir(dir?: string): void {
   dirOverride = dir;
   resetCaches();
 }
+
+export function movedIcons(): Readonly<Record<string, string>> {
+  if (movedCache) return movedCache;
+  const path = join(iconLibsDir(), 'moved.json');
+  movedCache = existsSync(path) ? z.record(z.string(), z.string()).parse(JSON.parse(readFileSync(path, 'utf8'))) : {};
+  return movedCache;
+}
+
+const nameNow = (name: string): string => (Object.hasOwn(movedIcons(), name) ? (movedIcons()[name] ?? name) : name);
 
 export function iconManifest(): IconManifest {
   if (manifestCache) return manifestCache;
@@ -100,7 +115,9 @@ export function iconShardFile(lib: IconLibId, n: number): IconBodiesFile | undef
   return file;
 }
 
-export function iconBody(ref: IconRef): IconBody | undefined {
+export function iconBody(named: IconRef): IconBody | undefined {
+  const ref = parseIconName(nameNow(iconName(named)));
+  if (!ref) return undefined;
   const index = iconIndex(ref.lib);
   if (!index) return undefined;
   const row = findIconRow(index, ref.key);
@@ -119,7 +136,6 @@ function readyIndexes(): readonly PreparedIndex[] {
   return out;
 }
 
-export const nodeIconCatalog: IconCatalog = memoryIconCatalog(
-  () => iconManifest().libs,
-  readyIndexes,
-);
+const catalog = memoryIconCatalog(() => iconManifest().libs, readyIndexes);
+
+export const nodeIconCatalog: IconCatalog = { ...catalog, has: (name) => catalog.has(nameNow(name)) };

@@ -196,4 +196,4 @@ oak-format es de código abierto, con la licencia [Apache-2.0](https://www.apach
 
 El editor de [Oak](https://openarchkit.dev) es otro programa, open-arch-kit, con la licencia PolyForm Shield 1.0.0. Vive en otro repositorio.
 
-El trabajo de otras personas que va adentro, con sus licencias, está en `dist/THIRD_PARTY.md`. Los íconos de marcas y productos son de sus dueños. Los íconos y las formas que vienen de draw.io no pueden ir en productos de Atlassian (Jira, Confluence).
+El trabajo de otras personas que va adentro, con sus licencias, está en `dist/THIRD_PARTY.md`. Los íconos de marcas y productos son de sus dueños. Las formas que vienen de draw.io no pueden ir en productos de Atlassian (Jira, Confluence).

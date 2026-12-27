@@ -1,31 +1,23 @@
 {
-  "categories": [
-    "LAN Switching",
-    "Routing WAN",
-    "Network Management",
-    "Data Center",
-    "Wireless LAN",
-    "Collaboration",
-    "Security, Clouds and Connectors",
-    "Endpoint Client and Device Icons",
-    "DNA/SD-Access",
-    "SD-WAN and Viptela",
-    "ETA/Stealthwatch",
-    "SAFE"
-  ],
-  "count": 195,
   "id": "cisco19",
   "label": "Cisco",
+  "status": "blocked",
+  "reason": "Oak draws its own network icons in place of these.",
+  "substitutes": [
+    "network:router",
+    "network:switch"
+  ],
+  "count": 0,
+  "shards": 0,
+  "categories": [],
+  "version": "0",
+  "skipped": 0,
   "licence": {
     "holder": "Cisco Systems, Inc.",
-    "source": "draw.io c601cf8 · Sidebar-Cisco19.js",
-    "sourceLicence": "draw.io (jgraph/drawio, Apache-2.0 code). Stencil licence: not for use in or with Atlassian products or the Atlassian marketplace; diagram output is unrestricted.",
-    "terms": "Icons converted from the draw.io libraries. Trademarks belong to their owners. The vendor says at https://www.cisco.com/c/en/us/about/brand-center/network-topology-icons.html (read on 2026-12-25): \"You may use them freely, but you may not alter them.\"",
-    "trademark": "Cisco and the Cisco logo are trademarks of Cisco Systems, Inc.",
-    "url": "https://www.cisco.com/c/en/us/about/brand-center/network-topology-icons.html"
-  },
-  "shards": 2,
-  "skipped": 1,
-  "status": "ready",
-  "version": "78ea0cd9ac02"
+    "source": "None",
+    "sourceLicence": "None",
+    "terms": "Oak has no icons of this library.",
+    "trademark": "The names are trademarks of Cisco Systems, Inc..",
+    "url": ""
+  }
 }
