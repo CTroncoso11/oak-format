@@ -50,6 +50,15 @@ describe('the frame of a drawing with connections', () => {
     for (const box of wholeLines(svg)) expect(roomIn(svg, grown(box, 10))).toBeGreaterThanOrEqual(0);
   });
 
+  it.each([undefined, 2])('holds a line that goes round a box, in a file of format %s', async (format) => {
+    const column = Object.fromEntries(['a', 'b', 'c', 'd'].map((id, i) => [id, { x: 0, y: i * 150 }]));
+    const { format: _format, ...doc } = flow([{ from: 'a', to: 'b' }, { from: 'b', to: 'c' }, { from: 'c', to: 'd', label: 'si' }, { from: 'a', to: 'c' }], { direction: 'down', positions: column });
+    const svg = await drawn({ ...doc, ...(format === undefined ? {} : { format }) });
+    const lines = wholeLines(svg);
+    expect(lines).toHaveLength(4);
+    for (const box of lines) expect(roomIn(svg, box)).toBeGreaterThanOrEqual(0);
+  });
+
   it.each<[string, JsonObject]>([
     ['a connection', flow([{ ...LINE, weight: 10, headSize: 4, end: 'triangle' }])],
     ['a relation', { type: 'er', format: 2, entities: [{ id: 'a' }, { id: 'b' }], relations: [{ ...LINE, fromCard: 'one', toCard: 'zero-many', weight: 14, headSize: 2 }] }],
@@ -62,14 +71,14 @@ describe('the frame of a drawing with connections', () => {
   it.each<[string, JsonObject, number]>([
     ['cardinality', { type: 'class', classes: [{ id: 'a' }, { id: 'b' }], relations: [{ ...LINE, kind: 'association', fromCard: 'uno o ninguno por pedido' }] }, 10.5],
     ['role', flow([{ ...LINE, fromRole: 'solicitante principal del pago' }], { direction: 'down' }), EDGE_TEXT.size],
-  ])('holds a long %s, only in a file with a format', async (_name, { format: _format, ...doc }, size) => {
+  ])('holds a long %s, with a format and without it', async (_name, { format: _format, ...doc }, size) => {
     const roomOf = async (more: JsonObject): Promise<number> => {
       const svg = await drawn({ ...doc, ...more });
       const [, x, y, rest = '', content = ''] = /<g class="oak-e(?:end|card)"[^>]*><text x="([-\d.]+)" y="([-\d.]+)"([^>]*)>([^<]*)</.exec(svg) ?? [];
       const width = measure(content, { size });
       return roomIn(svg, { x: Number(x) - (rest.includes('"end"') ? width : 0), y: Number(y), width, height: 0 });
     };
-    expect(await roomOf({})).toBeLessThan(0);
+    expect(await roomOf({})).toBeGreaterThanOrEqual(0);
     expect(await roomOf({ format: 2 })).toBeGreaterThanOrEqual(0);
   });
 
@@ -78,10 +87,10 @@ describe('the frame of a drawing with connections', () => {
     expect(withLinesFrame(out)).toBe(out);
   });
 
-  it('stays as it was in a file without a format', async () => {
+  it('is the same in a file without a format', async () => {
     const { format: _format, ...old } = flow([{ from: 'a', to: 'b', label: 'consulta el saldo', route: 'curved' }], { direction: 'down' });
     const [now, before] = [await drawn({ ...old, format: 2 }), await drawn(old)];
-    expect(Math.min(...roomsOf(before))).toBeLessThan(0);
-    expect(Math.min(...roomsOf(now))).toBeGreaterThanOrEqual(0);
+    expect(viewBoxOf(before)).toEqual(viewBoxOf(now));
+    expect(Math.min(...roomsOf(before))).toBeGreaterThanOrEqual(0);
   });
 });

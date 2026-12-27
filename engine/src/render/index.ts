@@ -110,8 +110,7 @@ export async function renderDiagram(spec: DiagramSpec, opts: { editor?: boolean 
   checkOverlay(spec);
   const drawn = withOwnIcons(spec);
   const kind = await drawIn(spec.lang, () => renderKind(beforeDraw(drawn)));
-  // A file without a `format` keeps the frame that it had.
-  const placed = withFrames(drawn, withOverlay(drawn, spec.format === undefined ? kind : withLinesFrame(kind)));
+  const placed = withFrames(drawn, withOverlay(drawn, withLinesFrame(kind)));
   const out = withSceneFrame(spec, { ...placed, svg: withOwnSymbols(withFormat(applyStack(spec, placed.svg), spec.format), spec.icons) });
   return opts.editor ? out : { ...out, svg: out.svg.replace(ROUTE_META, '') };
 }
