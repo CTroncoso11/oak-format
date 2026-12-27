@@ -13,3 +13,11 @@ declare module 'virtual:oak-elk' {
   /** Calls `work` once the engine is not starting again. */
   export function whenReady<T>(engine: RustElk, work: (engine: RustElk) => T): T | Promise<T>;
 }
+
+/** Files of the package as text: gzip in base 64. */
+declare module 'virtual:oak-embedded' {
+  export const drawCode: string;
+  export const layoutCode: string;
+  export const wasm: string;
+  export const iconShards: readonly string[];
+}

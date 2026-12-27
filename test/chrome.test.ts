@@ -108,6 +108,31 @@ describe.skipIf(!hasPlaywright || !existsSync(join(DIST, 'index.js')))('in Chrom
     expect(await inPage(path, places)).toEqual(await inPage('/plain', places));
   });
 
+  test('a viewer in another window of the app has its styles', async () => {
+    const code = `(async () => {
+      const { mount } = await import('/dist/index.js');
+      const other = document.body.appendChild(document.createElement('iframe')).contentDocument;
+      const place = other.body.appendChild(other.createElement('div'));
+      await mount(place, ${JSON.stringify(FLOW)}).update(${JSON.stringify(FLOW)});
+      return other.defaultView.getComputedStyle(place.firstElementChild.shadowRoot.querySelector('.oak-view')).display; })()`;
+    expect(await inPage('/empty', code)).toBe('flex');
+  });
+
+  test('on paper the whole drawing is in its place, with no more height than it needs, also after a zoom', async () => {
+    await inTab('/empty', async (tab) => {
+      await tab.evaluate(`import('/dist/index.js').then(async ({ mount }) => { const viewer = mount(document.querySelector('#place'), ${JSON.stringify(FLOW)}); await viewer.update(${JSON.stringify(FLOW)}); viewer.zoomTo(3); })`);
+      await tab.emulateMedia({ media: 'print' });
+      const code = `(() => {
+        const place = document.querySelector('#place');
+        place.style.width = '300px';
+        const root = place.firstElementChild.shadowRoot;
+        const [svg, stage] = ['.oak-canvas svg', '.oak-stage'].map((one) => root.querySelector(one).getBoundingClientRect());
+        return [svg.left >= stage.left, svg.right <= stage.right, Math.abs(svg.height - stage.height) < 1, getComputedStyle(root.querySelector('.oak-bar')).display];
+      })()`;
+      expect(await tab.evaluate(code)).toEqual([true, true, true, 'none']);
+    });
+  });
+
   test('on a dark page the viewer keeps its own background', async () => {
     const background = `getComputedStyle(${DRAWN}.closest('.oak-view')).backgroundColor`;
     expect(await inPage('/dark', background)).toBe('rgb(255, 255, 255)');
@@ -318,6 +343,26 @@ describe.skipIf(!hasPlaywright || !existsSync(join(DIST, 'index.js')))('in Chrom
         await tab.evaluate(drawn(library(), ARCHITECTURE));
         expect(timesAsked() - before).toBe(1);
         expect(await tab.evaluate('names')).toEqual(workers);
+      });
+    });
+
+    test.each<[keyof typeof PAGES, string[]]>([
+      ['/empty', ['oak-draw', 'oak-layout']],
+      ['/no-workers', []],
+    ])('%s: the file for plugins carries every part, and draws again after it is closed', async (path, workers) => {
+      const EMBEDDED = `import('/dist/embedded.js')`;
+      const icons = 'architecture\na "A" [tech: react]\nb "B" [tech: nestjs]\na -> b\n';
+      const [flow, withIcons] = await Promise.all([FLOW, icons].map((text) => render(text, { lang: 'en' })));
+      await inTab(path, async (tab) => {
+        const before = chrome.requests.length;
+        await tab.evaluate(WORKERS);
+        expect(await tab.evaluate(drawn(EMBEDDED, FLOW))).toBe(flow?.svg);
+        expect(await tab.evaluate(drawn(EMBEDDED, icons))).toBe(withIcons?.svg);
+        expect(await tab.evaluate('names')).toEqual(workers);
+        await tab.evaluate(`${EMBEDDED}.then(({ close }) => close())`);
+        expect(await tab.evaluate(drawn(EMBEDDED, `${FLOW}extra "Extra"\n`))).toContain('Extra');
+        expect(await tab.evaluate('names')).toEqual([...workers, ...workers]);
+        expect(chrome.requests.slice(before)).toEqual(['/dist/embedded.js']);
       });
     });
 

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises';
 import { join, normalize } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { rolldown, type InputOptions, type OutputOptions, type RolldownOutput } from 'rolldown';
 import { ELK_CREDIT, ELK_WASM, ROOT, elkNodeModule, engine, iconShards, iconTable } from './engine.ts';
 import { librariesIn, writeNotices } from './notices.ts';
@@ -50,8 +51,25 @@ async function bundle(name: string, input: InputOptions, output: OutputOptions):
   }
 }
 
-/** The page side reaches the lazy files by script address instead of by module path. */
-const scriptParts = { name: 'oak-script-parts', resolveId: { order: 'pre' as const, handler: (id: string) => (id === './parts-module.ts' ? source('parts-script.ts') : null) } };
+/** The builds that do not reach the lazy files by module path have their own way in `file`. */
+const instead = (file: string) => ({ name: 'oak-other-parts', resolveId: { order: 'pre' as const, handler: (id: string) => (id === './parts-module.ts' ? source(file) : null) } });
+
+const pack = (content: string | Uint8Array): string => gzipSync(content, { level: 9 }).toString('base64');
+
+/** Gives the files that are already in `dist` to the build that carries them all. */
+const embeddedFiles = {
+  name: 'oak-embedded-files',
+  resolveId: { order: 'pre' as const, handler: (id: string) => (id === 'virtual:oak-embedded' ? `\0${id}` : null) },
+  async load(id: string): Promise<string | null> {
+    if (id !== '\0virtual:oak-embedded') return null;
+    const icons = (await iconShards()).map((code) => pack(code.replace(/^export default |;\s*$/g, '')));
+    const files = { drawCode: 'draw.js', layoutCode: 'elk.js', wasm: 'elk.wasm' };
+    return [
+      ...Object.entries(files).map(([name, file]) => `export const ${name} = ${JSON.stringify(pack(readFileSync(join(DIST, file))))};`),
+      `export const iconShards = ${JSON.stringify(icons)};`,
+    ].join('\n');
+  },
+};
 
 /** A classic script is read in the encoding of its page, which may not be UTF-8. */
 const asciiOnly = {
@@ -79,12 +97,14 @@ export async function buildAll(): Promise<Built[]> {
       bundle('draw', { input: { draw: source('draw.ts') }, plugins: [engine()] }, { format: 'es' }),
       bundle('parts', { input: { play: source('play.ts'), body: source('body.ts') }, plugins: [engine()] }, { format: 'es' }),
       bundle('elk', { input: { elk: source('elk.ts') }, external: isLazy, plugins: [engine()] }, { format: 'es', postBanner: ELK_NOTICE }),
-      bundle('script', { input: { 'oak-format': source('script.ts') }, plugins: [scriptParts, engine(), asciiOnly] }, { format: 'iife', name: 'oak' }),
+      bundle('script', { input: { 'oak-format': source('script.ts') }, plugins: [instead('parts-script.ts'), engine(), asciiOnly] }, { format: 'iife', name: 'oak' }),
     ]),
     copyFile(ELK_WASM, join(DIST, 'elk.wasm')),
     writeFile(join(DIST, 'elk-node.js'), elkNodeModule()),
     writeIcons(),
   ]);
+  const embedded = await bundle('embedded', { input: { embedded: source('embedded.ts') }, plugins: [embeddedFiles, instead('parts-embedded.ts'), engine()] }, { format: 'es', codeSplitting: false, postBanner: ELK_NOTICE });
+  built.push(embedded);
   const chunks = built.flatMap(({ output }) => output).filter((file) => file.type === 'chunk');
   const importers = chunks.flatMap(({ modules }) => Object.keys(modules).filter((id) => IMPORTERS.test(id)));
   if (importers.length > 0) throw new Error(`The bundle carries importers of other formats: ${importers.join(', ')}`);

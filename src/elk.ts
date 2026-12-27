@@ -8,7 +8,7 @@ const DOWNLOAD_TIMEOUT_MS = 300_000;
 /** Node cannot fetch a file of its disk, and a bundler for servers loses it. There the same bytes come as code. */
 async function wasmAt(url: string): Promise<Response | BufferSource> {
   const zlib = globalThis.process?.getBuiltinModule?.('node:zlib');
-  if (zlib) return zlib.brotliDecompressSync(Buffer.from((await import('./elk-node.js')).default, 'base64'));
+  if (zlib && !url.startsWith('blob:')) return zlib.brotliDecompressSync(Buffer.from((await import('./elk-node.js')).default, 'base64'));
   const response = await fetch(url, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
   if (!response.ok) throw new Error(`${response.status} ${url}`);
   return response;

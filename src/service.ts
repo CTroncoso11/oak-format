@@ -24,9 +24,7 @@ const stopNothing = (): void => undefined;
 
 class Stopped extends Error {}
 
-const wasmUrl = (): string => wholeUrl(parts.wasmUrl()).href;
-
-function remoteLayout(worker: Worker): Engine<ElkNode, ElkNode> {
+function remoteLayout(worker: Worker, wasm: string): Engine<ElkNode, ElkNode> {
   const layouts = new Pending<ElkNode>();
   const post = (message: ToLayout): void => worker.postMessage(message);
   worker.onmessage = ({ data }: MessageEvent<FromLayout>) => {
@@ -41,7 +39,7 @@ function remoteLayout(worker: Worker): Engine<ElkNode, ElkNode> {
     stop(new Stopped());
     forget(layoutEngine, new Stopped());
   };
-  return { run: (graph) => layouts.open((id) => post({ id, wasm: wasmUrl(), graph })), stop };
+  return { run: (graph) => layouts.open((id) => post({ id, wasm, graph })), stop };
 }
 
 function remoteDraw(worker: Worker): Engine<Job, Answer> {
@@ -74,10 +72,11 @@ interface Slot<In, Out> {
 }
 
 async function newLayout(): Promise<Engine<ElkNode, ElkNode>> {
-  const worker = await startWorker(parts.layoutUrl(), LAYOUT_WORKER).catch(() => undefined);
-  if (worker) return remoteLayout(worker);
+  const wasm = wholeUrl(await parts.wasmUrl()).href;
+  const worker = await startWorker(await parts.layoutUrl(), LAYOUT_WORKER).catch(() => undefined);
+  if (worker) return remoteLayout(worker, wasm);
   const { layout } = await parts.layout().catch(notLoaded);
-  return { run: (graph) => layout(graph, wasmUrl()), stop: stopNothing };
+  return { run: (graph) => layout(graph, wasm), stop: stopNothing };
 }
 
 let isLoadingLayout = false;
@@ -99,7 +98,7 @@ const layoutEngine: Slot<ElkNode, ElkNode> = {
 
 const drawEngine: Slot<Job, Answer> = {
   start: async () => {
-    const worker = await startWorker(parts.drawUrl(), DRAW_WORKER).catch(() => undefined);
+    const worker = await startWorker(await parts.drawUrl(), DRAW_WORKER).catch(() => undefined);
     return worker ? remoteDraw(worker) : { run: (await parts.draw().catch(notLoaded)).createDrawer(supply), stop: stopNothing };
   },
 };
@@ -124,6 +123,12 @@ function forget<In, Out>(slot: Slot<In, Out>, reason: Error): void {
   const current = slot.current;
   delete slot.current;
   current?.then((engine) => engine.stop(reason), stopNothing);
+}
+
+/** What is being drawn fails; the next drawing starts the engines again. */
+export function stopEngines(): void {
+  forget(drawEngine, new Stopped());
+  forget(layoutEngine, new Stopped());
 }
 
 class TooLong extends Error {}

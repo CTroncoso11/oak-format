@@ -1,6 +1,7 @@
 const shared = new Map<string, CSSStyleSheet>();
 
-const canShare = (root: ShadowRoot): boolean => 'adoptedStyleSheets' in root && 'replaceSync' in CSSStyleSheet.prototype;
+/** A built stylesheet only serves the document that made it, and an app can show a viewer in another window. */
+const canShare = (root: ShadowRoot): boolean => root.ownerDocument === document && 'adoptedStyleSheets' in root && 'replaceSync' in CSSStyleSheet.prototype;
 
 function sheetOf(css: string): CSSStyleSheet {
   const known = shared.get(css);

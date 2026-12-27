@@ -47,4 +47,13 @@ export const VIEWER_CSS = `
 @media (prefers-reduced-motion: no-preference) {
   .oak-bar { transition: opacity .15s ease-out; }
 }
+/* No script runs when the paper gives another width, so there the whole drawing finds its place alone. */
+@media print {
+  :host { height: auto !important; }
+  .oak-view { height: auto; break-inside: avoid; }
+  .oak-stage { height: auto; }
+  .oak-size, .oak-bar { display: none; }
+  .oak-canvas { position: static; height: auto !important; max-width: 100%; margin: 0 auto; transform: none !important; content-visibility: visible; }
+  .oak-canvas svg { height: auto; }
+}
 `;

@@ -10,6 +10,7 @@ Ready code for common jobs: a Markdown site, your CI, your own data, a live edit
 - [Show the path of an order, step by step](#show-the-path-of-an-order-step-by-step)
 - [Send an order as a packet](#send-an-order-as-a-packet)
 - [Show an alarm that pulses](#show-an-alarm-that-pulses)
+- [Put Oak inside a plugin of one file](#put-oak-inside-a-plugin-of-one-file)
 - [Let an AI agent write .oak](#let-an-ai-agent-write-oak)
 
 ## Show every .oak block of a Markdown site
@@ -294,6 +295,22 @@ animate scene
 For an alarm that never stops, write it in the piece: `db "Orders" [tech: postgres, motion: alarm]`. Then you need no steps, only the line `animate scene`.
 
 A person who asks for less motion does not see the alarm. If the danger is in the diagram and not only in the story, write `[status: risk]` in the box too.
+
+## Put Oak inside a plugin of one file
+
+Some apps take a plugin as only one script: Obsidian, for example. `oak-format/embedded` has the parts, the icons and the layout engine inside, and asks for no other file:
+
+```ts
+import { close, mount, type OakViewer } from 'oak-format/embedded';
+
+export const show = (place: HTMLElement, text: string): OakViewer => mount(place, text);
+
+export const switchOff = (): void => close();
+```
+
+- It has `parse`, `validate`, `stringify`, `render`, `mount` and `paint`. It has no `run` and no `<oak-diagram>`.
+- `close()` stops the workers. Call it when the app switches your plugin off.
+- It is 10 MB, so do not use it in a web page: `oak-format` only downloads what each diagram needs.
 
 ## Let an AI agent write .oak
 

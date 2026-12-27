@@ -54,11 +54,11 @@ describe.skipIf(!existsSync(join(DIST, 'index.js')))('the built files', () => {
   });
 
   test('each file with code of Oak says whose it is and its licence, and the layout engine says its own', () => {
-    const own = readdirSync(DIST).filter((file) => /\.(?:js|d\.ts)$/.test(file) && !['elk.js', 'elk-node.js', 'icons.js'].includes(file));
+    const own = readdirSync(DIST).filter((file) => /\.(?:js|d\.ts)$/.test(file) && !['elk.js', 'elk-node.js', 'icons.js', 'embedded.js'].includes(file));
     expect(own).toEqual(expect.arrayContaining(['index.js', 'mount.js', 'react.js', 'draw.js', 'play.js', 'body.js', 'oak-format.js', 'index.d.ts', 'react.d.ts']));
     for (const file of own) expect(codeOf(file).startsWith(OWN_NOTICE), file).toBe(true);
     expect(OWN_NOTICE).toMatch(/^Copyright \(c\) 2026 .+$/m);
-    expect(codeOf('elk.js').startsWith(ELK_NOTICE)).toBe(true);
+    for (const file of ['elk.js', 'embedded.js']) expect(codeOf(file).startsWith(ELK_NOTICE), file).toBe(true);
     expect(ELK_NOTICE).toMatch(/^SPDX-License-Identifier: Apache-2\.0 AND EPL-2\.0$[\s\S]*Source code: https:/m);
     expect(codeOf('elk-node.js')).toMatch(/^\/\*! elk-rs [\d.]+, EPL-2\.0\. Source code: https:/);
     expect(codeOf('elk-rs/CHANGES.md')).toContain('org_eclipse_elk_wasm_bg.wasm');

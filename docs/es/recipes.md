@@ -10,6 +10,7 @@ Código listo para tareas comunes: un sitio Markdown, tu CI, tus propios datos, 
 - [Mostrar el camino de un pedido, paso a paso](#mostrar-el-camino-de-un-pedido-paso-a-paso)
 - [Enviar un pedido como paquete](#enviar-un-pedido-como-paquete)
 - [Mostrar una alarma que late](#mostrar-una-alarma-que-late)
+- [Poner Oak dentro de un plugin de un solo archivo](#poner-oak-dentro-de-un-plugin-de-un-solo-archivo)
 - [Dejar que un agente de IA escriba .oak](#dejar-que-un-agente-de-ia-escriba-oak)
 
 ## Mostrar cada bloque .oak de un sitio Markdown
@@ -294,6 +295,22 @@ animate scene
 Para una alarma que nunca para, escríbela en la pieza: `db "Pedidos" [tech: postgres, motion: alarma]`. Entonces no necesitas pasos, solo la línea `animate scene`.
 
 Una persona que pide menos movimiento no ve la alarma. Si el peligro es parte del diagrama y no solo de la historia, escribe también `[status: risk]` en la caja.
+
+## Poner Oak dentro de un plugin de un solo archivo
+
+Algunas aplicaciones reciben un plugin como un único script: Obsidian, por ejemplo. `oak-format/embedded` lleva dentro las partes, los íconos y el motor de orden, y no pide ningún otro archivo:
+
+```ts
+import { close, mount, type OakViewer } from 'oak-format/embedded';
+
+export const show = (place: HTMLElement, text: string): OakViewer => mount(place, text);
+
+export const switchOff = (): void => close();
+```
+
+- Tiene `parse`, `validate`, `stringify`, `render`, `mount` y `paint`. No tiene `run` ni `<oak-diagram>`.
+- `close()` detiene los workers. Llámala cuando la aplicación apague tu plugin.
+- Pesa 10 MB, así que no la uses en una página web: `oak-format` solo descarga lo que cada diagrama necesita.
 
 ## Dejar que un agente de IA escriba .oak
 

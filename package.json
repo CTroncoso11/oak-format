@@ -1,6 +1,6 @@
 {
   "name": "oak-format",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "author": "Cristian Troncoso (https://openarchkit.dev)",
   "license": "Apache-2.0",
   "description": "Reads the .oak diagram language and shows it in any web page: text in, diagram out.",
@@ -36,6 +36,10 @@
     "./react": {
       "types": "./dist/react.d.ts",
       "default": "./dist/react.js"
+    },
+    "./embedded": {
+      "types": "./dist/embedded.d.ts",
+      "default": "./dist/embedded.js"
     },
     "./dist/*": "./dist/*",
     "./engine/*.js": {

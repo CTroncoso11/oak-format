@@ -7,7 +7,7 @@ import { ROOT, findPackage } from './engine.ts';
 export interface Tab {
   goto(url: string): Promise<unknown>;
   evaluate(code: string): Promise<unknown>;
-  emulateMedia(options: { reducedMotion: 'reduce' | 'no-preference' }): Promise<void>;
+  emulateMedia(options: { reducedMotion?: 'reduce' | 'no-preference'; media?: 'print' }): Promise<void>;
   waitForFunction(code: string): Promise<{ jsonValue(): Promise<unknown> }>;
   close(): Promise<void>;
 }

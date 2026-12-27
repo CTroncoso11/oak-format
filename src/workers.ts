@@ -37,5 +37,6 @@ async function borrowed(url: URL, name: string): Promise<Worker> {
 export async function startWorker(file: URL, name: string): Promise<Worker> {
   if (typeof Worker === 'undefined') throw new Error('There are no workers here.');
   const url = wholeUrl(file);
-  return url.origin === location.origin ? ready(new Worker(url, { type: 'module', name })) : borrowed(url, name);
+  const isOwn = url.protocol === 'blob:' || url.origin === location.origin;
+  return isOwn ? ready(new Worker(url, { type: 'module', name })) : borrowed(url, name);
 }

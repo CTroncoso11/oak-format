@@ -15,7 +15,7 @@ export async function writeTypes(): Promise<void> {
   // Its complaints are about declarations of the engine that nobody reads; `npm run typecheck` checks the types.
   tsc('tsconfig.types.json', 'ignore');
 
-  const wanted = ['index', 'react'];
+  const wanted = ['index', 'react', 'embedded'];
   for (const name of wanted) {
     const text = await readFile(join(OUT, 'src', `${name}.d.ts`), 'utf8');
     if (/@engine|@openedges|virtual:/.test(text)) throw new Error(`${name}.d.ts mentions the engine.`);
