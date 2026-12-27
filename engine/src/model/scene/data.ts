@@ -1,4 +1,4 @@
-import type { Cells, CountWith, PacketField, PacketOpen, RowChange, TapHint, WritePart, WriteWith } from '../data/types.js';
+import type { Cell, Cells, CountWith, PacketField, PacketOpen, RowChange, TapHint, WritePart, WriteWith } from '../data/types.js';
 import type { EdgeLine, EdgeWeightName, Ease, PacketShape, Shadow, ShowWith } from '../kinds.js';
 
 /* What a file says about its movement: animations, packets, own icons and the actions of its steps. Aliases and not interfaces, so they go into a JsonObject. In the document a colour is a palette name, `#rrggbb` or a colour of the file; in the resolved one (`resolveLook`), always `#rrggbb`. */
@@ -68,7 +68,9 @@ export type CameraAction = Timed & { do: 'camera'; to?: string; follow?: string;
 export type RowAction = Timed & RowChange;
 /** A `null` in `fields` takes the field away. */
 export type DataAction = Timed & { do: 'data'; packet: string; title?: string; fields?: Cells };
-export type Action = SendAction | PlayAction | SetAction | ShowAction | CountAction | WriteAction | CameraAction | RowAction | DataAction;
+/** A datum of the scenario has another value from here on. */
+export type ValueAction = Timed & { do: 'value'; data: string; to: Cell };
+export type Action = SendAction | PlayAction | SetAction | ShowAction | CountAction | WriteAction | CameraAction | RowAction | DataAction | ValueAction;
 
 /** What happens when a person touches a piece. */
 export type Tap = { on: string; hint?: TapHint; actions: Action[] };

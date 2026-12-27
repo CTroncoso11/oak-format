@@ -188,6 +188,7 @@ Las opciones van entre corchetes, al final. En `set` van junto al aspecto: `set 
 - Un paquete puede ir en contra de la flecha: con `api -> db`, `send ok db -> api` funciona.
 - Si varias conexiones unen las mismas dos piezas, se usa la primera del archivo que va en la dirección que escribes. Si no hay ninguna, se usa la primera en la otra dirección.
 - `send` necesita conexiones, así que funciona en flow, architecture, state, er y class. En los otros tipos, las acciones sirven solo para las [formas libres](shapes-and-comments.md#formas-libres).
+- Con `format 3` hay [acciones que cambian los datos](data.md#acciones-que-cambian-los-datos). Una de ellas es `value stock 2`: cambia un [dato que vive en el dibujo](interaction.md#datos-que-viven-en-el-dibujo) y tarda 400 ms.
 
 ## Una tras otra, o juntas
 

@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import { sceneTexts } from '../i18n/scene.js';
 import { MOTION_PRESETS, type ArrowSpeed, type MotionPreset } from '../model/kinds.js';
+import { isCells } from '../model/data/cells.js';
+import { seenProblems, type CaseData } from '../model/data/scenario-rules.js';
+import type { Cells } from '../model/data/types.js';
 import type { Action } from '../model/scene/data.js';
 import { actionListProblems, stepsProblems } from '../model/scene/rules.js';
 import type { OwnMotion } from './own.js';
@@ -36,6 +39,9 @@ export const AnimateSchema = z.object({
       for (const { path, message } of stepsProblems(steps)) ctx.addIssue({ code: 'custom', path, message });
     })
     .optional(),
+  /** Not of the files: what `asCase` leaves for a case that plays as the animation of its diagram. Written by a person they are nothing, as any other unknown key (`animateIn`). */
+  data: z.custom<Cells>(isCells).optional().catch(undefined),
+  seen: z.custom<NonNullable<CaseData['seen']>>((seen) => seenProblems(seen).length === 0).optional().catch(undefined),
 });
 export type AnimateSpec = z.infer<typeof AnimateSchema>;
 

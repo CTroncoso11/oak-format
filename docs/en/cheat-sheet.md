@@ -93,6 +93,8 @@ They need `format 3` on the first line.
 | an endpoint | indented below its box, `endpoint new POST /orders [status: 201]` |
 | what a touch does | `on tap api`, and indented the actions |
 | a case with its end | `scenario ok "It works" [expect: 201]`, and indented its steps |
+| a datum on a box or with the packets | in the scenario, `data stock: 3 [on: db]` or `data total: 46 [travels: true]` |
+| that datum changes | `value stock 2`, in a step |
 | what a message carries | `body order json """`, the text, `"""`, and then `a -> b [body: order]` |
 | a value that nobody sees | below its packet, `token: "abc" [private]` |
 

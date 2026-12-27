@@ -11,6 +11,7 @@ import { cardGroup, windowChannel } from './card.js';
 import type { Parts } from './parts.js';
 import { placeAt } from './place.js';
 import type { Sheet } from './sheet.js';
+import { addTripTags } from './tags.js';
 import type { Scene, SceneCargo, ScenePiece, ScenePoint, SceneTrip } from './types.js';
 
 /*
@@ -224,11 +225,9 @@ export function addPackets(sheet: Sheet, parts: Parts, scene: Scene, moves: Read
   const { parent, line } = parts.lastLine ?? { parent: parts.svg, line: undefined };
   const at = line ? parent.children.indexOf(line) + 1 : parent.children.length;
   parent.children.splice(at, 0, layer);
-  const cards = trips.flatMap(({ card, way, ease, startMs, durationMs }) => {
-    if (!card) return [];
-    const points: Channel['points'] = travels.through(way, ease).map(({ time, ...at }) => ({ atMs: startMs + time * durationMs, value: placed(at), ease: 'linear' }));
-    return [cardGroup(sheet, card, { points, totalMs: scene.totalMs }, scene.totalMs)];
-  });
+  const moveOf = ({ way, ease, startMs, durationMs }: SceneTrip): Channel => ({ points: travels.through(way, ease).map(({ time, ...at }) => ({ atMs: startMs + time * durationMs, value: placed(at), ease: 'linear' })), totalMs: scene.totalMs });
+  const cards = trips.flatMap((trip) => (trip.card ? [cardGroup(sheet, trip.card, moveOf(trip), scene.totalMs)] : []));
   // Over the boxes: they have to be read.
   if (cards.length > 0) parts.svg.children.push(groupOf(CARDS, cards));
+  addTripTags(sheet, parts.svg, scene, moveOf);
 }

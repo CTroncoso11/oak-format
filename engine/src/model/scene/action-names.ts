@@ -21,6 +21,8 @@ export interface ActionContext {
   /** The packets that the steps send. */
   sent: ReadonlySet<string>;
   rows: LiveRows;
+  /** The data that the scenario has at this moment, or those of all the scenarios for a tap. */
+  data: readonly string[];
 }
 type Path = LookIssue['path'];
 
@@ -56,6 +58,8 @@ function textIssues(on: string, at: Path, { pieces }: ActionContext): LookIssue[
   return issueAt([...at, 'on'], hasText ? undefined : sceneTexts().data.noText);
 }
 
+export const caseDataIssues = (at: Path, name: string, known: readonly string[]): LookIssue[] => issueAt(at, known.includes(name) ? undefined : sceneTexts().data.missingCaseData(name, known, suggest(name, known)));
+
 export function actionIssues(action: Action, at: Path, context: ActionContext): LookIssue[] {
   const { kind, pieces, definitions, sent, rows } = context;
   switch (action.do) {
@@ -88,6 +92,8 @@ export function actionIssues(action: Action, at: Path, context: ActionContext): 
       const lost = packetIssues([...at, 'follow'], follow, definitions);
       return lost.length > 0 || sent.has(follow) ? lost : issueAt([...at, 'follow'], sceneTexts().data.neverSent(follow));
     }
+    case 'value':
+      return caseDataIssues([...at, 'data'], action.data, context.data);
     case 'data':
       return packetIssues([...at, 'packet'], action.packet, definitions);
     default:

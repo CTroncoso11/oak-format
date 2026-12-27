@@ -1,12 +1,11 @@
 import type { JsonObject } from '../model/model.js';
 import type { ResolvedDoc } from '../model/look/resolve.js';
-import type { Cells } from '../model/data/types.js';
-import { isCells } from '../model/data/cells.js';
+import { caseAnimate, caseDataIn } from '../model/data/case-data.js';
 import { isObject } from '../model/model.js';
 import type { Tap } from '../model/scene/data.js';
 import { applyMotion, motionTimeline } from '../motion/apply.js';
-import { AnimateSchema, type AnimateSpec, type MotionPreset, type PlayedTimeline, type Timeline } from '../motion/types.js';
-import { applyScene, compileScenario, compileTap, presetIn, readScene, sceneSourceOf, scenariosIn, stateOfRound, tapsIn, type DiagramScenario, type SceneSource, type SceneStart } from '../scene/index.js';
+import type { AnimateSpec, MotionPreset, PlayedTimeline, Timeline } from '../motion/types.js';
+import { animateIn, applyScene, compileScenario, compileTap, presetIn, readScene, sceneSourceOf, scenariosIn, stateOfRound, tapsIn, type DiagramScenario, type ScenarioSteps, type SceneSource, type SceneStart } from '../scene/index.js';
 
 /* What a drawing can play when a person asks: its animation, one of its cases, or what a tap does. Text in, text out. */
 
@@ -27,25 +26,15 @@ export interface CaseProgram extends Program {
   result: CaseResult;
 }
 
-export interface PlayableCase extends DiagramScenario {
-  data?: Cells;
-}
+export type PlayableCase = DiagramScenario;
 
 /** A case as the only animation of its diagram: what the exports take. The same document when it does not have it. */
 export function asCase<T extends { scenarios?: unknown }>(diagram: T, id: string): T {
   const { scenarios } = diagram;
   const found: unknown = Array.isArray(scenarios) ? scenarios.find((scenario) => isObject(scenario) && scenario.id === id) : undefined;
   if (!isObject(found) || !Array.isArray(found.steps)) return diagram;
-  return { ...diagram, animate: { preset: 'scene', loop: false, steps: found.steps } };
+  return { ...diagram, animate: caseAnimate({ ...caseDataIn(found), steps: found.steps }) };
 }
-
-const casesIn = (diagram: JsonObject): PlayableCase[] => {
-  const raw = new Map((Array.isArray(diagram.scenarios) ? diagram.scenarios : []).flatMap((scenario) => (isObject(scenario) && typeof scenario.id === 'string' ? [[scenario.id, scenario.data] as const] : [])));
-  return scenariosIn(diagram).map((scenario) => {
-    const data = raw.get(scenario.id);
-    return isCells(data) ? { ...scenario, data } : scenario;
-  });
-};
 
 const playedOf = ({ totalMs, loop, steps }: Timeline): PlayedTimeline => ({ totalMs, loop, steps: steps.map(({ startMs, holdMs, label }) => ({ startMs, holdMs, ...(label === undefined ? {} : { label }) })) });
 
@@ -68,10 +57,9 @@ export class Programs {
     { scope }: ProgramOptions = {},
   ) {
     this.taps = tapsIn(diagram);
-    this.cases = casesIn(diagram);
+    this.cases = scenariosIn(diagram);
     this.source = sceneSourceOf(diagram);
-    const animate = AnimateSchema.safeParse(diagram.animate);
-    this.animate = (diagram.type === 'topic' ? this.source?.animate : undefined) ?? (animate.success ? animate.data : {});
+    this.animate = (diagram.type === 'topic' ? this.source?.animate : undefined) ?? animateIn(diagram);
     this.scope = scope === undefined ? {} : { scope };
   }
 
@@ -94,9 +82,9 @@ export class Programs {
     return this.play(this.animate, preset, preset === 'pulse' ? 'scene' : preset);
   }
 
-  scenario({ steps, expect }: PlayableCase): CaseProgram {
-    const animate: AnimateSpec = { loop: false, steps: [...steps] };
-    const { answer, isAsExpected } = this.source ? compileScenario({ steps, ...(expect === undefined ? {} : { expect }) }, readScene(this.svg, this.source)) : {};
+  scenario(played: ScenarioSteps): CaseProgram {
+    const animate: AnimateSpec = caseAnimate({ ...played, steps: [...played.steps] });
+    const { answer, isAsExpected } = this.source ? compileScenario(played, readScene(this.svg, this.source)) : {};
     return { ...this.play(animate, 'scene', 'scene'), result: { ...(answer === undefined ? {} : { answer }), ...(isAsExpected === undefined ? {} : { isAsExpected }) } };
   }
 

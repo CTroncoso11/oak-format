@@ -81,7 +81,7 @@ export const playEn: typeof playEs = {
   brief: {
     title: (label, fps) => `${label} has ${fps} frames per second: this lasts less than two frames and may not be seen`,
     action: (step, name, ms) => `Step ${step}: ${name}, ${ms} ms`,
-    actions: { send: 'a packet', play: 'an animation', set: 'a change of look', show: 'an entrance', hide: 'an exit', count: 'a number that changes', write: 'a text that changes', camera: 'a move of the view', insert: 'a new row', update: 'a change of a row', delete: 'a row that leaves', select: 'some marked rows', data: 'a change of a packet' },
+    actions: { send: 'a packet', play: 'an animation', set: 'a change of look', show: 'an entrance', hide: 'an exit', count: 'a number that changes', write: 'a text that changes', camera: 'a move of the view', insert: 'a new row', update: 'a change of a row', delete: 'a row that leaves', select: 'some marked rows', data: 'a change of a packet', value: 'a datum that changes' },
     motion: (name, ms) => `Animation ${name}, ${ms} ms`,
     carry: (ms) => `A packet that always passes, ${ms} ms`,
   },

@@ -179,6 +179,7 @@ They go in the steps of a [scene](scenes.md#the-actions-of-a-step), like `send` 
 | `write api "Paid" [with: type]` | changes the small text of a box, or its title with `on: title`; `with` is `fade`, `type` or `flip` |
 | `camera api [zoom: 1.6]` | comes near to a piece; `camera all` goes back, `camera follow order` goes with a packet, and `cut` changes at once |
 | `data order "POST /charges" [id: 7]` | changes the title and the [fields](interaction.md#packets-with-fields) of a packet |
+| `value stock 2` | changes a [datum of the scenario](interaction.md#data-that-live-in-the-drawing) and its tag |
 
 ## What a still image shows
 

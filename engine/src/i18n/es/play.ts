@@ -81,7 +81,7 @@ export const playEs = {
   brief: {
     title: (label: string, fps: number) => `${label} lleva ${fps} cuadros por segundo: esto dura menos de dos cuadros y puede no verse`,
     action: (step: number, name: string, ms: number) => `Paso ${step}: ${name}, ${ms} ms`,
-    actions: { send: 'un paquete', play: 'una animación', set: 'un cambio de aspecto', show: 'una entrada', hide: 'una salida', count: 'un número que cambia', write: 'un texto que cambia', camera: 'un movimiento de la vista', insert: 'una fila nueva', update: 'un cambio de una fila', delete: 'una fila que sale', select: 'unas filas marcadas', data: 'un cambio de un paquete' },
+    actions: { send: 'un paquete', play: 'una animación', set: 'un cambio de aspecto', show: 'una entrada', hide: 'una salida', count: 'un número que cambia', write: 'un texto que cambia', camera: 'un movimiento de la vista', insert: 'una fila nueva', update: 'un cambio de una fila', delete: 'una fila que sale', select: 'unas filas marcadas', data: 'un cambio de un paquete', value: 'un dato que cambia' },
     motion: (name: string, ms: number) => `Animación ${name}, ${ms} ms`,
     carry: (ms: number) => `Un paquete que pasa siempre, ${ms} ms`,
   },

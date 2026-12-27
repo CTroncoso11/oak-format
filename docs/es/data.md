@@ -179,6 +179,7 @@ Van en los pasos de una [escena](scenes.md#las-acciones-de-un-paso), como `send`
 | `write api "Pagado" [with: type]` | cambia el texto chico de una caja, o su título con `on: title`; `with` es `fade`, `type` o `flip` |
 | `camera api [zoom: 1.6]` | se acerca a una pieza; `camera all` vuelve, `camera follow pedido` va con un paquete y `cut` cambia de una vez |
 | `data pedido "POST /cobros" [id: 7]` | cambia el título y los [campos](interaction.md#paquetes-con-campos) de un paquete |
+| `value stock 2` | cambia un [dato del escenario](interaction.md#datos-que-viven-en-el-dibujo) y su etiqueta |
 
 ## Qué muestra una imagen quieta
 

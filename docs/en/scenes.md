@@ -188,6 +188,7 @@ The options go in brackets at the end. In `set` they go with the look: `set api 
 - A packet can go against the arrow: with `api -> db`, `send ok db -> api` works.
 - If several connections join the same two pieces, you get the first one of the file that goes in the direction that you write. If there is none, you get the first one in the other direction.
 - `send` needs connections, so it works in flow, architecture, state, er and class. In the other types, actions work only on the [free shapes](shapes-and-comments.md#free-shapes).
+- With `format 3` there are [actions that change data](data.md#actions-that-change-data). One of them is `value stock 2`: it changes a [datum that lives in the drawing](interaction.md#data-that-live-in-the-drawing) and takes 400 ms.
 
 ## One after another, or together
 

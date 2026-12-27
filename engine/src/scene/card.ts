@@ -17,8 +17,8 @@ const SMALL = 0.82;
 /** Each mark has a sign and a colour, which are those of the theme. */
 const MARKS = { new: ['+', '--ok'], other: ['~', '--prop'], gone: ['−', '--risk'] } as const satisfies Record<NonNullable<CardLine['mark']>, readonly [string, string]>;
 
-const letters = (size: number, fill: string, more = ''): string => `font-family:${FONT_STACK.mono};font-size:${size}px;fill:${fill}${more}`;
-const text = (x: number, y: number, content: string, style: string): string => `<text x="${x}" y="${y}" xml:space="preserve" style="${esc(style)}">${esc(content)}</text>`;
+export const letters = (size: number, fill: string, more = ''): string => `font-family:${FONT_STACK.mono};font-size:${size}px;fill:${fill}${more}`;
+export const text = (x: number, y: number, content: string, style: string): string => `<text x="${x}" y="${y}" xml:space="preserve" style="${esc(style)}">${esc(content)}</text>`;
 
 function lineMarkup({ kind, text: content, mark }: CardLine, i: number, width: number): string {
   const top = CARD.head + CARD.pad / 2 + i * CARD.line;

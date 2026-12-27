@@ -2,6 +2,7 @@ import type { Definitions } from '../../specs/look.js';
 import { presetIn } from '../../scene/timing.js';
 import { LiveRows } from '../data/row-names.js';
 import { bodyIssues, dataIssues } from '../data/names.js';
+import { seenProblems } from '../data/scenario-rules.js';
 import { iconHolders } from '../icons/holders.js';
 import { readOwnIcon } from '../icons/own-svg.js';
 import { ARROW_MOTIONS, MOTION_PRESETS } from '../kinds.js';
@@ -11,8 +12,8 @@ import { issueAt, paintIssues, type LookIssue } from '../look/issues.js';
 import { lookOrigins } from '../look/resolve.js';
 import { FORMAT_DATA, togetherProblems } from '../look/rules.js';
 import { takesLook } from '../look/table.js';
-import type { Json, JsonObject } from '../model.js';
-import { actionIssues, type ActionContext } from './action-names.js';
+import { isObject, type Json, type JsonObject } from '../model.js';
+import { actionIssues, caseDataIssues, type ActionContext } from './action-names.js';
 import type { Action, RowAction } from './data.js';
 import { iconIssues, motionFit, motionIssues, packetIssues } from './definition-names.js';
 import { stepGroups, type StepGroup } from './groups.js';
@@ -75,7 +76,26 @@ const placedIn = ({ steps }: StepGroup): { action: unknown; at: Path }[] => step
 /** The actions of a group that are well written, in the order of the file. */
 const actionsOf = (group: StepGroup): { action: Action; at: Path }[] => placedIn(group).flatMap(({ action, at }) => (isAction(action) ? [{ action, at }] : []));
 
-function groupIssues(group: StepGroup, rows: LiveRows, diagram: JsonObject, definitions: Definitions, pieces: PieceIndex): LookIssue[] {
+const dataNamesOf = ({ data }: JsonObject): string[] => (isObject(data) ? Object.keys(data) : []);
+
+/** The places of the data of a scenario: the piece or the datum that is not there. */
+function seenIssues({ kind, owner, path }: StepGroup, pieces: PieceIndex): LookIssue[] {
+  if (kind !== 'scenario' || !isObject(owner.seen) || seenProblems(owner.seen).length > 0) return [];
+  const known = dataNamesOf(owner);
+  // The data of a line share their place: one message says it.
+  let said: Json | undefined;
+  return Object.entries(owner.seen).flatMap(([name, place]) => {
+    const on = isObject(place) ? place.on : undefined;
+    const isSaid = on === said;
+    said = on;
+    return [
+      ...caseDataIssues([...path, 'seen', name], name, known),
+      ...(typeof on === 'string' && !isSaid ? targetIssues([...path, 'seen', name, 'on'], on, pieces) : []),
+    ];
+  });
+}
+
+function groupIssues(group: StepGroup, rows: LiveRows, data: readonly string[], diagram: JsonObject, definitions: Definitions, pieces: PieceIndex): LookIssue[] {
   const { kind, owner, steps } = group;
   const unknown = kind === 'tap' ? [] : steps.flatMap(({ step, path }) => stepKeyProblems(step).map((found) => ({ path: [...path, ...found.path], message: found.message })));
   if (placedIn(group).length === 0) return unknown;
@@ -86,6 +106,7 @@ function groupIssues(group: StepGroup, rows: LiveRows, diagram: JsonObject, defi
     definitions,
     sent: new Set(actions.flatMap(({ action }) => (action.do === 'send' ? [action.packet] : []))),
     rows,
+    data,
   };
   const list: unknown[] = steps.map(({ step }) => (kind === 'tap' ? { actions: step.actions } : step));
   const isWhole = kind === 'tap' || (Array.isArray(owner.steps) && owner.steps.length === list.length);
@@ -101,9 +122,11 @@ function stepIssues(diagram: JsonObject, definitions: Definitions, pieces: Piece
   const atStart = new LiveRows(definitions.datasets);
   // A tap plays when a person wants, so it can find the rows of any moment of the steps.
   const atAnyTime = groups.some(({ kind }) => kind === 'tap') ? atStart.withAll(groups.flatMap(actionsOf).flatMap(({ action }) => (isRowAction(action) ? [action] : []))) : atStart;
+  const anyData = [...new Set(groups.flatMap(({ kind, owner }) => (kind === 'scenario' ? dataNamesOf(owner) : [])))];
   return groups.flatMap((group) => [
+    ...seenIssues(group, pieces),
     ...(group.kind === 'tap' && typeof group.owner.on === 'string' ? targetIssues([...group.path, 'on'], group.owner.on, pieces) : []),
-    ...groupIssues(group, (group.kind === 'tap' ? atAnyTime : atStart).copy(), diagram, definitions, pieces),
+    ...groupIssues(group, (group.kind === 'tap' ? atAnyTime : atStart).copy(), group.kind === 'tap' ? anyData : group.kind === 'scenario' ? dataNamesOf(group.owner) : [], diagram, definitions, pieces),
   ]);
 }
 

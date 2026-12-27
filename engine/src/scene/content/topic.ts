@@ -4,11 +4,11 @@ import type { JsonObject } from '../../model/model.js';
 import { objects } from '../../model/parts/common.js';
 import type { Action, SetLook } from '../../model/scene/data.js';
 import { topicProblems, type TopicTimeline } from '../../model/data/topic/index.js';
-import { AnimateSchema } from '../../motion/types.js';
 import { num, str } from '../../size/read.js';
 import { langOf } from '../../size/node.js';
 import { wordsIn } from '../../words.js';
 import type { SceneSource, SourcePiece } from '../types.js';
+import { animateIn } from './given.js';
 import type { ContentSource, StartMetric } from './types.js';
 
 /*
@@ -190,8 +190,7 @@ export function withTopicScene(diagram: JsonObject, source: SceneSource | undefi
       ...layout.rows.map(({ index }) => pieceOf(groupId(index))),
     ];
     const actions = [...flights(play), ...marks(play, still), ...contents.flatMap((content) => content.actions)];
-    const written = AnimateSchema.safeParse(diagram.animate);
-    const { steps: _steps, ...animate } = written.success ? written.data : {};
+    const { steps: _steps, ...animate } = animateIn(diagram);
     return {
       pieces: [...(source?.pieces ?? []), ...pieces],
       animate: { preset: 'scene', ...animate, steps: [{ actions, holdMs: Math.round(at(endMs) + HOLD_MS) }] },

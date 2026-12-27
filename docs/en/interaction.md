@@ -6,6 +6,7 @@ Everything here needs `format 3` at the end of the first line. It works in `moun
 
 - [Touch a piece](#touch-a-piece)
 - [Scenarios](#scenarios)
+- [Data that live in the drawing](#data-that-live-in-the-drawing)
 - [Bodies: what a message carries](#bodies-what-a-message-carries)
 - [Packets with fields](#packets-with-fields)
 - [Private values](#private-values)
@@ -62,8 +63,41 @@ scenario outage "Database is down" [expect: 503]
 
 Below the drawing there is one button for each scenario, and one that plays them all in a row. On a narrow screen they are a list.
 
-- `data` is only to read: it is written while the scenario plays.
+- `data` says which values the case has. You read them in a note below the drawing, and also [in the drawing](#data-that-live-in-the-drawing) if you say where.
 - `expect` is what the last packet must say to who asked first. At the end you read “as expected” or “not as expected”, with a sign and not only a colour.
+
+## Data that live in the drawing
+
+Say where a datum is seen, and change it while the case plays.
+
+```oak
+architecture right format 3
+packet order "POST /orders" [shape: pill, size: 20]
+packet ok "201" [color: green]
+client "Client"
+api "API"
+db "Stock"
+client -> api
+api -> db
+
+scenario normal "Normal order" [expect: 201]
+  data stock: 3, holds: 1 [on: db]
+  data total: 46 [travels: true]
+  data currency: USD
+  step : "The client buys"
+    send order client -> api
+      value total 54
+      send order api -> db
+        value stock 2
+          send ok api -> client
+```
+
+- `[on: db]` puts the datum in a tag over the lower edge of that box: “stock 3”. It is there from the first instant.
+- `[travels: true]` puts it over each packet that a `send` carries, with the value of that moment.
+- A datum is seen in only one place. Those of one line share theirs, and a scenario can have several `data` lines. Without a place, the datum is only in the note.
+- `value stock 2` is an action: the datum changes and its tag goes from green to orange. It takes 400 ms, or what you say with `over`.
+- A `value` below [`on tap`](#touch-a-piece) changes the data of the case that was just seen.
+- A datum with a [private](#private-values) name, like `token`, is drawn `•••`.
 
 ## Bodies: what a message carries
 

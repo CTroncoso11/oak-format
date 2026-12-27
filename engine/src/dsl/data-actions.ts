@@ -1,6 +1,6 @@
 import { dslTexts } from '../i18n/dsl.js';
 import type { ActionKind } from '../model/kinds.js';
-import type { Action, CameraAction, CountAction, DataAction, RowAction, WriteAction } from '../model/scene/data.js';
+import type { Action, CameraAction, CountAction, DataAction, RowAction, ValueAction, WriteAction } from '../model/scene/data.js';
 import { formatCell, formatCells, readCells } from './cells.js';
 import type { AttrItem, Path } from './context.js';
 import type { DocParser } from './document.js';
@@ -15,6 +15,7 @@ import type { FieldTable, JsonObject } from './values.js';
  *   insert pedidos 1013, Polera       update pedidos 1012 [estado: pagado]
  *   delete pedidos 1013               select pedidos [estado: pagado]
  *   data pedido "POST /cobros" [id: 1042, token: none]
+ *   value stock 2
  */
 export type DataActionKind = Exclude<ActionKind, 'send' | 'play' | 'set' | 'show' | 'hide'>;
 type HeadReader = (doc: DocParser, line: SourceLine, end: number, path: Path) => JsonObject | undefined;
@@ -67,7 +68,7 @@ const readCamera: HeadReader = (doc, line, end, path): JsonObject | undefined =>
   return { to };
 };
 
-/** The dataset of an action and the values after it. */
+/** The dataset of an action, or its datum, and the values after it. */
 function readRowHead(doc: DocParser, line: SourceLine, end: number, path: Path): { data: string; cells: ReturnType<typeof readCells> } | undefined {
   const data = idOf(line.tokens[1]);
   if (data === undefined) return undefined;
@@ -111,6 +112,14 @@ const readData: HeadReader = (doc, line, end, path): JsonObject | undefined => {
   return { packet, title };
 };
 
+const readValue: HeadReader = (doc, line, end, path) => {
+  const head = readRowHead(doc, line, end, path);
+  const [value, more] = head?.cells ?? [];
+  if (!head || !value || more) return bad(doc, line, dslTexts().data.badValue);
+  doc.mark([...path, 'to'], line, value.first, value.last);
+  return { data: head.data, to: value.cell };
+};
+
 export const DATA_HEADS: Record<DataActionKind, HeadReader> = {
   count: readCount,
   write: readWrite,
@@ -120,13 +129,14 @@ export const DATA_HEADS: Record<DataActionKind, HeadReader> = {
   delete: keyReader(() => dslTexts().data.badDelete),
   select: readSelect,
   data: readData,
+  value: readValue,
 };
 
 /* ---------- writing ---------- */
 
 const cameraText = ({ to, follow }: CameraAction): string => (follow !== undefined ? `${FOLLOW} ${formatWord(follow)}` : to === undefined ? ALL : to === ALL || to === FOLLOW ? quote(to) : formatWord(to));
 
-export type NewAction = CountAction | WriteAction | CameraAction | RowAction | DataAction;
+export type NewAction = CountAction | WriteAction | CameraAction | RowAction | DataAction | ValueAction;
 export const isNewAction = (action: Action): action is NewAction => Object.hasOwn(DATA_HEADS, action.do);
 
 export function dataHeadText(action: NewAction): string {
@@ -146,6 +156,8 @@ export function dataHeadText(action: NewAction): string {
       return formatWord(action.data);
     case 'data':
       return join(formatWord(action.packet), action.title === undefined ? undefined : quote(action.title));
+    case 'value':
+      return `${formatWord(action.data)} ${formatCell(action.to)}`;
   }
 }
 

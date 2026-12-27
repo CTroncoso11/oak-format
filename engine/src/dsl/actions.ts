@@ -46,6 +46,7 @@ export const ACTION_FIELDS: Record<ActionKind, FieldTable> = {
   delete: TIMED,
   select: TIMED,
   data: TIMED,
+  value: TIMED,
 };
 /** The same for an older file. */
 const SET_BEFORE = withoutSides(ACTION_FIELDS.set);

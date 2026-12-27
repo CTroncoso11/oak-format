@@ -327,6 +327,7 @@ Si algo pasa un límite, siempre hay un mensaje. La mayoría son errores, y no s
 | campos de un paquete | 12 |
 | endpoints de una caja | 12 |
 | `scenario` | 20 en un diagrama |
+| el valor de un dato en el dibujo | 28 letras; uno más largo se corta con `…` |
 | `trace` | 200 llamadas, una bajo otra hasta 20 niveles |
 | `latency` | una hora |
 | `zoom` de `camera` | de 1 a 4 |

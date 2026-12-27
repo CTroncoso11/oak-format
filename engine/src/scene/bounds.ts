@@ -72,21 +72,42 @@ function lineRoom({ line = [] }: ScenePiece, rangeOf: RangeOf): Box[] {
 
 const isDrawn = ({ box }: ScenePiece): boolean => box.width > 0 || box.height > 0;
 
+/** What something takes that is this far from a packet all along its way. */
+function alongRoad(way: SceneTrip['way'], own: Box): Box {
+  const road = boxAround(way);
+  return { x: road.x + own.x, y: road.y + own.y, width: road.width + own.width, height: road.height + own.height };
+}
+
 function packetRooms(travels: readonly (SceneTrip | SceneCargo)[]): Box[] {
   const seen = new Map<SceneTrip['way'], Set<SceneTrip['packet']>>();
-  return travels.flatMap(({ way, packet: first, changes = [] }) => [first, ...changes.map(({ packet }) => packet)].flatMap((packet) => {
+  return travels.flatMap(({ way, packet: first, changes = [], ...travel }) => [first, ...changes.map(({ packet }) => packet)].flatMap((packet) => {
     const known = seen.get(way) ?? new Set();
     if (known.has(packet)) return [];
     seen.set(way, known.add(packet));
-    const [road, own] = [boxAround(way), packetBox(packet)];
-    return [{ x: road.x + own.x, y: road.y + own.y, width: road.width + own.width, height: road.height + own.height }];
-  }));
+    return [alongRoad(way, packetBox(packet))];
+  }).concat('tags' in travel ? (travel.tags ?? []).map(({ box }) => alongRoad(way, box)) : []));
+}
+
+/** The box of a piece with the tags on it, which go with it wherever it goes. */
+function taggedRoom(piece: ScenePiece, rangeOf: RangeOf, tags: Box): Box {
+  const { box } = piece;
+  const room = boxRoom(piece, rangeOf);
+  const size = Math.max(1, ...(['scale', 'scaleX', 'scaleY'] as const).map((side) => rangeOf(side)?.[1] ?? 1));
+  const out = [box.x - tags.x, tags.x + tags.width - box.x - box.width, tags.y + tags.height - box.y - box.height].map((side) => Math.max(0, side) * size);
+  // While it turns, they can be at any side.
+  const [left = 0, right = 0, down = 0] = rangeOf('rotate') ? out.map(() => Math.max(...out)) : out;
+  const up = rangeOf('rotate') ? down : 0;
+  return { x: room.x - left, y: room.y - up, width: room.width + left + right, height: room.height + up + down };
 }
 
 /** The same frame when nothing goes out of it. */
-export function boundsOf(frame: MotionBox, moving: readonly (readonly [ScenePiece, RangeOf])[], travels: readonly (SceneTrip | SceneCargo)[], others: readonly MotionBox[] = []): MotionBox {
-  const boxes = moving.flatMap(([piece, rangeOf]) => (piece.line ? lineRoom(piece, rangeOf) : isDrawn(piece) ? [boxRoom(piece, rangeOf)] : []));
-  const whole = unionBox([frame, ...boxes, ...packetRooms(travels), ...others]);
+export function boundsOf(frame: MotionBox, moving: readonly (readonly [ScenePiece, RangeOf])[], travels: readonly (SceneTrip | SceneCargo)[], others: readonly MotionBox[] = [], tags: ReadonlyMap<number, Box> = new Map()): MotionBox {
+  const roomOf = (piece: ScenePiece, rangeOf: RangeOf): Box => {
+    const own = tags.get(piece.index);
+    return own ? taggedRoom(piece, rangeOf, own) : boxRoom(piece, rangeOf);
+  };
+  const boxes = moving.flatMap(([piece, rangeOf]) => (piece.line ? lineRoom(piece, rangeOf) : isDrawn(piece) ? [roomOf(piece, rangeOf)] : []));
+  const whole = unionBox([frame, ...boxes, ...packetRooms(travels), ...others, ...tags.values()]);
   if (!whole) return frame;
   const { x, y, width, height } = frame;
   const isInside = whole.x >= x && whole.y >= y && whole.x + whole.width <= x + width && whole.y + whole.height <= y + height;

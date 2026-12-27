@@ -1,4 +1,4 @@
-import { attributeOf, classesOf, hasClass, isElement, type MarkupElement } from '../motion/markup.js';
+import { attributeOf, classesOf, elementsIn, hasClass, isElement, type MarkupElement } from '../motion/markup.js';
 import type { Box } from '../render/geometry.js';
 import { outlineLines } from '../render/geometry/outline.js';
 import type { PieceRef } from './types.js';
@@ -70,6 +70,11 @@ export class Parts {
     if (!this.boxes.has(key)) this.boxes.set(key, el);
   }
 
+  /** The groups that have some of these boxes right inside. */
+  holdersOf(boxes: ReadonlySet<MarkupElement>): MarkupElement[] {
+    return [this.svg, ...elementsIn(this.svg)].filter(({ children }) => children.some((child) => isElement(child) && boxes.has(child)));
+  }
+
   box(place: Place, id: string): MarkupElement | undefined {
     return ALSO[place].map((in_) => this.boxes.get(`${in_} ${id}`)).find((el) => el !== undefined);
   }
@@ -87,10 +92,13 @@ export class Parts {
 
 export const childWith = (el: MarkupElement, name: string): MarkupElement | undefined => el.children.find((child): child is MarkupElement => isElement(child) && hasClass(child, name));
 
-/** What a piece draws, without the groups that other pieces have inside it. */
+/** The data of a case on a box. */
+export const TAGS = 'oak-tags';
+
+/** What a piece draws, without the groups that other pieces have inside it, nor its tags, which have their own colours. */
 export function* drawnIn(el: MarkupElement): Generator<MarkupElement> {
   for (const child of el.children) {
-    if (!isElement(child) || classesOf(child).some((name) => Object.hasOwn(PLACES, name))) continue;
+    if (!isElement(child) || classesOf(child).some((name) => Object.hasOwn(PLACES, name) || name === TAGS)) continue;
     yield child;
     yield* drawnIn(child);
   }

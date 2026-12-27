@@ -6,6 +6,7 @@ Todo lo de aquí necesita `format 3` al final de la primera línea. Funciona en 
 
 - [Toca una pieza](#toca-una-pieza)
 - [Escenarios](#escenarios)
+- [Datos que viven en el dibujo](#datos-que-viven-en-el-dibujo)
 - [Cuerpos: lo que lleva un mensaje](#cuerpos-lo-que-lleva-un-mensaje)
 - [Paquetes con campos](#paquetes-con-campos)
 - [Valores privados](#valores-privados)
@@ -62,8 +63,41 @@ scenario corte "Base caída" [expect: 503]
 
 Bajo el dibujo hay un botón por escenario, y uno que los corre todos seguidos. En una pantalla angosta son una lista.
 
-- `data` es solo para leer: se escribe mientras corre el escenario.
+- `data` dice qué valores tiene el caso. Se leen en una nota bajo el dibujo, y también [en el dibujo](#datos-que-viven-en-el-dibujo) si dices dónde.
 - `expect` es lo que el último paquete debe decirle a quien preguntó primero. Al final lees «como se esperaba» o que no, con un signo y no solo con un color.
+
+## Datos que viven en el dibujo
+
+Di dónde se ve un dato, y cámbialo mientras corre el caso.
+
+```oak
+architecture right format 3
+packet pedido "POST /pedidos" [shape: pill, size: 20]
+packet bien "201" [color: green]
+cliente "Cliente"
+api "API"
+base "Inventario"
+cliente -> api
+api -> base
+
+scenario normal "Compra normal" [expect: 201]
+  data stock: 3, reservas: 1 [on: base]
+  data total: 46 [travels: true]
+  data moneda: CLP
+  step : "El cliente compra"
+    send pedido cliente -> api
+      value total 54
+      send pedido api -> base
+        value stock 2
+          send bien api -> cliente
+```
+
+- `[on: base]` pone el dato en una etiqueta sobre el borde de abajo de esa caja: «stock 3». Está ahí desde el primer instante.
+- `[travels: true]` lo pone sobre cada paquete que lleva un `send`, con el valor de ese momento.
+- Un dato se ve en un solo lugar. Los de una misma línea comparten el suyo, y un escenario puede tener varias líneas `data`. Sin lugar, el dato queda solo en la nota.
+- `value stock 2` es una acción: el dato cambia y su etiqueta pasa de verde a naranja. Tarda 400 ms, o lo que digas con `over`.
+- Un `value` bajo [`on tap`](#toca-una-pieza) cambia los datos del caso que se acaba de ver.
+- Un dato con nombre [privado](#valores-privados), como `token`, se dibuja `•••`.
 
 ## Cuerpos: lo que lleva un mensaje
 

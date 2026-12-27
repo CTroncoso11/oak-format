@@ -327,6 +327,7 @@ Over a limit there is always a message. Most of them are errors, and nothing is 
 | fields of a packet | 12 |
 | endpoints of a box | 12 |
 | `scenario` | 20 in a diagram |
+| the value of a datum in the drawing | 28 letters; a longer one is cut with `…` |
 | `trace` | 200 calls, one below another up to 20 levels |
 | `latency` | one hour |
 | `zoom` of `camera` | from 1 to 4 |

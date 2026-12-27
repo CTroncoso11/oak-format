@@ -3,8 +3,9 @@ import { definitionsIn } from '../../model/look/definitions.js';
 import { isObject, type JsonObject } from '../../model/model.js';
 import type { Action, Tap } from '../../model/scene/data.js';
 import { walkActions } from '../../model/scene/walk.js';
+import { caseDataIn } from '../../model/data/case-data.js';
 import { TAP_HINTS } from '../../model/data/types.js';
-import { AnimateSchema, type AnimateStep } from '../../motion/types.js';
+import { AnimateSchema, type AnimateSpec, type AnimateStep } from '../../motion/types.js';
 import type { ScenarioSteps } from '../scenario.js';
 import { nodesIn } from './boxes-in.js';
 import { CONTENT_MAKERS, type ContentMaker } from './makers.js';
@@ -20,6 +21,17 @@ function stepsOf(steps: unknown): readonly AnimateStep[] {
   return read.success ? (read.data.steps ?? []) : [];
 }
 
+/** The `animate` of a diagram, empty when it has none that is right. It has data only when they are those of one of its cases, which plays as its animation (`asCase`). */
+export function animateIn(diagram: JsonObject): AnimateSpec {
+  const read = AnimateSchema.safeParse(diagram.animate);
+  if (!read.success) return {};
+  const { data, seen, ...animate } = read.data;
+  const own = caseDataIn({ data, seen });
+  const written = JSON.stringify(own);
+  const isCase = own.data !== undefined && objects(diagram.scenarios).some((scenario) => JSON.stringify(caseDataIn(scenario)) === written);
+  return isCase ? { ...animate, ...own } : animate;
+}
+
 export const tapsIn = (diagram: JsonObject): Tap[] =>
   objects(diagram.taps).flatMap(({ on, hint, actions }) => {
     const read = stepsOf([{ actions }])[0]?.actions ?? [];
@@ -28,10 +40,11 @@ export const tapsIn = (diagram: JsonObject): Tap[] =>
   });
 
 export const scenariosIn = (diagram: JsonObject): DiagramScenario[] =>
-  objects(diagram.scenarios).flatMap(({ id, title, expect, steps }) => {
-    const read = stepsOf(steps);
+  objects(diagram.scenarios).flatMap((scenario) => {
+    const { id, title, expect } = scenario;
+    const read = stepsOf(scenario.steps);
     if (typeof id !== 'string' || read.length === 0) return [];
-    return [{ id, ...(typeof title === 'string' ? { title } : {}), ...(typeof expect === 'string' || typeof expect === 'number' ? { expect } : {}), steps: read }];
+    return [{ id, ...(typeof title === 'string' ? { title } : {}), ...(typeof expect === 'string' || typeof expect === 'number' ? { expect } : {}), ...caseDataIn(scenario), steps: read }];
   });
 
 const metricsIn = (diagram: JsonObject): StartMetric[] =>

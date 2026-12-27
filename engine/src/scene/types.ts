@@ -1,5 +1,6 @@
 import type { ActionKind, ArrowSpeed, Ease, MotionPreset, Travel } from '../model/kinds.js';
 import type { BoxSide } from './keys.js';
+import type { DatumTrack } from './content/case-data.js';
 import type { SceneContent, SceneData, SceneStart, StartData } from './content/types.js';
 import type { AnimatedRole, SetKey } from '../model/look/animated.js';
 import type { LookIssue } from '../model/look/names.js';
@@ -77,6 +78,8 @@ export interface ScenePiece extends SourcePiece {
   band?: true;
   /** Its texts are not on its colour, as in a state with others inside: they keep theirs when it changes. */
   fixedInk?: true;
+  /** The base line of its lowest text, when it goes near its lower edge or under it. */
+  lowText?: number;
   /** The texts that an action of the diagram writes over, as they are drawn. */
   texts?: Readonly<Record<string, string>>;
 }
@@ -161,12 +164,27 @@ export interface SceneCard extends ScenePoint {
   looks: readonly { atMs: number; look: CardLook }[];
 }
 
+/** A datum of a case on a box, as it is at the first instant; what it changes to is in the contents of its slot. */
+export interface SceneTag {
+  piece: number;
+  slot: string;
+  box: MotionBox;
+  svg: string;
+}
+/** A datum that goes with a packet. Its place is counted from the centre of the packet. */
+export interface TripTag {
+  box: MotionBox;
+  /** Each one until the next one. */
+  looks: readonly { atMs: number; svg: string }[];
+}
+
 /** One packet that goes once through its connections. */
 export interface SceneTrip {
   packet: PacketDefinition;
   /** What `data` changes while it is on its way. */
   changes?: readonly PacketChange[];
   card?: SceneCard;
+  tags?: readonly TripTag[];
   startMs: number;
   durationMs: number;
   ease: Ease;
@@ -242,6 +260,10 @@ export interface Scene extends Timeline {
   contents?: readonly SceneContent[];
   /** The rows and the metrics during the round; `rowsAt` and `metricAt` read them. */
   data?: SceneData;
+  /** What each datum of a case is during the round. */
+  caseData?: readonly DatumTrack[];
+  /** The data that are seen on a box. */
+  tags?: readonly SceneTag[];
   /** The frame that holds the drawing and everything that moves out of it. */
   bounds: MotionBox;
   /** What the drawing leaves out, with the path of its field in the diagram. */

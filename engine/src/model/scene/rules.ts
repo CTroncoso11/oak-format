@@ -156,6 +156,7 @@ const ACTIONS: Readonly<Record<string, { checks: Checks; required: readonly stri
   delete: { checks: { ...TIMED, data: text('data'), key: rowKey }, required: ['data', 'key'] },
   select: { checks: { ...TIMED, data: text('data'), where: cells('where') }, required: ['data', 'where'] },
   data: { checks: { ...TIMED, packet: lookName, title: text('title'), fields: cells('fields') }, required: ['packet'] },
+  value: { checks: { ...TIMED, data: text('data'), to: (v) => (isCell(v) ? undefined : sceneTexts().data.cell) }, required: ['data', 'to'] },
 };
 
 /** What is wrong with an action by itself, without what is under it. The names of what it uses may not exist. */

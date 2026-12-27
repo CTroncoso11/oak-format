@@ -5,9 +5,10 @@ import type { Scene, SceneSource } from './types.js';
 
 export { applyScene } from './apply.js';
 export { viewAt } from './camera.js';
+export { caseAnimate, dataIn, type CaseDatum, type DatumChange } from '../model/data/case-data.js';
 export { compileScene } from './compile.js';
 export { metricAt, rowsAt } from './content/data.js';
-export { scenariosIn, tapsIn, type DiagramScenario } from './content/given.js';
+export { animateIn, scenariosIn, tapsIn, type DiagramScenario } from './content/given.js';
 export { CONTENT_MAKERS, type ContentMaker } from './content/makers.js';
 export { contentAt } from './content/moments.js';
 export type * from './content/types.js';

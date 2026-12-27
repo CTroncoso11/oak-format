@@ -7,6 +7,7 @@ import { boundsOf, type RangeOf } from './bounds.js';
 import { burstRoom, burstsOf } from './bursts.js';
 import { cameraOf, viewAt } from './camera.js';
 import { claimsOf } from './claims.js';
+import { datumTracks } from './content/case-data.js';
 import { metricTracks, rowTracks } from './content/data.js';
 import { drawnContents } from './content/drawn.js';
 import type { SceneContent, SceneData } from './content/types.js';
@@ -19,6 +20,7 @@ import { ownLoops, sharedLoops } from './loops.js';
 import { Notes } from './notes.js';
 import { packetStates, type PacketStates } from './packet-states.js';
 import { isTooLong, scheduleOf, type TimedAction } from './schedule.js';
+import { boxTags, tagRooms, tripTags } from './tags.js';
 import { cargoOf, carryEveryMs, tripsOf, withCards } from './travel.js';
 import type { Scene, SceneInput, ScenePiece, SceneProperty, SceneTrack, SceneTrip } from './types.js';
 
@@ -83,7 +85,9 @@ export function compileRound(input: SceneInput): Compiled {
   const boxes = pieces.flatMap(({ role, box }) => (role === 'node' || role === 'shape' ? [box] : []));
   const sent = tripsOf(actions, finder, packets, notes);
   const camera = cameraOf(actions, sent, finder, notes, { frame, totalMs, from: start?.camera });
-  const trips = withCards(sent, packets, { seenAt: (atMs) => viewAt({ camera, bounds: frame }, atMs), boxes, totalMs, ...(bodyTypes ? { bodyTypes } : {}) });
+  const caseData = datumTracks(actions, input.animate, start?.data, notes);
+  const trips = withCards(sent, packets, { seenAt: (atMs) => viewAt({ camera, bounds: frame }, atMs), boxes, totalMs, ...(bodyTypes ? { bodyTypes } : {}) }).map((trip) => ({ ...trip, ...tripTags(caseData, trip) }));
+  const { tags, contents: tagContents } = boxTags(caseData, finder);
   const cargo = cargoOf(pieces, packets, totalMs, notes);
   const moving = pieces.flatMap((piece): [ScenePiece, RangeOf][] => {
     const own = loops.get(piece);
@@ -100,7 +104,7 @@ export function compileRound(input: SceneInput): Compiled {
   });
   const bursts = burstsOf(actions, pieces, finder, definitions, (ms) => fitPeriod(ms, totalMs), notes);
   const data: SceneData = { rows: rowTracks(actions, start?.sets ?? given.sets ?? new Map(), steps, totalMs, notes), metrics: metricTracks(actions, start?.metrics ?? given.metrics ?? [], totalMs) };
-  const contents: SceneContent[] = [...writtenContents(actions, finder, given.lang, notes, start), ...drawnContents(given, data, (id) => finder.of(id), start)];
+  const contents: SceneContent[] = [...writtenContents(actions, finder, given.lang, notes, start), ...drawnContents(given, data, (id) => finder.of(id), start), ...tagContents];
   const scene: Scene = {
     preset,
     steps,
@@ -111,11 +115,13 @@ export function compileRound(input: SceneInput): Compiled {
     trips,
     cargo,
     pieces,
-    bounds: boundsOf(frame, moving, [...trips, ...cargo], [...trips.flatMap(cardRoom), ...bursts.map(burstRoom)]),
+    bounds: boundsOf(frame, moving, [...trips, ...cargo], [...trips.flatMap(cardRoom), ...bursts.map(burstRoom)], tagRooms(tags)),
     warnings: notes.all,
     ...(camera ? { camera } : {}),
     ...(bursts.length > 0 ? { bursts } : {}),
     ...(contents.length > 0 ? { contents } : {}),
+    ...(caseData.length > 0 ? { caseData } : {}),
+    ...(tags.length > 0 ? { tags } : {}),
     ...(data.rows.length > 0 || data.metrics.length > 0 ? { data } : {}),
   };
   return { scene, actions, packets };

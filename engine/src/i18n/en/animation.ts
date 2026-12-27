@@ -54,7 +54,7 @@ export const animationEn: typeof animationEs = {
     imported: 'Imported file, read only: convert a copy to .oak or JSON to edit its animation.',
   },
   actions: {
-    kinds: { send: 'Send', play: 'Play', set: 'Change', show: 'Show', hide: 'Hide', count: 'Count', write: 'Write', camera: 'Camera', insert: 'Add row', update: 'Change row', delete: 'Remove row', select: 'Mark rows', data: 'Packet data' },
+    kinds: { send: 'Send', play: 'Play', set: 'Change', show: 'Show', hide: 'Hide', count: 'Count', write: 'Write', camera: 'Camera', insert: 'Add row', update: 'Change row', delete: 'Remove row', select: 'Mark rows', data: 'Packet data', value: 'Datum' },
     kindHints: {
       send: 'A packet travels through the connections',
       play: 'An animation plays on an element',
@@ -69,6 +69,7 @@ export const animationEn: typeof animationEs = {
       delete: 'A row goes out of a dataset',
       select: 'Some rows stay marked until the next step',
       data: 'A packet changes its title and its data',
+      value: 'A datum of the scenario takes another value',
     },
     list: (n: number) => `Actions of step ${n}`,
     say: {
@@ -80,6 +81,7 @@ export const animationEn: typeof animationEs = {
       camera: { all: 'The whole diagram', to: (on: string) => `Near ${on}`, follow: (packet: string) => `Follows ${packet}` },
       rows: (data: string, row: string) => (row ? `${data} (${row})` : data),
       data: (packet: string, title: string) => (title ? `${packet}: ${title}` : packet),
+      value: (name: string, to: string) => `${name}: ${to}`,
     },
     addTo: (n: number) => `Add an action to step ${n}`,
     tap: { list: 'Actions when touched', add: 'Add an action', moved: (place: string) => `The action is now ${place}.` },
@@ -110,7 +112,7 @@ export const animationEn: typeof animationEs = {
     addPiece: 'Add an element…',
     addStop: 'Go on to…',
     noStop: 'No connection leaves from here.',
-    over: { send: 'Trip (s)', play: 'Each time (s)', set: 'Lasts (s)', show: 'Lasts (s)', hide: 'Lasts (s)', count: 'Lasts (s)', write: 'Lasts (s)', camera: 'Lasts (s)', insert: 'Lasts (s)', update: 'Lasts (s)', delete: 'Lasts (s)', select: 'Lasts (s)', data: 'Lasts (s)' },
+    over: { send: 'Trip (s)', play: 'Each time (s)', set: 'Lasts (s)', show: 'Lasts (s)', hide: 'Lasts (s)', count: 'Lasts (s)', write: 'Lasts (s)', camera: 'Lasts (s)', insert: 'Lasts (s)', update: 'Lasts (s)', delete: 'Lasts (s)', select: 'Lasts (s)', data: 'Lasts (s)', value: 'Lasts (s)' },
     delay: 'Wait (s)',
     outOfTime: (field: string, min: string, max: string) => `${field}: from ${min} to ${max} s.`,
     count: 'Packets',

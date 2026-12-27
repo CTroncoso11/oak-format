@@ -246,6 +246,7 @@ on tap api
 | `heat latency [data: day, on: service]` | boxes painted by a number | [data](data.md#a-heat-map) |
 | `on tap api`, with actions below | what a touch does | [interaction](interaction.md#touch-a-piece) |
 | `scenario normal "Normal order"`, with steps below | a case with its expected end | [interaction](interaction.md#scenarios) |
+| `data stock: 3 [on: db]`, inside a scenario | a datum of the case, in a tag over that box; with `[travels: true]`, over the packets | [interaction](interaction.md#data-that-live-in-the-drawing) |
 | `body order json`, with a text between three quotes | what a message carries | [interaction](interaction.md#bodies-what-a-message-carries) |
 
 It also opens the types [sankey](types/sankey.md) and [topic](types/topic.md), and [five kinds of chart](types/chart.md#the-kinds-of-format-3).

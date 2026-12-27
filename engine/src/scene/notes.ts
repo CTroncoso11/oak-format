@@ -71,6 +71,9 @@ export class Notes {
     this.add(timed, ['data'], animationTexts().scene.missingDataset(name, suggest(name, known)));
   }
 
+  missingCaseData(timed: TimedAction, name: string, known: readonly string[]): void {
+    this.add(timed, ['data'], sceneTexts().data.missingCaseData(name, known, suggest(name, known)));
+  }
   rowRefused(timed: TimedAction, name: string): void {
     this.add(timed, [], animationTexts().scene.rowRefused(name));
   }

@@ -93,6 +93,8 @@ Necesitan `format 3` en la primera línea.
 | un endpoint | indentado bajo su caja, `endpoint crear POST /pedidos [status: 201]` |
 | qué hace un toque | `on tap api`, e indentadas las acciones |
 | un caso con su final | `scenario bien "Funciona" [expect: 201]`, e indentados sus pasos |
+| un dato sobre una caja o con los paquetes | en el escenario, `data stock: 3 [on: base]` o `data total: 46 [travels: true]` |
+| ese dato cambia | `value stock 2`, en un paso |
 | lo que lleva un mensaje | `body pedido json """`, el texto, `"""`, y luego `a -> b [body: pedido]` |
 | un valor que nadie ve | bajo su paquete, `token: "abc" [private]` |
 

@@ -246,6 +246,7 @@ on tap api
 | `heat latencia [data: dia, on: servicio]` | cajas pintadas según un número | [datos](data.md#un-mapa-de-calor) |
 | `on tap api`, con acciones debajo | qué hace un toque | [interacción](interaction.md#toca-una-pieza) |
 | `scenario normal "Compra normal"`, con pasos debajo | un caso con su final esperado | [interacción](interaction.md#escenarios) |
+| `data stock: 3 [on: base]`, dentro de un escenario | un dato del caso, en una etiqueta sobre esa caja; con `[travels: true]`, sobre los paquetes | [interacción](interaction.md#datos-que-viven-en-el-dibujo) |
 | `body pedido json`, con un texto entre tres comillas | lo que lleva un mensaje | [interacción](interaction.md#cuerpos-lo-que-lleva-un-mensaje) |
 
 También abre los tipos [sankey](types/sankey.md) y [topic](types/topic.md), y [cinco tipos de gráfico](types/chart.md#los-tipos-de-format-3).

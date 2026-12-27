@@ -1,27 +1,33 @@
 import { dslTexts } from '../i18n/dsl.js';
-import { scenarioProblems, type Scenario } from '../model/data/scenario-rules.js';
+import { scenarioProblems, type CaseData, type DataPlace, type Scenario } from '../model/data/scenario-rules.js';
+import type { Cell } from '../model/data/types.js';
 import { isWritableStep, readStep, writeStep } from './animate.js';
 import { cellsOf, formatCells } from './cells.js';
-import { suggest, writeAttrs, type Out, type Path } from './context.js';
+import { suggest, writeAttrs, type AttrItem, type Out, type Path } from './context.js';
 import { report } from './definition.js';
 import type { DocParser } from './document.js';
 import { idOf } from './families/shared.js';
-import { quote, type SourceLine } from './lexer.js';
+import { formatWord, quote, type SourceLine } from './lexer.js';
 import { list, record, type FieldTable, type JsonObject } from './values.js';
 
 /**
  * A case of the diagram, with its own steps:
  *   scenario caida "Base caída" [expect: 503]
- *     data tarjeta: buena, stock: 3
+ *     data tarjeta: buena
+ *     data stock: 3 [on: base]
+ *     data total: 46 [travels: true]
  *     step : "El cliente compra"
  */
 const SCENARIO: FieldTable = { expect: 'numOrStr' };
+const PLACE: FieldTable = { on: 'str', travels: 'bool' };
 const DATA = 'data';
+const SEEN = 'seen';
 const STEP = 'step';
 
 function readValues(doc: DocParser, line: SourceLine, scenario: JsonObject, path: Path): void {
   if (line.children[0]) doc.error(line.children[0], dslTexts().data.noChildren);
-  const items = doc.attrList(line, 1, line.tokens.length);
+  const tail = doc.tail(line, 1, false);
+  const items = doc.attrList(line, 1, tail.end);
   if (items.length === 0) {
     doc.error(line, dslTexts().data.badValues, line.tokens[0]);
     return;
@@ -32,7 +38,19 @@ function readValues(doc: DocParser, line: SourceLine, scenario: JsonObject, path
   const known = Object.keys(data);
   const isKnown = (key: string | undefined): boolean => key !== undefined && known.includes(key);
   for (const { key = '', first, last } of items.filter((item) => isKnown(item.key))) doc.error(line, dslTexts().data.repeatedName(key), first, last);
-  scenario.data = Object.fromEntries([...Object.entries(data), ...Object.entries(cellsOf(doc, line, items.filter((item) => !isKnown(item.key)), at))]);
+  const cells = cellsOf(doc, line, items.filter((item) => !isKnown(item.key)), at);
+  scenario.data = Object.fromEntries([...Object.entries(data), ...Object.entries(cells)]);
+  if (tail.attrs.length > 0) readPlace(doc, line, tail.attrs, Object.keys(cells), scenario, [...path, SEEN]);
+}
+
+/** Where the data of a line are seen: the same place for all of them. */
+function readPlace(doc: DocParser, line: SourceLine, attrs: AttrItem[], names: readonly string[], scenario: JsonObject, at: Path): void {
+  const [first] = names;
+  if (first === undefined) return;
+  const place: JsonObject = {};
+  for (const path of [...(scenario.seen === undefined ? [at] : []), ...names.map((name) => [...at, name])]) doc.mark(path, line, attrs[0]?.first, attrs.at(-1)?.last);
+  doc.applyAttrs(line, attrs, PLACE, place, [...at, first], dslTexts().data.caseData);
+  scenario.seen = Object.fromEntries([...Object.entries(record(scenario, SEEN)), ...names.map((name) => [name, { ...place }] as const)]);
 }
 
 export function readScenario(doc: DocParser, line: SourceLine): void {
@@ -70,10 +88,27 @@ export function readScenario(doc: DocParser, line: SourceLine): void {
 }
 
 export const areWritableScenarios = (v: unknown): v is Scenario[] =>
-  Array.isArray(v) && v.length > 0 && v.every((scenario) => scenarioProblems(scenario).length === 0 && (scenario as Scenario).steps.every((step) => isWritableStep(step)));
+  Array.isArray(v) && v.length > 0 && v.every((scenario) => scenarioProblems(scenario).length === 0 && (scenario as Scenario).steps.every((step) => isWritableStep(step)) && hasOnlyItsData(scenario as Scenario));
 
-export function writeScenario(out: Out, { id, title, expect, data, steps }: Scenario): void {
+/** The place of a datum that the scenario does not have has no line to go in. */
+const hasOnlyItsData = ({ data = {}, seen = {} }: Scenario): boolean => Object.keys(seen).every((name) => Object.hasOwn(data, name));
+
+const placeText = (place: DataPlace | undefined): string => writeAttrs({}, {}, { first: place === undefined ? [] : [place.on === undefined ? 'travels: true' : `on: ${formatWord(place.on)}`] });
+
+/** One line for the data that go one after another and are seen in the same place, so that their order stays. */
+function dataLines({ data = {}, seen = {} }: CaseData): string[] {
+  const lines: { place: string; cells: [string, Cell][] }[] = [];
+  for (const entry of Object.entries(data)) {
+    const place = placeText(Object.hasOwn(seen, entry[0]) ? seen[entry[0]] : undefined);
+    const last = lines.at(-1);
+    if (last?.place === place) last.cells.push(entry);
+    else lines.push({ place, cells: [entry] });
+  }
+  return lines.map(({ place, cells }) => [formatCells(Object.fromEntries(cells)).join(', '), ...(place ? [place] : [])].join(' '));
+}
+
+export function writeScenario(out: Out, { id, title, expect, data, seen, steps }: Scenario): void {
   out.line(0, 'scenario', id, title === undefined ? undefined : quote(title), writeAttrs({ expect }, SCENARIO));
-  if (data) out.line(1, DATA, formatCells(data).join(', '));
+  for (const line of dataLines({ ...(data ? { data } : {}), ...(seen ? { seen } : {}) })) out.line(1, DATA, line);
   for (const step of steps) writeStep(out, step);
 }

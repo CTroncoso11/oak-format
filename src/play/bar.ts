@@ -1,4 +1,5 @@
 import { playTexts } from '@engine/i18n/play';
+import { HIDDEN, isPrivateName } from '@engine/model/data/private';
 import type { PlayableCase } from '@engine/player/programs';
 import { caseTitle, statusOf, verdictOf } from '@engine/player/words';
 import type { Host } from '../part.ts';
@@ -184,6 +185,6 @@ export class Bar {
     this.controls.hidden = this.toggle.hidden && this.reset.hidden && status === '';
     const data = scenario?.data;
     this.data.hidden = !data;
-    this.data.textContent = data ? `${stage.data} ${Object.entries(data).map(([name, value]) => `${name}: ${String(value)}`).join(' · ')}` : '';
+    this.data.textContent = data ? `${stage.data} ${Object.entries(data).map(([name, value]) => `${name}: ${isPrivateName(name) ? HIDDEN : String(value)}`).join(' · ')}` : '';
   }
 }

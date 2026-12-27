@@ -3,6 +3,7 @@ import { cameraAt } from '../camera.js';
 import type { Compiled } from '../compile.js';
 import { lastWhere } from '../last.js';
 import { LINE_POINTS } from '../../render/nodes/meter.js';
+import { dataLeftAt } from './case-data.js';
 import { historyAt, metricAt, pointsAt, rowsAt } from './data.js';
 import type { Content, SceneContent, SceneStart } from './types.js';
 
@@ -15,7 +16,7 @@ function lastContent({ piece, slot, frames }: SceneContent, atMs: number): Scene
 
 /** What is left at an instant of a round, for a tap that goes on from there. */
 export function startAt({ scene, packets }: Compiled, definitions: { packets?: Readonly<Record<string, PacketDefinition>> }, atMs: number): SceneStart {
-  const { tracks, contents = [], data = { rows: [], metrics: [] }, camera } = scene;
+  const { tracks, contents = [], caseData, data = { rows: [], metrics: [] }, camera } = scene;
   return {
     looks: tracks.flatMap(({ piece, property, points }) => {
       const value = pointsAt(points, atMs);
@@ -33,6 +34,7 @@ export function startAt({ scene, packets }: Compiled, definitions: { packets?: R
       const state = packets.at(name, atMs);
       return state ? [[name, { packet: state.packet, marks: new Map() }] as const] : [];
     })),
+    ...(caseData ? { data: dataLeftAt(caseData, atMs) } : {}),
     contents: contents.flatMap((content) => lastContent(content, atMs)),
     ...(camera ? { camera: cameraAt(camera, atMs) } : {}),
   };

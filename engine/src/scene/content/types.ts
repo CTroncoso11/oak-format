@@ -1,4 +1,5 @@
-import type { Dataset } from '../../model/data/types.js';
+import type { DataPlace } from '../../model/data/scenario-rules.js';
+import type { Cell, Dataset } from '../../model/data/types.js';
 import type { PacketDefinition } from '../../model/scene/data.js';
 import type { DrawLang } from '../../model/kinds.js';
 import type { CameraView, SceneProperty, SceneValue, TrackPoint } from '../types.js';
@@ -112,12 +113,21 @@ export interface PacketState {
   marks: ReadonlyMap<string, 'new' | 'other' | 'gone'>;
 }
 
+/** A datum of a case and all that it has been, the last one at the end. */
+export interface StartDatum {
+  name: string;
+  place?: DataPlace;
+  values: readonly Cell[];
+}
+
 /** What is seen at one instant of a scene, for another one that goes on from there. */
 export interface SceneStart {
   looks: readonly { piece: number; property: SceneProperty; value: SceneValue }[];
   sets: ReadonlyMap<string, Dataset>;
   metrics: readonly StartMetric[];
   packets: ReadonlyMap<string, PacketState>;
+  /** The data of the case that was playing. */
+  data?: readonly StartDatum[];
   contents: readonly { piece: number; slot: string; content: Content }[];
   camera?: CameraView;
 }

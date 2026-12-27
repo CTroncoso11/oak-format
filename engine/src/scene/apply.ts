@@ -10,6 +10,7 @@ import { addPackets } from './packets.js';
 import { Parts } from './parts.js';
 import { Sheet } from './sheet.js';
 import { addCamera } from './shot.js';
+import { addTags } from './tags.js';
 import { addSparks } from './sparks.js';
 import type { Scene } from './types.js';
 import { PRINT_RULE } from './usual-look.js';
@@ -25,7 +26,7 @@ export interface SceneDrawing {
 
 const PREFIX = 'oaks';
 const STILL = '.oak-packets{pointer-events:none}@media print{.oak-packets{display:none}}';
-const OVER = ':is(.oak-cards,.oak-sparks){pointer-events:none}@media print{.oak-cards,.oak-sparks{display:none}}';
+const OVER = ':is(.oak-cards,.oak-sparks,.oak-trip-tags){pointer-events:none}@media print{.oak-cards,.oak-sparks,.oak-trip-tags{display:none}}';
 
 /** Where what is seen starts, after the backdrop and these elements. */
 function firstDrawn(drawing: MarkupElement, outside: readonly string[] = ['metadata', 'style', 'defs']): number {
@@ -45,6 +46,7 @@ export function applyScene(svg: string, scene: Scene, { icons, prefix = PREFIX, 
   const type = attributeOf(drawing, 'data-oak');
   let hasGrounds = false;
   addPackets(sheet, parts, scene, moves, icons);
+  addTags(parts, scene);
   drawContents(sheet, parts, scene);
   for (const piece of scene.pieces) {
     const own = moves.get(piece.index);
@@ -63,10 +65,10 @@ export function applyScene(svg: string, scene: Scene, { icons, prefix = PREFIX, 
   addSparks(sheet, drawing, scene.bursts ?? [], scene.totalMs);
   if (scene.camera) addCamera(sheet, drawing, firstDrawn(drawing), scene.camera, scene.totalMs);
   const rules = sheet.rules.write();
-  if (rules === '') return svg;
+  if (rules === '') return scene.tags ? writeMarkup(root) : svg;
   const calm = sheet.writeCalm();
   const hasPackets = scene.trips.length > 0 || scene.cargo.length > 0;
-  const hasOver = scene.bursts !== undefined || scene.trips.some(({ card }) => card !== undefined);
+  const hasOver = scene.bursts !== undefined || scene.trips.some(({ card, tags }) => card !== undefined || tags !== undefined);
   const style = `${hasPackets ? STILL : ''}${hasOver ? OVER : ''}${hasGrounds ? GROUND_RULE : ''}${rules.includes('var(--oak-') ? PRINT_RULE : ''}@media (prefers-reduced-motion: no-preference){${rules}}${calm && `@media (prefers-reduced-motion: reduce){${calm}}`}`;
   const head = [plainElement('style', [style]), ...(sheet.defs.length > 0 ? [defsOf(sheet.defs)] : [])];
   // After what the drawing defines, which the camera of the walkthrough leaves out too.

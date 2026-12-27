@@ -25,6 +25,8 @@ interface Drawn {
   /** Corners of a body that is a rectangle. */
   radius?: number;
   title?: string;
+  /** The base line of its lowest text. */
+  lowest?: number;
   band?: true;
   /** The line that is seen, and the one from box to box, which a wide head does not shorten. */
   seen?: string;
@@ -74,7 +76,9 @@ function readLine(drawn: Drawn, tag: Tag, classes: readonly string[]): void {
 }
 
 function readTitle(drawn: Drawn, tag: Tag, classes: readonly string[]): void {
-  if (tag.name !== 'text' || drawn.title !== undefined || classes.includes('tgt')) return;
+  if (tag.name !== 'text') return;
+  drawn.lowest = Math.max(drawn.lowest ?? -Infinity, Number(tag.attrs.get('y') ?? 0));
+  if (drawn.title !== undefined || classes.includes('tgt')) return;
   if (usualText(classes).quiet) return;
   const { attrs } = drawn;
   drawn.title = OWN_FILL.exec(tag.attrs.get('style') ?? '')?.[1]?.toLowerCase() ?? drawnText(classes, { classes: classList(attrs), ink: attrs.get('data-ink'), style: attrs.get('style') });
@@ -128,6 +132,10 @@ function lineOf({ from, to, role }: SourcePiece, { attrs, seen, whole }: Drawn):
   return isTurned ? points.reverse() : points;
 }
 
+/** A text that goes this near of the lower edge of its box, or out of it. */
+const NEAR_EDGE = 12;
+const lowTextOf = ({ y, height }: MotionBox, { lowest = -Infinity }: Drawn): Pick<ScenePiece, 'lowText'> => (lowest > y + height - NEAR_EDGE ? { lowText: lowest } : {});
+
 const NO_BOX: MotionBox = { x: 0, y: 0, width: 0, height: 0 };
 const MOVES = { scale: 1, rotate: 0, x: 0, y: 0 } as const;
 
@@ -171,6 +179,7 @@ export function readScene(svg: string, source: SceneSource, preset?: MotionPrese
       index,
       box: drawn ? boxOf(drawn.attrs) : NO_BOX,
       rest: restOf(piece, drawn),
+      ...(drawn && piece.ref.in !== 'edge' ? lowTextOf(boxOf(drawn.attrs), drawn) : {}),
       ...(line.length > 1 ? { line } : {}),
       ...(drawn?.look.flat ? { flat: true } : {}),
       ...(drawn?.band ? { band: true } : {}),

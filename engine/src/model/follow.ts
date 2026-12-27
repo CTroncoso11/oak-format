@@ -89,14 +89,32 @@ interface Followers {
   steps: (steps: JsonObject[], owner: 'animate' | 'scenario', id: string) => JsonObject[];
   tap: (tap: JsonObject) => JsonObject | undefined;
   trace: (trace: JsonObject) => JsonObject | undefined;
+  /** The name now of the piece where a datum of a scenario is seen; without it, the places stay as they are. */
+  piece?: Follow['piece'];
+}
+
+/** The places of the data of a scenario. One that lost its piece goes away, and its datum stays without a place. */
+function followSeen(scenario: JsonObject, piece: Follow['piece']): JsonObject {
+  const { seen, ...rest } = scenario;
+  if (!isObject(seen)) return scenario;
+  const places = Object.entries(seen).flatMap(([name, place]): [string, Json][] => {
+    if (!isObject(place) || typeof place.on !== 'string') return [[name, place]];
+    const on = piece(place.on);
+    return on === undefined ? [] : [[name, on === place.on ? place : { ...place, on }]];
+  });
+  if (places.length === 0) return Object.keys(seen).length === 0 ? scenario : rest;
+  return { ...scenario, seen: Object.fromEntries(places) };
 }
 
 /** The diagram with its steps, scenarios, taps and traces changed; the same object when none of them does. */
-export function followGroups(doc: JsonObject, { steps, tap, trace }: Followers): JsonObject {
+export function followGroups(doc: JsonObject, { steps, tap, trace, piece = (id) => id }: Followers): JsonObject {
   const old = stepsOf(doc);
   const now = steps(old, 'animate', '');
   const lists = {
-    scenarios: (item: JsonObject) => (Array.isArray(item.steps) ? { ...item, steps: steps(objects(item.steps), 'scenario', str(item.id)) } : item),
+    scenarios: (item: JsonObject) => {
+      const placed = followSeen(item, piece);
+      return Array.isArray(placed.steps) ? { ...placed, steps: steps(objects(placed.steps), 'scenario', str(placed.id)) } : placed;
+    },
     taps: tap,
     traces: trace,
   };
@@ -153,6 +171,7 @@ export function renameInSteps(doc: JsonObject, from: string, to: string): JsonOb
   const follow: Follow = { piece: swap, edge: (ends) => ({ from: swap(ends.from), to: swap(ends.to) }), path: (ids) => ids.map(swap) };
   const actionsNow = (s: JsonObject): JsonObject => (s.actions === undefined ? {} : { actions: followActions(objects(s.actions), follow) });
   return followGroups(renameHeat(renameEnds(doc, swap), swap), {
+    piece: swap,
     steps: (steps) =>
       steps.map((s): JsonObject => ({
         ...s,

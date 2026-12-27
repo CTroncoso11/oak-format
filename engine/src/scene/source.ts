@@ -7,9 +7,9 @@ import { isOwnMotion, lookKeys, type LookRole } from '../model/look/table.js';
 import { isObject, type Json, type JsonObject } from '../model/model.js';
 import { messagesIn } from '../model/scene/messages.js';
 import { isPieceSequence, pieceIndex, type PieceTarget } from '../model/scene/targets.js';
-import { AnimateSchema, type AnimateSpec } from '../motion/types.js';
+import type { AnimateSpec } from '../motion/types.js';
 import type { DiagramSpec } from '../types.js';
-import { scenariosIn, startDataOf, tapsIn } from './content/given.js';
+import { animateIn, scenariosIn, startDataOf, tapsIn } from './content/given.js';
 import { withTopicScene } from './content/topic.js';
 import type { SceneSource, SourcePiece } from './types.js';
 
@@ -76,8 +76,7 @@ function writtenSource(diagram: JsonObject): SceneSource | undefined {
   const [taps, scenarios] = [tapsIn(diagram), scenariosIn(diagram)];
   if (!hasActions(diagram.animate) && !elements.some(movesAlone) && taps.length === 0 && scenarios.length === 0) return undefined;
   const { motions, packets, icons, bodies } = definitionsIn(diagram);
-  const animate = AnimateSchema.safeParse(diagram.animate);
-  const own = animate.success ? animate.data : {};
+  const own = animateIn(diagram);
   const data = startDataOf(diagram, [...(own.steps ?? []), ...taps, ...scenarios.flatMap(({ steps }) => steps)]);
   return {
     pieces: piecesOf(diagram, elements),

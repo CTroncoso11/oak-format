@@ -1,4 +1,4 @@
-import { isPrivateName } from '../model/data/private.js';
+import { HIDDEN, isPrivateName } from '../model/data/private.js';
 import { HTTP_METHODS, type PacketField } from '../model/data/types.js';
 import type { PacketDefinition } from '../model/scene/data.js';
 import type { MotionBox } from '../motion/types.js';
@@ -16,7 +16,6 @@ const LETTERS_MAX = 30;
 const GAP = 16;
 /** To cover a box is worse than to go out of the drawing, whose frame grows. */
 const COVERED = 3;
-const HIDDEN = '•••';
 const NO_MARKS: PacketState['marks'] = new Map();
 const JSON_TYPE = 'application/json';
 const AUTHORIZED = /token|authorization/i;
