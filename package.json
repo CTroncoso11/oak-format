@@ -72,7 +72,9 @@
     "pretest": "npm run build",
     "test": "vitest run",
     "check": "npm run build && npm run typecheck && vitest run",
-    "prepublishOnly": "npm run check"
+    "prepublishOnly": "npm run check",
+    "prepack": "tsx scripts/pack-docs.ts pack",
+    "postpack": "tsx scripts/pack-docs.ts restore"
   },
   "peerDependencies": {
     "@openedges/elk-layout": "0.12.7",

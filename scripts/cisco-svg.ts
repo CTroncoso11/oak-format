@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { availableParallelism, tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { promisify } from 'node:util';
-import { optimize } from 'svgo';
+import { lighterSvg } from './icon-svg.js';
 
 /*
  * tsx scripts/cisco-svg.ts <folder of the .eps files> <folder for the .svg files>
@@ -34,9 +34,8 @@ function withLettersInPlace(svg: string): string {
 }
 
 const hex = (percent: string): string => Math.round(Number(percent) * 2.55).toString(16).padStart(2, '0');
-/** Same drawing with less text: SVGO, with three decimals of a point. */
 const smaller = (svg: string): string =>
-  optimize(svg.replace(/rgb\(([\d.]+)%, ([\d.]+)%, ([\d.]+)%\)/g, (_, r: string, g: string, b: string) => `#${hex(r)}${hex(g)}${hex(b)}`), { multipass: true, floatPrecision: 3 }).data;
+  lighterSvg(svg.replace(/rgb\(([\d.]+)%, ([\d.]+)%, ([\d.]+)%\)/g, (_, r: string, g: string, b: string) => `#${hex(r)}${hex(g)}${hex(b)}`), 3);
 
 /** Where the drawing is, when the page is mostly empty: x, y, width and height in points. */
 function drawingIn(pgm: Buffer): string | undefined {

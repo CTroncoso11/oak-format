@@ -1,3 +1,5 @@
+import { optimize } from 'svgo';
+
 /** Makes the inside of a `<symbol>` from an official .svg: same drawing, with ids that do not meet those of other icons. */
 
 const FORBIDDEN = /<(?:script|foreignObject|image|text|iframe|a)\b|\son\w+=|(?:href|src)="(?!#)/i;
@@ -48,7 +50,27 @@ function withOwnIds(svg: string, prefix: string): string {
 const shorter = (svg: string): string =>
   svg.replace(/\s(d|points)="([^"]*)"/g, (_, key: string, value: string) => ` ${key}="${value.replace(/\s+/g, ' ').replace(/\d*\.\d{4,}(?![\de])/g, (n) => Number(n).toFixed(3))}"`);
 
+/** Same drawing with less text. `keep` has the steps of SVGO that must not run. */
+export const lighterSvg = (svg: string, decimals: number, keep: { cleanupIds?: false; convertTransform?: false } = {}): string =>
+  optimize(svg, { multipass: true, floatPrecision: decimals, plugins: [{ name: 'preset-default', params: { overrides: keep } }] }).data;
+
 const PASSED_DOWN = /^(?:fill|stroke|stroke-.+|fill-rule|clip-rule|opacity)$/;
+
+/** What the frame says for all the drawing goes in a group: a `<symbol>` has its own frame. */
+function insideOf(frame: string, drawing: string): string {
+  const all = [...frame.matchAll(/\s([\w-]+)="([^"]*)"/g)].filter(([, key = '']) => PASSED_DOWN.test(key)).map(([pair]) => pair).join('');
+  return all === '' ? drawing : `<g${all}>${drawing}</g>`;
+}
+
+/** The ids are already those of the icon, and with other transforms the gradients of Azure change. */
+export function lighterBody({ vb, body }: { vb: string; body: string }): { vb: string; body: string } {
+  const [, frame = '', inside = ''] = /^<svg\b([^>]*)>([\s\S]*)<\/svg>$/.exec(lighterSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}">${body}</svg>`, 4, { cleanupIds: false, convertTransform: false })) ?? [];
+  const strange = [...frame.matchAll(/\s([\w-]+)="/g)].map(([, key = '']) => key).filter((key) => !['xmlns', 'viewBox'].includes(key) && !PASSED_DOWN.test(key));
+  const box = (/ viewBox="([^"]*)"/.exec(frame)?.[1] ?? '').split(' ').map(Number);
+  const sameBox = vb.split(' ').every((n, i) => Math.abs(Number(n) - (box[i] ?? NaN)) < 0.001);
+  if (inside === '' || !sameBox || strange.length > 0) throw new Error(`SVGO changed the frame (${frame}) of ${body.slice(0, 200)}`);
+  return { vb, body: insideOf(frame, inside) };
+}
 
 export function symbolOf(file: string, prefix: string): { vb: string; body: string } {
   const text = file.replace(/^\uFEFF|<\?[\s\S]*?\?>|<!--[\s\S]*?-->|<!DOCTYPE[^>]*>/g, '');
@@ -64,6 +86,5 @@ export function symbolOf(file: string, prefix: string): { vb: string; body: stri
     .replace(/>\s+</g, '><')
     .trim();
   if (FORBIDDEN.test(clean)) throw new Error(`${prefix} has something that an icon may not have: ${FORBIDDEN.exec(clean)?.[0]} in ${clean.slice(0, 300)}`);
-  const root = [...attrs.matchAll(/\s([\w-]+)="([^"]*)"/g)].filter(([, key = '']) => PASSED_DOWN.test(key)).map(([pair]) => pair).join('');
-  return { vb: vb.trim().split(/[ ,]+/).join(' '), body: root === '' ? clean : `<g${root}>${clean}</g>` };
+  return { vb: vb.trim().split(/[ ,]+/).join(' '), body: insideOf(attrs, clean) };
 }

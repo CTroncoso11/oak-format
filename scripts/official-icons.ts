@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync, mkdirSync
 import { basename, join } from 'node:path';
 import { iconKeyOf } from '../engine/src/model/icons/names.js';
 import { ICON_LIB_LABEL, type IconBody, type IconLibId, type IconLibMeta, type IconLicence } from '../engine/src/model/icons/types.js';
-import { symbolOf } from './icon-svg.js';
+import { lighterBody, symbolOf } from './icon-svg.js';
 import { MOVED, NETWORK_WORDS, SCREEN } from './icon-old-names.js';
 import { CISCO_GROUPS, CISCO_NAMES, CISCO_SHORT } from './cisco-names.js';
 import { OWN_NETWORK, ownNetworkBody } from './own-network-icons.js';
@@ -160,12 +160,17 @@ const BLOCKED: IconLibMeta[] = [
 ];
 
 const save = (path: string, value: object, spaces?: number): void => writeFileSync(path, `${JSON.stringify(value, null, spaces)}\n`);
+/** Those of Cisco come light from scripts/cisco-svg.ts. The licence of Salesforce does not allow changes, and its files are already small. */
+const LIGHTER: ReadonlySet<IconLibId> = new Set(['aws4', 'azure', 'gcp', 'ibm']);
 const known = new Map<IconLibId, Set<string>>();
 
 function writeLibrary(id: IconLibId, { icons, licence }: Library): void {
   const unique = new Map<string, Source>();
   for (const icon of icons) if (!unique.has(icon.key)) unique.set(icon.key, icon);
-  const drawn = [...unique.values()].map((icon) => ({ ...icon, body: icon.body ?? symbolOf(readFileSync(icon.file ?? '', 'utf8'), `ix-${id}--${icon.key}`) }));
+  const drawn = [...unique.values()].map((icon) => {
+    const body = icon.body ?? symbolOf(readFileSync(icon.file ?? '', 'utf8'), `ix-${id}--${icon.key}`);
+    return { ...icon, body: LIGHTER.has(id) ? lighterBody(body) : body };
+  });
   const categories = [...new Set(drawn.map(({ category }) => category))];
   const shards = Math.ceil(drawn.length / SHARD_SIZE);
   const version = createHash('sha256').update(JSON.stringify(drawn.map(({ key, body }) => [key, body]))).digest('hex').slice(0, 12);
