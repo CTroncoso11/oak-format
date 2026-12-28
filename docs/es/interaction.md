@@ -1,22 +1,22 @@
-# Toques, escenarios y cuerpos
+# Toques y escenarios
 
 Un diagrama que responde: una persona toca una pieza, elige un caso o abre lo que lleva un mensaje.
 
-Todo lo de aquí necesita `format 3` al final de la primera línea. Funciona en `mount`, `run`, `<oak-diagram>` y `OakDiagram`, con mouse, con el dedo o con el teclado.
+Todo lo de aquí necesita `format 3` o superior. En un archivo nuevo, escribe `format 4` al final de la primera línea. Funciona en `mount`, `run`, `<oak-diagram>` y `OakDiagram`, con mouse, con el dedo o con el teclado.
 
 - [Toca una pieza](#toca-una-pieza)
-- [Escenarios](#escenarios)
+- [Escenarios: varias historias](#escenarios-varias-historias)
 - [Datos que viven en el dibujo](#datos-que-viven-en-el-dibujo)
 - [Cuerpos: lo que lleva un mensaje](#cuerpos-lo-que-lleva-un-mensaje)
 - [Paquetes con campos](#paquetes-con-campos)
 - [Valores privados](#valores-privados)
-- [Sabe lo que hace una persona](#sabe-lo-que-hace-una-persona)
+- [Sabe lo que hace una persona en tu código](#sabe-lo-que-hace-una-persona-en-tu-código)
 - [Qué descarga la página](#qué-descarga-la-página)
 
 ## Toca una pieza
 
 ```oak
-architecture right format 3
+architecture right format 4
 packet pedido "Pedido" [shape: pill, size: 20]
 api "API" [tech: nestjs]
 base "Pedidos" [tech: postgres]
@@ -34,12 +34,12 @@ on tap api [hint: hand]
 - Un toque también puede abrir otra página: mira [Pasa de una página a otra](pages.md#pasa-de-una-página-a-otra).
 - Si algo se está reproduciendo, el toque espera a que termine y corre una vez.
 
-## Escenarios
+## Escenarios: varias historias
 
 El mismo dibujo, con varias historias. Cada una puede decir cómo debería terminar.
 
 ```oak
-architecture right format 3
+architecture right format 4
 packet post "POST /pedidos" [shape: pill, size: 20]
 packet bien "201" [color: green]
 packet caida "503" [color: red]
@@ -72,7 +72,7 @@ Bajo el dibujo hay un botón por escenario, y uno que los corre todos seguidos. 
 Di dónde se ve un dato, y cámbialo mientras corre el caso.
 
 ```oak
-architecture right format 3
+architecture right format 4
 packet pedido "POST /pedidos" [shape: pill, size: 20]
 packet bien "201" [color: green]
 cliente "Cliente"
@@ -103,7 +103,7 @@ scenario normal "Compra normal" [expect: 201]
 ## Cuerpos: lo que lleva un mensaje
 
 ```oak
-architecture right format 3
+architecture right format 4
 cliente "Cliente"
 api "API"
 cliente -> api : POST /pedidos [body: pedido]
@@ -134,7 +134,7 @@ body pedido json [type: "application/json", title: "Pedido nuevo"] """
 Un paquete puede mostrar lo que lleva, y una acción puede cambiarlo en el camino.
 
 ```oak animated
-architecture right format 3
+architecture right format 4
 
 packet pedido "POST /pedidos" [open: arrive]
   producto: "Zapatillas"
@@ -176,7 +176,7 @@ animate scene
 - En la ventana de un cuerpo, los valores que se llaman `token`, `clave`, `contraseña`, `password`, `pass`, `secret`, `tarjeta`, `card`, `correo`, `mail`, `rut` o `cvv` son `•••`. Otros nombres no se tapan. Su texto no está en la página hasta que una persona aprieta «Mostrar datos privados». «Copiar» copia lo que se ve.
 - El texto `.oak` tiene todo lo que escribiste. Si tu página recibe ese texto, una persona puede leerlo. Por eso usa datos inventados.
 
-## Sabe lo que hace una persona
+## Sabe lo que hace una persona en tu código
 
 ```ts
 import { mount } from 'oak-format';
@@ -191,7 +191,7 @@ export function watch(place: HTMLElement, text: string): void {
 }
 ```
 
-`playScenario()` sin id los corre todos. El [componente de React](api.md#react) toma las mismas tres funciones, y [`<oak-diagram>`](api.md#el-elemento) tiene los eventos `oak-tap`, `oak-scenario` y `oak-body`.
+`playScenario()` sin id los corre todos. El [componente de React](api.md#react) toma las mismas tres funciones, y [`<oak-diagram>`](api.md#el-elemento-oak-diagram) tiene los eventos `oak-tap`, `oak-scenario` y `oak-body`.
 
 Para quien le pide a su computador menos movimiento, nada se mueve solo. Lo que pide con un toque o un escenario se muestra paso a paso, sin movimiento.
 

@@ -1,17 +1,17 @@
-# Topic
+# Event queue (topic)
 
 A queue of events, as in Kafka: in which partition each event is, and how far each group has read. Use it to explain order, keys and lag.
 
-- [A topic](#a-topic)
-- [The lines](#the-lines)
+- [A first topic](#a-first-topic)
+- [Lines of a topic](#lines-of-a-topic)
 - [Keys and partitions](#keys-and-partitions)
 - [Groups that stop](#groups-that-stop)
 - [Traps](#traps)
 
-## A topic
+## A first topic
 
 ```oak
-topic orders "Orders" format 3
+topic orders "Orders" format 4
 partitions 3 [key: customer]
 event Ana "created" [partition: 0, offset: 0]
 event Beto "created" [partition: 1, offset: 0]
@@ -23,11 +23,11 @@ group reports "Reports" [committed: [1, 0, 1]]
 
 ![Three partitions with their events, and two groups; the reports are two events behind](../../images/en/type-topic.svg)
 
-## The lines
+## Lines of a topic
 
 | Line | What it is |
 |---|---|
-| `topic id "Title" format 3` | the first line |
+| `topic id "Title" format 4` | the first line; it needs `format 3` or higher |
 | `partitions 3 [key: customer]` | how many there are, and what the key means |
 | `event Ana "created" [partition: 0, offset: 1]` | an event: its key, its text and, if you want, its place |
 | `group mail "Mail" [committed: [2, 1, 1]]` | who reads, and the next event that it will read in each partition |
@@ -52,7 +52,7 @@ group reports "Reports" [committed: [1, 0, 1]]
 A group can stop and come back. While it is off, it falls behind; then it reads all that it missed. The table below the partitions counts the delay.
 
 ```oak animated
-topic orders "Orders" format 3
+topic orders "Orders" format 4
 partitions 3 [key: customer]
 event Ana "created"
 event Beto "created"
@@ -77,7 +77,7 @@ animate
 - A partition counts from 0. A topic takes up to 12 partitions, 200 events and 6 groups.
 
 ```oak invalid
-topic orders "Orders" format 3
+topic orders "Orders" format 4
 partitions 2
 event Ana "created" [partition: 2]
 ```

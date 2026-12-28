@@ -1,0 +1,44 @@
+# animated
+architecture down format 4
+
+transition subir 500ms
+  at 0% [y: 36, opacity: 0]
+  at 100% [y: 0, ease: out]
+transition caer 600ms
+  at 0% [y: -44, opacity: 0]
+  at 70% [y: 5, opacity: 1]
+transition deslizar 550ms
+  at 0% [x: -60, opacity: 0, blur: 5]
+  at 100% [x: 0, blur: 0, ease: out]
+transition enfocar 700ms
+  at 0% [scale: 1.08, opacity: 0, blur: 12]
+transition asentar 650ms
+  at 0% [scale: 0.9, opacity: 0]
+  at 60% [scale: 1.04, opacity: 1]
+transition desplegar 500ms
+  at 0% [scaleY: 0, opacity: 0]
+  at 75% [scaleY: 1.06, opacity: 1]
+
+style .calma [radius: 14, shadow: soft, fill: "#e0f2fe", stroke: blue]
+zone calma "Tranquilas"
+  a "subir" [lines: ["desde abajo"], class: calma] @ 20,60
+  b "caer" [lines: ["cae y se detiene"], class: calma] @ 200,60
+  c "deslizar" [lines: ["de un lado, borrosa"], class: calma] @ 200,170
+  d "enfocar" [lines: ["de borrosa a clara"], class: calma] @ 20,170
+  e "asentar" [lines: ["una llegada suave"], class: calma] @ 20,280
+  f "desplegar" [lines: ["como una persiana"], class: calma] @ 200,280
+
+animate scene
+  step hold 10s
+    hide a [with: subir, over: 600ms]
+      show a [with: subir, over: 900ms]
+    hide b [with: caer, over: 600ms, delay: 600ms]
+      show b [with: caer, over: 900ms]
+    hide c [with: deslizar, over: 600ms, delay: 1200ms]
+      show c [with: deslizar, over: 900ms]
+    hide d [with: enfocar, over: 600ms, delay: 1800ms]
+      show d [with: enfocar, over: 900ms]
+    hide e [with: asentar, over: 600ms, delay: 2400ms]
+      show e [with: asentar, over: 900ms]
+    hide f [with: desplegar, over: 600ms, delay: 3000ms]
+      show f [with: desplegar, over: 900ms]

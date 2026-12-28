@@ -1,0 +1,47 @@
+# animated
+architecture down format 4
+
+transition inclinar 700ms
+  at 0% [scale: 0.9, rotate: -14, opacity: 0]
+  at 60% [scale: 1.03, rotate: 3, opacity: 1]
+transition acercar 550ms
+  at 0% [scale: 0.4, opacity: 0, blur: 8]
+  at 70% [scale: 1.06, opacity: 1, blur: 0]
+transition voltear 650ms
+  at 0% [scaleX: -1, opacity: 0]
+  at 50% [scaleX: 0, opacity: 1, ease: in]
+  at 100% [scaleX: 1, ease: out]
+transition girar 750ms
+  at 0% [rotate: -180, scale: 0, opacity: 0]
+transition neon 900ms
+  at 0% [opacity: 0, glow: 0]
+  at 20% [opacity: 1, glow: 24]
+  at 35% [opacity: 0.3, glow: 4]
+  at 55% [opacity: 1, glow: 20]
+transition sellar 500ms
+  at 0% [scale: 1.5, opacity: 0]
+  at 60% [scale: 0.94, opacity: 1, ease: in]
+
+style .fuerte [radius: 14, shadow: soft, fill: "#fff1e8", stroke: amber]
+zone fuerte "Con carácter"
+  a "inclinar" [lines: ["se ladea y vuelve"], class: fuerte] @ 20,60
+  b "acercar" [lines: ["viene de muy lejos"], class: fuerte] @ 188,60
+  c "voltear" [lines: ["gira como una carta"], class: fuerte] @ 20,160
+  d "girar" [lines: ["media vuelta"], class: fuerte] @ 188,160
+  e "neon" [lines: ["una luz que se prende"], class: fuerte] @ 20,260
+  f "sellar" [lines: ["golpea el papel"], class: fuerte] @ 188,260
+
+animate scene
+  step hold 10s
+    hide a [with: inclinar, over: 600ms]
+      show a [with: inclinar, over: 900ms]
+    hide b [with: acercar, over: 600ms, delay: 600ms]
+      show b [with: acercar, over: 900ms]
+    hide c [with: voltear, over: 600ms, delay: 1200ms]
+      show c [with: voltear, over: 900ms]
+    hide d [with: girar, over: 600ms, delay: 1800ms]
+      show d [with: girar, over: 900ms]
+    hide e [with: neon, over: 600ms, delay: 2400ms]
+      show e [with: neon, over: 900ms]
+    hide f [with: sellar, over: 600ms, delay: 3000ms]
+      show f [with: sellar, over: 900ms]

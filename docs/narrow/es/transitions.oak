@@ -1,0 +1,36 @@
+# animated
+architecture down format 4
+
+color cielo "#e0f2fe"
+color hoja "#e4f3e9"
+color arena "#fff1e8"
+style node [radius: 14, shadow: soft, weight: 1.6]
+
+zone cajas "Cajas y formas libres"
+  aparecer "fade" [lines: ["poco a poco"], fill: cielo, stroke: blue] @ 20,40
+  crecer "grow" [lines: ["desde su centro"], fill: cielo, stroke: blue] @ 200,40
+  izquierda "slide-left" [lines: ["hacia la izquierda"], fill: hoja, stroke: green] @ 20,130
+  derecha "slide-right" [lines: ["hacia la derecha"], fill: hoja, stroke: green] @ 200,130
+  arriba "slide-up" [lines: ["hacia arriba"], fill: hoja, stroke: green] @ 20,220
+  abajo "slide-down" [lines: ["hacia abajo"], fill: hoja, stroke: green] @ 200,220
+zone lineas "Conexiones"
+  tienda "Tienda" [lines: ["paga"], fill: arena, stroke: amber, w: 110] @ 20,350
+  banco "Banco" [lines: ["cobra"], fill: arena, stroke: amber, w: 110] @ 240,350
+tienda -> banco : draw [weight: 3, color: amber]
+
+animate scene
+  step hold 10s
+    hide aparecer [with: fade, over: 600ms]
+      show aparecer [with: fade, over: 900ms]
+    hide crecer [with: grow, over: 600ms, delay: 600ms]
+      show crecer [with: grow, over: 900ms]
+    hide izquierda [with: slide-left, over: 600ms, delay: 1200ms]
+      show izquierda [with: slide-left, over: 900ms]
+    hide derecha [with: slide-right, over: 600ms, delay: 1800ms]
+      show derecha [with: slide-right, over: 900ms]
+    hide arriba [with: slide-up, over: 600ms, delay: 2400ms]
+      show arriba [with: slide-up, over: 900ms]
+    hide abajo [with: slide-down, over: 600ms, delay: 3000ms]
+      show abajo [with: slide-down, over: 900ms]
+    hide tienda -> banco [with: draw, over: 600ms, delay: 3600ms]
+      show tienda -> banco [with: draw, over: 900ms]

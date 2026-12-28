@@ -1,4 +1,4 @@
-# Class
+# Classes (class)
 
 Classes, their members and how they relate. With `kind` it also draws the other UML pictures of the structure: objects, use cases, components and deployment. If you want database tables, use [er](er.md).
 
@@ -16,7 +16,7 @@ Classes, their members and how they relate. With `kind` it also draws the other 
 An order made of items, and a card payment that implements an interface.
 
 ```oak
-class down
+class down format 4
 namespace sales "Sales"
   class Order [stereotype: "entity"]
     +id: UUID
@@ -41,7 +41,7 @@ Order --> Payment : uses
 A bigger one, with two namespaces, an amount at each end and the role of one end.
 
 ```oak
-class right
+class right format 4
 namespace sales "Sales"
   class Order "Order" [stereotype: "entity"] @ 250,0
     +id: UUID
@@ -80,7 +80,7 @@ Buyer "1" --> "*" Order : places [toRole: "history"]
 ## Relations
 
 ```oak
-class right
+class right format 4
 class a0 "A" @ 0,0
 class b0 "B" @ 260,0
 class a1 "A" @ 470,0
@@ -150,7 +150,7 @@ A relation also takes `route`, `color`, `weight`, `motion`, `speed` and the [rou
 ## All the kinds of box
 
 ```oak
-class right
+class right format 4
 class a "class" [kind: class] @ 0,0
   +id: UUID
   +save()
@@ -195,7 +195,7 @@ class p "both" [kind: component, ports: both] @ 440,430
 Who uses the system and for what. A `namespace` is the border of the system. Write `«include»` and `«extend»` in the label: they are not added by themselves.
 
 ```oak
-class right
+class right format 4
 class buyer "Buyer" [kind: actor] @ 0,110
 namespace shop "Web shop"
   class browse "Browse products" [kind: usecase] @ 170,0
@@ -220,7 +220,7 @@ coupon -- buy : «extend» [kind: extend]
 The parts of the software and what each one offers and needs. `ports` draws the small signs on a component: `provided`, `required` or `both`.
 
 ```oak
-class right
+class right format 4
 class web "Web shop" [kind: component, ports: required] @ 0,40
 class api "Orders" [kind: component, ports: both] @ 280,40
 class pay "Payments" [kind: component, ports: provided] @ 560,40
@@ -240,7 +240,7 @@ note -- pay [kind: anchor]
 Which file runs on which machine.
 
 ```oak
-class right
+class right format 4
 class phone "Buyer phone" [kind: device] @ 0,0
 class server "Server" [kind: node] @ 330,0
 class jvm "Node.js 22" [kind: execution-environment] @ 330,140

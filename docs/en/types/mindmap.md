@@ -1,17 +1,17 @@
-# Mind map
+# Ideas (mindmap)
 
-One idea and its branches. Use it to put ideas in order: the parts of a product, the options of a decision, the topics of a meeting.
+One idea and its branches. Use it to put ideas in order, such as the parts of a product, the options of a decision or the topics of a meeting.
 
-- [A mind map](#a-mind-map)
+- [A first mind map](#a-first-mind-map)
 - [Lines and branches](#lines-and-branches)
 - [What a branch can have](#what-a-branch-can-have)
 - [All branches to one side](#all-branches-to-one-side)
 - [Traps](#traps)
 
-## A mind map
+## A first mind map
 
 ```oak
-mindmap
+mindmap format 4
 root Online shop [icon: store]
   Sell
     Catalogue
@@ -47,7 +47,7 @@ root Online shop [icon: store]
 ## All branches to one side
 
 ```oak
-mindmap
+mindmap format 4
 layout right
 root Online shop [icon: store]
   Status [icon: check]
@@ -71,7 +71,7 @@ root Online shop [icon: store]
 - A second line without indentation is a second root, and that is an error.
 
 ```oak invalid
-mindmap
+mindmap format 4
 root Shop
 Deliver
 ```

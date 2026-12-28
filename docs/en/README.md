@@ -5,7 +5,7 @@
 `.oak` is a small language: you write a few lines and you get a diagram. `oak-format` reads it and draws it.
 
 ```oak
-architecture right
+architecture right format 4
 iconColor brand
 
 zone shop "Online shop"
@@ -21,10 +21,22 @@ api -> bank : charges [async]
 
 ![An online shop with a web and an orders service, its database, and a bank outside](../images/en/readme.svg)
 
+**Try it in the editor.** Open [the editor](https://editor.openarchkit.dev), paste the text, and see the drawing change.
+
+**Install it.** In your project, run:
+
+```sh
+npm install oak-format
+```
+
+[Getting started](getting-started.md) has the next step: a page with one script, React or Node.
+
+**Find a task.** [Everything you can do](everything.md) shows each thing with one line of code.
+
 A diagram can also show [what happens](scenes.md):
 
 ```oak animated
-architecture right format 2
+architecture right format 4
 
 packet order "Order" [color: amber, shape: pill, size: 20]
 packet paid "Paid" [color: green, shape: pill, size: 20]
@@ -47,14 +59,15 @@ And with a look, a transition of your own and an effect, it can tell [a change o
 
 ## Start
 
-1. [Everything you can do](everything.md): the map, with one line of code for each thing.
-2. [Getting started](getting-started.md): try it in the editor, and put a diagram on a page.
-3. [The .oak language](language.md): step by step, from three lines.
-4. [Cheat sheet](cheat-sheet.md): everything on one page.
+1. [Getting started](getting-started.md): put your first diagram on a page.
+2. [Everything you can do](everything.md): the map, with one line of code for each thing.
+3. [What Oak does not do](what-oak-does-not-do.md): the answer to “can Oak…?”, and another way for each thing.
+4. [The .oak language](language.md): step by step, from three lines.
+5. [Cheat sheet](cheat-sheet.md): everything on one page.
 
 ## Which format do I write?
 
-The number at the end of the first line, as in `flow right format 4`, says which version of the language the file needs. **In a new file, write `format 4`**: it has all of the others.
+The number at the end of the first line says which version of the language the file needs. In a new file, write `format 4`, as in `flow right format 4`: it has all of the others. The table is for old files.
 
 | Format | It adds | It needs |
 |---|---|---|
@@ -77,13 +90,13 @@ The [editor](https://editor.openarchkit.dev) reads them all. An old file stays a
 | [States (state)](types/state.md) | the states of one thing | ![An open order that becomes paid or cancelled](../images/en/thumb-type-state.svg) |
 | [Dates (gantt)](types/gantt.md) | tasks and dates | ![Tasks of three stages on a calendar](../images/en/thumb-type-gantt.svg) |
 | [Ideas (mindmap)](types/mindmap.md) | an idea and its branches | ![A shop and its four branches](../images/en/thumb-type-mindmap.svg) |
-| [Branches (gitgraph)](types/gitgraph.md) | branches and merges of a repository | ![A branch that goes out and comes back](../images/en/thumb-type-gitgraph.svg) |
+| [Branches (gitgraph)](types/gitgraph.md) | branches and merges of a repository | ![A branch that leaves and comes back](../images/en/thumb-type-gitgraph.svg) |
 | [Numbers (chart)](types/chart.md) | bars, lines, areas, parts of a total, and more | ![Bars of orders by day, in two colours](../images/en/thumb-type-chart.svg) |
 | [Screens (wireframe)](types/wireframe.md) | a sketch of a screen | ![A sketch of a screen with a menu, a chart and three cards](../images/en/thumb-type-wireframe.svg) |
 | [Amounts that split (sankey)](types/sankey.md) | how an amount is shared out | ![Orders of a web and an app that split by payment and by result](../images/en/thumb-type-sankey.svg) |
 | [Event queue (topic)](types/topic.md) | a queue of events and who reads it | ![A queue in two parts, with its events and its reader](../images/en/thumb-type-topic.svg) |
 
-## Make it look good
+## Styles, icons and layout
 
 - [Styles and colours](styles.md): status, palette, names for your looks.
 - [Style fields](style-fields.md): the reference, with every field and its values.
@@ -92,19 +105,19 @@ The [editor](https://editor.openarchkit.dev) reads them all. An old file stays a
 - [Layout](layout.md): direction, order, and positions and routes by hand.
 - [Free shapes](shapes-and-comments.md): arrows, notes, tables and comments, anywhere.
 
-## Make it move
+## Animation, transitions and scenes
 
 - [Animation](animation.md): a ready movement for the whole drawing.
-- [Transitions](transitions.md): how a piece comes in and goes out.
+- [Transitions](transitions.md): how a piece appears and disappears.
 - [Effects](effects.md): a piece that says success, error or alarm.
 - [Scenes](scenes.md): packets, texts and camera, step by step.
 
-## Data and people
+## Data and touch
 
 - [Data](data.md): live tables, charts, meters, heat maps and times.
-- [Touch and scenarios](interaction.md): boxes that answer, buttons with cases, and what a message carries.
+- [Touch and scenarios](interaction.md): pieces that answer, buttons with cases, and what a message carries.
 
-## Write less and share
+## Format 4, packages and pages
 
 - [Format 4](format4.md): values, templates, chains and names for movements.
 - [Packages](packages.md): the same look in many files, `.oakpack`, and who wins.

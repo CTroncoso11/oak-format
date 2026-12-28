@@ -1,17 +1,17 @@
-# Mapa mental (mindmap)
+# Ideas (mindmap)
 
-Una idea y sus ramas. Úsalo para ordenar ideas: las partes de un producto, las opciones de una decisión, los temas de una reunión.
+Una idea y sus ramas. Úsalo para ordenar ideas, como las partes de un producto, las opciones de una decisión o los temas de una reunión.
 
-- [Un mapa mental](#un-mapa-mental)
+- [Un primer mapa mental](#un-primer-mapa-mental)
 - [Líneas y ramas](#líneas-y-ramas)
 - [Qué puede tener una rama](#qué-puede-tener-una-rama)
 - [Todas las ramas a un lado](#todas-las-ramas-a-un-lado)
 - [Trampas](#trampas)
 
-## Un mapa mental
+## Un primer mapa mental
 
 ```oak
-mindmap
+mindmap format 4
 root Tienda en línea [icon: store]
   Vender
     Catálogo
@@ -47,7 +47,7 @@ root Tienda en línea [icon: store]
 ## Todas las ramas a un lado
 
 ```oak
-mindmap
+mindmap format 4
 layout right
 root Tienda en línea [icon: store]
   Estado [icon: check]
@@ -71,7 +71,7 @@ root Tienda en línea [icon: store]
 - Una segunda línea sin indentación es una segunda raíz, y eso es un error.
 
 ```oak invalid
-mindmap
+mindmap format 4
 root Tienda
 Entregar
 ```

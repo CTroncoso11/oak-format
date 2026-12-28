@@ -1,0 +1,20 @@
+pages "Online shop" [format: 4]
+
+transition turn 500ms
+  at 0% [x: 90, rotate: 3, opacity: 0]
+  at 100% [x: 0, rotate: 0, ease: out]
+transition pages turn
+
+page map "Map"
+  architecture down
+  web "Web" [tech: react]
+  api "API" [tech: nestjs]
+  db "Orders" [tech: postgres]
+  web -> api -> db
+
+page order "Order"
+  flow down
+  pay "Pay"
+  pack "Pack"
+  send "Send"
+  pay -> pack -> send

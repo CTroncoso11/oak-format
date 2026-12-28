@@ -1,0 +1,14 @@
+# animated
+topic pedidos "Pedidos" format 4
+partitions 3 [key: cliente]
+event Ana "creado"
+event Beto "creado"
+event Caro "creado"
+event Ana "pagado"
+event Dani "creado"
+event Beto "pagado"
+event Ana "enviado"
+group correo "Correo" [pace: 500ms]
+group reportes "Reportes" [pace: 900ms, stop: 1800ms, back: 3500ms]
+
+animate

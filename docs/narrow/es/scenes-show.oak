@@ -1,0 +1,15 @@
+# animated
+architecture down format 4
+
+entry "Entrada" [tech: lb]
+v1 "Versión 1" [tech: docker]
+v2 "Versión 2" [tech: docker]
+entry -> v1
+entry -> v2
+
+animate scene
+  step : "Aparece la versión 2" hold 2s
+    show v2 [with: grow]
+      show entry -> v2 [with: draw]
+  step : "La versión 1 desaparece" hold 2s
+    hide v1, entry -> v1 [with: slide-down]

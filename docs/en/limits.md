@@ -1,11 +1,13 @@
-# Limits and common errors
+# Limits and errors
 
 How to read an error, the most common ones, and how big a diagram can be.
+
+To know if Oak can do something, read [What Oak does not do](what-oak-does-not-do.md).
 
 - [Read an error](#read-an-error)
 - [Common errors](#common-errors)
 - [Things that fail without an error](#things-that-fail-without-an-error)
-- [Limits](#limits)
+- [Limits of Oak](#limits-of-oak)
 - [Size and speed](#size-and-speed)
 
 ## Read an error
@@ -87,7 +89,7 @@ a "Order" [textColor: "#2f6db580"]
 2:23 this color takes no transparency: write it as #rrggbb. Only a background (fill, fillTo) and a border (stroke) take #rrggbbaa
 ```
 
-**Something of `format 2` in a file without it.** Write [`flow format 2`](language.md#format-2). Here it is a name as the colour of a piece. A style, a packet, an animation, an icon of your own or a `radius` gives the same message.
+**Something of `format 2` in a file without it.** Write `format 4` at the end of the first line: it has all of [`format 2`](language.md#format-2). Here it is a name as the colour of a piece. A style, a packet, an animation, an icon of your own or a `radius` gives the same message.
 
 ```oak invalid
 flow
@@ -325,27 +327,27 @@ x "X" [class: a]
 ## Things that fail without an error
 
 - A `step` of `animate` that names a zone, a lane, a namespace, a state with other states inside or a free shape does nothing, and there is no message. The [actions](scenes.md#the-actions-of-a-step) below a step can name those pieces. An id that does not exist is a problem in `validate`, but the drawing goes on.
-- In flow and architecture, a `dataset` without [`format 3`](language.md#format-3) and a `template` without [`format 4`](language.md#format-4) are read as boxes. If you see a box with the text “dataset” or “template”, add the format to the first line.
+- In flow and architecture, a `dataset` without [`format 3`](language.md#format-3) or higher and a `template` without [`format 4`](language.md#format-4) are read as boxes. If you see a box with the text “dataset” or “template”, add the format to the first line.
 - In flow, a first word that is not a [kind](types/flow.md) is taken as the id, and the rest of the line as its text.
 - The steps of an `animate` without a preset are not used, unless one of them has actions.
 - `rotate` in a state with other states inside is kept in the text, but it is not drawn.
 - `shadow` is not drawn with the `print` theme. With `shadow: none`, the other fields of the shadow do nothing.
 - `radius` does nothing in a piece that is not a box, like a decision or a note.
 - A free shape `icon` draws only icons of your own and of the libraries of products. With a built-in name, `si:` or `cloud:`, its place is empty.
-- Without `format 2`, the text on a light `fill` stays white with the `dark` theme and cannot be read. Write `format 2` on the first line, or add `textColor: "#1e1a16"`.
+- Without `format 2` or higher, the text on a light `fill` stays white with the `dark` theme and cannot be read. Write `format 4` on the first line, or add `textColor: "#1e1a16"`.
 - A `chart` whose series have more or fewer numbers than categories is drawn anyway.
 
-## Limits
+## Limits of Oak
 
 ### What the SVG does not have
 
 The SVG of `render` and the canvas of `paint` are only the drawing. They do not have the `title`, the `kicker`, the `lead` or the legend. `mount`, `run`, `<oak-diagram>` and `OakDiagram` do show them, around the drawing.
 
-The [packets](scenes.md#packets) and the texts of the [steps](animation.md#steps) are only in a drawing that moves.
+The [packets](scenes.md#packets) and the texts of the [steps](animation.md#steps-of-an-animation) are only in a drawing that moves.
 
 The names of the series and of the slices of a [chart](types/chart.md) are in the legend. So for a chart with several colours, use one of those four.
 
-### What you define
+### Limits of what you define
 
 | Thing | Limit |
 |---|---|
@@ -370,9 +372,9 @@ Over a limit there is always a message. Most of them are errors, and nothing is 
 - too many packets of `send` at the same time;
 - a round of more than 60 seconds;
 - a round that repeats too much: only its first times are drawn;
-- more than 20 boxes that blur or glow at the same time.
+- more than 20 pieces that blur or glow at the same time.
 
-### Data, scenarios and bodies
+### Limits of data, scenarios and bodies
 
 | Thing | Limit |
 |---|---|
@@ -389,7 +391,7 @@ Over a limit there is always a message. Most of them are errors, and nothing is 
 | a sankey | 60 stages and 200 connections |
 | a topic | 12 partitions, 200 events and 6 groups |
 
-### Format 4
+### Limits of format 4
 
 | Thing | Limit |
 |---|---|
@@ -403,11 +405,11 @@ Over a limit there is always a message. Most of them are errors, and nothing is 
 | `ripple` | from 1 to 5 rings |
 | `blur` | from 0 to 12 |
 | `glow` | from 0 to 24 |
-| boxes that blur or glow at the same time | 20; the others are not shown that way |
+| pieces that blur or glow at the same time | 20; the others are not shown that way |
 
 More in [Format 4](format4.md), [Transitions](transitions.md#limits-and-traps), [Effects](effects.md#limits-and-traps) and [Packages](packages.md#limits-and-traps).
 
-### The rest
+### Other limits
 
 - The library reads `.oak` only.
 - It shows and does not edit: a person can touch, choose and open, but cannot change the diagram.
@@ -444,6 +446,6 @@ How long a drawing takes:
 |---|---|
 | the first one, with the files already on the computer | 0.2 seconds |
 | the next ones, of a usual size | 2 to 14 ms |
-| a flow of 200 boxes | 33 to 51 ms |
+| a flow of 200 pieces | 33 to 51 ms |
 
 These are the numbers of one measurement of this version in Chrome 159 and Node 24, on 28 December 2026, on a computer with an AMD Ryzen 9 5900X that was busy with other work. Yours will give other numbers. They are in [measurements.json](../../docs-data/measurements.json).

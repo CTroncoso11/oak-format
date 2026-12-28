@@ -1,0 +1,21 @@
+# animated
+architecture down format 4
+
+transition asentar 900ms
+  at 0% [y: -46, scale: 0.8, rotate: -8, opacity: 0]
+  at 60% [y: 6, scale: 1.06, rotate: 2, opacity: 1]
+  at 100% [y: 0, scale: 1, rotate: 0, ease: out]
+
+style .momento [line: dashed, stroke: gray, radius: 14]
+inicio "at 0%" [lines: ["arriba, chica, girada"], class: momento] @ 20,40
+medio "at 60%" [lines: ["se pasa un poco"], class: momento] @ 190,40
+final "at 100%" [lines: ["en su lugar"], class: momento] @ 20,160
+pedido "Pedido nuevo" [icon: container, lines: ["los tres juntos"], fill: "#fff1e8", stroke: amber, radius: 14, shadow: soft] @ 190,160
+
+animate scene
+  step hold 3200ms
+    set inicio [y: -46, scale: 0.8, rotate: -8, opacity: 0.5, over: 1ms]
+    set medio [y: 6, scale: 1.06, rotate: 2, over: 1ms]
+    show pedido [with: asentar, delay: 300ms]
+  step
+    hide pedido [with: asentar]

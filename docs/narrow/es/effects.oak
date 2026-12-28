@@ -1,0 +1,40 @@
+# animated
+architecture down format 4
+
+motion sacudir 450ms
+  at 20% [x: -8]
+  at 40% [x: 8]
+  at 60% [x: -5]
+  at 80% [x: 5]
+motion fiesta 1200ms [burst: 10, burstColor: amber, burstFigure: star, ripple: 2]
+  at 35% [scale: 1.1, ease: out]
+
+effect fallar target
+  set target [stroke: red, fill: "#fdecec", weight: 3]
+  play sacudir on target
+effect lograr target
+  play fiesta on target
+  set target [stroke: green, fill: "#e4f3e9", weight: 3]
+
+packet pedido "Pedido" [shape: pill, color: teal, size: 20]
+style node [radius: 12, shadow: soft]
+style edge [weight: 2]
+
+tienda "Tienda" [tech: react, w: 110] @ 75,0
+tarjeta "Tarjeta" [icon: payment, stereotype: "banco", w: 110] @ 10,100
+billetera "Billetera" [icon: lock, stereotype: "saldo", stroke: green, w: 110] @ 140,100
+recibo "Recibo" [icon: mail, stereotype: "por correo", w: 110] @ 75,200
+tienda -> tarjeta
+tienda -> billetera
+tarjeta -> recibo
+billetera -> recibo
+
+animate scene
+  step : "Rechazan la tarjeta" hold 2800ms
+    send pedido tienda -> tarjeta
+      run fallar on tarjeta
+  step : "La billetera paga y llega el recibo" hold 5s
+    send pedido tienda -> billetera
+      run lograr on billetera
+        send pedido billetera -> recibo
+          set recibo [stroke: green, weight: 3]

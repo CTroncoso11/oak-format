@@ -14,7 +14,7 @@ El motor ubica todo. Estas son las formas de ayudarlo, de la menor a la mayor. E
 `right` o `down` en la primera línea gira todo el dibujo. `aspect` es el ancho dividido por el alto que quieres: corta una fila larga en varias.
 
 ```oak
-flow right
+flow right format 4
 aspect 1.8
 a "Carro"
 b "Dirección"
@@ -38,7 +38,7 @@ e -> f
 El orden en que escribes las piezas y las conexiones cuenta. Aquí `sí` se escribe primero, por eso va a la izquierda. Si dos flechas se cruzan, cambia el orden de las líneas.
 
 ```oak
-flow down
+flow down format 4
 start order "Pedido"
 pay "Cobrar la tarjeta"
 decision ok "¿Pagado?"
@@ -60,7 +60,7 @@ sorry -> done
 `@ x,y` al final de una línea fija la esquina superior izquierda de una pieza. Una unidad es un píxel al 100 %. Las demás piezas las sigue ubicando el motor.
 
 ```oak
-architecture right
+architecture right format 4
 web "Web" @ 0,0
 api "API" @ 280,0 locked
 db "Base de datos" @ 280,160
@@ -76,7 +76,7 @@ api -> db
 También puedes poner todas las posiciones juntas al final:
 
 ```oak
-architecture right
+architecture right format 4
 web "Web"
 api "API"
 web -> api
@@ -93,7 +93,7 @@ positions
 `route` dice cómo va una conexión de un lado al otro.
 
 ```oak
-architecture right
+architecture right format 4
 a "Tienda" [tech: react] @ 0,0
 b "ortho" @ 340,70
 a -> b : ortho [route: ortho]
@@ -118,7 +118,7 @@ e -> f : straight [route: straight]
 `exit` y `enter` eligen los lados. `via` da los puntos por donde pasa la línea.
 
 ```oak
-architecture right format 2
+architecture right format 4
 orders "Pedidos" [tech: nestjs] @ 0,100
 pay "Pagos" [tech: nestjs] @ 340,100
 orders -> pay : arriba [exit: top, enter: top]
@@ -129,7 +129,7 @@ orders -> pay : abajo, cerca del inicio [exit: bottom, enter: bottom, labelAt: 0
 ![Tres conexiones entre dos cajas: una pasa por encima, una cruza derecho y una va por debajo](../images/es/layout-sides.svg)
 
 ```oak
-architecture right
+architecture right format 4
 a "Pedidos" @ 0,0
 b "Pagos" @ 320,140
 a -> b : por arriba [exit: right, enter: top]

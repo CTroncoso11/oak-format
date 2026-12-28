@@ -1,0 +1,42 @@
+# animated
+architecture down format 4
+iconColor brand
+
+style .card [radius: 14, shadow: soft, weight: 1.8]
+style .old [class: card, fill: "#f0eee9", stroke: "#8a8f94"]
+style .new [class: card, fill: "#e4f3e9", stroke: "#2f7d46"]
+style edge [weight: 2, color: teal]
+
+transition rise 700ms
+  at 0% [y: 44, scale: 0.9, opacity: 0, blur: 8]
+motion cheer 1200ms [burst: 12, burstFigure: star, burstColor: amber, ripple: 2]
+  at 35% [scale: 1.08, ease: out]
+effect healthy target
+  set target [glow: 14, weight: 3]
+  play cheer on target
+
+packet visit [color: amber, size: 14, trail]
+
+users "Customers" [icon: user, stereotype: "on the web", class: card, w: 125]
+lb "Entry" [tech: nginx, class: card, w: 125]
+v1 "Shop 1.8" [tech: docker, class: old, w: 125]
+v2 "Shop 2.0" [tech: docker, class: new, w: 125]
+db "Orders" [tech: postgres, class: card, w: 125]
+
+users -> lb -> v1 -> db
+lb -> v2 -> db
+
+animate scene
+  step : "Today everybody uses version 1.8" hold 2500ms
+    send visit users -> lb -> v1 -> db [count: 3, every: 300ms, over: 1600ms]
+  step : "Version 2.0 comes up beside it" hold 2200ms
+    show v2 [with: rise]
+      show lb -> v2 [with: draw]
+      show v2 -> db [with: draw]
+  step : "The first visit goes well" hold 2500ms
+    send visit users -> lb -> v2 -> db [over: 1600ms]
+      run healthy on v2
+  step : "Version 1.8 disappears" hold 5s
+    hide lb -> v1, v1 -> db [with: draw]
+    hide v1 [with: rise, delay: 300ms]
+      send visit users -> lb -> v2 -> db [count: 3, every: 300ms, over: 1600ms]

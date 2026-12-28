@@ -1,10 +1,10 @@
-# Formato 4: valores, plantillas, cadenas y paquetes
+# Formato 4
 
-El formato 4 es para diagramas que repiten cosas. Tiene todo lo del formato 2 y del formato 3, y agrega formas de escribir cada cosa una sola vez.
+El formato 4 es para diagramas que repiten cosas: valores, plantillas, cadenas, estilos basados en otros, paquetes y movimientos con nombre. Tiene todo lo del formato 2 y del formato 3, y agrega formas de escribir cada cosa una sola vez.
 
 Escribe `format 4` al final de la primera línea, o `[format: 4]` en una línea `pages`. Necesita `oak-format` 0.8.0 o más nuevo; [los otros formatos](README.md#qué-formato-escribo) piden menos.
 
-- [Qué resuelve](#qué-resuelve)
+- [Qué resuelve el formato 4](#qué-resuelve-el-formato-4)
 - [Constantes](#constantes)
 - [Plantillas](#plantillas)
 - [Cadenas](#cadenas)
@@ -13,7 +13,7 @@ Escribe `format 4` al final de la primera línea, o `[format: 4]` en una línea 
 - [Movimientos con nombre](#movimientos-con-nombre)
 - [Lleva un archivo al formato 4](#lleva-un-archivo-al-formato-4)
 
-## Qué resuelve
+## Qué resuelve el formato 4
 
 | El problema | La respuesta |
 |---|---|
@@ -22,17 +22,17 @@ Escribe `format 4` al final de la primera línea, o `[format: 4]` en una línea 
 | un camino de seis cajas ocupa cinco líneas | [cadenas, `a -> b -> c`](#cadenas) |
 | cuatro estilos son iguales menos en un color | [`style .b [class: a]`](#estilos-basados-en-estilos) |
 | tres archivos deben tener el mismo aspecto | [`package`](#paquetes-en-un-archivo) |
-| cada pieza entra y falla con las mismas seis acciones | [`transition` y `effect`](#movimientos-con-nombre) |
+| cada pieza aparece y falla con las mismas seis acciones | [`transition` y `effect`](#movimientos-con-nombre) |
 | hay que desenfocar una pieza, o iluminarla | [`blur` y `glow`](style-fields.md#desenfoque-y-brillo) |
 
-Las cuatro secciones que siguen tienen el mismo diagrama dos veces: primero sin el formato 4, y después con él. Los dos dibujan lo mismo.
+Las cuatro secciones que siguen tienen el mismo diagrama dos veces: primero sin lo que agrega el formato 4, y después con eso. Los dos dibujan lo mismo.
 
 ## Constantes
 
-**Antes.** Para pasar a la versión 2.2, cambias tres títulos:
+**Antes.** Para cambiar la versión, cambias tres títulos:
 
 ```oak
-architecture right format 3
+architecture right format 4
 title "Tienda 2.1"
 
 shop "Tienda 2.1" [tech: react]
@@ -61,7 +61,7 @@ shop -> api -> db : pedido nuevo
 
 ![Una tienda y una API con la versión 2.1 en sus títulos, y la base de datos de Chile](../images/es/format4-values.svg)
 
-`value nombre "texto"` le da un nombre a un pedazo de texto, y `{{nombre}}` lo pone donde quieras.
+`value nombre "texto"` le da un nombre a un texto, y `{{nombre}}` lo pone donde quieras.
 
 - Sirve en títulos, subtítulos, nombres de conexiones, zonas, pasos y mensajes, y en el `title`, el `kicker` y el `lead` del diagrama.
 - No sirve en ids, cuerpos, íconos, `tech` ni nombres de estilos.
@@ -73,7 +73,7 @@ shop -> api -> db : pedido nuevo
 **Antes.** Cada servicio dice lo mismo otra vez, y uno puede quedarse atrás cuando cambia el aspecto:
 
 ```oak
-architecture right format 3
+architecture right format 4
 
 web "Web" [tech: react]
 orders "Pedidos" [tech: nestjs, stereotype: "equipo Ventas", fill: "#eaf5ff", stroke: "#3b78c9", radius: 12]
@@ -119,7 +119,7 @@ orders -> mail
 **Antes.** Cada flecha es una línea, y cada id se escribe dos veces:
 
 ```oak
-flow right format 3
+flow right format 4
 
 order "Pedido"
 check "Revisar el stock"
@@ -164,7 +164,7 @@ wait -> pack
 **Antes.** Los tres estilos repiten la forma, y solo cambian los colores:
 
 ```oak
-architecture right format 3
+architecture right format 4
 
 style .bien [radius: 14, shadow: soft, weight: 2.4, fill: "#e4f3e9", stroke: "#2f7d46"]
 style .lento [radius: 14, shadow: soft, weight: 2.4, fill: "#fdf0cf", stroke: "#a87200"]
@@ -232,7 +232,7 @@ Cómo hacer uno, compartirlo y cambiar su versión está en [Paquetes](packages.
 
 ## Movimientos con nombre
 
-**El problema.** En una [escena](scenes.md), diez piezas entran con el mismo movimiento, y tres piezas fallan de la misma forma. Sin un nombre, cada paso lo dice todo otra vez.
+**El problema.** En una [escena](scenes.md), diez piezas aparecen con el mismo movimiento, y tres piezas fallan de la misma forma. Sin un nombre, cada paso lo dice todo otra vez.
 
 ```oak animated
 architecture right format 4
@@ -256,7 +256,7 @@ bank "Banco" [icon: payment, stereotype: "afuera"]
 web -> api -> bank
 
 animate scene
-  step : "Entran los tres" hold 2500ms
+  step : "Aparecen los tres" hold 2500ms
     show web [with: caer]
       show api [with: caer]
       show web -> api [with: draw]
@@ -273,8 +273,8 @@ animate scene
 
 | Línea | A qué le da un nombre | Más en |
 |---|---|---|
-| `transition caer 700ms` | cómo entra una pieza con `show`, y cómo sale con `hide` | [Transiciones](transitions.md) |
-| `transition pages slide` | cómo entra la [página](pages.md) que sigue | [Transiciones](transitions.md) |
+| `transition caer 700ms` | cómo aparece una pieza con `show`, y cómo desaparece con `hide` | [Transiciones](transitions.md) |
+| `transition pages slide` | cómo aparece la [página](pages.md) que sigue | [Transiciones](transitions.md) |
 | `effect falla target` | unas acciones que `run` hace en la pieza que digas | [Efectos](effects.md) |
 | `blur`, `glow` | no son líneas sino campos, para `set`, `motion` y `transition` | [Desenfoque y brillo](style-fields.md#desenfoque-y-brillo) |
 

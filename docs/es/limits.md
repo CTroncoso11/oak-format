@@ -1,11 +1,13 @@
-# Límites y errores comunes
+# Límites y errores
 
 Cómo leer un error, cuáles son los más comunes y qué tan grande puede ser un diagrama.
+
+Para saber si Oak puede hacer algo, lee [Lo que Oak no hace](what-oak-does-not-do.md).
 
 - [Leer un error](#leer-un-error)
 - [Errores comunes](#errores-comunes)
 - [Cosas que fallan sin error](#cosas-que-fallan-sin-error)
-- [Límites](#límites)
+- [Límites de Oak](#límites-de-oak)
 - [Tamaño y velocidad](#tamaño-y-velocidad)
 
 ## Leer un error
@@ -87,7 +89,7 @@ a "Pedido" [textColor: "#2f6db580"]
 2:24 este color no lleva transparencia: escríbelo como #rrggbb. Solo un fondo (fill, fillTo) y un borde (stroke) llevan #rrggbbaa
 ```
 
-**Algo de `format 2` en un archivo que no lo tiene.** Escribe [`flow format 2`](language.md#format-2). Aquí es un nombre como color de una pieza. Un estilo, un paquete, una animación, un ícono propio o un `radius` dan el mismo mensaje.
+**Algo de `format 2` en un archivo que no lo tiene.** Escribe `format 4` al final de la primera línea: tiene todo lo de [`format 2`](language.md#format-2). Aquí es un nombre como color de una pieza. Un estilo, un paquete, una animación, un ícono propio o un `radius` dan el mismo mensaje.
 
 ```oak invalid
 flow
@@ -325,27 +327,27 @@ x "X" [class: a]
 ## Cosas que fallan sin error
 
 - Un `step` de `animate` que nombra una zona, un carril, un namespace, un estado con otros estados dentro o una forma libre no hace nada, y no hay mensaje. Las [acciones](scenes.md#las-acciones-de-un-paso) debajo de un paso sí pueden nombrar esas piezas. Un id que no existe es un problema en `validate`, pero el dibujo sigue.
-- En flow y architecture, un `dataset` sin [`format 3`](language.md#format-3) y un `template` sin [`format 4`](language.md#format-4) se leen como cajas. Si ves una caja con el texto “dataset” o “template”, agrega el formato a la primera línea.
+- En flow y architecture, un `dataset` sin [`format 3`](language.md#format-3) o superior y un `template` sin [`format 4`](language.md#format-4) se leen como cajas. Si ves una caja con el texto “dataset” o “template”, agrega el formato a la primera línea.
 - En flow, una primera palabra que no es un [tipo](types/flow.md) se toma como el id, y el resto de la línea como su texto.
 - Los pasos de un `animate` sin un modo no se usan, salvo que uno de ellos tenga acciones.
 - `rotate` en un estado con otros estados dentro se conserva en el texto, pero no se dibuja.
 - `shadow` no se dibuja con el tema `print`. Con `shadow: none`, los otros campos de la sombra no hacen nada.
 - `radius` no hace nada en una pieza que no es una caja, como una decisión o una nota.
 - Una forma libre `icon` dibuja solo íconos propios y de las bibliotecas de productos. Con un nombre incluido, `si:` o `cloud:`, su lugar queda vacío.
-- Sin `format 2`, el texto sobre un `fill` claro sigue blanco con el tema `dark` y no se lee. Escribe `format 2` en la primera línea, o agrega `textColor: "#1e1a16"`.
+- Sin `format 2` o superior, el texto sobre un `fill` claro sigue blanco con el tema `dark` y no se lee. Escribe `format 4` en la primera línea, o agrega `textColor: "#1e1a16"`.
 - Un `chart` cuyas series tienen más o menos números que categorías se dibuja igual.
 
-## Límites
+## Límites de Oak
 
 ### Lo que el SVG no tiene
 
 El SVG de `render` y el canvas de `paint` son solo el dibujo. No tienen el `title`, el `kicker`, el `lead` ni la leyenda. `mount`, `run`, `<oak-diagram>` y `OakDiagram` sí los muestran, alrededor del dibujo.
 
-Los [paquetes](scenes.md#paquetes) y los textos de los [pasos](animation.md#pasos) solo están en un dibujo que se mueve.
+Los [paquetes](scenes.md#paquetes) y los textos de los [pasos](animation.md#pasos-de-una-animación) solo están en un dibujo que se mueve.
 
 Los nombres de las series y de las partes de un [gráfico](types/chart.md) están en la leyenda. Por eso, para un gráfico con varios colores, usa uno de esos cuatro.
 
-### Lo que tú defines
+### Límites de lo que defines
 
 | Cosa | Límite |
 |---|---|
@@ -370,9 +372,9 @@ Si algo pasa un límite, siempre hay un mensaje. La mayoría son errores, y no s
 - demasiados paquetes de `send` al mismo tiempo;
 - una vuelta de más de 60 segundos;
 - una vuelta que se repite demasiado: se dibujan solo sus primeras veces;
-- más de 20 cajas que se desenfocan o brillan a la vez.
+- más de 20 piezas que se desenfocan o brillan a la vez.
 
-### Datos, escenarios y cuerpos
+### Límites de datos, escenarios y cuerpos
 
 | Cosa | Límite |
 |---|---|
@@ -389,7 +391,7 @@ Si algo pasa un límite, siempre hay un mensaje. La mayoría son errores, y no s
 | un sankey | 60 etapas y 200 conexiones |
 | un topic | 12 particiones, 200 eventos y 6 grupos |
 
-### Format 4
+### Límites de format 4
 
 | Cosa | Límite |
 |---|---|
@@ -403,11 +405,11 @@ Si algo pasa un límite, siempre hay un mensaje. La mayoría son errores, y no s
 | `ripple` | de 1 a 5 anillos |
 | `blur` | de 0 a 12 |
 | `glow` | de 0 a 24 |
-| cajas que se desenfocan o brillan a la vez | 20; las demás no se ven así |
+| piezas que se desenfocan o brillan a la vez | 20; las demás no se ven así |
 
 Más en [Formato 4](format4.md), [Transiciones](transitions.md#límites-y-trampas), [Efectos](effects.md#límites-y-trampas) y [Paquetes](packages.md#límites-y-trampas).
 
-### Lo demás
+### Otros límites
 
 - La biblioteca solo lee `.oak`.
 - Muestra y no edita: una persona puede tocar, elegir y abrir, pero no cambiar el diagrama.
@@ -444,6 +446,6 @@ Cuánto tarda un dibujo:
 |---|---|
 | el primero, con los archivos ya en el computador | 0,2 segundos |
 | los siguientes, de un tamaño normal | 2 a 14 ms |
-| un flow de 200 cajas | 33 a 51 ms |
+| un flow de 200 piezas | 33 a 51 ms |
 
 Son los números de una medición de esta versión en Chrome 159 y Node 24, el 28 de diciembre de 2026, en un computador con un AMD Ryzen 9 5900X que estaba ocupado con otro trabajo. El tuyo dará otros números. Están en [measurements.json](../../docs-data/measurements.json).

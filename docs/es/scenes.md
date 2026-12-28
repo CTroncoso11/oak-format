@@ -2,37 +2,37 @@
 
 Una escena cuenta lo que pasa en tu diagrama.
 
-| ¿Qué página necesito? | Quiero… |
+| Quiero… | Página |
 |---|---|
-| [Animación](animation.md) | un movimiento ya hecho para todo el dibujo |
-| [Transiciones](transitions.md) | elegir cómo entra o sale una pieza |
-| [Efectos](effects.md) | una pieza que dice algo: éxito, error, alarma |
-| **Escenas** | decidir cada paso: paquetes, textos y cámara |
+| un movimiento ya hecho para todo el dibujo | [Animación](animation.md) |
+| una pieza que aparece o desaparece | [Transiciones](transitions.md) |
+| una pieza que dice algo: éxito, error, alarma | [Efectos](effects.md) |
+| decidir cada paso: paquetes, textos y cámara | **Escenas** |
 
 Un paquete viaja, una caja late cuando llega, un borde se pone verde. Todo está a la vista desde el inicio, y solo se mueve lo que escribes.
 
-Escribe el formato al final de la primera línea. `send`, `play`, `set`, `show` y `hide` necesitan [`format 2`](language.md#format-2). Las otras acciones necesitan `format 3`, y `run` necesita [`format 4`](format4.md).
+En un archivo nuevo, escribe [`format 4`](format4.md) al final de la primera línea: ahí funcionan todas las acciones. En uno viejo, `send`, `play`, `set`, `show` y `hide` necesitan [`format 2`](language.md#format-2) o superior, `run` necesita `format 4`, y las otras acciones necesitan `format 3` o superior.
 
 - [Una primera escena](#una-primera-escena)
 - [Paquetes](#paquetes)
 - [Caminos largos y muchos paquetes](#caminos-largos-y-muchos-paquetes)
 - [Tus propias animaciones](#tus-propias-animaciones)
 - [Las acciones de un paso](#las-acciones-de-un-paso)
-- [Una tras otra, o juntas](#una-tras-otra-o-juntas)
+- [Acciones una tras otra, o juntas](#acciones-una-tras-otra-o-juntas)
 - [Mostrar y ocultar](#mostrar-y-ocultar)
 - [Cuenta un número](#cuenta-un-número)
 - [Escribe un texto](#escribe-un-texto)
 - [Mueve la vista](#mueve-la-vista)
 - [Mensajes de una secuencia](#mensajes-de-una-secuencia)
-- [Con cada modo](#con-cada-modo)
-- [Sin movimiento](#sin-movimiento)
-- [Quién gana](#quién-gana)
+- [Acciones con cada modo](#acciones-con-cada-modo)
+- [El dibujo sin movimiento](#el-dibujo-sin-movimiento)
+- [Qué cambio gana](#qué-cambio-gana)
 - [Nombres y límites](#nombres-y-límites)
 
 ## Una primera escena
 
 ```oak animated
-architecture right format 2
+architecture right format 4
 
 packet pedido "Pedido" [color: amber]
 
@@ -56,7 +56,7 @@ animate scene
 
 ![Un punto naranja viaja de la tienda a la API y la API late; luego va a la base de datos, y su borde se pone verde](../images/es/scenes.svg)
 
-En tu página una escena espera su botón de reproducir. Para que empiece de inmediato, escribe `<pre class="oak" data-animated>`. En código es `render(texto, { animated: true })`. Más en [Reprodúcela](animation.md#reprodúcela).
+En tu página una escena espera su botón de reproducir. Para que empiece de inmediato, escribe `<pre class="oak" data-animated>`. En código es `render(texto, { animated: true })`. Más en [Reprodúcela](animation.md#reproduce-y-detén-una-animación).
 
 Primero dices qué vas a usar: un paquete y una animación. Después, cada `step` tiene sus **acciones**, indentadas debajo.
 
@@ -69,7 +69,7 @@ Un paso puede tener solo un texto: escribe `step : "Texto"`. Lo demás de un pas
 Un paquete es lo que viaja por una conexión.
 
 ```oak animated
-flow right format 2
+flow right format 4
 
 packet visita [size: 12, trail]
 packet pedido "Pedido" [shape: pill, color: amber, size: 20]
@@ -130,7 +130,7 @@ El último paquete tiene [un ícono propio](icons.md#tus-propios-íconos): una l
 Un solo `send` puede cruzar varias conexiones, y puede mandar varios paquetes uno tras otro.
 
 ```oak animated
-architecture right format 3
+architecture right format 4
 
 packet pedido "Pedido" [shape: pill, color: amber, size: 20]
 packet item [color: teal, size: 14, trail]
@@ -168,7 +168,7 @@ animate scene
 ## Tus propias animaciones
 
 ```oak animated
-architecture right format 2
+architecture right format 4
 
 motion respira 2400ms
   at 50% [scale: 1.06]
@@ -209,7 +209,7 @@ Lo que puede cambiar:
 |---|---|---|
 | `scale` | piezas y formas libres | el tamaño: `1` es el normal, hasta 4 |
 | `scaleX`, `scaleY` | piezas y formas libres | solo el ancho o solo el alto, de `-4` a `4` |
-| `blur`, `glow` | piezas y formas libres | con `format 4`: mira [efectos](effects.md) |
+| `blur`, `glow` | piezas y formas libres | necesita `format 4`: mira [efectos](effects.md) |
 | `rotate` | piezas y formas libres | grados, que se suman al giro que ya tiene |
 | `x`, `y` | piezas y formas libres | píxeles hacia la derecha y hacia abajo |
 | `radius` | piezas y formas libres | las esquinas redondas |
@@ -219,12 +219,12 @@ Lo que puede cambiar:
 | `opacity` | todas | de `0`, que no se ve, a `1` |
 | `weight` | todas | el grosor de la línea |
 
-Una misma animación sirve para cajas y para flechas: cada una toma solo lo que conoce. Las zonas, los carriles y los `namespace` toman solo `opacity`, y solo de las acciones de un paso. Los colores, la sombra, `weight` y `radius` llevan los mismos valores que en los [estilos](style-fields.md#quién-acepta-qué).
+Una misma animación sirve para piezas y para flechas: cada una toma solo lo que conoce. Las zonas, los carriles y los `namespace` toman solo `opacity`, y solo de las acciones de un paso. Los colores, la sombra, `weight` y `radius` llevan los mismos valores que en los [estilos](style-fields.md#quién-acepta-qué).
 
-`scaleX` y `scaleY` son el tamaño de un solo lado, de `-4` a `4`, y necesitan `format 3`. Un valor negativo da vuelta la pieza, como un espejo. Una animación también puede tener `burst`, de 4 a 40 chispas que salen de la pieza, con `format 3`. En [Efectos](effects.md) están el color y la figura de las chispas, los anillos, la luz y el desenfoque.
+`scaleX` y `scaleY` son el tamaño de un solo lado, de `-4` a `4`, y necesitan `format 3` o superior. Un valor negativo da vuelta la pieza, como un espejo. Una animación también puede tener `burst`, de 4 a 40 chispas que salen de la pieza; necesita `format 3` o superior. En [Efectos](effects.md) están el color y la figura de las chispas, los anillos, la luz y el desenfoque.
 
 ```oak animated
-architecture right format 3
+architecture right format 4
 
 motion flip 900ms
   at 50% [scaleX: -1]
@@ -260,7 +260,7 @@ animate scene
 
 Estas son todas las acciones. Cada una es una línea indentada bajo un `step`.
 
-| Acción | Qué hace | Sus opciones | `over` sin ella | Formato |
+| Acción | Qué hace | Sus opciones | `over` sin ella | Necesita formato |
 |---|---|---|---|---|
 | `send pedido shop -> api -> db` | un paquete viaja | `count`, `every`, `ease` | 900 ms por conexión | 2 |
 | `play latido on api` | reproduce una animación en una pieza, o `on shop -> api` | `times` | el tiempo de la animación | 2 |
@@ -294,12 +294,12 @@ Las opciones van entre corchetes, al final. En `set` van junto al aspecto: `set 
 - `set` cambia las mismas propiedades que una animación, y cuatro más que cambian de golpe: `line` y `dash`, en todas menos en las relaciones de `er` y `class`; `shadow`, en piezas y formas libres; y `fillTo`, en piezas.
 - Un paquete puede ir en contra de la flecha: con `api -> db`, `send ok db -> api` funciona.
 - Si varias conexiones unen las mismas dos piezas, se usa la primera del archivo que va en la dirección que escribes. Si no hay ninguna, se usa la primera en la otra dirección.
-- `send` necesita conexiones, así que funciona en `flow`, `architecture`, `state`, `er` y `class`, y con `format 3` en las [secuencias](#mensajes-de-una-secuencia). En los otros tipos, las acciones sirven solo para las [formas libres](shapes-and-comments.md#formas-libres).
+- `send` necesita conexiones, así que funciona en `flow`, `architecture`, `state`, `er` y `class`, y en las [secuencias](#mensajes-de-una-secuencia) necesita `format 3` o superior. En los otros tipos, las acciones sirven solo para las [formas libres](shapes-and-comments.md#formas-libres).
 
-## Una tras otra, o juntas
+## Acciones una tras otra, o juntas
 
 ```oak animated
-architecture right format 2
+architecture right format 4
 
 packet pago [icon: payment, color: teal, size: 26]
 packet ok "OK" [shape: pill, color: green, size: 20]
@@ -341,7 +341,7 @@ Un tiempo en la línea `animate scene 8s` alarga o acorta todo, también las acc
 ## Mostrar y ocultar
 
 ```oak animated
-architecture right format 2
+architecture right format 4
 
 entry "Entrada" [tech: lb]
 v1 "Versión 1" [tech: docker]
@@ -353,33 +353,33 @@ animate scene
   step : "Aparece la versión 2" hold 2s
     show v2 [with: grow]
       show entry -> v2 [with: draw]
-  step : "La versión 1 se va" hold 2s
+  step : "La versión 1 desaparece" hold 2s
     hide v1, entry -> v1 [with: slide-down]
 ```
 
-![Una caja aparece y se dibuja su flecha; luego otra caja y su flecha se van](../images/es/scenes-show.svg)
+![Una caja aparece y se dibuja su flecha; luego otra caja y su flecha desaparecen](../images/es/scenes-show.svg)
 
 Si la primera acción de una pieza es `show`, la pieza está oculta desde el inicio de la vuelta.
 
-Una flecha no se va con su caja, y una caja no se va con su zona. Nómbralas también, como aquí `entry -> v1`.
+Una flecha no desaparece con su pieza, y una pieza no desaparece con su zona. Nómbralas también, como aquí `entry -> v1`.
 
 | `with` | Qué se ve |
 |---|---|
-| `fade` | aparece o se va de a poco |
+| `fade` | aparece o desaparece de a poco |
 | `grow` | crece desde su centro, o se achica hacia él |
 | `draw` | la línea se dibuja; solo para conexiones y flechas libres |
-| `slide-left`, `slide-right`, `slide-up`, `slide-down` | se mueve un poco hacia ese lado mientras aparece o se va |
+| `slide-left`, `slide-right`, `slide-up`, `slide-down` | se mueve un poco hacia ese lado mientras aparece o desaparece |
 
 Solo las piezas y las formas libres crecen y se deslizan. En una conexión, una zona, un carril o un `namespace`, eso se ve como `fade`.
 
-Con `format 4` puedes nombrar una entrada propia y usarla aquí. Todas están en [Transiciones](transitions.md).
+Con `format 4` también puedes usar aquí el nombre de una transición tuya. Todas están en [Transiciones](transitions.md).
 
 ## Cuenta un número
 
 Para ventas, visitas o cualquier cosa que crece. `count pieza desde -> hasta` cambia el número del título de una caja, o del texto de una forma libre.
 
 ```oak animated
-architecture right format 3
+architecture right format 4
 
 visits "0 visitas" [tech: react, width: 210]
 sales "$0 vendidos" [tech: nestjs, width: 210]
@@ -411,7 +411,7 @@ animate scene
 Para un estado que cambia: en espera, pagado, enviado. `write pieza "Texto"` cambia el texto chico de una caja; con `on: title`, el título.
 
 ```oak animated
-architecture right format 3
+architecture right format 4
 
 order "Pedido 1042" [tech: nestjs, stereotype: "En espera", width: 220]
 pay "Pago" [icon: payment, stereotype: "Sin empezar", width: 220]
@@ -435,7 +435,7 @@ animate scene
 
 | Opción | Valores | Sin ella |
 |---|---|---|
-| `with` | `fade`: se va el anterior y llega el nuevo; `type`: letra por letra; `flip`: se da vuelta | `fade` |
+| `with` | `fade`: desaparece el anterior y aparece el nuevo; `type`: letra por letra; `flip`: se da vuelta | `fade` |
 | `on` | `title` o `subtitle` | `subtitle` |
 
 - Una forma libre tiene un solo texto, y `write` cambia ese.
@@ -447,7 +447,7 @@ animate scene
 Para un diagrama grande: acércate a lo que está pasando. La vista nunca sale del dibujo.
 
 ```oak animated
-architecture right format 3
+architecture right format 4
 
 packet pedido "Pedido" [shape: pill, color: amber, size: 20]
 
@@ -492,10 +492,10 @@ animate scene
 
 ## Mensajes de una secuencia
 
-Con `format 3`, un paquete puede viajar por los mensajes de una [secuencia](types/sequence.md), y `set` puede marcar a quién participa.
+Un paquete puede viajar por los mensajes de una [secuencia](types/sequence.md), y `set` puede marcar a quién participa. Esto necesita `format 3` o superior.
 
 ```oak animated
-sequence format 3
+sequence format 4
 
 packet consulta "GET /carro" [shape: pill, color: amber, size: 20]
 packet respuesta "200" [shape: pill, color: green, size: 20]
@@ -527,7 +527,7 @@ animate scene
 - Un `send` toma el siguiente mensaje entre esos dos, en el orden del archivo. Cuando no quedan más, vuelve a empezar por el primero.
 - Una respuesta puede ir en contra de un mensaje: si no hay un mensaje en esa dirección, el paquete vuelve por el otro.
 
-## Con cada modo
+## Acciones con cada modo
 
 Las mismas acciones se pueden reproducir con otro modo de [`animate`](animation.md#el-bloque-animate):
 
@@ -541,13 +541,13 @@ Las mismas acciones se pueden reproducir con otro modo de [`animate`](animation.
 
 `carry`, y `motion` en una pieza, se mueven en todos, y `once` no los detiene. Lo mismo pasa con una flecha con `motion: dot`, `dashes` o `glow`.
 
-## Sin movimiento
+## El dibujo sin movimiento
 
 Un dibujo fijo es el diagrama completo, como está antes de la primera acción. Están todas las piezas, también las que un `show` trae después. No hay paquetes ni textos de los pasos.
 
-Una persona que [pide menos movimiento](animation.md#reprodúcela) ve lo mismo. Por eso, el diagrama también tiene que decir lo importante sin su escena.
+Una persona que [pide menos movimiento](animation.md#reproduce-y-detén-una-animación) ve lo mismo. Por eso, el diagrama también tiene que decir lo importante sin su escena.
 
-## Quién gana
+## Qué cambio gana
 
 Si dos cosas cambian la misma propiedad de la misma pieza, se ve la más fuerte. De la más débil a la más fuerte:
 
@@ -575,6 +575,6 @@ Un nombre que no existe, o un `send` entre dos piezas sin conexión, no detiene 
 | puntos de una animación | 20 |
 | `zoom` de la cámara | de 1 a 4 |
 
-Los otros números están en [Límites](limits.md#lo-que-tú-defines).
+Los otros números están en [Límites](limits.md#límites-de-lo-que-defines).
 
 En las recetas hay dos escenas completas para copiar: [un pedido que viaja](recipes.md#enviar-un-pedido-como-paquete) y [una alarma que late](recipes.md#mostrar-una-alarma-que-late).

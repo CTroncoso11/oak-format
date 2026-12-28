@@ -16,7 +16,7 @@ Los estados de una cosa y qué la mueve de uno a otro. Úsalo para un pedido, un
 Un pedido que va de abierto a pagado o cancelado.
 
 ```oak
-state right
+state right format 4
 start
 state open "Abierto" [entry: "reservar el stock"]
 state paying "Pagando"
@@ -54,7 +54,7 @@ Una etiqueta que empieza con `[` necesita comillas: `a -> b : "[pagado]"`.
 ## Todos los tipos de estado
 
 ```oak
-state right
+state right format 4
 state a "state" [entry: "beep", do: "wait", exit: "log"] @ 0,0
 start b @ 210,30
 end c @ 320,30
@@ -103,7 +103,7 @@ shape t11 text "terminate" [width: 100, align: center] @ 440,220
 Los estados indentados bajo un estado están dentro de él. Entonces el de afuera es un estado compuesto.
 
 ```oak
-state right
+state right format 4
 aspect 2
 
 start @ 0,128
@@ -132,7 +132,7 @@ hold -> lost : nunca
 `fork` inicia caminos que corren juntos, `join` los espera y `choice` toma un solo camino.
 
 ```oak
-state right
+state right format 4
 
 start @ 0,128
 state received "Recibido" @ 70,116

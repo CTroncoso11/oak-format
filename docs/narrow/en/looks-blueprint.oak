@@ -1,0 +1,23 @@
+architecture down format 4
+iconColor brand
+
+color line "#3b74e0"
+color cyan "#0e8f97"
+style node [fill: "#eef4ff", stroke: line, radius: 0, font: mono, shadow: none, weight: 1.4]
+style .built [fill: "#d2f1f0", stroke: cyan, weight: 2.4]
+style .draft [fill: "#ffffff", line: dashed]
+style edge [color: line, weight: 1.6]
+style .later [line: dashed]
+
+lb "LB-01" [tech: aws.alb, class: built, stereotype: "balancer"]
+zone za "Zone A" [note: "built"]
+  web1 "WEB-A" [tech: aws.ecs, class: built, stereotype: "containers"]
+  db1 "DB-A" [tech: aws.rds, class: built, stereotype: "database"]
+zone zb "Zone B" [note: "phase 2"]
+  web2 "WEB-B" [tech: aws.ecs, class: draft, stereotype: "containers"]
+  db2 "DB-B" [tech: aws.rds, class: draft, stereotype: "database"]
+
+lb -> web1 : 8080
+lb -> web2 : 8080 [class: later]
+web1 -> db1 : 5432
+web2 -> db2 : 5432 [class: later]

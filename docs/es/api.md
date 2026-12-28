@@ -10,7 +10,7 @@ Todas las funciones de `oak-format`, con sus opciones, lo que devuelven y sus er
 - [mount](#mount)
 - [run](#run)
 - [paint](#paint)
-- [El elemento](#el-elemento)
+- [El elemento oak-diagram](#el-elemento-oak-diagram)
 - [React](#react)
 - [Errores](#errores)
 - [Tipos](#tipos)
@@ -47,9 +47,9 @@ Con la etiqueta script están en la variable `oak`: `oak.render(…)`.
 | `selector` | un selector CSS | `pre.oak, pre > code.language-oak` | `run` |
 
 - `lang` es el idioma de los errores, de los botones y de las palabras que un dibujo escribe solo. Si el diagrama tiene su propio `lang`, ese gana para sus palabras.
-- `animated` reproduce el bloque [`animate`](animation.md) del diagrama. Si no hay, o si no tiene preset, las flechas corren; pero los pasos con [acciones](scenes.md) se reproducen como `scene`. Una flecha con su propio [`motion`](animation.md#una-flecha-que-se-mueve) o con su propio paquete lo conserva.
+- `animated` reproduce el bloque [`animate`](animation.md) del diagrama. Si no hay, o si no tiene modo, las flechas corren; pero los pasos con [acciones](scenes.md) se reproducen como `scene`. Una flecha con su propio [`motion`](animation.md#una-flecha-que-se-mueve) o con su propio paquete lo conserva.
 - `controls: false` oculta los botones, también los de los escenarios. `interactive: false` deja el diagrama quieto: sin zoom, sin arrastrar, sin botones y sin nada que tocar.
-- `onTap`, `onScenario` y `onBody` te dicen [lo que hace una persona](interaction.md#sabe-lo-que-hace-una-persona): el id de la pieza, cómo terminó el escenario, y el cuerpo con todo su texto.
+- `onTap`, `onScenario` y `onBody` te dicen [lo que hace una persona](interaction.md#sabe-lo-que-hace-una-persona-en-tu-código): el id de la pieza, cómo terminó el escenario, y el cuerpo con todo su texto.
 - Una `page` que no existe da la primera página.
 - El tema light tiene letras oscuras. Para un SVG o un canvas en una página oscura, escribe `theme: 'dark'` o `background: 'solid'`.
 
@@ -64,7 +64,7 @@ Lee el texto. Nunca lanza un error. Lo que está mal viene en `errors`.
 ```ts
 import { parse } from 'oak-format';
 
-const { data, errors } = parse(`flow
+const { data, errors } = parse(`flow format 4
 a "Pedido"
 b "Pagado"
 a -> b`);
@@ -111,14 +111,14 @@ const tidy = (text: string): string => stringify(parse(text).data);
 
 Siempre escribe de la misma forma. Los comentarios con `#` se pierden.
 
-En un objeto, los [colores y estilos](styles.md#tus-propios-colores-y-estilos) son los campos `format`, `colors` y `styles`: `{ type: 'flow', format: 2, colors: { marca: '#c33c00' }, styles: { '.critico': { order: 1, fill: 'marca' } }, … }`. `order` es el lugar del estilo: gana el mayor.
+En un objeto, los [colores y estilos](styles.md#tus-propios-colores-y-estilos) son los campos `format`, `colors` y `styles`: `{ type: 'flow', format: 4, colors: { marca: '#c33c00' }, styles: { '.critico': { order: 1, fill: 'marca' } }, … }`. `order` es el lugar del estilo: gana el mayor.
 
 Lo que hace una [escena](scenes.md) está en los campos `packets`, `motions` e `icons`, y en `actions` de cada paso de `animate`. Una acción que espera a otra está en el `then` de esa otra. Los tiempos son milisegundos enteros:
 
 ```ts
 import { parse } from 'oak-format';
 
-const { data } = parse(`flow format 2
+const { data } = parse(`flow format 4
 packet pedido "Pedido"
 a "Tienda"
 b "API"
@@ -131,7 +131,7 @@ animate scene
 
 Aquí `actions` es `[{ do: 'send', packet: 'pedido', path: ['a', 'b'], overMs: 1000, then: [{ do: 'set', on: 'b', look: { fill: 'green' } }] }]`.
 
-Con `format 3` están también los campos `datasets`, `bodies`, `taps`, `scenarios`, `traces` y `heat`. `parse` te muestra cómo es cada uno.
+Con `format 3` o superior están también los campos `datasets`, `bodies`, `taps`, `scenarios`, `traces` y `heat`. `parse` te muestra cómo es cada uno.
 
 ## render
 
@@ -146,7 +146,7 @@ En Node, el mismo texto da siempre el mismo SVG. Si pones ese SVG dos veces en u
 ```ts
 import { render } from 'oak-format';
 
-const { svg, width, height, warnings } = await render(`flow
+const { svg, width, height, warnings } = await render(`flow format 4
 a "Pedido"
 b "Pagado"
 a -> b`, { theme: 'dark' });
@@ -174,7 +174,7 @@ Recibes el visor de inmediato, antes de que el dibujo esté listo:
 | `zoomTo(scale)` | hace zoom en el centro; `1` es el tamaño propio, `8` es el máximo |
 | `play(preset?)` | empieza la animación: `'build'`, `'walkthrough'`, `'pulse'`, `'scene'`, o la del diagrama |
 | `stop()` | termina la animación |
-| `playScenario(id?)` | corre un [escenario](interaction.md#escenarios) por su id, o todos seguidos |
+| `playScenario(id?)` | corre un [escenario](interaction.md#escenarios-varias-historias) por su id, o todos seguidos |
 | `destroy()` | quita el diagrama; llámalo cuando quites el elemento |
 
 `play('scene')` muestra el diagrama completo y reproduce las [acciones](scenes.md) de sus pasos. Sin acciones, solo ves los textos de los pasos, y lo que siempre se mueve.
@@ -205,7 +205,7 @@ Un bloque puede tener sus propias opciones, con `data-` antes del nombre. Ganan 
 
 ```html
 <pre class="oak" data-theme="dark" data-controls="false">
-flow right
+flow right format 4
 a "Pedido"
 b "Pagado"
 a -> b
@@ -232,13 +232,13 @@ export async function toPng(text: string): Promise<string> {
 }
 ```
 
-## El elemento
+## El elemento oak-diagram
 
 `<oak-diagram>` toma el texto que tiene dentro, o la dirección de un archivo en `src`.
 
 ```html
 <oak-diagram theme="dark" controls="false">
-flow right
+flow right format 4
 a "Pedido"
 b "Pagado"
 a -> b

@@ -1,8 +1,8 @@
-# Wireframe
+# Screens (wireframe)
 
 A quick sketch of a screen. Use it to agree on what a screen has before someone designs it. It is not a design: the colours and the sizes are fixed.
 
-- [A screen](#a-screen)
+- [A first screen](#a-first-screen)
 - [Forms, navigation and data](#forms-navigation-and-data)
 - [A desktop screen](#a-desktop-screen)
 - [A dialog](#a-dialog)
@@ -10,12 +10,12 @@ A quick sketch of a screen. Use it to agree on what a screen has before someone 
 - [Attributes](#attributes)
 - [Traps](#traps)
 
-## A screen
+## A first screen
 
 Each `screen` has its controls indented below it. Several screens go side by side.
 
 ```oak
-wireframe
+wireframe format 4
 device phone
 screen "Pay"
   navbar My shop
@@ -43,7 +43,7 @@ screen "Done"
 Almost all the controls, on three phone screens.
 
 ```oak
-wireframe
+wireframe format 4
 device phone
 
 screen "Forms"
@@ -102,7 +102,7 @@ screen "Data and media"
 `row` puts controls side by side, `column` puts them one below the other, `card` and `section` group them.
 
 ```oak
-wireframe
+wireframe format 4
 device desktop
 
 screen "Orders"
@@ -132,7 +132,7 @@ screen "Orders"
 A `modal` covers the screen. Its `items` are its buttons; the last one is the main one.
 
 ```oak
-wireframe
+wireframe format 4
 device tablet
 
 screen "Delete"
@@ -150,8 +150,8 @@ screen "Delete"
 
 | Control | What `items`, the text and `value` do |
 |---|---|
-| `row`, `column` | boxes for other controls, side by side or one below the other |
-| `card`, `section` | boxes for other controls, with the text as their title |
+| `row`, `column` | areas for other controls, side by side or one below the other |
+| `card`, `section` | areas for other controls, with the text as their title |
 | `modal` | the text is the title; `items` are the buttons |
 | `navbar` | the text is the brand; `items` are the links, and a phone shows a menu button in their place |
 | `sidebar` | the text is the title; `items` are the entries, the first one marked |
@@ -167,7 +167,7 @@ screen "Delete"
 | `input`, `textarea`, `select`, `search`, `datepicker` | the first item is the label above; the text is what is written in the field |
 | `checkbox`, `radio`, `toggle` | the text, or several options in `items`; `checked` marks the first one |
 | `slider`, `progress` | `value` from 0 to 100 |
-| `image`, `video`, `map` | a box of a `height` |
+| `image`, `video`, `map` | an area of a `height` |
 | `avatar`, `icon` | the name next to the picture, or an [icon](../icons.md#icons) |
 | `chart` | `items` are numbers: the height of each bar |
 | `list` | each item is `"title\|subtitle\|value"` |
@@ -194,7 +194,7 @@ A badge in a table has a colour only for these words: `pagado`, `activo`, `compl
 - A control goes inside a `screen`.
 
 ```oak invalid
-wireframe
+wireframe format 4
 button Go
 ```
 

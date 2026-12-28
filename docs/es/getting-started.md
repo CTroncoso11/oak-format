@@ -3,19 +3,19 @@
 Pon tu primer diagrama en una página: con una etiqueta script, con npm, en React o en Node.
 
 - [Pruébalo sin instalar](#pruébalo-sin-instalar)
-- [Conseguir la biblioteca](#conseguir-la-biblioteca)
+- [Instala la biblioteca](#instala-la-biblioteca)
 - [Una página web, sin herramientas](#una-página-web-sin-herramientas)
-- [El elemento propio](#el-elemento-propio)
+- [El elemento oak-diagram](#el-elemento-oak-diagram)
 - [Con npm y un empaquetador](#con-npm-y-un-empaquetador)
 - [React](#react)
 - [Node](#node)
-- [¿Cuál uso?](#cuál-uso)
+- [Elige la forma de usarlo](#elige-la-forma-de-usarlo)
 
 ## Pruébalo sin instalar
 
 Abre el [editor de Oak](https://editor.openarchkit.dev). Puedes entrar como invitado, sin una cuenta. Pega el texto de cualquier ejemplo de esta guía y cámbialo: el dibujo sigue lo que escribes. Después vuelve aquí para ponerlo en tu página.
 
-## Conseguir la biblioteca
+## Instala la biblioteca
 
 ```sh
 npm install oak-format
@@ -33,7 +33,7 @@ npm install oak-format
 <html lang="es">
   <meta charset="utf-8">
   <pre class="oak">
-flow right
+flow right format 4
 order "Tomar el pedido"
 pay "Cobrar la tarjeta"
 order -> pay
@@ -64,20 +64,20 @@ El script también crea la variable `oak`, con todas las funciones. Para decidir
 <div id="here"></div>
 <script src="oak/oak-format.js" data-manual></script>
 <script>
-  oak.mount(document.querySelector('#here'), `flow right
+  oak.mount(document.querySelector('#here'), `flow right format 4
 a "Pedido"
 b "Pagado"
 a -> b`);
 </script>
 ```
 
-## El elemento propio
+## El elemento oak-diagram
 
 El mismo script te da el elemento `<oak-diagram>`. Escribe el texto dentro:
 
 ```html
 <oak-diagram theme="dark">
-flow right
+flow right format 4
 a "Pedido"
 b "Pagado"
 a -> b
@@ -103,7 +103,7 @@ import { mount } from 'oak-format';
 
 const place = document.querySelector<HTMLElement>('#diagram');
 if (place) {
-  mount(place, `flow right
+  mount(place, `flow right format 4
 a "Pedido"
 b "Pagado"
 a -> b`);
@@ -121,7 +121,7 @@ Con Vite, webpack o Next.js no hay nada que configurar. El motor y los íconos q
 ```tsx
 import { OakDiagram } from 'oak-format/react';
 
-const text = `flow right
+const text = `flow right format 4
 a "Pedido"
 b "Pagado"
 a -> b`;
@@ -143,7 +143,7 @@ En Node no hay página, así que funcionan estas: `render`, `validate`, `parse` 
 import { writeFile } from 'node:fs/promises';
 import { render } from 'oak-format';
 
-const { svg } = await render(`flow right
+const { svg } = await render(`flow right format 4
 a "Pedido"
 b "Pagado"
 a -> b`, { background: 'solid' });
@@ -153,7 +153,7 @@ await writeFile('pedido.svg', svg);
 
 En Node los mensajes están en español. Con `lang: 'en'` están en inglés. Necesitas Node 20.16 o posterior, o 22.3 o posterior. `mount`, `run`, `paint` y `<oak-diagram>` necesitan un navegador.
 
-## ¿Cuál uso?
+## Elige la forma de usarlo
 
 | Quieres | Usa |
 |---|---|

@@ -1,0 +1,34 @@
+# animated
+architecture down format 4
+
+packet alarm "!" [color: red, size: 24]
+motion shake 450ms
+  at 25% [x: -6]
+  at 75% [x: 6]
+
+style node [radius: 12, shadow: soft]
+style edge [weight: 2]
+
+web "Web" [tech: react]
+api "API" [tech: nestjs]
+queue "Queue" [tech: rabbitmq]
+person "On call" [icon: user, stereotype: "at night"]
+worker "Worker" [tech: python]
+db "Orders" [tech: postgres]
+web -> api
+api -> queue
+queue -> worker
+worker -> db
+worker -> person [color: red]
+
+animate scene
+  step : "The whole system" hold 1500ms
+  step : "The worker stops" hold 3s
+    camera worker [zoom: 2, over: 900ms]
+      set worker [stroke: red, fill: "#fdecec", weight: 3]
+      play shake on worker [times: 2]
+  step : "The person on call gets the alarm" hold 3s
+    camera follow alarm [zoom: 1.7]
+    send alarm worker -> person [over: 1600ms, delay: 300ms]
+  step : "And we see everything again" hold 3s
+    camera all [over: 900ms]

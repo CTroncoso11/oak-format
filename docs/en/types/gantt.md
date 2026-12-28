@@ -1,19 +1,19 @@
-# Gantt
+# Dates (gantt)
 
 Tasks, dates and what waits for what. Use it for a plan with a calendar: a release, an event, a move. For steps without dates, use a [flow](flow.md).
 
-- [A plan](#a-plan)
+- [A first plan](#a-first-plan)
 - [Tasks](#tasks)
 - [Status, progress and owners](#status-progress-and-owners)
 - [Lines about the plan](#lines-about-the-plan)
 - [The time scale](#the-time-scale)
-- [Play it](#play-it)
+- [Animate the plan](#animate-the-plan)
 - [Traps](#traps)
 
-## A plan
+## A first plan
 
 ```oak
-gantt
+gantt format 4
 today 2027-01-20
 workdays
 holidays 2027-01-01
@@ -60,7 +60,7 @@ A section takes `color` and `collapsed`. A collapsed section shows only its summ
 The status changes how a bar is drawn. `progress` fills a part of it.
 
 ```oak
-gantt
+gantt format 4
 today 2027-03-17
 workdays
 workload
@@ -108,7 +108,7 @@ section "Closed" [color: amber, collapsed]
 The engine picks days, weeks or months from the length of the plan. `scale` forces one.
 
 ```oak
-gantt
+gantt format 4
 scale month
 today 2027-03-17
 summaries
@@ -123,12 +123,12 @@ section "Year"
 
 With `scale auto`, a plan up to 45 days shows days, up to 200 days shows weeks, and a longer one shows months.
 
-## Play it
+## Animate the plan
 
 With [`animate`](../animation.md), the tasks appear step by step. A step names tasks by their id, and can have a text.
 
 ```oak animated
-gantt
+gantt format 4
 today 2027-03-17
 workdays
 
@@ -153,7 +153,7 @@ animate build 9s
 - A date is `YYYY-MM-DD`.
 
 ```oak invalid
-gantt
+gantt format 4
 section "Build"
   api "API" [duration: 1w]
   web "Web" [after: design, duration: 1w]

@@ -1,17 +1,17 @@
-# Git graph
+# Branches (gitgraph)
 
 Branches, commits and merges. Use it to explain how a team works with Git, or what happened to a release.
 
-- [A graph](#a-graph)
-- [The lines](#the-lines)
+- [A first git graph](#a-first-git-graph)
+- [Lines of a graph](#lines-of-a-graph)
 - [Kinds of commit](#kinds-of-commit)
 - [Top to bottom](#top-to-bottom)
 - [Traps](#traps)
 
-## A graph
+## A first git graph
 
 ```oak
-gitgraph
+gitgraph format 4
 commit First version [tag: v1.0]
 branch old
 checkout main
@@ -28,7 +28,7 @@ commit Undo the banner [reverse]
 
 ![A main branch, a login branch that is merged and an old branch with a cherry-pick](../../images/en/type-gitgraph.svg)
 
-## The lines
+## Lines of a graph
 
 | Line | What it does |
 |---|---|
@@ -44,7 +44,7 @@ commit Undo the banner [reverse]
 Each commit can have an `id`, a `tag` and a `kind`.
 
 ```oak
-gitgraph
+gitgraph format 4
 mainBranch "trunk"
 commit Start [id: a1, tag: v1.0]
 commit Normal [kind: normal]
@@ -77,7 +77,7 @@ A word alone is also good: `commit Undo [reverse]`.
 `gitgraph down` draws the history from top to bottom.
 
 ```oak
-gitgraph down
+gitgraph down format 4
 commit First [tag: v1.0]
 branch login
 commit Login page
@@ -97,7 +97,7 @@ A commit without a message shows a short code in its place.
 - A branch cannot be merged into itself.
 
 ```oak invalid
-gitgraph
+gitgraph format 4
 commit First
 branch login
 merge login

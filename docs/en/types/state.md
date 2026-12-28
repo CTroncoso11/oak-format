@@ -1,4 +1,4 @@
-# State
+# States (state)
 
 The states of one thing and what moves it from one to the next. Use it for an order, a ticket or a connection. If you want the steps of a process, use a [flow](flow.md).
 
@@ -16,7 +16,7 @@ The states of one thing and what moves it from one to the next. Use it for an or
 An order that goes from open to paid or cancelled.
 
 ```oak
-state right
+state right format 4
 start
 state open "Open" [entry: "reserve the stock"]
 state paying "Paying"
@@ -54,7 +54,7 @@ A label that starts with `[` needs quotes: `a -> b : "[paid]"`.
 ## All the kinds of state
 
 ```oak
-state right
+state right format 4
 state a "state" [entry: "beep", do: "wait", exit: "log"] @ 0,0
 start b @ 210,30
 end c @ 320,30
@@ -103,7 +103,7 @@ shape t11 text "terminate" [width: 100, align: center] @ 440,220
 States indented below a state are inside it. Then the outer one is a composite state.
 
 ```oak
-state right
+state right format 4
 aspect 2
 
 start @ 0,128
@@ -132,7 +132,7 @@ hold -> lost : never
 `fork` starts paths that run together, `join` waits for them and `choice` takes one path.
 
 ```oak
-state right
+state right format 4
 
 start @ 0,128
 state received "Received" @ 70,116

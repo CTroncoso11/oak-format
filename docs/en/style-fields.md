@@ -1,4 +1,4 @@
-# Style fields: the reference
+# Style fields
 
 All the fields of a look, with their values and limits, and the things that you need less often. To start, read [Styles and colours](styles.md).
 
@@ -18,7 +18,7 @@ All the fields of a look, with their values and limits, and the things that you 
 
 ## Who takes what
 
-Here, “a piece” is a piece of flow, architecture or state, a table of er or a class of class.
+The column “A piece” is for pieces of flow, architecture or state, tables of er and classes of class.
 
 | Field | A piece | A connection | A relation of er or class | A [free shape](shapes-and-comments.md#free-shapes) | A free arrow |
 |---|---|---|---|---|---|
@@ -39,15 +39,15 @@ Here, “a piece” is a piece of flow, architecture or state, a table of er or 
 
 - In er and class, the line and its ends say the kind of the relation. So `line`, `dash`, `start` and `end` are an error in a relation and in `style edge`. If they come from a `class`, they do nothing.
 - In a free shape, `fill` only turns the inside on or off. The colour goes in `color`. In the shape and in `style shape` you can also write `fill` alone, `on` or `off`. In a style with a name write `true` or `false`: there, `on` is the name of a colour.
-- In a style with a name, a field that an element does not take does nothing. In `style node`, `style edge` and `style shape` it is an error.
+- In a style with a name, a field that a piece does not take does nothing. In `style node`, `style edge` and `style shape` it is an error.
 - `status`, `z`, `rotate`, the sizes and the icons are written in each piece. A [template](format4.md#templates) can carry them, and a style cannot.
 - Zones, lanes and namespaces take [none of these fields](#zones).
 
 ## Who wins, and what goes in a style
 
-**Who wins**, from the weakest to the strongest: the theme, the `kind` and the `status`; then `style node`, `style edge` or `style shape`; then the styles of `class`, in the order of their lines in the file; then the fields of its [template](format4.md#templates); then what the element says itself.
+**Which value wins**, from the weakest to the strongest: the theme, the `kind` and the `status`; then `style node`, `style edge` or `style shape`; then the styles of `class`, in the order of their lines in the file; then the fields of its [template](format4.md#templates); then what the piece says itself.
 
-**What goes in a style.** All the fields of the table [who takes what](#who-takes-what). Each element takes only what it knows, so one style can dress a box and an arrow. `rotate`, `z`, positions, sizes, icons and texts do not go in a style.
+**What goes in a style.** All the fields of the table [who takes what](#who-takes-what). Each piece takes only what it knows, so one style can dress a box and an arrow. `rotate`, `z`, positions, sizes, icons and texts do not go in a style.
 
 - Without `format 2` nothing changes: a box can still have the name `color` or `style`.
 - In gantt, sequence, mindmap, gitgraph, chart and wireframe, styles work only on the free shapes.
@@ -58,8 +58,8 @@ Here, “a piece” is a piece of flow, architecture or state, a table of er or 
 
 Two more digits at the end of a colour say how much it covers: `00` is nothing and `ff` is all. `#rrggbbaa` is the long form and `#rgba` is the short one: `"#2f6db580"` is a blue that covers half.
 
-- Only the inside and the border take it: `fill`, `fillTo` and `stroke`. They take it in an element, in a [style](styles.md#your-own-colours-and-styles), in a `set` and, without `fillTo`, in the frames of [your own animations](scenes.md#your-own-animations).
-- The text, the connections, the free shapes, the packets and the shadows take only solid colours. With transparency they give a [problem](limits.md#common-errors). A name of a transparent colour is drawn solid there, with a notice.
+- Only the inside and the border take it: `fill`, `fillTo` and `stroke`. They take it in a piece, in a [style](styles.md#your-own-colours-and-styles), in a `set` and, without `fillTo`, in the frames of [your own animations](scenes.md#your-own-animations).
+- The text, the connections, the free shapes, the packets and the shadows take only solid colours. With transparency they give a [problem](limits.md#common-errors). A name of a transparent colour is drawn solid there, with a warning.
 - The text of a transparent box is dark or white by the colour that you see: the one of the box over the paper of the theme. If the box is over something else, such as a dark zone, write `textColor`.
 - `opacity` is another thing: it makes all the piece pale, with its text. The two can go together.
 
@@ -75,7 +75,7 @@ Two more digits at the end of a colour say how much it covers: `00` is nothing a
 
 ## Corners and borders
 
-They need `format 2`. [See them drawn](styles.md#corners-borders-and-gradients).
+They need `format 2` or higher. [See them drawn](styles.md#corners-borders-and-gradients).
 
 | Field | Values |
 |---|---|
@@ -88,14 +88,14 @@ They need `format 2`. [See them drawn](styles.md#corners-borders-and-gradients).
 | `opacity` | 0 to 1: with `0` you do not see the piece |
 
 - `radius` works only on boxes. A decision, a note, a `box3d`, a `start` and an `end` keep their form.
-- If an element has `line` and `dash`, `dash` wins. But the `line` of an element wins over the `dash` of its style.
+- If a piece has `line` and `dash`, `dash` wins. But the `line` of a piece wins over the `dash` of its style.
 - Over two colours, the text is dark or white by the average of both. If you cannot read it, write `textColor`.
 
 ## Shadow and turn
 
-[See them drawn](styles.md#shadow-and-turn). Not every element takes them:
+[See them drawn](styles.md#shadow-and-turn). Not every piece takes them:
 
-| Element | `shadow` | `rotate` |
+| Piece | `shadow` | `rotate` |
 |---|---|---|
 | a piece of flow, architecture or state | yes | yes |
 | a table of er, a class of class | yes | yes |
@@ -112,10 +112,10 @@ They need `format 2`. [See them drawn](styles.md#corners-borders-and-gradients).
 
 ## Your own shadow
 
-It needs `format 2`.
+It needs `format 2` or higher.
 
 ```oak
-flow right format 2
+flow right format 4
 a "Below" [shadowColor: blue, shadowY: 12, shadowBlur: 20, shadowOpacity: 0.5]
 b "To one side" [shadow: hard, shadowColor: amber, shadowX: 10, shadowY: 10]
 c "All around" [shadowColor: green, shadowX: 0, shadowY: 0, shadowBlur: 28, shadowOpacity: 0.7]
@@ -147,7 +147,7 @@ What you do not write comes from the `shadow` of the piece. Without `shadow`, it
 ## Lines
 
 ```oak
-flow right
+flow right format 4
 a "Shop"
 b "API"
 c "Bank"
@@ -176,26 +176,26 @@ These fields work in flow, architecture and state. `route`, `motion` and `speed`
 
 ## Thick lines, dashes and heads
 
-A number in `weight` and the fields of this table need `format 2`.
+A number in `weight` and the fields of this table need `format 2` or higher.
 
 ```oak
-flow right format 2
+flow right format 4
 a "Shop"
 b "Orders"
 c "Bank"
 d "Mail"
 a -> b : a number [weight: 6]
 b -> c : your own dashes [weight: 3, dash: [2, 8], color: blue]
-c -> d : a big head [headSize: 2.5]
+c -> d : a big arrow head [headSize: 2.5]
 ```
 
-![Three arrows: a very thick one, a blue one made of points, and a thin one with a big head](../images/en/styles-lines.svg)
+![Three arrows: a very thick one, a blue one made of points, and a thin one with a big arrow head](../images/en/styles-lines.svg)
 
 | Field | Values |
 |---|---|
-| `weight` | also a number, from 0.5 to 24 pixels. The head grows with it, and the label stays beside the line |
+| `weight` | also a number, from 0.5 to 24 pixels. The arrow head grows with it, and the label stays beside the line |
 | `dash` | your own dashes, `[line, gap]`: 2 to 6 numbers, from 0.5 to 64 pixels |
-| `headSize` | how many times bigger the head is: 0.5 to 4 |
+| `headSize` | how many times bigger the arrow head is: 0.5 to 4 |
 | `opacity` | 0 to 1 |
 | `travel` | `forward`, `back`, `both`: the way of an [arrow that moves](animation.md#one-arrow-that-moves) with `dashes`, `dot` or `carry` |
 | `carry`, `every` | a [packet that always passes](scenes.md#packets) through the connection, and the time between two of them |
@@ -213,7 +213,7 @@ The names of `weight` in pixels:
 `start` is the end where the line leaves, and `end` is the one where it arrives.
 
 ```oak
-flow right
+flow right format 4
 a "start" [w: 90, h: 560, fill: "#ffffff00"]
 b "end" [w: 90, h: 560, fill: "#ffffff00"]
 a -> b : none [end: none]
@@ -243,7 +243,7 @@ a -> b : cf-zero-many [start: cf-zero-many, end: cf-zero-many]
 A zone is the place where the pieces are. It has no colours of its own to write: you choose its `kind`, and the colours come with it.
 
 ```oak
-architecture right
+architecture right format 4
 zone office "plain"
   user "Buyer" [icon: user, stereotype: "a person"]
 zone cloud "gcp" [kind: gcp]
@@ -328,6 +328,6 @@ The same look on both pages is in [Put a look in a package](looks.md#put-a-look-
 `palette name "#light" "#dark"`. The name is one of the six: `teal`, `green`, `amber`, `red`, `gray`, `blue`. The two colours are solid.
 
 - The name changes everywhere in the file, also in the lines. A pale tone is good for the inside of a box and bad for an arrow, so give the lines a `color` with a middle tone, as here.
-- If the text of a tone has a contrast below 4.5, there is a notice with the number.
+- If the text of a tone has a contrast below 4.5, there is a warning with the number.
 - `palette` goes only inside a `package`. Outside, that line is read as a box with the name `palette`.
 - A `color` has one tone only. It is the same on both pages.

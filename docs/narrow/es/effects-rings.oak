@@ -1,0 +1,25 @@
+# animated
+architecture down format 4
+
+motion uno 1600ms [ripple: 1]
+motion tres 1600ms [ripple: 3]
+motion cinco 1600ms [ripple: 5]
+motion luz 1600ms [shine]
+motion ambos 1600ms [ripple: 2, shine]
+
+style node [radius: 14, shadow: soft]
+a "ripple: 1" [lines: ["un anillo"], stroke: blue, fill: "#e0f2fe", w: 130] @ 0,0
+b "ripple: 3" [lines: ["tres anillos"], stroke: blue, fill: "#e0f2fe", w: 130] @ 200,0
+c "ripple: 5" [lines: ["el máximo"], stroke: blue, fill: "#e0f2fe", w: 130] @ 0,120
+d "shine" [lines: ["una banda de luz"], stroke: teal, fill: "#0b4f59", w: 130] @ 200,120
+e "ripple y shine" [lines: ["los dos juntos"], stroke: amber, fill: "#fff1e8", w: 130] @ 0,240
+f "En una flecha" [lines: ["desde su mitad"], stroke: green, fill: "#e4f3e9", w: 130] @ 200,240
+e -> f [weight: 2, color: green, motion: tres]
+
+animate scene
+  step hold 2600ms
+    play uno on a [delay: 300ms]
+    play tres on b [delay: 300ms]
+    play cinco on c [delay: 300ms]
+    play luz on d [delay: 300ms]
+    play ambos on e [delay: 300ms]

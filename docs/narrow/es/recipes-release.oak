@@ -1,0 +1,42 @@
+# animated
+architecture down format 4
+iconColor brand
+
+style .card [radius: 14, shadow: soft, weight: 1.8]
+style .old [class: card, fill: "#f0eee9", stroke: "#8a8f94"]
+style .new [class: card, fill: "#e4f3e9", stroke: "#2f7d46"]
+style edge [weight: 2, color: teal]
+
+transition rise 700ms
+  at 0% [y: 44, scale: 0.9, opacity: 0, blur: 8]
+motion cheer 1200ms [burst: 12, burstFigure: star, burstColor: amber, ripple: 2]
+  at 35% [scale: 1.08, ease: out]
+effect healthy target
+  set target [glow: 14, weight: 3]
+  play cheer on target
+
+packet visit [color: amber, size: 14, trail]
+
+users "Clientes" [icon: user, stereotype: "en la web", class: card, w: 125]
+lb "Entrada" [tech: nginx, class: card, w: 125]
+v1 "Tienda 1.8" [tech: docker, class: old, w: 125]
+v2 "Tienda 2.0" [tech: docker, class: new, w: 125]
+db "Pedidos" [tech: postgres, class: card, w: 125]
+
+users -> lb -> v1 -> db
+lb -> v2 -> db
+
+animate scene
+  step : "Hoy todos usan la versión 1.8" hold 2500ms
+    send visit users -> lb -> v1 -> db [count: 3, every: 300ms, over: 1600ms]
+  step : "La versión 2.0 sube a su lado" hold 2200ms
+    show v2 [with: rise]
+      show lb -> v2 [with: draw]
+      show v2 -> db [with: draw]
+  step : "La primera visita sale bien" hold 2500ms
+    send visit users -> lb -> v2 -> db [over: 1600ms]
+      run healthy on v2
+  step : "La versión 1.8 desaparece" hold 5s
+    hide lb -> v1, v1 -> db [with: draw]
+    hide v1 [with: rise, delay: 300ms]
+      send visit users -> lb -> v2 -> db [count: 3, every: 300ms, over: 1600ms]

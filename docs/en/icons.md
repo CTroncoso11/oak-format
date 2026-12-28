@@ -6,7 +6,7 @@ Put the icon of a technology, a brand, a cloud service or your own `.svg` in you
 - [Technologies](#technologies)
 - [Icons](#icons)
 - [The built-in icons](#the-built-in-icons)
-- [Find a name](#find-a-name)
+- [Find an icon name](#find-an-icon-name)
 - [Your own icons](#your-own-icons)
 - [Colour of the icons](#colour-of-the-icons)
 
@@ -15,7 +15,7 @@ Put the icon of a technology, a brand, a cloud service or your own `.svg` in you
 `tech` names a technology. `icon` names a picture.
 
 ```oak
-architecture right
+architecture right format 4
 iconColor brand
 app "Mobile app" [icon: mobile]
 api [tech: nestjs]
@@ -64,20 +64,20 @@ In a drawing in English, the titles of the general technologies depend on the ty
 | Built in | the name alone | `[icon: db]` |
 | Brands, from [Simple Icons](https://simpleicons.org) | `si:` and the name of the brand | `[icon: "si:github"]` |
 | Cloud services, with their official icon | `cloud:`, the cloud and the service | `[icon: "cloud:gcp-cloudrun"]` |
-| Libraries of products, from the files of their owners | the library, `:` and the name of the piece | `[icon: "aws4:lambda"]` |
-| Network and office, drawn for Oak | `network:` and the name of the piece | `[icon: "network:router"]` |
+| Libraries of products, from the files of their owners | the library, `:` and the name of the icon | `[icon: "aws4:lambda"]` |
+| Network and office, drawn for Oak | `network:` and the name of the icon | `[icon: "network:router"]` |
 | [Your own](#your-own-icons) | `own:` and the name that you gave it | `[icon: own:box]` |
 
 Built-in names: `db`, `server`, `cloud`, `pubsub`, `run`, `cache`, `scale`, `store`, `shield`, `lock`, `key`, `user`, `file`, `clock`, `alert`, `check`, `monitor`, `network`, `sync`, `api`, `history`, `analytics`, `layers`, `filter`, `trash`, `gear`, `queue`, `function`, `bucket`, `container`, `lb`, `cdn`, `gateway`, `firewall`, `browser`, `mobile`, `mail`, `search`, `ai`, `stream`, `registry`, `warehouse`, `vm`, `erp`, `chip`, `bell`, `dashboard`, `scheduler`, `cert`, `cluster`, `payment`, `git`.
 
-The libraries are `aws4`, `azure`, `gcp`, `ibm`, `salesforce`, `cisco19`, `android` and `network`. The names of the libraries `cisco-safe`, `active-directory` and `ios` from before are still good: Oak draws an icon of `network` or `android` in their place. For the common pieces of a cloud, [`tech`](#technologies) is shorter: it also writes the title and the small text.
+The libraries are `aws4`, `azure`, `gcp`, `ibm`, `salesforce`, `cisco19`, `android` and `network`. The names of the libraries `cisco-safe`, `active-directory` and `ios` from before are still good: Oak draws an icon of `network` or `android` in their place. For the common services of a cloud, [`tech`](#technologies) is shorter: it also writes the title and the small text.
 
 A name that does not exist is an error, with its line. The message shows how to write each family.
 
 One box of several families:
 
 ```oak
-architecture right
+architecture right format 4
 iconColor brand
 app "App" [icon: mobile]
 router "Router" [icon: "network:router"]
@@ -99,7 +99,7 @@ The icons of brands and products belong to their owners, who have their own term
 All of them, to choose by eye. The name under each one is what you write after `icon:`.
 
 ```oak
-mindmap
+mindmap format 4
 root Built-in icons
   Computing
     server [icon: server]
@@ -163,16 +163,16 @@ root Built-in icons
 
 ![A mind map with the 52 built-in icons, in groups, each one with its name](../images/en/icons-built-in.svg)
 
-## Find a name
+## Find an icon name
 
 | Family | Where the names are |
 |---|---|
 | Built in | the [picture above](#the-built-in-icons) |
 | `si:` | [simpleicons.org](https://simpleicons.org): the name of the brand in small letters, without spaces |
 | `cloud:` | the keys of the file `lib/assets/vendor-icons.json` of the package. They are the [`tech`](#technologies) keys of Google Cloud, AWS and Azure with `-` in the place of the dot |
-| A library | the file `lib/assets/icons/`, the library, `/index.json` of the package. Each row starts with the name of a piece and its title |
+| A library | the file `lib/assets/icons/`, the library, `/index.json` of the package. Each row starts with the name of an icon and its title |
 
-This script prints the pieces of a library that have a word in their name:
+This script prints the icons of a library that have a word in their name:
 
 ```js
 import { readFileSync } from 'node:fs';
@@ -186,10 +186,10 @@ for (const [name, title] of JSON.parse(readFileSync(file, 'utf8')).rows) {
 
 ## Your own icons
 
-Write [`format 2`](language.md#format-2) on the first line, give a name to the text of an `.svg` file, and use it with `own:`.
+Give a name to the text of an `.svg` file, and use it with `own:`. It needs [`format 2`](language.md#format-2) or higher.
 
 ```oak
-architecture right format 2
+architecture right format 4
 
 icon box "<svg viewBox='0 0 24 24'><path d='M12 3l8 4v10l-8 4-8-4V7z M4 7l8 4 8-4 M12 11v10' fill='none' stroke='currentColor' stroke-width='2'/></svg>"
 icon flag "<svg viewBox='0 0 24 24'><path d='M5 3v18' fill='none' stroke='currentColor' stroke-width='2'/><path d='M6 4h13l-4 4 4 4H6z' fill='#c33c00'/></svg>"
@@ -211,8 +211,8 @@ Oak does not copy the file. It reads it and draws the icon again, only with what
 |---|---|
 | `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `g` | stays, with its colours, its lines, its `opacity` and its `transform` |
 | `linearGradient`, `radialGradient` | stays |
-| `text`, `image`, `use`, a link `a` with all that is in it, masks and filters | goes away |
-| `<script>`, `<style>`, and attributes like `class` and `onload` | goes away |
+| `text`, `image`, `use`, a link `a` with all that is in it, masks and filters | is removed |
+| `<script>`, `<style>`, and attributes like `class` and `onload` | is removed |
 
 If the icon loses its colours, they were in a `<style>` of the file. Export it with the colours in each figure. The colours of a `style='…'` attribute stay.
 
@@ -221,7 +221,7 @@ Oak does not take an icon that:
 - does not say its size: it needs `viewBox`, or `width` and `height`;
 - is badly written, or has a `DOCTYPE` or a `CDATA` block;
 - has no figure that Oak can draw;
-- is too big: see the [limits](limits.md#what-you-define).
+- is too big: see the [limits](limits.md#limits-of-what-you-define).
 
 Then the drawing goes on without that icon, `render` tells you in [`warnings`](api.md#render) and `validate` gives the line. A text of more than 32 KB, or one that is not an `.svg`, is an error and stops the drawing.
 

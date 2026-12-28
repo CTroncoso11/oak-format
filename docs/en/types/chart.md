@@ -1,6 +1,6 @@
-# Chart
+# Numbers (chart)
 
-A few numbers, drawn. Use it to compare, to show the parts of a total or a change over time.
+A few numbers, drawn as a chart. Use it to compare, to show the parts of a total or a change over time.
 
 - [Choose a kind](#choose-a-kind)
 - [Numbers that you write](#numbers-that-you-write)
@@ -15,7 +15,7 @@ A few numbers, drawn. Use it to compare, to show the parts of a total or a chang
 The kind goes on the first line: `chart bar`. Here are all of them, each one from the same kind of data.
 
 ```oak
-flow right format 3
+flow right format 4
 
 dataset sales "Sales"
   columns id number, week number, channel text, total number
@@ -97,12 +97,12 @@ shape heatmap chart "heatmap" [chart: heatmap, data: delays, x: day, y: hour, co
 | `funnel` | how many are left after each step |
 | `heatmap` | a number for each cell |
 
-The first seven work in any file. `combo`, `scatter`, `radar`, `funnel` and `heatmap` need `format 3`. The picture above needs it too, because it uses [free shapes](../shapes-and-comments.md#free-shapes) of kind `chart`, which show their legend inside.
+The first seven work in any file. `combo`, `scatter`, `radar`, `funnel` and `heatmap` need `format 3` or higher. The picture above needs it too, because it uses [free shapes](../shapes-and-comments.md#free-shapes) of kind `chart`, which show their legend inside.
 
 ## Numbers that you write
 
 ```oak
-chart bar
+chart bar format 4
 unit "k€"
 yMin 0
 categories Jan, Feb, Mar, Apr
@@ -130,7 +130,7 @@ series Goal 14, 16, 18, 20 [status: prop]
 ## Parts of a total
 
 ```oak
-chart donut
+chart donut format 4
 unit "%"
 categories Web, App, Shop
 series Orders 55, 30, 15
@@ -140,10 +140,10 @@ series Orders 55, 30, 15
 
 ## A chart from data
 
-With `format 3`, a chart reads a [table of data](../data.md#a-table-of-data). In the place of `categories` and `series` there is one line, `data`.
+With `format 3` or higher, a chart reads a [table of data](../data.md#a-table-of-data). In the place of `categories` and `series` there is one line, `data`.
 
 ```oak
-chart combo format 3
+chart combo format 4
 title "Sales by hour"
 unit "$"
 dataset orders "Orders"
@@ -174,7 +174,7 @@ data orders [by: hour, sum: total, sort: name]
 A `scatter` can also have its points written by hand: `points x, y, group`.
 
 ```oak
-chart scatter format 3
+chart scatter format 4
 title "Distance and time"
 points 1, 9, Bike
 points 2, 13, Bike
@@ -188,7 +188,7 @@ points 9, 36, Van
 ![Points of two groups: the time grows with the distance, and the bike is slower](../../images/en/type-chart-scatter.svg)
 
 ```oak
-chart funnel format 3
+chart funnel format 4
 categories Visits, Cart, Payment, Paid
 series Orders 900, 420, 260, 210
 ```
@@ -196,7 +196,7 @@ series Orders 900, 420, 260, 210
 ![A funnel with four steps, and how many are lost in each one](../../images/en/type-chart-funnel.svg)
 
 ```oak
-chart heatmap format 3
+chart heatmap format 4
 dataset day "A day"
   columns id number, service text, hour number, latency number
   row 1, API, 9, 180
@@ -208,7 +208,7 @@ data day [x: hour, y: service, color: latency, max: 900]
 
 ![Four cells, darker where the latency is higher](../../images/en/type-chart-heatmap.svg)
 
-With `format 3` a pie or a donut has 6 parts at most: the smallest ones go together in one.
+With `format 3` or higher a pie or a donut has 6 parts at most: the smallest ones go together in one.
 
 ## A chart next to a diagram
 

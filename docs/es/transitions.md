@@ -1,31 +1,31 @@
 # Transiciones
 
-Cómo entra una pieza y cómo sale.
+Cómo aparece una pieza y cómo desaparece.
 
-| ¿Qué página necesito? | Quiero… |
+| Quiero… | Página |
 |---|---|
-| [Animación](animation.md) | un movimiento ya hecho para todo el dibujo |
-| **Transiciones** | elegir cómo entra o sale una pieza |
-| [Efectos](effects.md) | una pieza que dice algo: éxito, error, alarma |
-| [Escenas](scenes.md) | decidir cada paso: paquetes, textos y cámara |
+| un movimiento ya hecho para todo el dibujo | [Animación](animation.md) |
+| una pieza que aparece o desaparece | **Transiciones** |
+| una pieza que dice algo: éxito, error, alarma | [Efectos](effects.md) |
+| decidir cada paso: paquetes, textos y cámara | [Escenas](scenes.md) |
 
-Oak trae siete ya hechas, y con `format 4` haces las tuyas.
+Oak trae siete transiciones ya hechas, y con `format 4` haces las tuyas.
 
-- [La más corta](#la-más-corta)
-- [Las que ya vienen](#las-que-ya-vienen)
-- [Cuánto tarda y qué tan suave](#cuánto-tarda-y-qué-tan-suave)
-- [Una detrás de otra](#una-detrás-de-otra)
-- [Una sale y otra entra](#una-sale-y-otra-entra)
+- [La transición más corta](#la-transición-más-corta)
+- [Siete transiciones ya hechas](#siete-transiciones-ya-hechas)
+- [Duración y suavidad](#duración-y-suavidad)
+- [Una pieza detrás de otra](#una-pieza-detrás-de-otra)
+- [Cambia una pieza por otra](#cambia-una-pieza-por-otra)
 - [Tu propia transición](#tu-propia-transición)
-- [Doce para copiar](#doce-para-copiar)
-- [Qué puede hacer cada pieza](#qué-puede-hacer-cada-pieza)
-- [De una página a otra](#de-una-página-a-otra)
+- [Doce transiciones para copiar](#doce-transiciones-para-copiar)
+- [Transiciones para cada clase de pieza](#transiciones-para-cada-clase-de-pieza)
+- [Transiciones entre páginas](#transiciones-entre-páginas)
 - [Límites y trampas](#límites-y-trampas)
 
-## La más corta
+## La transición más corta
 
 ```oak animated
-architecture right format 2
+architecture right format 4
 tienda "Tienda" [tech: react]
 api "Pedidos" [tech: nestjs, fill: "#e4f3e9", stroke: green]
 tienda -> api
@@ -37,16 +37,16 @@ animate
 
 ![Una tienda; de ella se dibuja una flecha, y en su punta crece desde el centro un servicio de pedidos verde](../images/es/transitions-first.svg)
 
-`show` trae una pieza, y `with` dice cómo. `show api [with: grow]` es todo lo que necesitas. La línea de arriba trae la flecha, porque una flecha no espera a su caja. Más indentación quiere decir «después».
+`show` hace que una pieza aparezca, y `with` dice cómo. `show api [with: grow]` es todo lo que necesitas. La línea de arriba trae la flecha, porque una flecha no espera a su caja. Más indentación quiere decir «después».
 
-Para llevarte una pieza, escribe `hide` en lugar de `show`. Son [acciones de un paso](scenes.md#las-acciones-de-un-paso), y piden `format 2` al final de la primera línea.
+Para hacer que una pieza desaparezca, escribe `hide` en lugar de `show`. Son [acciones de un paso](scenes.md#las-acciones-de-un-paso), y necesitan `format 2` o superior al final de la primera línea.
 
-## Las que ya vienen
+## Siete transiciones ya hechas
 
-Cada pieza sale y vuelve a entrar con la transición que lleva por nombre, una detrás de otra.
+Cada pieza desaparece y aparece de nuevo con la transición que lleva por nombre, una detrás de otra.
 
 ```oak animated
-architecture right format 2
+architecture right format 4
 
 color cielo "#e0f2fe"
 color hoja "#e4f3e9"
@@ -83,9 +83,9 @@ animate scene
       show tienda -> banco [with: draw, over: 900ms]
 ```
 
-![Seis cajas que salen y vuelven una detrás de otra, cada una a su manera, y una flecha entre una tienda y un banco que se recoge y se dibuja otra vez](../images/es/transitions.svg)
+![Seis cajas que desaparecen y vuelven a aparecer una detrás de otra, cada una a su manera, y una flecha entre una tienda y un banco que se recoge y se dibuja otra vez](../images/es/transitions.svg)
 
-| `with` | Entra | Sale | Sirve para |
+| `with` | Aparece | Desaparece | Sirve para |
 |---|---|---|---|
 | `fade` | poco a poco | poco a poco | todo; es la que hay sin `with` |
 | `grow` | desde su centro | hacia su centro | algo nuevo: una copia, una alarma, una nota |
@@ -93,12 +93,12 @@ animate scene
 | `slide-left`, `slide-right` | se mueve un poco hacia ese lado | sigue hacia el mismo lado | cosas que siguen un camino |
 | `slide-up`, `slide-down` | lo mismo, hacia arriba o abajo | lo mismo | capas, versiones, listas |
 
-Un deslizamiento (`slide`) dice hacia dónde **va** la pieza, no de dónde viene: `slide-left` entra desde la derecha.
+Un deslizamiento (`slide`) dice hacia dónde **va** la pieza, no desde dónde viene: `slide-left` aparece desde la derecha.
 
-## Cuánto tarda y qué tan suave
+## Duración y suavidad
 
 ```oak animated
-flow right format 2
+flow right format 4
 
 style node [radius: 18, textColor: "#ffffff", shadow: soft]
 a "linear" [sub: "siempre igual de rápido", fill: "#5a6b6f", stroke: "#5a6b6f", w: 170] @ 0,0
@@ -126,9 +126,9 @@ animate scene
     set f [x: 0, over: 1600ms, ease: [0.9, 0, 0.1, 1]]
 ```
 
-![Seis cajas en una carrera hacia una meta punteada: salen y llegan al mismo tiempo, pero cada una va a su ritmo, y la que se llama back se pasa de la meta y vuelve](../images/es/transitions-ease.svg)
+![Seis cajas en una carrera hacia una meta punteada: parten y llegan al mismo tiempo, pero cada una va a su ritmo, y la que se llama back se pasa de la meta y vuelve](../images/es/transitions-ease.svg)
 
-Las seis salen juntas y llegan juntas. Solo cambia la manera.
+Las seis parten juntas y llegan juntas. Solo cambia la manera.
 
 | Opción | Qué dice | Sin ella |
 |---|---|---|
@@ -136,17 +136,17 @@ Las seis salen juntas y llegan juntas. Solo cambia la manera.
 | `delay` | cuánto espera antes de empezar | nada |
 | `ease` | cómo va: `linear`, `in`, `out`, `smooth`, `back` o cuatro números | `smooth` |
 
-- Para entrar, `out` y `back` se ven bien: la pieza va rápido al principio y descansa al final. Para salir, usa `in`.
+- Para que una pieza aparezca, `out` y `back` se ven bien: la pieza va rápido al principio y descansa al final. Para que desaparezca, usa `in`.
 - De 300 a 700 ms es un buen tiempo para una caja. Con menos de 200 ms la gente no la ve, y con más de un segundo espera.
 - Los cuatro números son los de `cubic-bezier` en CSS. El primero y el tercero van de 0 a 1. El segundo y el cuarto van de -2 a 3: fuera de 0 a 1, la pieza se pasa y vuelve.
 - `ease` funciona igual en `send`, `set` y `camera`, y en los [puntos de una animación](scenes.md#tus-propias-animaciones).
 
-## Una detrás de otra
+## Una pieza detrás de otra
 
 Una acción más indentada espera a la que tiene arriba. Las que tienen la misma indentación empiezan juntas, y un `delay` hace la cascada.
 
 ```oak animated
-architecture right format 2
+architecture right format 4
 
 style node [radius: 12, shadow: soft]
 style edge [weight: 2, color: blue]
@@ -176,19 +176,19 @@ animate scene
     show sesiones [with: slide-right, delay: 700ms]
 ```
 
-![Entra una tienda, se dibuja una flecha hasta la API y después entran tres servicios uno detrás de otro, cada uno con su flecha](../images/es/transitions-cascade.svg)
+![Aparece una tienda, se dibuja una flecha hasta la API y después aparecen tres servicios uno detrás de otro, cada uno con su flecha](../images/es/transitions-cascade.svg)
 
 - En el primer paso cada cosa espera el final de la anterior.
 - En el segundo paso cada flecha empieza 200 ms después de la de arriba, y su caja llega cuando la flecha ya casi está.
 - De 100 a 200 ms entre dos piezas es suficiente. Con muchas piezas, acórtalo.
 - Una línea puede traer varias piezas a la vez: `show pedidos, buscador, sesiones [with: grow]`.
 
-## Una sale y otra entra
+## Cambia una pieza por otra
 
 Pon dos piezas en el mismo lugar. En un solo paso, esconde la primera y muestra la segunda.
 
 ```oak animated
-architecture right format 2
+architecture right format 4
 
 packet visita [size: 12, color: teal]
 style node [radius: 12, shadow: soft]
@@ -214,7 +214,7 @@ animate scene
     send visita gente -> entrada -> nueva [count: 3, every: 400ms]
 ```
 
-![Las visitas van a la versión 1.8 de una tienda; la caja se va hacia arriba, la de la versión 2.0 llega desde abajo al mismo lugar, y las visitas van a ella](../images/es/transitions-swap.svg)
+![Las visitas van a la versión 1.8 de una tienda; la caja se va hacia arriba y desaparece, la de la versión 2.0 aparece desde abajo en el mismo lugar, y las visitas van a ella](../images/es/transitions-swap.svg)
 
 - Usa la misma transición en las dos, y el ojo sigue un solo movimiento.
 - Un `delay` en la segunda deja que la primera se vaya antes de que los textos queden uno sobre otro.
@@ -223,7 +223,7 @@ animate scene
 
 ## Tu propia transición
 
-Con `format 4` dices cómo se ve una pieza en cada momento de su entrada. Después usas el nombre en `with`.
+Con `format 4` dices cómo se ve una pieza en cada momento mientras aparece. Después usas el nombre en `with`.
 
 ```oak animated
 architecture right format 4
@@ -248,7 +248,7 @@ animate scene
     hide pedido [with: asentar]
 ```
 
-![Tres cajas punteadas muestran los momentos de una transición: arriba, chica y girada; pasada un poco; y en su lugar. Al lado, un pedido entra con los tres juntos y sale al revés](../images/es/transitions-own.svg)
+![Tres cajas punteadas muestran los momentos de una transición: arriba, chica y girada; pasada un poco; y en su lugar. Al lado, un pedido aparece con los tres juntos y desaparece al revés](../images/es/transitions-own.svg)
 
 `transition nombre tiempo`, y debajo una línea por cada momento: `at 60% [cómo está]`.
 
@@ -274,27 +274,33 @@ animate scene
 - La pieza siempre aparece también poco a poco, aunque no escribas `opacity`. Para verla desde el primer momento, escribe `opacity: 1` en `at 0%`.
 - El tiempo va de `100ms` a `60s`, con hasta 20 puntos. Un `over` en la acción gana sobre el tiempo de la transición.
 
-## Doce para copiar
+## Doce transiciones para copiar
 
-Copia las líneas de las que te gusten. Estas seis son tranquilas, para piezas de todos los días:
+Estas seis son tranquilas, para piezas de todos los días. Cada botón bajo el código copia una. Pégala debajo de la primera línea de tu archivo, que necesita `format 4`.
 
-```oak animated
+```oak animated pieces
 architecture right format 4
 
+# subir: desde abajo
 transition subir 500ms
   at 0% [y: 36, opacity: 0]
   at 100% [y: 0, ease: out]
+# caer: cae y se detiene
 transition caer 600ms
   at 0% [y: -44, opacity: 0]
   at 70% [y: 5, opacity: 1]
+# deslizar: de un lado, borrosa
 transition deslizar 550ms
   at 0% [x: -60, opacity: 0, blur: 5]
   at 100% [x: 0, blur: 0, ease: out]
+# enfocar: de borrosa a clara
 transition enfocar 700ms
   at 0% [scale: 1.08, opacity: 0, blur: 12]
+# asentar: una llegada suave
 transition asentar 650ms
   at 0% [scale: 0.9, opacity: 0]
   at 60% [scale: 1.04, opacity: 1]
+# desplegar: como una persiana
 transition desplegar 500ms
   at 0% [scaleY: 0, opacity: 0]
   at 75% [scaleY: 1.06, opacity: 1]
@@ -324,30 +330,36 @@ animate scene
       show f [with: desplegar, over: 900ms]
 ```
 
-![Seis cajas azules que salen y vuelven una detrás de otra: desde abajo, cayendo, desde un lado, de borrosa a clara, creciendo un poco y abriéndose como una persiana](../images/es/transitions-calm.svg)
+![Seis cajas azules que desaparecen y vuelven a aparecer una detrás de otra: desde abajo, cayendo, desde un lado, de borrosa a clara, creciendo un poco y abriéndose como una persiana](../images/es/transitions-calm.svg)
 
-Estas seis piden atención. Usa una, para la pieza que importa:
+Y estas seis piden atención. Usa una, para la pieza que importa:
 
-```oak animated
+```oak animated pieces
 architecture right format 4
 
+# inclinar: se ladea y vuelve
 transition inclinar 700ms
   at 0% [scale: 0.9, rotate: -14, opacity: 0]
   at 60% [scale: 1.03, rotate: 3, opacity: 1]
+# acercar: viene de muy lejos
 transition acercar 550ms
   at 0% [scale: 0.4, opacity: 0, blur: 8]
   at 70% [scale: 1.06, opacity: 1, blur: 0]
+# voltear: gira como una carta
 transition voltear 650ms
   at 0% [scaleX: -1, opacity: 0]
   at 50% [scaleX: 0, opacity: 1, ease: in]
   at 100% [scaleX: 1, ease: out]
+# girar: media vuelta
 transition girar 750ms
   at 0% [rotate: -180, scale: 0, opacity: 0]
+# neon: una luz que se prende
 transition neon 900ms
   at 0% [opacity: 0, glow: 0]
   at 20% [opacity: 1, glow: 24]
   at 35% [opacity: 0.3, glow: 4]
   at 55% [opacity: 1, glow: 20]
+# sellar: golpea el papel
 transition sellar 500ms
   at 0% [scale: 1.5, opacity: 0]
   at 60% [scale: 0.94, opacity: 1, ease: in]
@@ -377,11 +389,11 @@ animate scene
       show f [with: sellar, over: 900ms]
 ```
 
-![Seis cajas naranjas que salen y vuelven una detrás de otra: ladeada, desde muy lejos, girando como una carta, dando vueltas, parpadeando como una luz y cayendo como un sello](../images/es/transitions-strong.svg)
+![Seis cajas naranjas que desaparecen y vuelven a aparecer una detrás de otra: ladeada, desde muy lejos, girando como una carta, dando vueltas, parpadeando como una luz y cayendo como un sello](../images/es/transitions-strong.svg)
 
 Para usar las mismas en muchos archivos, ponlas en un [paquete](packages.md).
 
-## Qué puede hacer cada pieza
+## Transiciones para cada clase de pieza
 
 ```oak animated
 architecture right format 4
@@ -421,9 +433,9 @@ animate scene
           show nota [with: grow, ease: back]
 ```
 
-![Las cajas del norte se ponen pálidas; después aparece la zona del sur, suben sus dos cajas, se dibujan las flechas y a la izquierda crece una nota](../images/es/transitions-pieces.svg)
+![Las cajas del norte se ponen pálidas; después aparece la zona del sur, aparecen sus dos cajas desde abajo, se dibujan las flechas y a la izquierda crece una nota](../images/es/transitions-pieces.svg)
 
-| Pieza | De las que ya vienen | De tu propia transición toma |
+| Pieza | De las ya hechas | De tu propia transición toma |
 |---|---|---|
 | una caja, un estado, una tabla, una clase | todas menos `draw` | todo |
 | una [forma libre](shapes-and-comments.md#formas-libres) | todas menos `draw` | todo, con `color` en lugar de `fill`, `stroke` y `textColor` |
@@ -432,11 +444,11 @@ animate scene
 
 Lo que una pieza no puede hacer se ve como `fade`, sin aviso. Así una transición puede traer cajas y flechas en la misma línea. Solo `draw` en algo que no es una línea da un aviso.
 
-Una zona llega sin sus cajas, y una caja llega sin sus flechas. Nómbralas todas, como en este ejemplo.
+Una zona aparece sin sus cajas, y una caja aparece sin sus flechas. Nómbralas todas, como en este ejemplo.
 
-## De una página a otra
+## Transiciones entre páginas
 
-En un archivo con [varias páginas](pages.md), la línea `transition pages` dice cómo entra cada página. Necesita `[format: 4]`.
+En un archivo con [varias páginas](pages.md), la línea `transition pages` dice cómo aparece cada página. Necesita `[format: 4]`.
 
 ```oak
 pages "Tienda en línea" [format: 4]
@@ -466,9 +478,9 @@ page pedido "Pedido"
 | Escribo | La página nueva |
 |---|---|
 | `transition pages fade` | aparece poco a poco |
-| `transition pages slide` | llega desde la derecha |
-| `transition pages zoom` | se acerca un poco |
-| `transition pages hojear` | llega con tu transición `hojear` |
+| `transition pages slide` | aparece desde la derecha |
+| `transition pages zoom` | aparece un poco más cerca |
+| `transition pages hojear` | aparece con tu transición `hojear` |
 | nada | está ahí de inmediato |
 
 La ves en un visor, cuando cambia la página. Una imagen tiene una sola página, así que no está en el SVG de `render`.
@@ -483,17 +495,17 @@ export function withButton(place: HTMLElement, next: HTMLButtonElement, text: st
 ```
 
 - La línea va antes de la primera `page`, una vez para todas.
-- Las que ya vienen tardan 400 ms. La tuya tarda lo que ella dice.
-- Entra la página nueva; la anterior se va de inmediato.
+- Las transiciones ya hechas tardan 400 ms. La tuya tarda lo que ella dice.
+- Aparece la página nueva; la anterior desaparece de inmediato.
 - Las transiciones del archivo también son para las páginas: cada una puede usar `hojear` en sus propios pasos.
 
 ## Límites y trampas
 
 **Escondida o no al empezar.** Decide la primera acción de una pieza. Si es `show`, la pieza está escondida desde el inicio de la vuelta. Si es `hide`, `set` o `play`, o si no hay ninguna, está ahí. Cuando la vuelta empieza de nuevo, todo está como al inicio.
 
-**Un dibujo quieto tiene todas las piezas**, también las que un `show` trae después. Lo mismo ve una persona que [pide menos movimiento](animation.md#reprodúcela).
+**Un dibujo quieto tiene todas las piezas**, también las que un `show` trae después. Lo mismo ve una persona que [pide menos movimiento](animation.md#reproduce-y-detén-una-animación).
 
-**Una vuelta que termina vacía parece rota.** Si escondes todo al final, la gente ve un dibujo en blanco antes de que empiece de nuevo. Deja en el último paso algo para leer y un `hold`. Para mostrar también una salida, primero `hide` y después `show`, como en [las que ya vienen](#las-que-ya-vienen).
+**Una vuelta que termina vacía parece rota.** Si escondes todo al final, la gente ve un dibujo en blanco antes de que empiece de nuevo. Deja en el último paso algo para leer y un `hold`. Para mostrar también cómo desaparece, primero `hide` y después `show`, como en [siete transiciones ya hechas](#siete-transiciones-ya-hechas).
 
 **El paso no espera al texto.** Un paso con acciones dura lo que duran ellas. Si tiene un texto, escribe un `hold` de 2 o 3 segundos.
 
@@ -501,4 +513,4 @@ export function withButton(place: HTMLElement, next: HTMLButtonElement, text: st
 
 **En un diagrama de estados** una transición es una conexión entre estados, así que ahí no puedes escribir esta. Ponla en un [paquete](packages.md), o antes de las páginas de un archivo con páginas.
 
-**`blur` y `glow`** son pesados de dibujar. Hasta 20 piezas pueden tenerlos al mismo tiempo; las demás entran sin ellos, con un aviso.
+**`blur` y `glow`** son pesados de dibujar. Hasta 20 piezas pueden tenerlos al mismo tiempo; las demás aparecen sin ellos, con un aviso.

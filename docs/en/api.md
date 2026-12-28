@@ -10,7 +10,7 @@ Every function of `oak-format`, with its options, what it gives back and its err
 - [mount](#mount)
 - [run](#run)
 - [paint](#paint)
-- [The element](#the-element)
+- [The oak-diagram element](#the-oak-diagram-element)
 - [React](#react)
 - [Errors](#errors)
 - [Types](#types)
@@ -49,7 +49,7 @@ With the script tag they are in the variable `oak`: `oak.render(…)`.
 - `lang` is the language of the errors, of the buttons and of the words that a drawing writes by itself. If the diagram has its own `lang`, that one wins for its words.
 - `animated` plays the [`animate`](animation.md) block of the diagram. If there is none, or if it has no preset, the arrows run; but steps with [actions](scenes.md) play as `scene`. An arrow with its own [`motion`](animation.md#one-arrow-that-moves) or its own packet keeps it.
 - `controls: false` hides the buttons, also the ones of the scenarios. `interactive: false` makes the diagram still: no zoom, no drag, no buttons, and nothing to touch.
-- `onTap`, `onScenario` and `onBody` tell you [what a person does](interaction.md#know-what-a-person-does): the id of the piece, how the scenario ended, and the body with its whole text.
+- `onTap`, `onScenario` and `onBody` tell you [what a person does](interaction.md#know-what-a-person-does-in-your-code): the id of the piece, how the scenario ended, and the body with its whole text.
 - A `page` that does not exist gives the first page.
 - The light theme has dark letters. For an SVG or a canvas on a dark page, write `theme: 'dark'` or `background: 'solid'`.
 
@@ -64,7 +64,7 @@ Reads the text. It never throws. What is wrong comes in `errors`.
 ```ts
 import { parse } from 'oak-format';
 
-const { data, errors } = parse(`flow
+const { data, errors } = parse(`flow format 4
 a "Order"
 b "Paid"
 a -> b`);
@@ -111,14 +111,14 @@ const tidy = (text: string): string => stringify(parse(text).data);
 
 It always writes in the same form. The `#` comments are lost.
 
-In an object, the [colours and styles](styles.md#your-own-colours-and-styles) are the fields `format`, `colors` and `styles`: `{ type: 'flow', format: 2, colors: { brand: '#c33c00' }, styles: { '.critical': { order: 1, fill: 'brand' } }, … }`. `order` is the place of the style: the higher one wins.
+In an object, the [colours and styles](styles.md#your-own-colours-and-styles) are the fields `format`, `colors` and `styles`: `{ type: 'flow', format: 4, colors: { brand: '#c33c00' }, styles: { '.critical': { order: 1, fill: 'brand' } }, … }`. `order` is the place of the style: the higher one wins.
 
 What makes a [scene](scenes.md) is in the fields `packets`, `motions` and `icons`, and in `actions` of each step of `animate`. An action that waits for another one is in its `then`. Times are whole milliseconds:
 
 ```ts
 import { parse } from 'oak-format';
 
-const { data } = parse(`flow format 2
+const { data } = parse(`flow format 4
 packet order "Order"
 a "Shop"
 b "API"
@@ -131,7 +131,7 @@ animate scene
 
 Here `actions` is `[{ do: 'send', packet: 'order', path: ['a', 'b'], overMs: 1000, then: [{ do: 'set', on: 'b', look: { fill: 'green' } }] }]`.
 
-With `format 3` there are also the fields `datasets`, `bodies`, `taps`, `scenarios`, `traces` and `heat`. `parse` shows you how each one is.
+With `format 3` or higher there are also the fields `datasets`, `bodies`, `taps`, `scenarios`, `traces` and `heat`. `parse` shows you how each one is.
 
 ## render
 
@@ -146,13 +146,13 @@ In Node, the same text always gives the same SVG. If you put that SVG twice in o
 ```ts
 import { render } from 'oak-format';
 
-const { svg, width, height, warnings } = await render(`flow
+const { svg, width, height, warnings } = await render(`flow format 4
 a "Order"
 b "Paid"
 a -> b`, { theme: 'dark' });
 ```
 
-`width` and `height` are in pixels. With `animated` and texts in the steps, `height` counts the band of the texts too. `warnings` has notices about a drawing that was made but may not be as you expect. It is almost always empty. A [style or a colour](styles.md#your-own-colours-and-styles) that does not exist gives one, with its line, and the diagram is drawn without it. A packet, an animation or an [action](scenes.md) with a wrong name does too.
+`width` and `height` are in pixels. With `animated` and texts in the steps, `height` counts the band of the texts too. `warnings` has warnings about a drawing that was made but may not be as you expect. It is almost always empty. A [style or a colour](styles.md#your-own-colours-and-styles) that does not exist gives one, with its line, and the diagram is drawn without it. A packet, an animation or an [action](scenes.md) with a wrong name does too.
 
 ## mount
 
@@ -174,7 +174,7 @@ You get the viewer at once, before the drawing is ready:
 | `zoomTo(scale)` | zooms at the centre; `1` is the own size, `8` is the most |
 | `play(preset?)` | starts the animation: `'build'`, `'walkthrough'`, `'pulse'`, `'scene'`, or the one of the diagram |
 | `stop()` | ends the animation |
-| `playScenario(id?)` | plays a [scenario](interaction.md#scenarios) by its id, or all of them in a row |
+| `playScenario(id?)` | plays a [scenario](interaction.md#scenarios-several-stories) by its id, or all of them in a row |
 | `destroy()` | takes the diagram away; call it when you remove the element |
 
 `play('scene')` shows the whole diagram and plays the [actions](scenes.md) of its steps. Without actions, you see only the texts of the steps, and what always moves.
@@ -205,7 +205,7 @@ A block can have its own options, with `data-` before the name. They win over th
 
 ```html
 <pre class="oak" data-theme="dark" data-controls="false">
-flow right
+flow right format 4
 a "Order"
 b "Paid"
 a -> b
@@ -232,13 +232,13 @@ export async function toPng(text: string): Promise<string> {
 }
 ```
 
-## The element
+## The oak-diagram element
 
 `<oak-diagram>` takes the text inside, or the address of a file in `src`.
 
 ```html
 <oak-diagram theme="dark" controls="false">
-flow right
+flow right format 4
 a "Order"
 b "Paid"
 a -> b

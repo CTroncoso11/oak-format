@@ -1,8 +1,8 @@
-# Datos en un diagrama
+# Datos
 
-Tablas de datos, y piezas que los muestran: tablas vivas, gráficos, medidores, colores por valor y cuánto tarda cada llamada.
+Tablas de datos, y piezas que las muestran: tablas vivas, gráficos, medidores, colores por valor y cuánto tarda cada llamada.
 
-Todo lo de aquí necesita `format 3` al final de la primera línea. También trae todo lo de [`format 2`](language.md#format-2).
+Todo lo de aquí necesita [`format 3`](language.md#format-3) o superior. En un archivo nuevo, escribe `format 4` al final de la primera línea.
 
 - [Una tabla de datos](#una-tabla-de-datos)
 - [Una tabla viva en una caja](#una-tabla-viva-en-una-caja)
@@ -19,7 +19,7 @@ Todo lo de aquí necesita `format 3` al final de la primera línea. También tra
 `dataset` le da un nombre a una tabla. Debajo van sus columnas, con su tipo, y una línea por fila.
 
 ```oak
-chart bar format 3
+chart bar format 4
 title "Ventas por producto"
 unit " USD"
 dataset pedidos "Pedidos"
@@ -41,7 +41,7 @@ Una línea `data pedidos […]` en un [gráfico](types/chart.md#un-gráfico-desd
 ## Una tabla viva en una caja
 
 ```oak animated
-architecture right format 3
+architecture right format 4
 dataset pedidos "Pedidos"
   columns id number, producto text, total number, estado text
   row 1001, Zapatillas, 46, pagado
@@ -60,7 +60,7 @@ animate scene
     update pedidos 1002 [estado: pagado]
 ```
 
-![Una caja de base de datos que muestra sus filas; entra una fila nueva y otra cambia de estado](../images/es/data-table.svg)
+![Una caja de base de datos que muestra sus filas; aparece una fila nueva y otra cambia de estado](../images/es/data-table.svg)
 
 `table` dice qué tabla. `show` elige las columnas; sin él, las cuatro primeras. `rows` es cuántas se ven, de 1 a 20. Si hay más, ves las últimas y un texto chico dice cuántas faltan.
 
@@ -69,7 +69,7 @@ animate scene
 Una forma libre puede ser un gráfico. Sigue las filas mientras corre la escena.
 
 ```oak
-architecture right format 3
+architecture right format 4
 dataset pedidos "Pedidos"
   columns id number, producto text, total number, estado text
   row 1001, Zapatillas, 46, pagado
@@ -90,7 +90,7 @@ Los campos después de `data` son los de la [consulta](types/chart.md#un-gráfic
 Un medidor muestra cuánto tiene una medida, y si eso está bien.
 
 ```oak animated
-architecture right format 3
+architecture right format 4
 
 dial "Cocina" [meter: pedidos, meterAs: dial, value: 12, warn: 30, crit: 45, max: 50]
 bar "Horno" [meter: calor, meterAs: bar, value: 90, warn: 220, crit: 260, max: 300, unit: "°C"]
@@ -132,7 +132,7 @@ animate scene
 `heat` pinta las cajas con un número de una tabla. Funciona en architecture y en flow.
 
 ```oak
-architecture right format 3
+architecture right format 4
 dataset dia "Un día"
   columns id number, servicio text, hora number, latencia number
   row 1, api, 9, 180
@@ -152,7 +152,7 @@ heat latencia [data: dia, on: servicio, time: hora, max: 900]
 ## Endpoints
 
 ```oak
-architecture right format 3
+architecture right format 4
 cliente "Cliente" [tech: mobile]
 api "API de pedidos" [tech: nestjs]
   endpoint listar GET /pedidos [status: 200]
@@ -169,7 +169,7 @@ api.listar -> base
 ## Tiempos y trazas
 
 ```oak
-architecture right format 3
+architecture right format 4
 cliente "Cliente"
 api "API"
 catalogo "Catálogo"
@@ -190,10 +190,10 @@ trace "GET /inicio" [limit: 250ms]
 
 ## Acciones que cambian los datos
 
-Van en los pasos de una [escena](scenes.md#las-acciones-de-un-paso), como `send` y `play`. También van bajo [`on tap`](interaction.md#toca-una-pieza) y en un [escenario](interaction.md#escenarios). La tabla y el gráfico cambian juntos.
+Van en los pasos de una [escena](scenes.md#las-acciones-de-un-paso), como `send` y `play`. También van bajo [`on tap`](interaction.md#toca-una-pieza) y en un [escenario](interaction.md#escenarios-varias-historias). La tabla y el gráfico cambian juntos.
 
 ```oak animated
-architecture right format 3
+architecture right format 4
 
 dataset pedidos "Pedidos"
   columns id number, producto text, total number, estado text
@@ -217,7 +217,7 @@ animate scene
       update pedidos 1005 [estado: pagado, total: 40, delay: 600ms]
 ```
 
-![Se marcan algunas filas de una tabla, una se va y entra una nueva que después cambia; las barras del gráfico la siguen](../images/es/data-actions.svg)
+![Se marcan algunas filas de una tabla, una desaparece y aparece una nueva que después cambia; las barras del gráfico la siguen](../images/es/data-actions.svg)
 
 | Acción | Qué hace |
 |---|---|
@@ -226,7 +226,7 @@ animate scene
 | `delete pedidos 1002` | quita la fila |
 | `select pedidos [estado: pagado]` | marca las filas que son así y atenúa las demás |
 | `set api [cpu: 80, over: 2s]` | mueve un medidor |
-| `count ventas 0 -> 1000 [before: "$"]` | [cuenta](scenes.md#cuenta-un-número) en el título de una caja o en un texto libre; `with` es `up`, `wheel` o `jump` |
+| `count ventas 0 -> 1000 [before: "$"]` | [cuenta](scenes.md#cuenta-un-número) en el título de una caja o en el texto de una forma libre; `with` es `up`, `wheel` o `jump` |
 | `write api "Pagado" [with: type]` | [cambia](scenes.md#escribe-un-texto) el texto chico de una caja, o su título con `on: title`; `with` es `fade`, `type` o `flip` |
 | `camera api [zoom: 1.6]` | [se acerca](scenes.md#mueve-la-vista) a una pieza; `camera all` vuelve, `camera follow pedido` va con un paquete y `cut` cambia de una vez |
 | `data pedido "POST /cobros" [id: 7]` | cambia el título y los [campos](interaction.md#paquetes-con-campos) de un paquete |

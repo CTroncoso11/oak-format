@@ -1,0 +1,38 @@
+# animated
+architecture down format 4
+
+packet ask "Product?" [shape: pill, color: teal, size: 20]
+packet answer "Shoes" [shape: pill, color: green, size: 20]
+transition arrive 600ms
+  at 0% [y: 40, opacity: 0, blur: 4]
+  at 70% [y: -4, opacity: 1, blur: 0]
+motion joy 900ms [ripple: 2]
+  at 40% [scale: 1.08]
+effect good target
+  play joy on target
+  set target [fill: "#e4f3e9", stroke: green, weight: 3]
+
+style node [radius: 12, shadow: soft]
+style edge [weight: 2]
+
+web "Web" [tech: react]
+api "API" [tech: nestjs, stroke: green]
+db "Products" [tech: postgres]
+cache "Cache" [tech: redis, stroke: green]
+web -> api
+api -> db
+api -> cache [color: green]
+
+animate scene
+  step : "1. Each visit asks the database, and it is slow" hold 4s
+    send ask api -> db [over: 1500ms]
+      send answer db -> api [over: 1500ms]
+  step : "2. We put a cache next to it" hold 2800ms
+    show cache [with: arrive]
+      show api -> cache [with: draw]
+  step : "3. Now the answer comes at once" hold 5s
+    set db [opacity: 0.45, over: 500ms]
+    set api -> db [opacity: 0.35, over: 500ms]
+    send ask api -> cache [over: 500ms]
+      send answer cache -> api [over: 500ms]
+        run good on api

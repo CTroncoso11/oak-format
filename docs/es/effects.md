@@ -1,26 +1,26 @@
 # Efectos
 
-Un efecto es un grupo pequeño de acciones con nombre.
+Un efecto hace que una pieza diga algo: funcionó, falló, mira aquí. Para que una caja aparezca o desaparezca, ve a [Transiciones](transitions.md).
 
-| ¿Qué página necesito? | Quiero… |
+| Quiero… | Página |
 |---|---|
-| [Animación](animation.md) | un movimiento ya hecho para todo el dibujo |
-| [Transiciones](transitions.md) | elegir cómo entra o sale una pieza |
-| **Efectos** | una pieza que dice algo: éxito, error, alarma |
-| [Escenas](scenes.md) | decidir cada paso: paquetes, textos y cámara |
+| un movimiento ya hecho para todo el dibujo | [Animación](animation.md) |
+| una pieza que aparece o desaparece | [Transiciones](transitions.md) |
+| una pieza que dice algo: éxito, error, alarma | **Efectos** |
+| decidir cada paso: paquetes, textos y cámara | [Escenas](scenes.md) |
 
-Lo escribes una vez y lo corres en cualquier pieza: «esta falló», «esta está lista», «mira aquí».
+Un efecto es un grupo pequeño de acciones con nombre. Lo escribes una vez y lo corres en cualquier pieza.
 
 Todo esto necesita [`format 4`](format4.md) al final de la primera línea.
 
 - [Un primer efecto](#un-primer-efecto)
-- [Córrelo donde quieras](#córrelo-donde-quieras)
-- [Qué va adentro](#qué-va-adentro)
+- [Dónde correr un efecto](#dónde-correr-un-efecto)
+- [Qué puede llevar un efecto](#qué-puede-llevar-un-efecto)
 - [Chispas](#chispas)
 - [Anillos y luz](#anillos-y-luz)
 - [Brillo y desenfoque](#brillo-y-desenfoque)
-- [Once para copiar](#once-para-copiar)
-- [Compártelos en un paquete](#compártelos-en-un-paquete)
+- [Once efectos para copiar](#once-efectos-para-copiar)
+- [Comparte efectos en un paquete](#comparte-efectos-en-un-paquete)
 - [Límites y trampas](#límites-y-trampas)
 
 ## Un primer efecto
@@ -60,14 +60,14 @@ animate scene
   step : "Rechazan la tarjeta" hold 2800ms
     send pedido tienda -> tarjeta
       run fallar on tarjeta
-  step : "La billetera paga y sale el recibo" hold 5s
+  step : "La billetera paga y llega el recibo" hold 5s
     send pedido tienda -> billetera
       run lograr on billetera
         send pedido billetera -> recibo
           set recibo [stroke: green, weight: 3]
 ```
 
-![Un pedido va a una tarjeta, que se sacude y se pone roja; después va a una billetera, que salta con estrellas y anillos y se pone verde, y sale un recibo](../images/es/effects.svg)
+![Un pedido va a una tarjeta, que se sacude y se pone roja; después va a una billetera, que salta con estrellas y anillos y se pone verde, y llega un recibo](../images/es/effects.svg)
 
 1. `effect nombre target` lo abre. La palabra `target` es siempre la misma: es el lugar de la pieza.
 2. Debajo van [acciones](scenes.md#las-acciones-de-un-paso), como en un paso, con `target` donde va el id.
@@ -75,7 +75,7 @@ animate scene
 
 Si cambias el efecto, cambia en todos los lugares que lo corren.
 
-## Córrelo donde quieras
+## Dónde correr un efecto
 
 ```oak animated
 architecture right format 4
@@ -116,7 +116,7 @@ animate scene
 
 | Escribo | Qué hace |
 |---|---|
-| `run despertar on sensor` | en una caja, o en cualquier [pieza que se mueve](transitions.md#qué-puede-hacer-cada-pieza) |
+| `run despertar on sensor` | en una caja, o en cualquier [pieza que se mueve](transitions.md#transiciones-para-cada-clase-de-pieza) |
 | `run pasar on sensor -> eventos` | en una conexión |
 | `run despertar on reglas [delay: 400ms]` | espera, y después reproduce todo el efecto |
 | una acción más indentada que un `run` | empieza cuando termina la última acción del efecto |
@@ -125,7 +125,7 @@ Un `run` toma una sola pieza y solo `delay`. No tiene `over`: los tiempos están
 
 Una caja y una conexión no aceptan los mismos campos: una caja tiene `stroke` y `fill`, y una conexión tiene `color`. Por eso, escribe un efecto para las cajas y otro para las flechas, como aquí. Un `set` con un campo que la pieza no tiene da un aviso. Un [`motion`](scenes.md#tus-propias-animaciones) lo da solo cuando la pieza no puede tomar nada de él: por ejemplo, un `scale` solo en una conexión.
 
-## Qué va adentro
+## Qué puede llevar un efecto
 
 | Acción | En un efecto |
 |---|---|
@@ -185,7 +185,7 @@ animate scene
 | `burstFigure` | `drop`, `circle`, `square`, `star`, `heart` | `drop` |
 | `burstColor` | la paleta, `"#rrggbb"` o [un color del archivo](styles.md#tus-propios-colores-y-estilos) | cinco colores cálidos y verdes |
 
-- `burst` solo necesita `format 3`. Su color y su figura necesitan `format 4`.
+- `burst` por sí solo necesita `format 3` o superior. Su color y su figura necesitan `format 4`.
 - Las chispas llegan hasta 100 píxeles fuera de la pieza, y el dibujo crece para que quepan. Pon la pieza lejos del borde.
 - De 8 a 16 es suficiente. Cada chispa agrega cerca de 1 KB al archivo.
 - En una conexión salen de su mitad.
@@ -269,52 +269,52 @@ animate scene
 - La luz tiene el color del borde **que la pieza tiene al inicio**, no el de un `set`. Para una luz roja en cualquier caja, usa la sombra: `shadowColor: red`, como en `alerta` más abajo.
 - Para poner una pieza delante, desenfoca un poco las demás y deja esa como está.
 
-## Once para copiar
+## Once efectos para copiar
 
-Copia el `motion` y el `effect` que tienen el mismo comentario encima. Estos dicen cómo salió algo:
+Estos cinco dicen cómo salió algo. Cada botón bajo el código copia uno, con el `motion` que reproduce. Pégalo debajo de la primera línea de tu archivo, que necesita `format 4`.
 
-```oak animated
+```oak animated pieces
 architecture right format 4
 
-# exito: asiente y queda verde
-motion asentir 500ms
-  at 40% [scale: 1.08, ease: out]
+# éxito: asiente y queda verde
 effect exito target
   play asentir on target
   set target [fill: "#e4f3e9", stroke: green, weight: 3]
+motion asentir 500ms
+  at 40% [scale: 1.08, ease: out]
 
 # error: se sacude y queda roja
+effect error target
+  set target [fill: "#fdecec", stroke: red, weight: 3]
+  play sacudir on target
 motion sacudir 450ms
   at 20% [x: -8]
   at 40% [x: 8]
   at 60% [x: -5]
   at 80% [x: 5]
-effect error target
-  set target [fill: "#fdecec", stroke: red, weight: 3]
-  play sacudir on target
 
 # alerta: una luz roja, tres veces
-motion sirena 700ms
-  at 0% [shadowColor: red, shadowX: 0, shadowY: 0, shadowBlur: 0, shadowOpacity: 0.9]
-  at 100% [shadowColor: red, shadowX: 0, shadowY: 0, shadowBlur: 44, shadowOpacity: 0, ease: out]
 effect alerta target
   set target [stroke: red, weight: 3]
   play sirena on target [times: 3]
+motion sirena 700ms
+  at 0% [shadowColor: red, shadowX: 0, shadowY: 0, shadowBlur: 0, shadowOpacity: 0.9]
+  at 100% [shadowColor: red, shadowX: 0, shadowY: 0, shadowBlur: 44, shadowOpacity: 0, ease: out]
 
 # aviso: anillos y un borde ámbar
-motion anillos 1200ms [ripple: 3]
 effect aviso target
   set target [fill: "#fff6df", stroke: amber, weight: 3]
   play anillos on target [times: 2]
+motion anillos 1200ms [ripple: 3]
 
 # celebrar: un salto, estrellas y una luz
+effect celebrar target
+  play alegria on target
+  set target [fill: "#fff1e8", stroke: amber, weight: 3]
 motion alegria 1200ms [burst: 12, burstFigure: star, burstColor: amber, shine]
   at 15% [scale: 0.94]
   at 35% [scale: 1.12, rotate: -3, ease: out]
   at 60% [rotate: 2]
-effect celebrar target
-  play alegria on target
-  set target [fill: "#fff1e8", stroke: amber, weight: 3]
 
 style node [radius: 14, shadow: soft]
 a "exito" [icon: check, lines: ["asiente, queda verde"]] @ 0,0
@@ -334,9 +334,9 @@ animate scene
 
 ![Cinco cajas, una detrás de otra: una asiente y se pone verde, una se sacude y se pone roja, una da una luz roja, una lanza anillos ámbar y una salta con estrellas](../images/es/effects-results.svg)
 
-Y estos dicen qué está haciendo una pieza, o dónde mirar:
+Y estos seis dicen qué está haciendo una pieza, o dónde mirar:
 
-```oak animated
+```oak animated pieces
 architecture right format 4
 
 # foco: se acerca, con una luz azul
@@ -344,41 +344,41 @@ effect foco target
   set target [scale: 1.1, shadowColor: blue, shadowX: 0, shadowY: 0, shadowBlur: 28, shadowOpacity: 0.7, over: 500ms, ease: back]
 
 # latido: dos latidos y un descanso
+effect latido target
+  play corazon on target [times: 4]
 motion corazon 1100ms
   at 12% [scale: 1.1, ease: out]
   at 24% [scale: 1]
   at 36% [scale: 1.07, ease: out]
   at 55% [scale: 1]
-effect latido target
-  play corazon on target [times: 4]
 
 # cargando: pasa una luz mientras trabaja, y después está lista
+effect cargando target
+  play trabajo on target [times: 3]
+    set target [stroke: green, weight: 3]
 motion trabajo 1s [shine]
   at 0% [opacity: 0.55]
   at 50% [opacity: 0.8]
   at 100% [opacity: 0.55]
-effect cargando target
-  play trabajo on target [times: 3]
-    set target [stroke: green, weight: 3]
 
 # pulir: una banda de luz y un brillo suave
-motion lustre 1300ms [shine]
-  at 50% [glow: 12]
 effect pulir target
   play lustre on target [times: 2]
+motion lustre 1300ms [shine]
+  at 50% [glow: 12]
 
 # dormir: se va al fondo
 effect dormir target
   set target [opacity: 0.4, blur: 1.5, scale: 0.94, over: 700ms]
 
 # aprobar: un sello
+effect aprobar target
+  play apretar on target
+  set target [rotate: -4, stroke: green, weight: 4, over: 450ms]
 motion apretar 450ms
   at 0% [scale: 1.35, rotate: -8]
   at 60% [scale: 0.95, rotate: -4, ease: in]
   at 100% [scale: 1, rotate: -4]
-effect aprobar target
-  play apretar on target
-  set target [rotate: -4, stroke: green, weight: 4, over: 450ms]
 
 style node [radius: 14, shadow: soft]
 a "foco" [icon: search, lines: ["cerca, con luz azul"]] @ 0,0
@@ -402,7 +402,7 @@ animate scene
 
 Para algo que no para nunca, no uses un efecto. Escribe el movimiento en la pieza: `api "API" [motion: corazon]`. Más en [tus propias animaciones](scenes.md#tus-propias-animaciones).
 
-## Compártelos en un paquete
+## Comparte efectos en un paquete
 
 Pon los efectos que usas todos los días en un [paquete](packages.md), con sus animaciones (`motion`). Después pegas un solo bloque en cada archivo.
 
@@ -446,7 +446,7 @@ animate scene
         run bien on tres
 ```
 
-![Dos copias de un servicio lanzan un anillo verde; una se pone roja y pálida, y una tercera entra desde abajo y se pone verde](../images/es/effects-package.svg)
+![Dos copias de un servicio lanzan un anillo verde; una se pone roja y pálida, y una tercera aparece desde abajo y se pone verde](../images/es/effects-package.svg)
 
 Usa los nombres tal como son: `run bien`, `with: llegar`. Si el archivo u otro paquete tiene el mismo nombre, escribe antes la última parte del nombre del paquete: `run senales.caida`. Quién gana está en [paquetes](packages.md#quién-gana).
 

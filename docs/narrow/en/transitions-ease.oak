@@ -1,0 +1,27 @@
+# animated
+flow right format 4
+
+style node [radius: 18, textColor: "#ffffff", shadow: soft]
+a "linear" [sub: "always the same speed", fill: "#5a6b6f", stroke: "#5a6b6f", w: 150] @ 0,0
+b "in" [sub: "starts slowly", fill: "#2f6db5", stroke: "#2f6db5", w: 150] @ 0,70
+c "out" [sub: "ends slowly", fill: "#0b4f59", stroke: "#0b4f59", w: 150] @ 0,140
+d "smooth" [sub: "both: the usual one", fill: "#3e7d2c", stroke: "#3e7d2c", w: 150] @ 0,210
+e "back" [sub: "goes a little too far", fill: "#a8560f", stroke: "#a8560f", w: 150] @ 0,280
+f "[0.9, 0, 0.1, 1]" [sub: "a curve of your own", fill: "#8f2f3d", stroke: "#8f2f3d", w: 150] @ 0,350
+shape goal rect [width: 166, height: 422, color: green, line: dashed, radius: 24] @ 162,-8
+
+animate scene
+  step hold 3s
+    set a [x: 170, over: 1600ms, delay: 400ms, ease: linear]
+    set b [x: 170, over: 1600ms, delay: 400ms, ease: in]
+    set c [x: 170, over: 1600ms, delay: 400ms, ease: out]
+    set d [x: 170, over: 1600ms, delay: 400ms, ease: smooth]
+    set e [x: 170, over: 1600ms, delay: 400ms, ease: back]
+    set f [x: 170, over: 1600ms, delay: 400ms, ease: [0.9, 0, 0.1, 1]]
+  step hold 2s
+    set a [x: 0, over: 1600ms, ease: linear]
+    set b [x: 0, over: 1600ms, ease: in]
+    set c [x: 0, over: 1600ms, ease: out]
+    set d [x: 0, over: 1600ms, ease: smooth]
+    set e [x: 0, over: 1600ms, ease: back]
+    set f [x: 0, over: 1600ms, ease: [0.9, 0, 0.1, 1]]

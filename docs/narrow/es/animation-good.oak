@@ -1,0 +1,38 @@
+# animated
+architecture down format 4
+
+packet pregunta "¿Producto?" [shape: pill, color: teal, size: 20]
+packet respuesta "Zapatos" [shape: pill, color: green, size: 20]
+transition llegar 600ms
+  at 0% [y: 40, opacity: 0, blur: 4]
+  at 70% [y: -4, opacity: 1, blur: 0]
+motion alegria 900ms [ripple: 2]
+  at 40% [scale: 1.08]
+effect bien target
+  play alegria on target
+  set target [fill: "#e4f3e9", stroke: green, weight: 3]
+
+style node [radius: 12, shadow: soft]
+style edge [weight: 2]
+
+web "Web" [tech: react]
+api "API" [tech: nestjs, stroke: green]
+db "Productos" [tech: postgres]
+memoria "Memoria" [tech: redis, stroke: green]
+web -> api
+api -> db
+api -> memoria [color: green]
+
+animate scene
+  step : "1. Cada visita consulta la base de datos, y es lento" hold 4s
+    send pregunta api -> db [over: 1500ms]
+      send respuesta db -> api [over: 1500ms]
+  step : "2. Ponemos una memoria al lado" hold 2800ms
+    show memoria [with: llegar]
+      show api -> memoria [with: draw]
+  step : "3. Ahora la respuesta llega de inmediato" hold 5s
+    set db [opacity: 0.45, over: 500ms]
+    set api -> db [opacity: 0.35, over: 500ms]
+    send pregunta api -> memoria [over: 500ms]
+      send respuesta memoria -> api [over: 500ms]
+        run bien on api

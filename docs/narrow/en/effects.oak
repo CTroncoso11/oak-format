@@ -1,0 +1,40 @@
+# animated
+architecture down format 4
+
+motion shake 450ms
+  at 20% [x: -8]
+  at 40% [x: 8]
+  at 60% [x: -5]
+  at 80% [x: 5]
+motion party 1200ms [burst: 10, burstColor: amber, burstFigure: star, ripple: 2]
+  at 35% [scale: 1.1, ease: out]
+
+effect fail target
+  set target [stroke: red, fill: "#fdecec", weight: 3]
+  play shake on target
+effect win target
+  play party on target
+  set target [stroke: green, fill: "#e4f3e9", weight: 3]
+
+packet order "Order" [shape: pill, color: teal, size: 20]
+style node [radius: 12, shadow: soft]
+style edge [weight: 2]
+
+shop "Shop" [tech: react, w: 110] @ 75,0
+card "Card" [icon: payment, stereotype: "bank", w: 110] @ 10,100
+wallet "Wallet" [icon: lock, stereotype: "balance", stroke: green, w: 110] @ 140,100
+mail "Receipt" [icon: mail, stereotype: "by mail", w: 110] @ 75,200
+shop -> card
+shop -> wallet
+card -> mail
+wallet -> mail
+
+animate scene
+  step : "The card is refused" hold 2800ms
+    send order shop -> card
+      run fail on card
+  step : "The wallet pays, and the receipt arrives" hold 5s
+    send order shop -> wallet
+      run win on wallet
+        send order wallet -> mail
+          set mail [stroke: green, weight: 3]

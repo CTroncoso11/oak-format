@@ -1,0 +1,36 @@
+# animated
+architecture down format 4
+
+color sky "#e0f2fe"
+color leaf "#e4f3e9"
+color sand "#fff1e8"
+style node [radius: 14, shadow: soft, weight: 1.6]
+
+zone boxes "Boxes and free shapes"
+  fade "fade" [lines: ["little by little"], fill: sky, stroke: blue] @ 20,40
+  grow "grow" [lines: ["from its centre"], fill: sky, stroke: blue] @ 200,40
+  left "slide-left" [lines: ["towards the left"], fill: leaf, stroke: green] @ 20,130
+  right "slide-right" [lines: ["towards the right"], fill: leaf, stroke: green] @ 200,130
+  up "slide-up" [lines: ["towards the top"], fill: leaf, stroke: green] @ 20,220
+  down "slide-down" [lines: ["towards the bottom"], fill: leaf, stroke: green] @ 200,220
+zone lines "Connections"
+  shop "Shop" [lines: ["it pays"], fill: sand, stroke: amber, w: 110] @ 20,350
+  bank "Bank" [lines: ["it charges"], fill: sand, stroke: amber, w: 110] @ 240,350
+shop -> bank : draw [weight: 3, color: amber]
+
+animate scene
+  step hold 10s
+    hide fade [with: fade, over: 600ms]
+      show fade [with: fade, over: 900ms]
+    hide grow [with: grow, over: 600ms, delay: 600ms]
+      show grow [with: grow, over: 900ms]
+    hide left [with: slide-left, over: 600ms, delay: 1200ms]
+      show left [with: slide-left, over: 900ms]
+    hide right [with: slide-right, over: 600ms, delay: 1800ms]
+      show right [with: slide-right, over: 900ms]
+    hide up [with: slide-up, over: 600ms, delay: 2400ms]
+      show up [with: slide-up, over: 900ms]
+    hide down [with: slide-down, over: 600ms, delay: 3000ms]
+      show down [with: slide-down, over: 900ms]
+    hide shop -> bank [with: draw, over: 600ms, delay: 3600ms]
+      show shop -> bank [with: draw, over: 900ms]

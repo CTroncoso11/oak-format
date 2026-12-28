@@ -2,31 +2,31 @@
 
 A diagram can show itself step by step, or have arrows that move.
 
-| Which page do I need? | I want… |
+| I want… | Page |
 |---|---|
-| **Animation** | a ready movement for the whole drawing |
-| [Transitions](transitions.md) | to choose how a piece comes in or goes out |
-| [Effects](effects.md) | a piece that says something: success, error, alarm |
-| [Scenes](scenes.md) | to decide each step: packets, texts and camera |
+| a ready movement for the whole drawing | **Animation** |
+| a piece that appears or disappears | [Transitions](transitions.md) |
+| a piece that says something: success, error, alarm | [Effects](effects.md) |
+| to decide each step: packets, texts and camera | [Scenes](scenes.md) |
 
 This page says which movement to use, and how to play it.
 
-- [What do you want?](#what-do-you-want)
+- [Choose a movement](#choose-a-movement)
 - [The animate block](#the-animate-block)
 - [Build: one piece after another](#build-one-piece-after-another)
 - [Walkthrough: a guided visit](#walkthrough-a-guided-visit)
 - [Pulse: it is alive](#pulse-it-is-alive)
 - [Scene: something happens](#scene-something-happens)
-- [Steps](#steps)
+- [Steps of an animation](#steps-of-an-animation)
 - [One arrow that moves](#one-arrow-that-moves)
-- [A camera](#a-camera)
+- [Move the view with a camera](#move-the-view-with-a-camera)
 - [Make a good animation](#make-a-good-animation)
-- [Play it](#play-it)
-- [Less motion](#less-motion)
+- [Play and stop an animation](#play-and-stop-an-animation)
+- [When a person asks for less motion](#when-a-person-asks-for-less-motion)
 
-## What do you want?
+## Choose a movement
 
-| I want | I use | Format |
+| I want | I use | Needs format |
 |---|---|---|
 | to show the pieces one after another | [`animate build`](#build-one-piece-after-another) | — |
 | to explain a big diagram part by part | [`animate walkthrough`](#walkthrough-a-guided-visit) | — |
@@ -35,20 +35,20 @@ This page says which movement to use, and how to play it.
 | only one arrow that moves | [`motion: dot`](#one-arrow-that-moves) in that arrow | — |
 | something that travels: an order, a file, a coin | a [packet](scenes.md#packets) with `send` | 2 |
 | packets that pass without end | [`carry`](scenes.md#packets) in the connection | 2 |
-| a box that beats, shakes or turns | a [`motion` of your own](scenes.md#your-own-animations) | 2 |
-| a piece that comes in or goes out | [`show` and `hide`](transitions.md) | 2 |
-| to come near to a part | [`camera`](#a-camera) | 3 |
+| a piece that beats, shakes or turns | a [`motion` of your own](scenes.md#your-own-animations) | 2 |
+| a piece that appears or disappears | [`show` and `hide`](transitions.md) | 2 |
+| to come near to a part | [`camera`](#move-the-view-with-a-camera) | 3 |
 | a number that goes up, a table that gets a row | [actions that change data](data.md#actions-that-change-data) | 3 |
 | a movement when a person touches a piece | [`on tap`](interaction.md#touch-a-piece) | 3 |
 | the same reaction in many pieces: an alarm, a success | an [effect](effects.md) | 4 |
 | sparks, rings, light | [`burst`, `ripple`, `shine`, `glow`](effects.md#sparks) | 4 |
-| a soft change between two pages | [`transition pages`](transitions.md#from-one-page-to-another) | 4 |
+| a soft change between two pages | [`transition pages`](transitions.md#transitions-between-pages) | 4 |
 
-The format is the number that you need at the end of the first line: `architecture right format 2`. A dash means that no number is needed.
+The format is the number at the end of the first line. A new file has `format 4`, as in `architecture right format 4`, and there all the rows work. An old one needs the number of the row or a higher one, and a dash means that any is good.
 
 ## The animate block
 
-`animate [preset] [time] [loop|once]`, on a line without indentation. Every part is optional. Below it go the [steps](#steps).
+`animate [preset] [time] [loop|once]`, on a line without indentation. Every part is optional. Below it go the [steps](#steps-of-an-animation).
 
 | Preset | What you see | Texts of the steps |
 |---|---|---|
@@ -60,16 +60,16 @@ The format is the number that you need at the end of the first line: `architectu
 - The time is for one whole round: `8s` or `800ms`. Without it, each step takes its own time.
 - `loop` repeats (the default) and `once` stops at the end, with the last picture there.
 - Without a preset, all the arrows run and the steps are not used. So if you write steps, write a preset too. Only a file with actions does not need it: it plays `scene`.
-- A diagram has one `animate`. For several stories in the same drawing, use [scenarios](interaction.md#scenarios).
+- A diagram has one `animate`. For several stories in the same drawing, use [scenarios](interaction.md#scenarios-several-stories).
 
-`build` and `walkthrough` work in all the types, but some [charts](types/chart.md) stay still. `pulse` needs connections: flow, architecture, state, er, class and sankey. `scene` and the actions need `format 2`.
+`build` and `walkthrough` work in all the types, but some [charts](types/chart.md) stay still. `pulse` needs connections: flow, architecture, state, er, class and sankey. `scene` and the actions need `format 2` or higher.
 
 ## Build: one piece after another
 
 Use it to explain how something is made, or a path that people see for the first time.
 
 ```oak animated
-architecture right format 2
+architecture right format 4
 
 style node [radius: 12, shadow: soft]
 style edge [weight: 2]
@@ -94,14 +94,14 @@ animate build
 
 - The place of everything is decided from the start, so nothing jumps when a new piece comes.
 - What no step names appears at the end, all together.
-- To choose how each piece comes in, use `scene` with [`show`](transitions.md) in the place of `build`.
+- To choose how each piece appears, use `scene` with [`show`](transitions.md) in the place of `build`.
 
 ## Walkthrough: a guided visit
 
 Use it when the diagram is big and people do not know where to look. The drawing comes near to each step, and the rest becomes dim.
 
 ```oak animated
-architecture right format 2
+architecture right format 4
 
 style node [radius: 12, shadow: soft]
 style edge [weight: 2]
@@ -127,14 +127,14 @@ animate walkthrough
 
 - A step with few pieces is seen nearer than a step with many.
 - What no step names is always dim. Name the most important things.
-- If you want to choose the place and the distance yourself, use the [camera](#a-camera).
+- If you want to choose the place and the distance yourself, use the [camera](#move-the-view-with-a-camera).
 
 ## Pulse: it is alive
 
 Use it for a system that never stops. There are no steps and no texts: the lines run.
 
 ```oak animated
-architecture right format 2
+architecture right format 4
 
 style node [radius: 12, shadow: soft]
 style edge [weight: 2.4]
@@ -161,7 +161,7 @@ animate pulse
 Use it to tell what happens. Everything is there from the start, and only what you write moves. The whole language of the scenes is in [Scenes](scenes.md).
 
 ```oak animated
-architecture right format 2
+architecture right format 4
 
 packet order "Order" [shape: pill, color: teal, size: 20]
 packet yes "Paid" [shape: pill, color: green, size: 20]
@@ -189,9 +189,9 @@ animate scene
 
 ![An order travels from the shop to the bank and the bank beats; then the word Paid comes back and the orders box turns green](../images/en/animation-scene.svg)
 
-The same actions can play in the other presets too: see [with each preset](scenes.md#with-each-preset).
+The same actions can play in the other presets too: see [actions with each preset](scenes.md#actions-with-each-preset).
 
-## Steps
+## Steps of an animation
 
 Each `step` goes indented below `animate`. They play in the order of the lines.
 
@@ -202,7 +202,7 @@ Each `step` goes indented below `animate`. They play in the order of the lines.
 | `step a -> b, b -> c` | shows a longer path |
 | `step a : "Text"` | writes the text below the drawing while the step lasts |
 | `step a -> b : "Text" hold 2s` | the same, and it stays 2 seconds |
-| `step : "Text"` | only a text; with `format 2` |
+| `step : "Text"` | only a text; it needs `format 2` or higher |
 
 **Time.** How long a step lasts, from the simplest to the most complete:
 
@@ -215,20 +215,20 @@ Each `step` goes indented below `animate`. They play in the order of the lines.
 
 A time in the `animate` line makes all the steps longer or shorter, so that they fill it. If you want the exact time of each `hold`, do not write that one.
 
-**What no step names.** In `build` it appears at the end, all together. In `walkthrough` it stays dim. In `scene` it is there, as everything else. Zones, lanes, namespaces, states with other states inside, and free shapes are always there, and a step cannot name them. An action [can](transitions.md#what-each-piece-can-do).
+**What no step names.** In `build` it appears at the end, all together. In `walkthrough` it stays dim. In `scene` it is there, as everything else. Zones, lanes, namespaces, states with other states inside, and free shapes are always there, and a step cannot name them. An action [can](transitions.md#transitions-for-each-kind-of-piece).
 
 **Without steps**, the engine follows the connections. If there are none, it goes from top to bottom.
 
 **A message of a sequence** has no id, so use its place: `step steps.0` is the first one.
 
-An id in a step that is not in the diagram is ignored, and the step still takes its time. The diagram is drawn, and `validate` gives a notice with the line.
+An id in a step that is not in the diagram is ignored, and the step still takes its time. The diagram is drawn, and `validate` gives a warning with the line.
 
 ## One arrow that moves
 
 `motion` in a connection moves only that one, without any `animate` block.
 
 ```oak animated
-architecture right format 2
+architecture right format 4
 
 style edge [weight: 2.4]
 style .from [radius: 12, shadow: soft, fill: "#e0f2fe", stroke: blue]
@@ -257,7 +257,7 @@ archive -> tape : none [motion: none, color: gray]
 |---|---|
 | `motion` | `dashes` run along the line, `dot` travels to the other end, `glow` lights the line up and down, `none` is always still |
 | `speed` | `slow`, `normal` (the default), `fast` |
-| `travel` | `forward`, `back`, `both`; it needs `format 2`, and works with `dashes` and `dot` |
+| `travel` | `forward`, `back`, `both`; it needs `format 2` or higher, and works with `dashes` and `dot` |
 
 They work in the connections of flow, architecture and state, in the relations of er and class, and in [free arrows](shapes-and-comments.md#free-shapes).
 
@@ -278,12 +278,12 @@ What you write in an arrow wins over the preset:
 - `speed` also changes a [packet](scenes.md#packets), but not an [animation of your own](scenes.md#your-own-animations): its time is on its line `motion`.
 - You can write the words alone: `[dot, fast]`. Write the key for `motion: none` and `speed: normal`, because other fields know those words too.
 
-## A camera
+## Move the view with a camera
 
-`camera` is an action of a step: the drawing comes near to a piece, follows a packet or goes back. It needs `format 3`.
+`camera` is an action of a step: the drawing comes near to a piece, follows a packet or goes back. It needs `format 3` or higher.
 
 ```oak animated
-architecture right format 3
+architecture right format 4
 
 packet alarm "!" [color: red, size: 24]
 motion shake 450ms
@@ -372,27 +372,27 @@ animate scene
         run good on api
 ```
 
-![A question goes slowly to the database and comes back; a cache comes in from below; then the question goes to the cache, the answer is there at once and the API turns green](../images/en/animation-good.svg)
+![A question goes slowly to the database and comes back; a cache appears from below; then the question goes to the cache, the answer is there at once and the API turns green](../images/en/animation-good.svg)
 
 1. **Write the texts first.** If you can read the steps alone and understand the story, the movement is easy.
 2. **One idea in each step.** One thing travels, or one thing changes. If the text has an “and also”, make two steps.
-3. **From 3 to 6 steps**, and from 8 to 20 seconds in all. More than that is two animations, or [scenarios](interaction.md#scenarios).
+3. **From 3 to 6 steps**, and from 8 to 20 seconds in all. More than that is two animations, or [scenarios](interaction.md#scenarios-several-stories).
 4. **One movement at a time.** The eye follows one thing. If two things start together, it must be because they happen together.
 5. **Give time to read.** About 2.5 seconds for a short text, and 4 or 5 in the last step, before it starts again.
 6. **Colours that mean something.** Green for “it is fine” and red for “it failed”, the same in all the drawing.
 7. **Things leave when they do not matter.** Make them pale with `set db [opacity: 0.45]`, do not hide them.
-8. **The still drawing must be good too.** Many people see only that one: on paper, or because they ask for [less motion](#less-motion).
+8. **The still drawing must be good too.** Many people see only that one: on paper, or because they ask for [less motion](#when-a-person-asks-for-less-motion).
 
 Sparks and jumps are for the most important moment. If each step has one, none is important.
 
-## Play it
+## Play and stop an animation
 
 In a page, a diagram that can move waits with a play button. To start at once, write `<pre class="oak" data-animated>`, or use `animated: true` in your code:
 
 ```ts
 import { mount, render } from 'oak-format';
 
-const text = `flow right
+const text = `flow right format 4
 a "Order"
 b "Paid"
 a -> b`;
@@ -423,7 +423,7 @@ console.log(moving.svg.length);
 
 **Still drawings.** Without `animated`, and on a canvas, the drawing is whole and still. `motion`, `speed`, the packets, the actions and the texts of the steps are not in it. A piece that a step shows later is in it.
 
-## Less motion
+## When a person asks for less motion
 
 Some people ask their computer for less motion, because it makes them feel sick or they cannot concentrate. For them nothing moves, and the viewer has no play button. They see the whole drawing, without the packets and without the texts of the steps.
 

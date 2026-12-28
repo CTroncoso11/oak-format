@@ -1,0 +1,36 @@
+# animated
+architecture right format 4
+
+transition subir 500ms
+  at 0% [y: 36, opacity: 0]
+transition tinta 700ms
+  at 0% [opacity: 0, color: amber, weight: 8]
+
+style node [radius: 12, shadow: soft]
+style edge [weight: 2]
+
+entrada "Entrada" [tech: lb, w: 120] @ 0,150
+zone norte "Norte"
+  api1 "Pedidos" [tech: nestjs] @ 200,40
+  db1 "Datos" [tech: postgres] @ 200,130
+zone sur "Sur, para emergencias"
+  api2 "Pedidos" [tech: nestjs, fill: "#e4f3e9", stroke: green] @ 200,250
+  db2 "Copia" [tech: postgres, fill: "#e4f3e9", stroke: green] @ 200,340
+entrada -> api1
+entrada -> api2 [color: green]
+api1 -> db1
+api2 -> db2 [color: green]
+shape nota note "Cambio a las 14:05" [color: amber, fill, width: 130, height: 60, rotate: -4] @ 0,250
+
+animate scene
+  step : "El norte no responde" hold 2s
+    set api1 [stroke: red, opacity: 0.4, over: 500ms]
+    set db1 [stroke: red, opacity: 0.4, over: 500ms]
+    set entrada -> api1 [color: red, opacity: 0.4, over: 500ms]
+    set api1 -> db1 [color: red, opacity: 0.4, over: 500ms]
+  step : "El sur toma su lugar" hold 5s
+    show sur [with: fade]
+      show api2, db2 [with: subir]
+        show api2 -> db2 [with: draw]
+        show entrada -> api2 [with: tinta]
+          show nota [with: grow, ease: back]

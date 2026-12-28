@@ -1,4 +1,4 @@
-# Campos de estilo: la referencia
+# Campos de estilo
 
 Todos los campos de un aspecto, con sus valores y límites, y lo que necesitas menos seguido. Para empezar, lee [Estilos y colores](styles.md).
 
@@ -18,7 +18,7 @@ Todos los campos de un aspecto, con sus valores y límites, y lo que necesitas m
 
 ## Quién acepta qué
 
-Aquí, «una pieza» es una pieza de flow, architecture o state, una tabla de er o una clase de class.
+La columna «Una pieza» es para piezas de flow, architecture o state, tablas de er y clases de class.
 
 | Campo | Una pieza | Una conexión | Una relación de er o class | Una [forma libre](shapes-and-comments.md#formas-libres) | Una flecha libre |
 |---|---|---|---|---|---|
@@ -39,15 +39,15 @@ Aquí, «una pieza» es una pieza de flow, architecture o state, una tabla de er
 
 - En er y class, la línea y sus extremos dicen el tipo de la relación. Por eso `line`, `dash`, `start` y `end` son un error en una relación y en `style edge`. Si vienen de un `class`, no hacen nada.
 - En una forma libre, `fill` solo enciende o apaga el relleno. El color va en `color`. En la forma y en `style shape` también puedes escribir `fill` solo, `on` u `off`. En un estilo con nombre escribe `true` o `false`: ahí, `on` es el nombre de un color.
-- En un estilo con nombre, un campo que un elemento no acepta no hace nada. En `style node`, `style edge` y `style shape` es un error.
+- En un estilo con nombre, un campo que una pieza no acepta no hace nada. En `style node`, `style edge` y `style shape` es un error.
 - `status`, `z`, `rotate`, los tamaños y los íconos se escriben en cada pieza. Una [plantilla](format4.md#plantillas) los puede llevar, y un estilo no.
 - Las zonas, los carriles y los namespaces no aceptan [ninguno de estos campos](#zonas).
 
 ## Quién gana, y qué va en un estilo
 
-**Quién gana**, de menos a más: el tema, el `kind` y el `status`; después `style node`, `style edge` o `style shape`; después los estilos de `class`, en el orden de sus líneas en el archivo; después los campos de su [plantilla](format4.md#plantillas); y al final lo que dice el propio elemento.
+**Qué valor gana**, de menos a más: el tema, el `kind` y el `status`; después `style node`, `style edge` o `style shape`; después los estilos de `class`, en el orden de sus líneas en el archivo; después los campos de su [plantilla](format4.md#plantillas); y al final lo que dice la propia pieza.
 
-**Qué va en un estilo.** Todos los campos de la tabla [quién acepta qué](#quién-acepta-qué). Cada elemento toma solo lo que conoce, así que un estilo puede vestir una caja y una flecha. `rotate`, `z`, las posiciones, los tamaños, los íconos y los textos no van en un estilo.
+**Qué va en un estilo.** Todos los campos de la tabla [quién acepta qué](#quién-acepta-qué). Cada pieza toma solo lo que conoce, así que un estilo puede vestir una caja y una flecha. `rotate`, `z`, las posiciones, los tamaños, los íconos y los textos no van en un estilo.
 
 - Sin `format 2` nada cambia: una caja todavía puede llamarse `color` o `style`.
 - En gantt, sequence, mindmap, gitgraph, chart y wireframe, los estilos funcionan solo en las formas libres.
@@ -58,7 +58,7 @@ Aquí, «una pieza» es una pieza de flow, architecture o state, una tabla de er
 
 Dos dígitos más al final de un color dicen cuánto tapa: `00` es nada y `ff` es todo. `#rrggbbaa` es la forma larga y `#rgba` es la corta: `"#2f6db580"` es un azul que tapa la mitad.
 
-- Solo los llevan el interior y el borde: `fill`, `fillTo` y `stroke`. Los llevan en un elemento, en un [estilo](styles.md#tus-propios-colores-y-estilos), en un `set` y, sin `fillTo`, en los cuadros de [tus propias animaciones](scenes.md#tus-propias-animaciones).
+- Solo los llevan el interior y el borde: `fill`, `fillTo` y `stroke`. Los llevan en una pieza, en un [estilo](styles.md#tus-propios-colores-y-estilos), en un `set` y, sin `fillTo`, en los cuadros de [tus propias animaciones](scenes.md#tus-propias-animaciones).
 - El texto, las conexiones, las formas libres, los paquetes y las sombras llevan solo colores sólidos. Con transparencia dan un [problema](limits.md#errores-comunes). El nombre de un color transparente se dibuja sólido ahí, con un aviso.
 - El texto de una caja transparente es oscuro o blanco según el color que se ve: el de la caja sobre el papel del tema. Si la caja está sobre otra cosa, como una zona oscura, escribe `textColor`.
 - `opacity` es otra cosa: vuelve pálida toda la pieza, con su texto. Los dos pueden ir juntos.
@@ -75,7 +75,7 @@ Dos dígitos más al final de un color dicen cuánto tapa: `00` es nada y `ff` e
 
 ## Esquinas y bordes
 
-Piden `format 2`. [Míralos dibujados](styles.md#esquinas-bordes-y-degradados).
+Necesitan `format 2` o superior. [Míralos dibujados](styles.md#esquinas-bordes-y-degradados).
 
 | Campo | Valores |
 |---|---|
@@ -88,14 +88,14 @@ Piden `format 2`. [Míralos dibujados](styles.md#esquinas-bordes-y-degradados).
 | `opacity` | de 0 a 1: con `0` la pieza no se ve |
 
 - `radius` funciona solo en las cajas. Una decisión, una nota, un `box3d`, un `start` y un `end` conservan su forma.
-- Si un elemento tiene `line` y `dash`, gana `dash`. Pero el `line` de un elemento gana sobre el `dash` de su estilo.
+- Si una pieza tiene `line` y `dash`, gana `dash`. Pero el `line` de una pieza gana sobre el `dash` de su estilo.
 - Sobre dos colores, el texto es oscuro o blanco según el promedio de los dos. Si no se lee, escribe `textColor`.
 
 ## Sombra y giro
 
-[Míralas dibujadas](styles.md#sombra-y-giro). No todos los elementos los aceptan:
+[Míralas dibujadas](styles.md#sombra-y-giro). No todas las piezas los aceptan:
 
-| Elemento | `shadow` | `rotate` |
+| Pieza | `shadow` | `rotate` |
 |---|---|---|
 | una pieza de flow, architecture o state | sí | sí |
 | una tabla de er, una clase de class | sí | sí |
@@ -112,10 +112,10 @@ Piden `format 2`. [Míralos dibujados](styles.md#esquinas-bordes-y-degradados).
 
 ## Tu propia sombra
 
-Pide `format 2`.
+Necesita `format 2` o superior.
 
 ```oak
-flow right format 2
+flow right format 4
 a "Abajo" [shadowColor: blue, shadowY: 12, shadowBlur: 20, shadowOpacity: 0.5]
 b "A un lado" [shadow: hard, shadowColor: amber, shadowX: 10, shadowY: 10]
 c "Alrededor" [shadowColor: green, shadowX: 0, shadowY: 0, shadowBlur: 28, shadowOpacity: 0.7]
@@ -147,7 +147,7 @@ Lo que no escribes sale del `shadow` de la pieza. Sin `shadow`, sale de `soft`:
 ## Líneas
 
 ```oak
-flow right
+flow right format 4
 a "Tienda"
 b "API"
 c "Banco"
@@ -176,10 +176,10 @@ Estos campos funcionan en flow, architecture y state. `route`, `motion` y `speed
 
 ## Líneas gruesas, guiones y puntas
 
-Un número en `weight` y los campos de esta tabla piden `format 2`.
+Un número en `weight` y los campos de esta tabla necesitan `format 2` o superior.
 
 ```oak
-flow right format 2
+flow right format 4
 a "Tienda"
 b "Pedidos"
 c "Banco"
@@ -213,7 +213,7 @@ Los nombres de `weight` en píxeles:
 `start` es el extremo de donde sale la línea, y `end` es adonde llega.
 
 ```oak
-flow right
+flow right format 4
 a "start" [w: 90, h: 560, fill: "#ffffff00"]
 b "end" [w: 90, h: 560, fill: "#ffffff00"]
 a -> b : none [end: none]
@@ -243,7 +243,7 @@ a -> b : cf-zero-many [start: cf-zero-many, end: cf-zero-many]
 Una zona es el lugar donde están las piezas. No tiene colores propios para escribir: eliges su `kind`, y los colores vienen con él.
 
 ```oak
-architecture right
+architecture right format 4
 zone office "plain"
   user "Cliente" [icon: user, stereotype: "una persona"]
 zone cloud "gcp" [kind: gcp]
@@ -269,7 +269,7 @@ api -> ship
 
 ## Desenfoque y brillo
 
-`blur` desenfoca una pieza y `glow` le pone luz alrededor, del color de su borde. Son solo para lo que se mueve: se escriben en un `set`, en un [`motion`](scenes.md#tus-propias-animaciones) o en una [`transition`](transitions.md), y piden `format 4`.
+`blur` desenfoca una pieza y `glow` le pone luz alrededor, del color de su borde. Son solo para lo que se mueve: se escriben en un `set`, en un [`motion`](scenes.md#tus-propias-animaciones) o en una [`transition`](transitions.md), y necesitan `format 4`.
 
 ```oak animated
 architecture right format 4
@@ -301,7 +301,7 @@ animate scene
 
 ## Una paleta con dos tonos
 
-Dentro de un [paquete](packages.md) puedes decir qué es cada nombre de la paleta en una página clara y en una oscura. Pide `format 4`. Así `fill: teal` es pálido de día y oscuro de noche, y el texto también cambia. Aquí está en una página oscura:
+Dentro de un [paquete](packages.md) puedes decir qué es cada nombre de la paleta en una página clara y en una oscura. Necesita `format 4`. Así `fill: teal` es pálido de día y oscuro de noche, y el texto también cambia. Aquí está en una página oscura:
 ```oak theme=dark
 architecture right format 4
 

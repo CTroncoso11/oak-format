@@ -1,0 +1,29 @@
+# animated
+architecture right format 4
+
+style node [radius: 12, shadow: soft]
+style edge [weight: 2, color: blue]
+
+shop "Shop" [tech: react, w: 135] @ 0,20
+api "API" [tech: nestjs, w: 135] @ 0,130
+zone services "Services"
+  orders "Orders" [tech: postgres, fill: "#e0f2fe", stroke: blue, w: 135] @ 220,40
+  search "Search" [tech: elasticsearch, fill: "#e4f3e9", stroke: green, w: 135] @ 220,130
+  sessions "Sessions" [tech: redis, fill: "#fff1e8", stroke: amber, w: 135] @ 220,220
+shop -> api
+api -> orders [exit: right, enter: left]
+api -> search [exit: right, enter: left]
+api -> sessions [exit: right, enter: left]
+
+animate scene
+  step : "First, the way in" hold 2600ms
+    show shop [with: slide-right]
+      show shop -> api [with: draw]
+        show api [with: grow, ease: back]
+  step : "Then the services, one behind another" hold 4s
+    show api -> orders [with: draw]
+    show api -> search [with: draw, delay: 200ms]
+    show api -> sessions [with: draw, delay: 400ms]
+    show orders [with: slide-right, delay: 300ms]
+    show search [with: slide-right, delay: 500ms]
+    show sessions [with: slide-right, delay: 700ms]

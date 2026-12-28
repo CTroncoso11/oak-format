@@ -1,0 +1,32 @@
+# animated
+architecture down format 4
+
+motion gotas 1500ms [burst: 8]
+  at 30% [scale: 1.1]
+motion circulos 1500ms [burst: 8, burstColor: blue, burstFigure: circle]
+  at 30% [scale: 1.1]
+motion cuadros 1500ms [burst: 8, burstColor: teal, burstFigure: square]
+  at 30% [scale: 1.1]
+motion estrellas 1500ms [burst: 8, burstColor: amber, burstFigure: star]
+  at 30% [scale: 1.1]
+motion corazones 1500ms [burst: 8, burstColor: red, burstFigure: heart]
+  at 30% [scale: 1.1]
+motion muchas 1500ms [burst: 20, burstColor: "#7c3aed", burstFigure: star]
+  at 30% [scale: 1.1]
+
+style node [radius: 14, shadow: soft]
+a "drop" [lines: ["la de siempre"], stroke: gray, w: 90] @ 0,0
+b "circle" [lines: ["8 chispas"], stroke: blue, w: 90] @ 130,0
+c "square" [lines: ["8 chispas"], stroke: teal, w: 90] @ 0,140
+d "star" [lines: ["8 chispas"], stroke: amber, w: 90] @ 130,140
+e "heart" [lines: ["8 chispas"], stroke: red, w: 90] @ 0,280
+f "star" [lines: ["20 chispas"], stroke: "#7c3aed", w: 90] @ 130,280
+
+animate scene
+  step hold 5s
+    play gotas on a
+    play circulos on b [delay: 650ms]
+    play cuadros on c [delay: 1300ms]
+    play estrellas on d [delay: 1950ms]
+    play corazones on e [delay: 2600ms]
+    play muchas on f [delay: 3250ms]

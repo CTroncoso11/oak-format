@@ -1,0 +1,8 @@
+architecture down format 4
+cliente "Cliente" [tech: mobile]
+api "API de pedidos" [tech: nestjs]
+  endpoint listar GET /pedidos [status: 200]
+  endpoint crear POST /pedidos [status: 201, note: "Crea un pedido y lo cobra"]
+base "Pedidos" [tech: postgres]
+cliente -> api.crear [enter: right]
+api.listar -> base [exit: left]

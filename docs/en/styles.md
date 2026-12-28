@@ -15,7 +15,7 @@ This page has what you need every day. All the fields, with their values and lim
 - [Shadow and turn](#shadow-and-turn)
 - [Connections](#connections)
 - [Theme and background](#theme-and-background)
-- [What to do, and what not](#what-to-do-and-what-not)
+- [Rules for colour and style](#rules-for-colour-and-style)
 
 ## Where to write a look
 
@@ -25,14 +25,14 @@ The same orange border can be written in five places. Take the first one that is
 |---|---|---|
 | to say what state a thing is in | [`status`](#status), or the `kind` of a [connection](#connections) | nothing |
 | to change one piece | the field in the piece: `[stroke: red]` | nothing |
-| the same look in many pieces | [`style .critical […]`](#your-own-colours-and-styles) and `[class: critical]` | `format 2` |
+| the same look in many pieces | [`style .critical […]`](#your-own-colours-and-styles) and `[class: critical]` | `format 2` or higher |
 | the same technology, size and look in many boxes | a [`template`](format4.md#templates) and `[as: service]` | `format 4` |
 | the same look in many files | a [package](packages.md) | `format 4` |
 
 ## Status
 
 ```oak
-flow right
+flow right format 4
 a "Works today" [status: exist]
 b "To decide" [status: open]
 c "Planned" [status: prop]
@@ -56,7 +56,7 @@ c -> d [risk]
 ## Colours of a piece
 
 ```oak
-flow right
+flow right format 4
 a "Light" [fill: "#e0f2fe", stroke: "#2f6db5"]
 b "Dark" [fill: "#0b4f59"]
 c "Only the border" [stroke: "#b23a48"]
@@ -66,7 +66,7 @@ b -> c
 
 ![Three boxes with their own colours; the text on the dark one is white](../images/en/styles-colours.svg)
 
-- `fill` is the inside and `stroke` is the border. Both take `#rrggbb`, or `#rgb` for short, with or without quotes. With [`format 2`](#your-own-colours-and-styles) they take names too.
+- `fill` is the inside and `stroke` is the border. Both take `#rrggbb`, or `#rgb` for short, with or without quotes. With [`format 2`](#your-own-colours-and-styles) or higher they take names too.
 - The text is dark or white by itself: the one that you can read on that `fill`.
 - With two more digits, `#rrggbbaa`, a colour lets you see what is behind it. Read [Transparent colours](style-fields.md#transparent-colours).
 - `z` is a whole number. If two pieces overlap, the higher one is in front. The default is 0.
@@ -78,7 +78,7 @@ They work in the pieces of flow, architecture and state, in the tables of er and
 One text can be drawn on a light page and on a dark one. Here is the same diagram on both:
 
 ```oak
-architecture right format 2
+architecture right format 4
 web "Web" [tech: react]
 edge "Only the border" [stroke: "#1f8a80", stereotype: "good: it follows the page"]
 both "Inside and border" [fill: "#e4f1ef", stroke: "#1f8a80", stereotype: "good: it chooses its text"]
@@ -91,7 +91,7 @@ edge -> text : dark tone [color: "#16324f", weight: 2.4]
 ![On a light page the four boxes and the three arrows can be read](../images/en/styles-on-light.svg)
 
 ```oak theme=dark
-architecture right format 2
+architecture right format 4
 web "Web" [tech: react]
 edge "Only the border" [stroke: "#1f8a80", stereotype: "good: it follows the page"]
 both "Inside and border" [fill: "#e4f1ef", stroke: "#1f8a80", stereotype: "good: it chooses its text"]
@@ -139,10 +139,10 @@ And these are the six names of the palette. In a piece and in a connection they 
 
 ## Your own colours and styles
 
-Write [`format 2`](language.md#format-2) at the end of the first line. Then you can give a name to a colour and to a look, and use them in many pieces. You change the look in one place.
+With [`format 2`](language.md#format-2) or higher, you can give a name to a colour and to a look, and use them in many pieces. You change the look in one place.
 
 ```oak
-architecture right format 2
+architecture right format 4
 
 color brand "#c33c00"
 
@@ -174,16 +174,16 @@ checkout -> reports : nightly copy [class: old]
 - A name starts with a small letter. It has only small letters without accents, numbers and `-`, up to 40 characters.
 - `fill`, `fillTo`, `stroke`, `color`, `textColor` and `shadowColor` take your names and the palette: `teal`, `green`, `amber`, `red`, `gray`, `blue`. Only a [package](style-fields.md#a-palette-with-two-tones) changes the palette.
 - These lines go without indentation, before or after the pieces that use them.
-- What an element says itself wins over its styles: `payments` is white although its style is not. The whole order is in [who wins](style-fields.md#who-wins-and-what-goes-in-a-style).
+- What a piece says itself wins over its styles: `payments` is white although its style is not. The whole order is in [who wins](style-fields.md#who-wins-and-what-goes-in-a-style).
 
 ## Several styles, and styles based on others
 
 There are two ways to build a look from smaller ones.
 
-**Several in one piece** (`format 2`). Each style says one thing, and a piece joins the ones that it needs:
+**Several in one piece** (`format 2` or higher). Each style says one thing, and a piece joins the ones that it needs:
 
 ```oak
-architecture right format 2
+architecture right format 4
 
 style .team-a [fill: "#e8f1fc", stroke: "#3b78c9"]
 style .team-b [fill: "#efe7fb", stroke: "#8a63c9"]
@@ -227,12 +227,12 @@ Change `radius` in `.card` and the three boxes change. The limit is four levels,
 
 - A style can be based on several: `[class: [card, blue]]`.
 - `style node`, `style edge` and `style shape` cannot be based on another one, and nothing can be based on them.
-- `[class: critcal]`, with a letter missing, does not stop the drawing. The [notice](api.md#render) says which name you wanted.
+- `[class: critcal]`, with a letter missing, does not stop the drawing. The [warning](api.md#render) says which name you wanted.
 
 ## Text of a piece
 
 ```oak
-flow right
+flow right format 4
 a "Serif, big" [font: serif, fontSize: 20]
 b "Mono, on the left" [font: mono, align: left, sub: "small line below"]
 c "By hand, in red" [font: hand, textColor: red]
@@ -247,7 +247,7 @@ b -> c
 ## Corners, borders and gradients
 
 ```oak
-flow right format 2
+flow right format 4
 a "Round" [radius: 20]
 b "Your own border" [stroke: red, weight: 3, dash: [10, 4]]
 c "Two colours" [fill: "#fff1e8", fillTo: "#ffb787"]
@@ -268,7 +268,7 @@ Write them in a style or in one piece. Each value is in [corners and borders](st
 `shadow` lifts a piece from the page, and `rotate` turns it with its text:
 
 ```oak
-flow right
+flow right format 4
 a "No field"
 b "None" [shadow: none]
 c "Soft" [shadow: soft]
@@ -299,7 +299,7 @@ e -> f
 First choose the `kind`. It gives a complete look:
 
 ```oak
-architecture right
+architecture right format 4
 web "Web" [tech: react]
 partner "Partner" [icon: sync, stereotype: "outside"]
 manual "Manual" [icon: file, stereotype: "a document"]
@@ -343,7 +343,7 @@ The theme is not in the text. You choose it when you draw, so one text works on 
 ```ts
 import { render } from 'oak-format';
 
-const text = `flow right
+const text = `flow right format 4
 a "Order"
 b "Paid"
 a -> b`;
@@ -361,7 +361,7 @@ const { svg } = await render(text, { theme: 'dark', background: 'solid' });
 
 A diagram in your page is solid, so it can be read on any colour. An SVG or a canvas with the light theme is transparent: on a dark page its dark letters cannot be read, so write `theme: 'dark'` or `background: 'solid'`. See the [API](api.md#options).
 
-## What to do, and what not
+## Rules for colour and style
 
 - **One strong colour**, for what matters. The rest stays quiet: grey borders and white boxes.
 - **A colour has one meaning** in the whole drawing. Green for “it works” is not also green for “team B”.

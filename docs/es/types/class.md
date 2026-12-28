@@ -16,7 +16,7 @@ Clases, sus miembros y cómo se relacionan. Con `kind` también dibuja las otras
 Un pedido hecho de ítems, y un pago con tarjeta que implementa una interfaz.
 
 ```oak
-class down
+class down format 4
 namespace sales "Ventas"
   class Order [stereotype: "entity"]
     +id: UUID
@@ -41,7 +41,7 @@ Order --> Payment : usa
 Uno más grande, con dos espacios de nombres, una cantidad en cada extremo y el papel de un extremo.
 
 ```oak
-class right
+class right format 4
 namespace sales "Ventas"
   class Order "Order" [stereotype: "entity"] @ 250,0
     +id: UUID
@@ -75,12 +75,12 @@ Buyer "1" --> "*" Order : hace [toRole: "historial"]
 - Un miembro con `(` es un método. Los demás son atributos.
 - Un miembro que empieza con `#` parece un comentario. Escribe `attr "#token: string"` o `method "#save()"`.
 - `namespace id "Título"` agrupa las clases indentadas debajo. Un espacio de nombres no puede ir dentro de otro.
-- Atributos de una clase: `stereotype`, `kind`, `ports`, `status`, `w`, `h` y los campos de [estilo](../styles.md). `fill` pinta la cabecera.
+- Atributos de una clase: `stereotype`, `kind`, `ports`, `status`, `w`, `h` y los campos de [estilo](../styles.md). `fill` pinta el encabezado.
 
 ## Relaciones
 
 ```oak
-class right
+class right format 4
 class a0 "A" @ 0,0
 class b0 "B" @ 260,0
 class a1 "A" @ 470,0
@@ -150,7 +150,7 @@ Una relación también acepta `route`, `color`, `weight`, `motion`, `speed` y la
 ## Todos los tipos de caja
 
 ```oak
-class right
+class right format 4
 class a "class" [kind: class] @ 0,0
   +id: UUID
   +save()
@@ -195,7 +195,7 @@ class p "both" [kind: component, ports: both] @ 440,430
 Quién usa el sistema y para qué. Un `namespace` es el borde del sistema. Escribe `«include»` y `«extend»` en la etiqueta: no se agregan solos.
 
 ```oak
-class right
+class right format 4
 class buyer "Comprador" [kind: actor] @ 0,110
 namespace shop "Tienda web"
   class browse "Ver productos" [kind: usecase] @ 170,0
@@ -220,7 +220,7 @@ coupon -- buy : «extend» [kind: extend]
 Las partes del software y lo que cada una ofrece y necesita. `ports` dibuja las señales pequeñas de un componente: `provided`, `required` o `both`.
 
 ```oak
-class right
+class right format 4
 class web "Tienda web" [kind: component, ports: required] @ 0,40
 class api "Pedidos" [kind: component, ports: both] @ 280,40
 class pay "Pagos" [kind: component, ports: provided] @ 560,40
@@ -240,7 +240,7 @@ note -- pay [kind: anchor]
 Qué archivo corre en qué máquina.
 
 ```oak
-class right
+class right format 4
 class phone "Teléfono" [kind: device] @ 0,0
 class server "Servidor" [kind: node] @ 330,0
 class jvm "Node.js 22" [kind: execution-environment] @ 330,140

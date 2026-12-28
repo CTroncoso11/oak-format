@@ -15,7 +15,7 @@ Esta página tiene lo que necesitas todos los días. Todos los campos, con sus v
 - [Sombra y giro](#sombra-y-giro)
 - [Conexiones](#conexiones)
 - [Tema y fondo](#tema-y-fondo)
-- [Qué hacer, y qué no](#qué-hacer-y-qué-no)
+- [Reglas de color y estilo](#reglas-de-color-y-estilo)
 
 ## Dónde escribir un aspecto
 
@@ -25,14 +25,14 @@ El mismo borde naranja se puede escribir en cinco lugares. Usa el primero que al
 |---|---|---|
 | decir en qué estado está algo | [`status`](#estado), o el `kind` de una [conexión](#conexiones) | nada |
 | cambiar una sola pieza | el campo en la pieza: `[stroke: red]` | nada |
-| el mismo aspecto en muchas piezas | [`style .critico […]`](#tus-propios-colores-y-estilos) y `[class: critico]` | `format 2` |
+| el mismo aspecto en muchas piezas | [`style .critico […]`](#tus-propios-colores-y-estilos) y `[class: critico]` | `format 2` o superior |
 | la misma tecnología, tamaño y aspecto en muchas cajas | una [`template`](format4.md#plantillas) y `[as: servicio]` | `format 4` |
 | el mismo aspecto en muchos archivos | un [paquete](packages.md) | `format 4` |
 
 ## Estado
 
 ```oak
-flow right
+flow right format 4
 a "Funciona hoy" [status: exist]
 b "Por decidir" [status: open]
 c "Planeado" [status: prop]
@@ -56,7 +56,7 @@ c -> d [risk]
 ## Colores de una pieza
 
 ```oak
-flow right
+flow right format 4
 a "Claro" [fill: "#e0f2fe", stroke: "#2f6db5"]
 b "Oscuro" [fill: "#0b4f59"]
 c "Solo el borde" [stroke: "#b23a48"]
@@ -66,7 +66,7 @@ b -> c
 
 ![Tres cajas con sus propios colores; el texto de la oscura es blanco](../images/es/styles-colours.svg)
 
-- `fill` es el interior y `stroke` es el borde. Los dos aceptan `#rrggbb`, o `#rgb` en corto, con comillas o sin ellas. Con [`format 2`](#tus-propios-colores-y-estilos) aceptan también nombres.
+- `fill` es el interior y `stroke` es el borde. Los dos aceptan `#rrggbb`, o `#rgb` en corto, con comillas o sin ellas. Con [`format 2`](#tus-propios-colores-y-estilos) o superior aceptan también nombres.
 - El texto es oscuro o blanco por sí solo: el que se puede leer sobre ese `fill`.
 - Con dos dígitos más, `#rrggbbaa`, un color deja ver lo que hay detrás. Lee [Colores transparentes](style-fields.md#colores-transparentes).
 - `z` es un número entero. Si dos piezas se tapan, la mayor queda delante. Por defecto es 0.
@@ -78,7 +78,7 @@ Funcionan en las piezas de flow, architecture y state, en las tablas de er y en 
 Un mismo texto se puede dibujar en una página clara y en una oscura. Aquí está el mismo diagrama en las dos:
 
 ```oak
-architecture right format 2
+architecture right format 4
 web "Web" [tech: react]
 edge "Solo el borde" [stroke: "#1f8a80", stereotype: "bien: sigue a la página"]
 both "Interior y borde" [fill: "#e4f1ef", stroke: "#1f8a80", stereotype: "bien: elige su texto"]
@@ -91,7 +91,7 @@ edge -> text : tono oscuro [color: "#16324f", weight: 2.4]
 ![En una página clara se leen las cuatro cajas y las tres flechas](../images/es/styles-on-light.svg)
 
 ```oak theme=dark
-architecture right format 2
+architecture right format 4
 web "Web" [tech: react]
 edge "Solo el borde" [stroke: "#1f8a80", stereotype: "bien: sigue a la página"]
 both "Interior y borde" [fill: "#e4f1ef", stroke: "#1f8a80", stereotype: "bien: elige su texto"]
@@ -139,10 +139,10 @@ Y estos son los seis nombres de la paleta. En una pieza y en una conexión son i
 
 ## Tus propios colores y estilos
 
-Escribe [`format 2`](language.md#format-2) al final de la primera línea. Así puedes dar nombre a un color y a un aspecto, y usarlos en muchas piezas. El aspecto se cambia en un solo lugar.
+Con [`format 2`](language.md#format-2) o superior, puedes dar nombre a un color y a un aspecto, y usarlos en muchas piezas. El aspecto se cambia en un solo lugar.
 
 ```oak
-architecture right format 2
+architecture right format 4
 
 color marca "#c33c00"
 
@@ -174,16 +174,16 @@ checkout -> reports : copia nocturna [class: viejo]
 - Un nombre empieza con una minúscula. Lleva solo minúsculas sin tilde, números y `-`, hasta 40 caracteres.
 - `fill`, `fillTo`, `stroke`, `color`, `textColor` y `shadowColor` aceptan tus nombres y la paleta: `teal`, `green`, `amber`, `red`, `gray`, `blue`. Solo un [paquete](style-fields.md#una-paleta-con-dos-tonos) cambia la paleta.
 - Estas líneas van sin indentar, antes o después de las piezas que las usan.
-- Lo que dice el propio elemento gana sobre sus estilos: `payments` es blanca aunque su estilo no lo es. El orden completo está en [quién gana](style-fields.md#quién-gana-y-qué-va-en-un-estilo).
+- Lo que dice la propia pieza gana sobre sus estilos: `payments` es blanca aunque su estilo no lo es. El orden completo está en [quién gana](style-fields.md#quién-gana-y-qué-va-en-un-estilo).
 
 ## Varios estilos, y estilos basados en otros
 
 Hay dos formas de armar un aspecto con otros más pequeños.
 
-**Varios en una pieza** (`format 2`). Cada estilo dice una cosa, y una pieza junta los que necesita:
+**Varios en una pieza** (`format 2` o superior). Cada estilo dice una cosa, y una pieza junta los que necesita:
 
 ```oak
-architecture right format 2
+architecture right format 4
 
 style .equipo-a [fill: "#e8f1fc", stroke: "#3b78c9"]
 style .equipo-b [fill: "#efe7fb", stroke: "#8a63c9"]
@@ -232,7 +232,7 @@ Cambia `radius` en `.tarjeta` y cambian las tres cajas. El límite son cuatro ni
 ## Texto de una pieza
 
 ```oak
-flow right
+flow right format 4
 a "Serif, grande" [font: serif, fontSize: 20]
 b "Mono, a la izquierda" [font: mono, align: left, sub: "línea pequeña debajo"]
 c "A mano, en rojo" [font: hand, textColor: red]
@@ -247,7 +247,7 @@ b -> c
 ## Esquinas, bordes y degradados
 
 ```oak
-flow right format 2
+flow right format 4
 a "Redonda" [radius: 20]
 b "Tu propio borde" [stroke: red, weight: 3, dash: [10, 4]]
 c "Dos colores" [fill: "#fff1e8", fillTo: "#ffb787"]
@@ -268,7 +268,7 @@ Escríbelos en un estilo o en una sola pieza. Cada valor está en [esquinas y bo
 `shadow` levanta una pieza de la página, y `rotate` la gira con su texto:
 
 ```oak
-flow right
+flow right format 4
 a "Sin el campo"
 b "Ninguna" [shadow: none]
 c "Suave" [shadow: soft]
@@ -299,7 +299,7 @@ e -> f
 Primero elige el `kind`. Da un aspecto completo:
 
 ```oak
-architecture right
+architecture right format 4
 web "Web" [tech: react]
 partner "Socio" [icon: sync, stereotype: "afuera"]
 manual "Manual" [icon: file, stereotype: "un documento"]
@@ -343,7 +343,7 @@ El tema no está en el texto. Lo eliges al dibujar, así un mismo texto sirve en
 ```ts
 import { render } from 'oak-format';
 
-const text = `flow right
+const text = `flow right format 4
 a "Pedido"
 b "Pagado"
 a -> b`;
@@ -361,7 +361,7 @@ const { svg } = await render(text, { theme: 'dark', background: 'solid' });
 
 Un diagrama en tu página es sólido, así que se lee sobre cualquier color. Un SVG o un canvas con el tema light es transparente: en una página oscura sus letras oscuras no se leen, así que escribe `theme: 'dark'` o `background: 'solid'`. Mira la [API](api.md#opciones).
 
-## Qué hacer, y qué no
+## Reglas de color y estilo
 
 - **Un solo color fuerte**, para lo que importa. El resto queda tranquilo: bordes grises y cajas blancas.
 - **Un color tiene un solo significado** en todo el dibujo. El verde de «funciona» no es también el verde del «equipo B».

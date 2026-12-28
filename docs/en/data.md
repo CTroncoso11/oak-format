@@ -1,8 +1,8 @@
-# Data in a diagram
+# Data
 
 Tables of data, and pieces that show them: live tables, charts, meters, colours by value, and how long each call takes.
 
-Everything here needs `format 3` at the end of the first line. It also has all of [`format 2`](language.md#format-2).
+Everything here needs [`format 3`](language.md#format-3) or higher. In a new file, write `format 4` at the end of the first line.
 
 - [A table of data](#a-table-of-data)
 - [A live table in a box](#a-live-table-in-a-box)
@@ -19,7 +19,7 @@ Everything here needs `format 3` at the end of the first line. It also has all o
 `dataset` gives a name to a table. Below it go its columns, with their types, and one line for each row.
 
 ```oak
-chart bar format 3
+chart bar format 4
 title "Sales by product"
 unit " USD"
 dataset orders "Orders"
@@ -41,7 +41,7 @@ A line `data orders […]` in a [chart](types/chart.md#a-chart-from-data) or in 
 ## A live table in a box
 
 ```oak animated
-architecture right format 3
+architecture right format 4
 dataset orders "Orders"
   columns id number, product text, total number, state text
   row 1001, Shoes, 46, paid
@@ -60,7 +60,7 @@ animate scene
     update orders 1002 [state: paid]
 ```
 
-![A database box that shows its rows; a new row comes in and another one changes its state](../images/en/data-table.svg)
+![A database box that shows its rows; a new row appears and another one changes its state](../images/en/data-table.svg)
 
 `table` says which table. `show` chooses the columns; without it, the first four. `rows` is how many you see, from 1 to 20. When there are more, you see the last ones and a small text says how many are left.
 
@@ -69,7 +69,7 @@ animate scene
 A free shape can be a chart. It follows the rows while the scene plays.
 
 ```oak
-architecture right format 3
+architecture right format 4
 dataset orders "Orders"
   columns id number, product text, total number, state text
   row 1001, Shoes, 46, paid
@@ -90,7 +90,7 @@ The fields after `data` are the ones of the [query](types/chart.md#a-chart-from-
 A meter shows how much one measure has, and whether that is good.
 
 ```oak animated
-architecture right format 3
+architecture right format 4
 
 dial "Kitchen" [meter: orders, meterAs: dial, value: 12, warn: 30, crit: 45, max: 50]
 bar "Oven" [meter: heat, meterAs: bar, value: 90, warn: 220, crit: 260, max: 300, unit: "°C"]
@@ -132,7 +132,7 @@ animate scene
 `heat` paints the boxes with a number of a table. It works in architecture and flow.
 
 ```oak
-architecture right format 3
+architecture right format 4
 dataset day "A day"
   columns id number, service text, hour number, latency number
   row 1, api, 9, 180
@@ -152,7 +152,7 @@ heat latency [data: day, on: service, time: hour, max: 900]
 ## Endpoints
 
 ```oak
-architecture right format 3
+architecture right format 4
 client "Client" [tech: mobile]
 api "Orders API" [tech: nestjs]
   endpoint list GET /orders [status: 200]
@@ -169,7 +169,7 @@ api.list -> db
 ## Times and traces
 
 ```oak
-architecture right format 3
+architecture right format 4
 client "Client"
 api "API"
 catalog "Catalogue"
@@ -190,10 +190,10 @@ trace "GET /home" [limit: 250ms]
 
 ## Actions that change data
 
-They go in the steps of a [scene](scenes.md#the-actions-of-a-step), like `send` and `play`. They also go below [`on tap`](interaction.md#touch-a-piece) and in a [scenario](interaction.md#scenarios). The table and the chart change together.
+They go in the steps of a [scene](scenes.md#the-actions-of-a-step), like `send` and `play`. They also go below [`on tap`](interaction.md#touch-a-piece) and in a [scenario](interaction.md#scenarios-several-stories). The table and the chart change together.
 
 ```oak animated
-architecture right format 3
+architecture right format 4
 
 dataset orders "Orders"
   columns id number, product text, total number, state text
@@ -217,7 +217,7 @@ animate scene
       update orders 1005 [state: paid, total: 40, delay: 600ms]
 ```
 
-![Some rows of a table are marked, one goes away and a new one comes in and changes; the bars of the chart follow](../images/en/data-actions.svg)
+![Some rows of a table are marked, one disappears and a new one appears and changes; the bars of the chart follow](../images/en/data-actions.svg)
 
 | Action | What it does |
 |---|---|
@@ -226,7 +226,7 @@ animate scene
 | `delete orders 1002` | takes the row away |
 | `select orders [state: paid]` | marks the rows that are like this and dims the others |
 | `set api [cpu: 80, over: 2s]` | moves a meter |
-| `count sales 0 -> 1000 [before: "$"]` | [counts](scenes.md#count-a-number) in the title of a box or in a free text; `with` is `up`, `wheel` or `jump` |
+| `count sales 0 -> 1000 [before: "$"]` | [counts](scenes.md#count-a-number) in the title of a box or in the text of a free shape; `with` is `up`, `wheel` or `jump` |
 | `write api "Paid" [with: type]` | [changes](scenes.md#write-a-text) the small text of a box, or its title with `on: title`; `with` is `fade`, `type` or `flip` |
 | `camera api [zoom: 1.6]` | [comes near](scenes.md#move-the-view) to a piece; `camera all` goes back, `camera follow order` goes with a packet, and `cut` changes at once |
 | `data order "POST /charges" [id: 7]` | changes the title and the [fields](interaction.md#packets-with-fields) of a packet |
@@ -234,7 +234,7 @@ animate scene
 
 - `insert`, `update`, `delete`, `select` and `value` take 400 ms, and `data` takes 250 ms. `over` changes that, and `delay` makes them wait.
 - The changes of the rows stay until the round ends. `select` ends with its step.
-- A row with a key that is already there, or a key that does not exist, gives a notice and changes nothing.
+- A row with a key that is already there, or a key that does not exist, gives a warning and changes nothing.
 
 ## What a still image shows
 

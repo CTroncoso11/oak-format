@@ -1,0 +1,47 @@
+# animated
+architecture down format 4
+
+transition tilt 700ms
+  at 0% [scale: 0.9, rotate: -14, opacity: 0]
+  at 60% [scale: 1.03, rotate: 3, opacity: 1]
+transition zoom 550ms
+  at 0% [scale: 0.4, opacity: 0, blur: 8]
+  at 70% [scale: 1.06, opacity: 1, blur: 0]
+transition flip 650ms
+  at 0% [scaleX: -1, opacity: 0]
+  at 50% [scaleX: 0, opacity: 1, ease: in]
+  at 100% [scaleX: 1, ease: out]
+transition spin 750ms
+  at 0% [rotate: -180, scale: 0, opacity: 0]
+transition neon 900ms
+  at 0% [opacity: 0, glow: 0]
+  at 20% [opacity: 1, glow: 24]
+  at 35% [opacity: 0.3, glow: 4]
+  at 55% [opacity: 1, glow: 20]
+transition stamp 500ms
+  at 0% [scale: 1.5, opacity: 0]
+  at 60% [scale: 0.94, opacity: 1, ease: in]
+
+style .strong [radius: 14, shadow: soft, fill: "#fff1e8", stroke: amber]
+zone strong "With character"
+  a "tilt" [lines: ["leans and recovers"], class: strong] @ 20,60
+  b "zoom" [lines: ["comes from far away"], class: strong] @ 188,60
+  c "flip" [lines: ["turns like a card"], class: strong] @ 20,160
+  d "spin" [lines: ["half a turn"], class: strong] @ 188,160
+  e "neon" [lines: ["a lamp that lights up"], class: strong] @ 20,260
+  f "stamp" [lines: ["hits the paper"], class: strong] @ 188,260
+
+animate scene
+  step hold 10s
+    hide a [with: tilt, over: 600ms]
+      show a [with: tilt, over: 900ms]
+    hide b [with: zoom, over: 600ms, delay: 600ms]
+      show b [with: zoom, over: 900ms]
+    hide c [with: flip, over: 600ms, delay: 1200ms]
+      show c [with: flip, over: 900ms]
+    hide d [with: spin, over: 600ms, delay: 1800ms]
+      show d [with: spin, over: 900ms]
+    hide e [with: neon, over: 600ms, delay: 2400ms]
+      show e [with: neon, over: 900ms]
+    hide f [with: stamp, over: 600ms, delay: 3000ms]
+      show f [with: stamp, over: 900ms]

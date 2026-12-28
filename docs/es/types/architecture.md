@@ -1,4 +1,4 @@
-# Arquitectura (architecture)
+# Sistemas (architecture)
 
 Sistemas, dónde viven y cómo se hablan. Úsala para una imagen de tus servicios, un diagrama C4 o un despliegue. Si quieres el orden de los mensajes, usa [secuencia](sequence.md). Si quieres el interior del código, usa [clases](class.md).
 
@@ -16,7 +16,7 @@ Sistemas, dónde viven y cómo se hablan. Úsala para una imagen de tus servicio
 Una API de pedidos en Google Cloud, con una tienda web y un banco afuera.
 
 ```oak
-architecture down
+architecture down format 4
 iconColor brand
 
 web "Tienda web" [tech: react]
@@ -51,7 +51,7 @@ Una caja necesita un título o un `tech`.
 `variant` cambia el aspecto, `status` agrega una etiqueta y los otros campos agregan texto, un ícono o volumen.
 
 ```oak
-architecture right
+architecture right format 4
 v0 "default" [variant: default] @ 0,0
 v1 "soft" [variant: soft] @ 200,0
 v2 "dark" [variant: dark] @ 400,0
@@ -86,14 +86,14 @@ ic "icon" [icon: payment] @ 800,240
 
 También acepta los campos de [estilo](../styles.md).
 
-Con `format 3` una caja además puede mostrar [datos](../data.md): una tabla, un medidor, un número y [endpoints](../data.md#endpoints).
+Con `format 3` o superior una caja además puede mostrar [datos](../data.md): una tabla, un medidor, un número y [endpoints](../data.md#endpoints).
 
 ## Zonas
 
 Una zona es un área con título. Puede haber zonas dentro de zonas.
 
 ```oak
-architecture right
+architecture right format 4
 zone z0 "plain" [kind: plain, note: "nota"]
   n0 "Una caja" @ 0,0
 zone z1 "gcp" [kind: gcp, note: "nota"]
@@ -135,7 +135,7 @@ Una zona también acepta `note`, un texto pequeño bajo el título. Los límites
 `kind` en una caja da las formas C4.
 
 ```oak
-architecture right
+architecture right format 4
 x0 "box" [kind: box] @ 0,0
 x1 "person" [kind: person] @ 270,0
 x2 "external-person" [kind: external-person] @ 540,0
@@ -164,7 +164,7 @@ x10 "mobile" [kind: mobile] @ 540,520
 Los niveles de C4 son cuatro imágenes: contexto (personas y sistemas), contenedores (dentro de un sistema), componentes (dentro de un contenedor) y código (usa [clases](class.md)). Este es un diagrama de contenedores.
 
 ```oak
-architecture right
+architecture right format 4
 iconColor brand
 
 buyer "Comprador" [kind: person, lines: ["Compra en la web"]]
@@ -194,7 +194,7 @@ El texto pequeño entre corchetes viene del tipo. Escribe `stereotype` para deci
 Dónde corre cada pieza: zonas `deployment-node`, unas dentro de otras, y `box3d` para lo que corre ahí.
 
 ```oak
-architecture right
+architecture right format 4
 iconColor brand
 
 zone phone "Teléfono del comprador" [kind: deployment-node, note: "iOS o Android"]

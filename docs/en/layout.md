@@ -14,7 +14,7 @@ The engine places everything. These are the ways to help it, from the smallest t
 `right` or `down` on the first line turns the whole drawing. `aspect` is the width divided by the height that you want: it breaks a long row into several.
 
 ```oak
-flow right
+flow right format 4
 aspect 1.8
 a "Cart"
 b "Address"
@@ -38,7 +38,7 @@ e -> f
 The order in which you write pieces and connections counts. Here `yes` is written first, so it goes to the left. If two arrows cross, change the order of the lines.
 
 ```oak
-flow down
+flow down format 4
 start order "Order"
 pay "Charge the card"
 decision ok "Paid?"
@@ -60,7 +60,7 @@ sorry -> done
 `@ x,y` at the end of a line fixes the top left corner of a piece. One unit is one pixel at 100 %. The other pieces are still placed by the engine.
 
 ```oak
-architecture right
+architecture right format 4
 web "Web" @ 0,0
 api "API" @ 280,0 locked
 db "Database" @ 280,160
@@ -76,7 +76,7 @@ api -> db
 You can also put all the positions together at the end:
 
 ```oak
-architecture right
+architecture right format 4
 web "Web"
 api "API"
 web -> api
@@ -93,7 +93,7 @@ positions
 `route` says how a connection goes from one side to the other.
 
 ```oak
-architecture right
+architecture right format 4
 a "Shop" [tech: react] @ 0,0
 b "ortho" @ 340,70
 a -> b : ortho [route: ortho]
@@ -118,7 +118,7 @@ e -> f : straight [route: straight]
 `exit` and `enter` choose the sides. `via` gives the points where the line passes.
 
 ```oak
-architecture right format 2
+architecture right format 4
 orders "Orders" [tech: nestjs] @ 0,100
 pay "Payments" [tech: nestjs] @ 340,100
 orders -> pay : top [exit: top, enter: top]
@@ -129,7 +129,7 @@ orders -> pay : bottom, near the start [exit: bottom, enter: bottom, labelAt: 0.
 ![Three connections between two boxes: one goes over them, one straight across and one below](../images/en/layout-sides.svg)
 
 ```oak
-architecture right
+architecture right format 4
 a "Orders" @ 0,0
 b "Payments" @ 320,140
 a -> b : over [exit: right, enter: top]

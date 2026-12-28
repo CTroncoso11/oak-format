@@ -1,0 +1,26 @@
+# animated
+sequence format 4
+
+packet request "GET /cart" [shape: pill, color: amber, size: 20]
+packet reply "200" [shape: pill, color: green, size: 20]
+packet query [color: blue, size: 14, trail]
+
+actor web "Web\nshop" [tech: react]
+service api "Orders\nAPI" [tech: nestjs]
+database db "Orders" [tech: postgres]
+
+web -> api : asks for the cart
+api -> db : reads the rows
+db --> api : rows
+api --> web : the cart
+
+animate scene
+  step : "The request goes in" hold 800ms
+    send request web -> api
+      set api [stroke: amber, weight: 3]
+  step : "The database is asked" hold 800ms
+    send query api -> db [count: 3, every: 250ms]
+      send query db -> api
+  step : "The answer comes back" hold 3s
+    send reply api -> web
+      set web [fill: "#e4f3e9", stroke: green]

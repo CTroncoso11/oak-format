@@ -1,9 +1,9 @@
-# Paquetes, `.oakpack` y quién gana
+# Paquetes
 
 Un paquete es un grupo de colores, estilos, valores, plantillas, movimientos e íconos con un nombre y una versión. Es la forma de llevar el mismo aspecto a muchos diagramas, y a otras personas.
 
 - [Usa un paquete](#usa-un-paquete)
-- [Haz el tuyo](#haz-el-tuyo)
+- [Haz tu propio paquete](#haz-tu-propio-paquete)
 - [El archivo `.oakpack`](#el-archivo-oakpack)
 - [Versiones](#versiones)
 - [Cambia una cosa en un archivo](#cambia-una-cosa-en-un-archivo)
@@ -14,7 +14,7 @@ Un paquete es un grupo de colores, estilos, valores, plantillas, movimientos e �
 
 ## Usa un paquete
 
-Pega su bloque debajo de la primera línea del diagrama. Pide `format 4`. Después usa sus nombres como si fueran del archivo:
+Pega su bloque debajo de la primera línea del diagrama. Necesita `format 4`. Después usa sus nombres como si fueran del archivo:
 
 ```oak
 architecture right format 4
@@ -45,7 +45,7 @@ Las cajas no dicen ningún color. `style node` y `style edge` visten todo, `[as:
 
 El archivo tiene **su propia copia** del paquete. Por eso se dibuja igual sin red, hoy y en cinco años, y nadie puede cambiar tu diagrama desde afuera.
 
-## Haz el tuyo
+## Haz tu propio paquete
 
 1. Haz un diagrama que se vea como quieres. [Aspectos para copiar](looks.md) es un buen comienzo.
 2. Pon sus líneas `color`, `style`, `value`, `template`… debajo de una línea `package`, con dos espacios más.
@@ -71,7 +71,7 @@ Estas líneas pueden ir adentro, escritas igual que en un archivo:
 | `value`, `template` | textos y cajas con nombre | [Formato 4](format4.md) |
 | `icon` | tus propios dibujos | [Íconos](icons.md#tus-propios-íconos) |
 | `motion`, `packet` | animaciones y lo que viaja | [Escenas](scenes.md) |
-| `transition`, `effect` | cómo entran las cosas, y grupos de acciones | [Transiciones](transitions.md), [Efectos](effects.md) |
+| `transition`, `effect` | cómo aparecen las cosas, y grupos de acciones | [Transiciones](transitions.md), [Efectos](effects.md) |
 
 Un buen paquete es pequeño y trata de una sola cosa: un aspecto, un juego de íconos, los servicios de una empresa. Pon nombres que digan qué **es** algo, como `.critico` o `.externo`, y no cómo se ve, como `.naranja`. En la próxima versión el naranja puede ser azul.
 

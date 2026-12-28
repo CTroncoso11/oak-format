@@ -2,37 +2,37 @@
 
 A scene tells what happens in your diagram.
 
-| Which page do I need? | I want… |
+| I want… | Page |
 |---|---|
-| [Animation](animation.md) | a ready movement for the whole drawing |
-| [Transitions](transitions.md) | to choose how a piece comes in or goes out |
-| [Effects](effects.md) | a piece that says something: success, error, alarm |
-| **Scenes** | to decide each step: packets, texts and camera |
+| a ready movement for the whole drawing | [Animation](animation.md) |
+| a piece that appears or disappears | [Transitions](transitions.md) |
+| a piece that says something: success, error, alarm | [Effects](effects.md) |
+| to decide each step: packets, texts and camera | **Scenes** |
 
 A packet travels, a box beats when it arrives, a border turns green. Everything is there from the start, and only what you write moves.
 
-Write the format at the end of the first line. `send`, `play`, `set`, `show` and `hide` need [`format 2`](language.md#format-2). The other actions need `format 3`, and `run` needs [`format 4`](format4.md).
+In a new file, write [`format 4`](format4.md) at the end of the first line: all the actions work there. In an old one, `send`, `play`, `set`, `show` and `hide` need [`format 2`](language.md#format-2) or higher, `run` needs `format 4`, and the other actions need `format 3` or higher.
 
 - [A first scene](#a-first-scene)
 - [Packets](#packets)
 - [Long ways and many packets](#long-ways-and-many-packets)
 - [Your own animations](#your-own-animations)
 - [The actions of a step](#the-actions-of-a-step)
-- [One after another, or together](#one-after-another-or-together)
+- [Actions one after another, or together](#actions-one-after-another-or-together)
 - [Show and hide](#show-and-hide)
 - [Count a number](#count-a-number)
 - [Write a text](#write-a-text)
 - [Move the view](#move-the-view)
 - [Messages of a sequence](#messages-of-a-sequence)
-- [With each preset](#with-each-preset)
-- [Without movement](#without-movement)
-- [Who wins](#who-wins)
+- [Actions with each preset](#actions-with-each-preset)
+- [The drawing without movement](#the-drawing-without-movement)
+- [Which change wins](#which-change-wins)
 - [Names and limits](#names-and-limits)
 
 ## A first scene
 
 ```oak animated
-architecture right format 2
+architecture right format 4
 
 packet order "Order" [color: amber]
 
@@ -56,7 +56,7 @@ animate scene
 
 ![An orange point travels from the shop to the API and the API beats; then it goes to the database, and its border turns green](../images/en/scenes.svg)
 
-In your page a scene waits for its play button. To make it start at once, write `<pre class="oak" data-animated>`. In code it is `render(text, { animated: true })`. More in [Play it](animation.md#play-it).
+In your page a scene waits for its play button. To make it start at once, write `<pre class="oak" data-animated>`. In code it is `render(text, { animated: true })`. More in [Play it](animation.md#play-and-stop-an-animation).
 
 First you say what you will use: a packet and an animation. Then each `step` has its **actions**, indented below it.
 
@@ -69,7 +69,7 @@ A step can have only a text: write `step : "Text"`. The rest of a step, and the 
 A packet is what travels along a connection.
 
 ```oak animated
-flow right format 2
+flow right format 4
 
 packet visit [size: 12, trail]
 packet order "Order" [shape: pill, color: amber, size: 20]
@@ -130,7 +130,7 @@ The last packet has [an icon of its own](icons.md#your-own-icons): a line `icon 
 One `send` can cross several connections, and it can send several packets one after another.
 
 ```oak animated
-architecture right format 3
+architecture right format 4
 
 packet order "Order" [shape: pill, color: amber, size: 20]
 packet item [color: teal, size: 14, trail]
@@ -168,7 +168,7 @@ animate scene
 ## Your own animations
 
 ```oak animated
-architecture right format 2
+architecture right format 4
 
 motion breathe 2400ms
   at 50% [scale: 1.06]
@@ -209,7 +209,7 @@ What can change:
 |---|---|---|
 | `scale` | pieces and free shapes | the size: `1` is the normal one, up to 4 |
 | `scaleX`, `scaleY` | pieces and free shapes | the width or the height alone, `-4` to `4` |
-| `blur`, `glow` | pieces and free shapes | with `format 4`: see [effects](effects.md) |
+| `blur`, `glow` | pieces and free shapes | it needs `format 4`: see [effects](effects.md) |
 | `rotate` | pieces and free shapes | degrees, added to the turn that it has |
 | `x`, `y` | pieces and free shapes | pixels to the right and down |
 | `radius` | pieces and free shapes | the round corners |
@@ -219,12 +219,12 @@ What can change:
 | `opacity` | all of them | from `0`, which nobody sees, to `1` |
 | `weight` | all of them | how thick the line is |
 
-One animation can be for boxes and for arrows: each one takes only what it knows. Zones, lanes and namespaces take only `opacity`, and only from the actions of a step. The colours, the shadow, `weight` and `radius` take the same values as in [styles](style-fields.md#who-takes-what).
+One animation can be for pieces and for arrows: each one takes only what it knows. Zones, lanes and namespaces take only `opacity`, and only from the actions of a step. The colours, the shadow, `weight` and `radius` take the same values as in [styles](style-fields.md#who-takes-what).
 
-`scaleX` and `scaleY` are the size of one side only, from `-4` to `4`, and need `format 3`. A negative value turns the piece over, as a mirror. A motion can also have `burst`, from 4 to 40 sparks that leave the piece, with `format 3`. [Effects](effects.md) has the colour and the figure of the sparks, rings, light and blur.
+`scaleX` and `scaleY` are the size of one side only, from `-4` to `4`, and need `format 3` or higher. A negative value turns the piece over, as a mirror. A motion can also have `burst`, from 4 to 40 sparks that leave the piece; it needs `format 3` or higher. [Effects](effects.md) has the colour and the figure of the sparks, rings, light and blur.
 
 ```oak animated
-architecture right format 3
+architecture right format 4
 
 motion flip 900ms
   at 50% [scaleX: -1]
@@ -260,7 +260,7 @@ animate scene
 
 These are all the actions. Each one is a line indented below a `step`.
 
-| Action | What it does | Its own options | `over` without it | Format |
+| Action | What it does | Its own options | `over` without it | Needs format |
 |---|---|---|---|---|
 | `send order shop -> api -> db` | a packet travels | `count`, `every`, `ease` | 900 ms for each connection | 2 |
 | `play beat on api` | plays an animation in a piece, or `on shop -> api` | `times` | the time of the animation | 2 |
@@ -294,12 +294,12 @@ The options go in brackets at the end. In `set` they go with the look: `set api 
 - `set` changes the same properties as an animation, and four more that change at once: `line` and `dash`, in all but the relations of er and class; `shadow`, in pieces and free shapes; and `fillTo`, in pieces.
 - A packet can go against the arrow: with `api -> db`, `send ok db -> api` works.
 - If several connections join the same two pieces, you get the first one of the file that goes in the direction that you write. If there is none, you get the first one in the other direction.
-- `send` needs connections, so it works in flow, architecture, state, er and class, and with `format 3` in [sequences](#messages-of-a-sequence). In the other types, actions work only on the [free shapes](shapes-and-comments.md#free-shapes).
+- `send` needs connections, so it works in flow, architecture, state, er and class, and in [sequences](#messages-of-a-sequence) it needs `format 3` or higher. In the other types, actions work only on the [free shapes](shapes-and-comments.md#free-shapes).
 
-## One after another, or together
+## Actions one after another, or together
 
 ```oak animated
-architecture right format 2
+architecture right format 4
 
 packet pay [icon: payment, color: teal, size: 26]
 packet ok "OK" [shape: pill, color: green, size: 20]
@@ -341,7 +341,7 @@ A time in the line `animate scene 8s` makes everything longer or shorter, also t
 ## Show and hide
 
 ```oak animated
-architecture right format 2
+architecture right format 4
 
 entry "Entry" [tech: lb]
 v1 "Version 1" [tech: docker]
@@ -353,33 +353,33 @@ animate scene
   step : "Version 2 appears" hold 2s
     show v2 [with: grow]
       show entry -> v2 [with: draw]
-  step : "Version 1 goes away" hold 2s
+  step : "Version 1 disappears" hold 2s
     hide v1, entry -> v1 [with: slide-down]
 ```
 
-![A box appears and its arrow is drawn; then another box and its arrow go away](../images/en/scenes-show.svg)
+![A box appears and its arrow is drawn; then another box and its arrow disappear](../images/en/scenes-show.svg)
 
 If the first action of a piece is `show`, the piece is hidden from the start of the round.
 
-An arrow does not go away with its box, and a box does not go away with its zone. Name them too, as here `entry -> v1`.
+An arrow does not disappear with its piece, and a piece does not disappear with its zone. Name them too, as here `entry -> v1`.
 
 | `with` | What you see |
 |---|---|
-| `fade` | it appears or goes away little by little |
+| `fade` | it appears or disappears little by little |
 | `grow` | it grows from its centre, or shrinks to it |
 | `draw` | the line is drawn; only for connections and free arrows |
-| `slide-left`, `slide-right`, `slide-up`, `slide-down` | it moves a little to that side while it appears or goes away |
+| `slide-left`, `slide-right`, `slide-up`, `slide-down` | it moves a little to that side while it appears or disappears |
 
 Only pieces and free shapes grow and slide. In a connection, a zone, a lane or a namespace, those look like `fade`.
 
-With `format 4` you can name an entrance of your own and use it here. All of them are in [Transitions](transitions.md).
+With `format 4` you can also use here the name of a transition of your own. All of them are in [Transitions](transitions.md).
 
 ## Count a number
 
 For sales, visits or anything that grows. `count piece from -> to` changes the number in the title of a box, or in the text of a free shape.
 
 ```oak animated
-architecture right format 3
+architecture right format 4
 
 visits "0 visits" [tech: react, width: 210]
 sales "$0 sold" [tech: nestjs, width: 210]
@@ -411,7 +411,7 @@ animate scene
 For a state that changes: waiting, paid, sent. `write piece "Text"` changes the small text of a box; with `on: title`, the title.
 
 ```oak animated
-architecture right format 3
+architecture right format 4
 
 order "Order 1042" [tech: nestjs, stereotype: "Waiting", width: 220]
 pay "Payment" [icon: payment, stereotype: "Not started", width: 220]
@@ -435,7 +435,7 @@ animate scene
 
 | Option | Values | Without it |
 |---|---|---|
-| `with` | `fade`: the old one goes and the new one comes; `type`: letter by letter; `flip`: it turns over | `fade` |
+| `with` | `fade`: the old one disappears and the new one appears; `type`: letter by letter; `flip`: it turns over | `fade` |
 | `on` | `title` or `subtitle` | `subtitle` |
 
 - A free shape has only one text, and `write` changes it.
@@ -447,7 +447,7 @@ animate scene
 For a big diagram: come near to what is happening. The view never goes out of the drawing.
 
 ```oak animated
-architecture right format 3
+architecture right format 4
 
 packet order "Order" [shape: pill, color: amber, size: 20]
 
@@ -492,10 +492,10 @@ animate scene
 
 ## Messages of a sequence
 
-With `format 3`, a packet can travel along the messages of a [sequence](types/sequence.md), and `set` can mark who takes part.
+A packet can travel along the messages of a [sequence](types/sequence.md), and `set` can mark who takes part. This needs `format 3` or higher.
 
 ```oak animated
-sequence format 3
+sequence format 4
 
 packet request "GET /cart" [shape: pill, color: amber, size: 20]
 packet reply "200" [shape: pill, color: green, size: 20]
@@ -527,7 +527,7 @@ animate scene
 - A `send` takes the next message between those two, in the order of the file. When there are no more, it starts again with the first one.
 - An answer can go against a message: if there is no message in that direction, the packet goes back along the other one.
 
-## With each preset
+## Actions with each preset
 
 The same actions can play in another preset of [`animate`](animation.md#the-animate-block):
 
@@ -541,13 +541,13 @@ The same actions can play in another preset of [`animate`](animation.md#the-anim
 
 `carry`, and `motion` in a piece, move in all of them, and `once` does not stop them. The same is true of an arrow with `motion: dot`, `dashes` or `glow`.
 
-## Without movement
+## The drawing without movement
 
 A still drawing is the whole diagram as it is before the first action. All the pieces are there, also the ones that a `show` brings later. There are no packets and no texts of the steps.
 
-A person who [asks for less motion](animation.md#play-it) sees the same. So the diagram must say what is important without its scene too.
+A person who [asks for less motion](animation.md#play-and-stop-an-animation) sees the same. So the diagram must say what is important without its scene too.
 
-## Who wins
+## Which change wins
 
 If two things change the same property of the same piece, you see the strongest. From the weakest:
 
@@ -575,6 +575,6 @@ A name that does not exist, or a `send` between two pieces without a connection,
 | points of an animation | 20 |
 | `zoom` of the camera | 1 to 4 |
 
-The other numbers are in [Limits](limits.md#what-you-define).
+The other numbers are in [Limits](limits.md#limits-of-what-you-define).
 
 Two complete scenes to copy are in the recipes: [an order that travels](recipes.md#send-an-order-as-a-packet) and [an alarm that pulses](recipes.md#show-an-alarm-that-pulses).

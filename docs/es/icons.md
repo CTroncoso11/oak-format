@@ -6,7 +6,7 @@ Pon en tus diagramas el ícono de una tecnología, una marca, un servicio de nub
 - [Tecnologías](#tecnologías)
 - [Íconos](#íconos)
 - [Los íconos incluidos](#los-íconos-incluidos)
-- [Encontrar un nombre](#encontrar-un-nombre)
+- [Encontrar un nombre de ícono](#encontrar-un-nombre-de-ícono)
 - [Tus propios íconos](#tus-propios-íconos)
 - [Color de los íconos](#color-de-los-íconos)
 
@@ -15,7 +15,7 @@ Pon en tus diagramas el ícono de una tecnología, una marca, un servicio de nub
 `tech` nombra una tecnología. `icon` nombra un dibujo.
 
 ```oak
-architecture right
+architecture right format 4
 iconColor brand
 app "App móvil" [icon: mobile]
 api [tech: nestjs]
@@ -64,20 +64,20 @@ En un dibujo en inglés, los títulos de las tecnologías generales dependen del
 | Incluidos | el nombre solo | `[icon: db]` |
 | Marcas, de [Simple Icons](https://simpleicons.org) | `si:` y el nombre de la marca | `[icon: "si:github"]` |
 | Servicios de una nube, con su ícono oficial | `cloud:`, la nube y el servicio | `[icon: "cloud:gcp-cloudrun"]` |
-| Bibliotecas de productos, de los archivos de sus dueños | la biblioteca, `:` y el nombre de la pieza | `[icon: "aws4:lambda"]` |
-| Redes y oficina, dibujados para Oak | `network:` y el nombre de la pieza | `[icon: "network:router"]` |
+| Bibliotecas de productos, de los archivos de sus dueños | la biblioteca, `:` y el nombre del ícono | `[icon: "aws4:lambda"]` |
+| Redes y oficina, dibujados para Oak | `network:` y el nombre del ícono | `[icon: "network:router"]` |
 | [Los tuyos](#tus-propios-íconos) | `own:` y el nombre que le diste | `[icon: own:caja]` |
 
 Nombres incluidos: `db`, `server`, `cloud`, `pubsub`, `run`, `cache`, `scale`, `store`, `shield`, `lock`, `key`, `user`, `file`, `clock`, `alert`, `check`, `monitor`, `network`, `sync`, `api`, `history`, `analytics`, `layers`, `filter`, `trash`, `gear`, `queue`, `function`, `bucket`, `container`, `lb`, `cdn`, `gateway`, `firewall`, `browser`, `mobile`, `mail`, `search`, `ai`, `stream`, `registry`, `warehouse`, `vm`, `erp`, `chip`, `bell`, `dashboard`, `scheduler`, `cert`, `cluster`, `payment`, `git`.
 
-Las bibliotecas son `aws4`, `azure`, `gcp`, `ibm`, `salesforce`, `cisco19`, `android` y `network`. Los nombres de las bibliotecas `cisco-safe`, `active-directory` e `ios` de antes siguen sirviendo: Oak dibuja en su lugar un ícono de `network` o de `android`. Para las piezas comunes de una nube, [`tech`](#tecnologías) es más corto: también escribe el título y el texto pequeño.
+Las bibliotecas son `aws4`, `azure`, `gcp`, `ibm`, `salesforce`, `cisco19`, `android` y `network`. Los nombres de las bibliotecas `cisco-safe`, `active-directory` e `ios` de antes siguen sirviendo: Oak dibuja en su lugar un ícono de `network` o de `android`. Para los servicios comunes de una nube, [`tech`](#tecnologías) es más corto: también escribe el título y el texto pequeño.
 
 Un nombre que no existe es un error, con su línea. El mensaje muestra cómo se escribe cada familia.
 
 Una caja de varias familias:
 
 ```oak
-architecture right
+architecture right format 4
 iconColor brand
 app "App" [icon: mobile]
 router "Router" [icon: "network:router"]
@@ -99,7 +99,7 @@ Los íconos de marcas y productos son de sus dueños, que tienen sus propias con
 Todos, para elegir a la vista. El nombre bajo cada uno es lo que escribes después de `icon:`.
 
 ```oak
-mindmap
+mindmap format 4
 root Íconos incluidos
   Cómputo
     server [icon: server]
@@ -163,16 +163,16 @@ root Íconos incluidos
 
 ![Un mapa mental con los 52 íconos incluidos, en grupos, cada uno con su nombre](../images/es/icons-built-in.svg)
 
-## Encontrar un nombre
+## Encontrar un nombre de ícono
 
 | Familia | Dónde están los nombres |
 |---|---|
 | Incluidos | la [imagen de arriba](#los-íconos-incluidos) |
 | `si:` | [simpleicons.org](https://simpleicons.org): el nombre de la marca en minúsculas, sin espacios |
 | `cloud:` | las claves del archivo `lib/assets/vendor-icons.json` del paquete. Son las claves de [`tech`](#tecnologías) de Google Cloud, AWS y Azure con `-` en lugar del punto |
-| Una biblioteca | el archivo `lib/assets/icons/`, la biblioteca, `/index.json` del paquete. Cada fila empieza con el nombre de la pieza y su título |
+| Una biblioteca | el archivo `lib/assets/icons/`, la biblioteca, `/index.json` del paquete. Cada fila empieza con el nombre de un ícono y su título |
 
-Este script muestra las piezas de una biblioteca que tienen una palabra en su nombre:
+Este script muestra los íconos de una biblioteca que tienen una palabra en su nombre:
 
 ```js
 import { readFileSync } from 'node:fs';
@@ -186,10 +186,10 @@ for (const [name, title] of JSON.parse(readFileSync(file, 'utf8')).rows) {
 
 ## Tus propios íconos
 
-Escribe [`format 2`](language.md#format-2) en la primera línea, da un nombre al texto de un archivo `.svg` y úsalo con `own:`.
+Da un nombre al texto de un archivo `.svg` y úsalo con `own:`. Necesita [`format 2`](language.md#format-2) o superior.
 
 ```oak
-architecture right format 2
+architecture right format 4
 
 icon caja "<svg viewBox='0 0 24 24'><path d='M12 3l8 4v10l-8 4-8-4V7z M4 7l8 4 8-4 M12 11v10' fill='none' stroke='currentColor' stroke-width='2'/></svg>"
 icon bandera "<svg viewBox='0 0 24 24'><path d='M5 3v18' fill='none' stroke='currentColor' stroke-width='2'/><path d='M6 4h13l-4 4 4 4H6z' fill='#c33c00'/></svg>"
@@ -221,7 +221,7 @@ Oak no acepta un ícono que:
 - no dice su tamaño: necesita `viewBox`, o `width` y `height`;
 - está mal escrito, o tiene un `DOCTYPE` o un bloque `CDATA`;
 - no tiene ninguna figura que Oak pueda dibujar;
-- es demasiado grande: mira los [límites](limits.md#lo-que-tú-defines).
+- es demasiado grande: mira los [límites](limits.md#límites-de-lo-que-defines).
 
 Entonces el dibujo sigue sin ese ícono, `render` te avisa en [`warnings`](api.md#render) y `validate` da la línea. Un texto de más de 32 KB, o uno que no es un `.svg`, es un error y detiene el dibujo.
 

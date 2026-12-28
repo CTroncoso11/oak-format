@@ -1,4 +1,4 @@
-# Entidad–relación (er)
+# Tablas (er)
 
 Tablas, columnas y claves. Úsalo para una base de datos, o para el modelo de los datos antes de que exista la base. Si quieres clases con métodos, usa [clases](class.md).
 
@@ -14,7 +14,7 @@ Tablas, columnas y claves. Úsalo para una base de datos, o para el modelo de lo
 Usuarios, pedidos e ítems.
 
 ```oak
-er right
+er right format 4
 entity users "Usuarios"
   id uuid [pk]
   email "varchar(255)" [uk, nullable: false]
@@ -41,14 +41,14 @@ orders ||--|{ order_items : tiene
 - Atributos de una columna: `pk` (clave primaria), `fk` (clave foránea), `uk` (única), `nullable`, `note`.
 - Una columna tiene una sola clave. Si escribes `[pk, fk]`, se muestra la última.
 - Un tipo con coma o corchete necesita comillas: `"numeric(10,2)"`.
-- Una entidad también acepta `status`, `w`, `h` y los campos de [estilo](../styles.md). `fill` pinta la cabecera.
+- Una entidad también acepta `status`, `w`, `h` y los campos de [estilo](../styles.md). `fill` pinta el encabezado.
 
 ## Relaciones
 
 Una flecha tiene tres partes: extremo izquierdo, línea, extremo derecho.
 
 ```oak
-er right
+er right format 4
 entity a1 "a" @ 0,0
 entity a2 "b" @ 320,0
 entity b1 "a" @ 0,90
@@ -91,7 +91,7 @@ Puedes escribir lo mismo con `->` y los campos: `a -> b [fromCard: one, toCard: 
 Una vista y una rutina son tablas con borde de rayas. `stereotype` dice cuál es.
 
 ```oak
-er right
+er right format 4
 entity orders "Pedidos" @ 0,30
   id uuid [pk]
   buyer_id uuid [fk]
@@ -124,7 +124,7 @@ close -> daily : actualiza
 La notación clásica con rombos para las relaciones y óvalos para los atributos. Cada uno es un `entity` con un `kind`.
 
 ```oak
-er right
+er right format 4
 entity e1 "entity" [kind: entity] @ 0,0
 entity e2 "weak-entity" [kind: weak-entity] @ 200,0
 entity e3 "associative" [kind: associative] @ 400,0
@@ -160,7 +160,7 @@ entity r3 "function" [kind: routine, stereotype: function] @ 930,260
 Únelos con `->` y escribe `none` donde la línea no lleva marca.
 
 ```oak
-er right
+er right format 4
 entity student "Alumno" [kind: entity] @ 0,130
 entity enrols "inscribe" [kind: relationship] @ 250,130
 entity course "Curso" [kind: entity] @ 500,130

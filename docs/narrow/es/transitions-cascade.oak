@@ -1,0 +1,29 @@
+# animated
+architecture right format 4
+
+style node [radius: 12, shadow: soft]
+style edge [weight: 2, color: blue]
+
+tienda "Tienda" [tech: react, w: 135] @ 0,20
+api "API" [tech: nestjs, w: 135] @ 0,130
+zone servicios "Servicios"
+  pedidos "Pedidos" [tech: postgres, fill: "#e0f2fe", stroke: blue, w: 135] @ 220,40
+  buscador "Buscador" [tech: elasticsearch, fill: "#e4f3e9", stroke: green, w: 135] @ 220,130
+  sesiones "Sesiones" [tech: redis, fill: "#fff1e8", stroke: amber, w: 135] @ 220,220
+tienda -> api
+api -> pedidos [exit: right, enter: left]
+api -> buscador [exit: right, enter: left]
+api -> sesiones [exit: right, enter: left]
+
+animate scene
+  step : "Primero, la entrada" hold 2600ms
+    show tienda [with: slide-right]
+      show tienda -> api [with: draw]
+        show api [with: grow, ease: back]
+  step : "Después los servicios, uno detrás de otro" hold 4s
+    show api -> pedidos [with: draw]
+    show api -> buscador [with: draw, delay: 200ms]
+    show api -> sesiones [with: draw, delay: 400ms]
+    show pedidos [with: slide-right, delay: 300ms]
+    show buscador [with: slide-right, delay: 500ms]
+    show sesiones [with: slide-right, delay: 700ms]

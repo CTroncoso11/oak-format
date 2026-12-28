@@ -1,10 +1,10 @@
-# Format 4: values, templates, chains and packages
+# Format 4
 
-Format 4 is for diagrams that repeat things. It has all of format 2 and format 3, and it adds ways to write each thing once.
+Format 4 is for diagrams that repeat things: values, templates, chains, styles based on styles, packages and named movements. It has all of format 2 and format 3, and it adds ways to write each thing once.
 
 Write `format 4` at the end of the first line, or `[format: 4]` on a `pages` line. It needs `oak-format` 0.8.0 or newer; [the other formats](README.md#which-format-do-i-write) need less.
 
-- [What it solves](#what-it-solves)
+- [What format 4 solves](#what-format-4-solves)
 - [Constants](#constants)
 - [Templates](#templates)
 - [Chains](#chains)
@@ -13,7 +13,7 @@ Write `format 4` at the end of the first line, or `[format: 4]` on a `pages` lin
 - [Movements with a name](#movements-with-a-name)
 - [Take a file to format 4](#take-a-file-to-format-4)
 
-## What it solves
+## What format 4 solves
 
 | The problem | The answer |
 |---|---|
@@ -22,17 +22,17 @@ Write `format 4` at the end of the first line, or `[format: 4]` on a `pages` lin
 | a path of six boxes takes five lines | [chains, `a -> b -> c`](#chains) |
 | four styles are the same but for one colour | [`style .b [class: a]`](#styles-based-on-styles) |
 | three files must have the same look | [`package`](#packages-in-a-file) |
-| each piece comes in and fails with the same six actions | [`transition` and `effect`](#movements-with-a-name) |
+| each piece appears and fails with the same six actions | [`transition` and `effect`](#movements-with-a-name) |
 | a piece must be put out of focus, or lit | [`blur` and `glow`](style-fields.md#blur-and-glow) |
 
-The next four sections have the same diagram twice: first without format 4, and then with it. The two draw the same picture.
+The next four sections have the same diagram twice: first without what format 4 adds, and then with it. The two draw the same picture.
 
 ## Constants
 
-**Before.** To go to the version 2.2, you change three titles:
+**Before.** To change the version, you change three titles:
 
 ```oak
-architecture right format 3
+architecture right format 4
 title "Shop 2.1"
 
 shop "Shop 2.1" [tech: react]
@@ -61,11 +61,11 @@ shop -> api -> db : new order
 
 ![A shop and an API with the version 2.1 in their titles, and a database with the orders of Chile](../images/en/format4-values.svg)
 
-`value name "text"` gives a name to a piece of text, and `{{name}}` puts it where you want.
+`value name "text"` gives a name to a text, and `{{name}}` puts it where you want.
 
 - It works in titles, subtitles, names of connections, zones, steps and messages, and in the `title`, `kicker` and `lead` of the diagram.
 - It does not work in ids, bodies, icons, `tech` or names of styles.
-- An unknown name stays as it is written, with a notice. So `{{verzion}}` in the drawing is a letter to correct.
+- An unknown name stays as it is written, with a warning. So `{{verzion}}` in the drawing is a letter to correct.
 - A value cannot hold another one. `value full "Shop {{version}}"` is an error.
 
 ## Templates
@@ -73,7 +73,7 @@ shop -> api -> db : new order
 **Before.** Each service says the same again, and one of them can be left behind when the look changes:
 
 ```oak
-architecture right format 3
+architecture right format 4
 
 web "Web" [tech: react]
 orders "Orders" [tech: nestjs, stereotype: "team Sales", fill: "#eaf5ff", stroke: "#3b78c9", radius: 12]
@@ -119,7 +119,7 @@ orders -> mail
 **Before.** Each arrow is a line, and each id is written twice:
 
 ```oak
-flow right format 3
+flow right format 4
 
 order "Order"
 check "Check the stock"
@@ -164,7 +164,7 @@ wait -> pack
 **Before.** The three styles repeat the form, and only the colours are different:
 
 ```oak
-architecture right format 3
+architecture right format 4
 
 style .good [radius: 14, shadow: soft, weight: 2.4, fill: "#e4f3e9", stroke: "#2f7d46"]
 style .slow [radius: 14, shadow: soft, weight: 2.4, fill: "#fdf0cf", stroke: "#a87200"]
@@ -232,7 +232,7 @@ How to make one, share it and change its version is in [Packages](packages.md).
 
 ## Movements with a name
 
-**The problem.** In a [scene](scenes.md), ten pieces come in with the same movement, and three pieces fail in the same way. Without a name, each step says it all again.
+**The problem.** In a [scene](scenes.md), ten pieces appear with the same movement, and three pieces fail in the same way. Without a name, each step says it all again.
 
 ```oak animated
 architecture right format 4
@@ -256,7 +256,7 @@ bank "Bank" [icon: payment, stereotype: "outside"]
 web -> api -> bank
 
 animate scene
-  step : "The three come in" hold 2500ms
+  step : "The three appear" hold 2500ms
     show web [with: drop]
       show api [with: drop]
       show web -> api [with: draw]
@@ -273,8 +273,8 @@ animate scene
 
 | Line | What it gives a name to | More in |
 |---|---|---|
-| `transition drop 700ms` | how a piece comes in with `show`, and how it goes out with `hide` | [Transitions](transitions.md) |
-| `transition pages slide` | how the next [page](pages.md) comes in | [Transitions](transitions.md) |
+| `transition drop 700ms` | how a piece appears with `show`, and how it disappears with `hide` | [Transitions](transitions.md) |
+| `transition pages slide` | how the next [page](pages.md) appears | [Transitions](transitions.md) |
 | `effect fail target` | some actions that `run` plays on the piece that you say | [Effects](effects.md) |
 | `blur`, `glow` | they are not lines but fields, for `set`, `motion` and `transition` | [Blur and glow](style-fields.md#blur-and-glow) |
 
@@ -286,7 +286,7 @@ animate scene
 4. Look for texts and colours that are in several places, and make a `value` or a `color`.
 5. If another file needs the same, put those lines in a package.
 
-In a lower format, these words are an error or give this notice:
+In a lower format, these words are an error or give this warning:
 
 ```text
 this needs format 4: write format 4 on the first line of the .oak ([format: 4] on a pages line), or "format": 4 at the root of the JSON

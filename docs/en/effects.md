@@ -1,26 +1,26 @@
 # Effects
 
-An effect is a small set of actions with a name.
+An effect makes a piece say something: it worked, it failed, look here. To make a box appear or disappear, go to [Transitions](transitions.md).
 
-| Which page do I need? | I want… |
+| I want… | Page |
 |---|---|
-| [Animation](animation.md) | a ready movement for the whole drawing |
-| [Transitions](transitions.md) | to choose how a piece comes in or goes out |
-| **Effects** | a piece that says something: success, error, alarm |
-| [Scenes](scenes.md) | to decide each step: packets, texts and camera |
+| a ready movement for the whole drawing | [Animation](animation.md) |
+| a piece that appears or disappears | [Transitions](transitions.md) |
+| a piece that says something: success, error, alarm | **Effects** |
+| to decide each step: packets, texts and camera | [Scenes](scenes.md) |
 
-You write it once and you run it on any piece: “this one failed”, “this one is ready”, “look here”.
+An effect is a small set of actions with a name. You write it once and you run it on any piece.
 
 All of this needs [`format 4`](format4.md) at the end of the first line.
 
 - [A first effect](#a-first-effect)
-- [Run it where you want](#run-it-where-you-want)
-- [What goes inside](#what-goes-inside)
+- [Where to run an effect](#where-to-run-an-effect)
+- [What an effect can hold](#what-an-effect-can-hold)
 - [Sparks](#sparks)
 - [Rings and light](#rings-and-light)
 - [Glow and blur](#glow-and-blur)
-- [Eleven to copy](#eleven-to-copy)
-- [Share them in a package](#share-them-in-a-package)
+- [Eleven effects to copy](#eleven-effects-to-copy)
+- [Share effects in a package](#share-effects-in-a-package)
 - [Limits and traps](#limits-and-traps)
 
 ## A first effect
@@ -60,14 +60,14 @@ animate scene
   step : "The card is refused" hold 2800ms
     send order shop -> card
       run fail on card
-  step : "The wallet pays, and the receipt goes out" hold 5s
+  step : "The wallet pays, and the receipt arrives" hold 5s
     send order shop -> wallet
       run win on wallet
         send order wallet -> mail
           set mail [stroke: green, weight: 3]
 ```
 
-![An order goes to a card, that shakes and turns red; then it goes to a wallet, that jumps with stars and rings and turns green, and a receipt goes out](../images/en/effects.svg)
+![An order goes to a card, that shakes and turns red; then it goes to a wallet, that jumps with stars and rings and turns green, and a receipt arrives](../images/en/effects.svg)
 
 1. `effect name target` opens it. The word `target` is always the same: it is the place of the piece.
 2. Below it go [actions](scenes.md#the-actions-of-a-step), as in a step, with `target` where the id goes.
@@ -75,7 +75,7 @@ animate scene
 
 If you change the effect, it changes in all the places that run it.
 
-## Run it where you want
+## Where to run an effect
 
 ```oak animated
 architecture right format 4
@@ -116,16 +116,16 @@ animate scene
 
 | I write | What it does |
 |---|---|
-| `run wake on sensor` | on a box, or on any [piece that moves](transitions.md#what-each-piece-can-do) |
+| `run wake on sensor` | on a box, or on any [piece that moves](transitions.md#transitions-for-each-kind-of-piece) |
 | `run pass on sensor -> events` | on a connection |
 | `run wake on rules [delay: 400ms]` | waits, and then plays all of the effect |
 | an action more indented than a `run` | starts when the last action of the effect ends |
 
 A `run` takes one piece and only `delay`. It has no `over`: the times are inside the effect.
 
-A box and a connection do not take the same fields: a box has `stroke` and `fill`, and a connection has `color`. So write one effect for the boxes and another for the arrows, as here. A `set` with a field that the piece does not have gives a notice. A [motion](scenes.md#your-own-animations) gives it only when the piece can take nothing of it: a `scale` alone on a connection, for example.
+A box and a connection do not take the same fields: a box has `stroke` and `fill`, and a connection has `color`. So write one effect for the boxes and another for the arrows, as here. A `set` with a field that the piece does not have gives a warning. A [motion](scenes.md#your-own-animations) gives it only when the piece can take nothing of it: a `scale` alone on a connection, for example.
 
-## What goes inside
+## What an effect can hold
 
 | Action | In an effect |
 |---|---|
@@ -185,10 +185,10 @@ animate scene
 | `burstFigure` | `drop`, `circle`, `square`, `star`, `heart` | `drop` |
 | `burstColor` | the palette, `"#rrggbb"` or [a colour of the file](styles.md#your-own-colours-and-styles) | five warm and green colours |
 
-- `burst` alone needs only `format 3`. Its colour and its figure need `format 4`.
+- `burst` by itself needs `format 3` or higher. Its colour and its figure need `format 4`.
 - The sparks go up to 100 pixels out of the piece, and the drawing grows to have room for them. Put the piece far from the border.
 - From 8 to 16 is enough. Each spark makes the file about 1 KB bigger.
-- On a connection they come out of its middle.
+- On a connection they start at its middle.
 
 ## Rings and light
 
@@ -269,52 +269,52 @@ animate scene
 - The light has the colour of the border **that the piece has at the start**, not the one of a `set`. For a red light on any box, use the shadow: `shadowColor: red`, as in `alert` below.
 - To put one piece in front, blur the others a little and leave that one as it is.
 
-## Eleven to copy
+## Eleven effects to copy
 
-Copy the `motion` and the `effect` with the same comment above them. These say how something went:
+These five say how something went. The buttons under the code copy one each, with the `motion` that it plays. Paste it below the first line of your file, which needs `format 4`.
 
-```oak animated
+```oak animated pieces
 architecture right format 4
 
 # success: it nods and stays green
-motion nod 500ms
-  at 40% [scale: 1.08, ease: out]
 effect success target
   play nod on target
   set target [fill: "#e4f3e9", stroke: green, weight: 3]
+motion nod 500ms
+  at 40% [scale: 1.08, ease: out]
 
 # error: it shakes and stays red
+effect error target
+  set target [fill: "#fdecec", stroke: red, weight: 3]
+  play shake on target
 motion shake 450ms
   at 20% [x: -8]
   at 40% [x: 8]
   at 60% [x: -5]
   at 80% [x: 5]
-effect error target
-  set target [fill: "#fdecec", stroke: red, weight: 3]
-  play shake on target
 
 # alert: a red light, three times
-motion siren 700ms
-  at 0% [shadowColor: red, shadowX: 0, shadowY: 0, shadowBlur: 0, shadowOpacity: 0.9]
-  at 100% [shadowColor: red, shadowX: 0, shadowY: 0, shadowBlur: 44, shadowOpacity: 0, ease: out]
 effect alert target
   set target [stroke: red, weight: 3]
   play siren on target [times: 3]
+motion siren 700ms
+  at 0% [shadowColor: red, shadowX: 0, shadowY: 0, shadowBlur: 0, shadowOpacity: 0.9]
+  at 100% [shadowColor: red, shadowX: 0, shadowY: 0, shadowBlur: 44, shadowOpacity: 0, ease: out]
 
 # warning: rings and an amber border
-motion rings 1200ms [ripple: 3]
 effect warning target
   set target [fill: "#fff6df", stroke: amber, weight: 3]
   play rings on target [times: 2]
+motion rings 1200ms [ripple: 3]
 
 # celebrate: a jump, stars and a light
+effect celebrate target
+  play joy on target
+  set target [fill: "#fff1e8", stroke: amber, weight: 3]
 motion joy 1200ms [burst: 12, burstFigure: star, burstColor: amber, shine]
   at 15% [scale: 0.94]
   at 35% [scale: 1.12, rotate: -3, ease: out]
   at 60% [rotate: 2]
-effect celebrate target
-  play joy on target
-  set target [fill: "#fff1e8", stroke: amber, weight: 3]
 
 style node [radius: 14, shadow: soft]
 a "success" [icon: check, lines: ["it nods, stays green"]] @ 0,0
@@ -334,9 +334,9 @@ animate scene
 
 ![Five boxes, one behind another: one nods and turns green, one shakes and turns red, one gives a red light, one throws amber rings and one jumps with stars](../images/en/effects-results.svg)
 
-And these say what a piece is doing, or where to look:
+And these six say what a piece is doing, or where to look:
 
-```oak animated
+```oak animated pieces
 architecture right format 4
 
 # focus: it comes near, with a blue light
@@ -344,41 +344,41 @@ effect focus target
   set target [scale: 1.1, shadowColor: blue, shadowX: 0, shadowY: 0, shadowBlur: 28, shadowOpacity: 0.7, over: 500ms, ease: back]
 
 # heartbeat: two beats and a rest
+effect heartbeat target
+  play heart on target [times: 4]
 motion heart 1100ms
   at 12% [scale: 1.1, ease: out]
   at 24% [scale: 1]
   at 36% [scale: 1.07, ease: out]
   at 55% [scale: 1]
-effect heartbeat target
-  play heart on target [times: 4]
 
 # loading: a light passes while it works, and then it is ready
+effect loading target
+  play work on target [times: 3]
+    set target [stroke: green, weight: 3]
 motion work 1s [shine]
   at 0% [opacity: 0.55]
   at 50% [opacity: 0.8]
   at 100% [opacity: 0.55]
-effect loading target
-  play work on target [times: 3]
-    set target [stroke: green, weight: 3]
 
 # polish: a band of light and a soft glow
-motion gloss 1300ms [shine]
-  at 50% [glow: 12]
 effect polish target
   play gloss on target [times: 2]
+motion gloss 1300ms [shine]
+  at 50% [glow: 12]
 
 # sleep: it goes to the back
 effect sleep target
   set target [opacity: 0.4, blur: 1.5, scale: 0.94, over: 700ms]
 
 # approve: a stamp
+effect approve target
+  play press on target
+  set target [rotate: -4, stroke: green, weight: 4, over: 450ms]
 motion press 450ms
   at 0% [scale: 1.35, rotate: -8]
   at 60% [scale: 0.95, rotate: -4, ease: in]
   at 100% [scale: 1, rotate: -4]
-effect approve target
-  play press on target
-  set target [rotate: -4, stroke: green, weight: 4, over: 450ms]
 
 style node [radius: 14, shadow: soft]
 a "focus" [icon: search, lines: ["near, with a blue light"]] @ 0,0
@@ -402,7 +402,7 @@ animate scene
 
 For something that never stops, do not use an effect. Write the movement in the piece: `api "API" [motion: heart]`. More in [your own animations](scenes.md#your-own-animations).
 
-## Share them in a package
+## Share effects in a package
 
 Put the effects that you use every day in a [package](packages.md), with their motions. Then you paste one block in each file.
 
@@ -446,7 +446,7 @@ animate scene
         run ok on three
 ```
 
-![Two copies of a service throw a green ring; one of them turns red and pale, and a third one comes in from below and turns green](../images/en/effects-package.svg)
+![Two copies of a service throw a green ring; one of them turns red and pale, and a third one appears from below and turns green](../images/en/effects-package.svg)
 
 Use the names as they are: `run ok`, `with: arrive`. If the file or another package has the same name, write the last part of the name of the package before it: `run signals.down`. Who wins is in [packages](packages.md#who-wins).
 
@@ -459,10 +459,10 @@ If the file has a `motion` with the same name as one of the package, the effect 
 | effects, transitions | 100 of each one in a file |
 | the actions of a diagram | 200, counted after each `run` is opened: an effect of 3 actions that runs 10 times is 30 |
 | one action below another | 8 levels |
-| pieces that blur or glow at the same time | 20; the others are seen without it, with a notice |
+| pieces that blur or glow at the same time | 20; the others are seen without it, with a warning |
 
 - **A look that you set stays** until the round ends. To go back, use another `set`.
 - **`play` and `set` together.** While a `play` lasts, it wins. If both change the same thing, put the `set` below the `play`, more indented.
 - **Reserved words.** With `format 4`, `effect`, `transition`, `template`, `value` and `package` start a line of their own. In architecture and flow, a box with one of those ids is written `node effect "Effect"`.
-- **A name that does not exist** gives a notice with its line, and that `run` does nothing.
+- **A name that does not exist** gives a warning with its line, and that `run` does nothing.
 - **Still drawings and less motion.** Nothing of an effect is seen there: no colour, no ring. If it matters that something failed, write `[status: risk]` in the box too.

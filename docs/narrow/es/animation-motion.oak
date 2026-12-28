@@ -1,0 +1,22 @@
+# animated
+architecture right format 4
+
+style edge [weight: 2.4]
+style .sale [radius: 12, shadow: soft, fill: "#e0f2fe", stroke: blue]
+style .llega [radius: 12, shadow: soft]
+
+sensor "Sensor" [icon: chip, class: sale, w: 135] @ 0,0
+lecturas "Lecturas" [icon: stream, class: llega, w: 130] @ 250,0
+tienda "Tienda web" [icon: store, class: sale, w: 135] @ 0,76
+pedidos "Pedidos" [icon: db, class: llega, w: 130] @ 250,76
+banco "Banco" [icon: lock, class: sale, w: 135] @ 0,152
+alertas "Alertas" [icon: bell, class: llega, w: 130] @ 250,152
+memoria "Memoria" [icon: cache, class: sale, w: 135] @ 0,228
+datos "Datos" [icon: db, class: llega, w: 130] @ 250,228
+archivo "Archivo" [icon: file, class: sale, w: 135] @ 0,304
+cinta "Cinta" [icon: history, class: llega, w: 130] @ 250,304
+sensor -> lecturas : dashes [motion: dashes]
+tienda -> pedidos : dot [motion: dot, color: teal]
+banco -> alertas : glow [motion: glow, color: amber]
+memoria -> datos : dot, ida y vuelta [motion: dot, travel: both, color: green]
+archivo -> cinta : none [motion: none, color: gray]

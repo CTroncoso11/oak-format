@@ -1,4 +1,4 @@
-# Sequence
+# Messages (sequence)
 
 Who talks to whom, in order of time. Use it for a request and its answers, a payment or a login. If you want the steps of a process, use a [flow](flow.md). If you want the systems and not the order, use [architecture](architecture.md).
 
@@ -7,7 +7,7 @@ Who talks to whom, in order of time. Use it for a request and its answers, a pay
 - [Messages](#messages)
 - [Blocks](#blocks)
 - [Notes and dividers](#notes-and-dividers)
-- [All the blocks together](#all-the-blocks-together)
+- [A checkout with every block](#a-checkout-with-every-block)
 - [What a sequence cannot do](#what-a-sequence-cannot-do)
 
 ## A finished sequence
@@ -15,7 +15,7 @@ Who talks to whom, in order of time. Use it for a request and its answers, a pay
 A buyer sends an order; the API saves it and answers in one of two ways.
 
 ```oak
-sequence
+sequence format 4
 autonumber
 
 actor buyer "Buyer"
@@ -42,7 +42,7 @@ note over buyer, api : The buyer can try again
 `participant id "Name"`, or a more exact word. They are drawn from left to right in the order in which you write them.
 
 ```oak
-sequence
+sequence format 4
 participant p "participant"
 actor a "actor"
 service s "service"
@@ -89,7 +89,7 @@ Attributes: `tech`, `icon`, `status`.
 | `activate` | starts the activity bar of the one who receives |
 | `deactivate` | ends the bar of the one who sends |
 | `status` | `prop` and `risk` change the line |
-| `body` | the data that the message carries, with `format 3`: [Interaction](../interaction.md) |
+| `body` | the data that the message carries; it needs `format 3` or higher: [Interaction](../interaction.md) |
 
 `autonumber`, alone on a line, puts a number on each message.
 
@@ -117,7 +117,7 @@ A block is a frame around some steps. The steps go indented. Close the block wit
 A night job with a loop, an optional part, a divider and a message to itself.
 
 ```oak
-sequence
+sequence format 4
 service job "Night job"
 database db "Orders"
 external bank "Bank"
@@ -135,10 +135,10 @@ job ->> job : clean up
 
 ![A loop with an optional part inside, a divider and a message to itself](../../images/en/type-sequence-blocks.svg)
 
-## All the blocks together
+## A checkout with every block
 
 ```oak
-sequence
+sequence format 4
 autonumber
 
 actor buyer "Buyer"

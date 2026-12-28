@@ -1,0 +1,60 @@
+# animated
+architecture down format 4
+
+# foco: se acerca, con una luz azul
+effect foco target
+  set target [scale: 1.1, shadowColor: blue, shadowX: 0, shadowY: 0, shadowBlur: 28, shadowOpacity: 0.7, over: 500ms, ease: back]
+
+# latido: dos latidos y un descanso
+effect latido target
+  play corazon on target [times: 4]
+motion corazon 1100ms
+  at 12% [scale: 1.1, ease: out]
+  at 24% [scale: 1]
+  at 36% [scale: 1.07, ease: out]
+  at 55% [scale: 1]
+
+# cargando: pasa una luz mientras trabaja, y después está lista
+effect cargando target
+  play trabajo on target [times: 3]
+    set target [stroke: green, weight: 3]
+motion trabajo 1s [shine]
+  at 0% [opacity: 0.55]
+  at 50% [opacity: 0.8]
+  at 100% [opacity: 0.55]
+
+# pulir: una banda de luz y un brillo suave
+effect pulir target
+  play lustre on target [times: 2]
+motion lustre 1300ms [shine]
+  at 50% [glow: 12]
+
+# dormir: se va al fondo
+effect dormir target
+  set target [opacity: 0.4, blur: 1.5, scale: 0.94, over: 700ms]
+
+# aprobar: un sello
+effect aprobar target
+  play apretar on target
+  set target [rotate: -4, stroke: green, weight: 4, over: 450ms]
+motion apretar 450ms
+  at 0% [scale: 1.35, rotate: -8]
+  at 60% [scale: 0.95, rotate: -4, ease: in]
+  at 100% [scale: 1, rotate: -4]
+
+style node [radius: 14, shadow: soft]
+a "foco" [icon: search, lines: ["cerca, con luz azul"], w: 142] @ 0,0
+b "latido" [icon: monitor, lines: ["dos latidos, descanso"], w: 142] @ 170,0
+c "cargando" [icon: sync, lines: ["trabaja, está lista"], w: 142] @ 0,105
+d "pulir" [icon: layers, lines: ["una banda de luz"], fill: "#0b4f59", stroke: teal, w: 142] @ 170,105
+e "dormir" [icon: clock, lines: ["se va al fondo"], w: 142] @ 0,210
+f "aprobar" [icon: cert, lines: ["un sello"], w: 142] @ 170,210
+
+animate scene
+  step hold 5s
+    run foco on a [delay: 200ms]
+    run latido on b [delay: 200ms]
+    run cargando on c [delay: 200ms]
+    run pulir on d [delay: 600ms]
+    run dormir on e [delay: 1s]
+    run aprobar on f [delay: 1500ms]

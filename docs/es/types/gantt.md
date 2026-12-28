@@ -1,19 +1,19 @@
-# Carta Gantt (gantt)
+# Fechas (gantt)
 
 Tareas, fechas y qué espera a qué. Úsala para un plan con calendario: un lanzamiento, un evento, una mudanza. Para pasos sin fechas, usa un [diagrama de flujo](flow.md).
 
-- [Un plan](#un-plan)
+- [Un primer plan](#un-primer-plan)
 - [Tareas](#tareas)
 - [Estado, avance y responsables](#estado-avance-y-responsables)
 - [Líneas sobre el plan](#líneas-sobre-el-plan)
 - [La escala de tiempo](#la-escala-de-tiempo)
-- [Reprodúcelo](#reprodúcelo)
+- [Anima el plan](#anima-el-plan)
 - [Trampas](#trampas)
 
-## Un plan
+## Un primer plan
 
 ```oak
-gantt
+gantt format 4
 today 2027-01-20
 workdays
 holidays 2027-01-01
@@ -60,7 +60,7 @@ Una sección acepta `color` y `collapsed`. Una sección plegada muestra solo su 
 El estado cambia cómo se dibuja la barra. `progress` rellena una parte.
 
 ```oak
-gantt
+gantt format 4
 today 2027-03-17
 workdays
 workload
@@ -108,7 +108,7 @@ section "Cerrada" [color: amber, collapsed]
 El motor elige días, semanas o meses según el largo del plan. `scale` obliga una.
 
 ```oak
-gantt
+gantt format 4
 scale month
 today 2027-03-17
 summaries
@@ -123,12 +123,12 @@ section "Año"
 
 Con `scale auto`, un plan de hasta 45 días muestra días, hasta 200 días muestra semanas, y uno más largo muestra meses.
 
-## Reprodúcelo
+## Anima el plan
 
 Con [`animate`](../animation.md), las tareas aparecen paso a paso. Un paso nombra las tareas por su id, y puede tener un texto.
 
 ```oak animated
-gantt
+gantt format 4
 today 2027-03-17
 workdays
 
@@ -153,7 +153,7 @@ animate build 9s
 - Una fecha es `AAAA-MM-DD`.
 
 ```oak invalid
-gantt
+gantt format 4
 section "Construcción"
   api "API" [duration: 1w]
   web "Web" [after: design, duration: 1w]

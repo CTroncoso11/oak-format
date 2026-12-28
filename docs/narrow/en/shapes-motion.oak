@@ -1,0 +1,8 @@
+# animated
+architecture down format 4
+api "Orders API" @ 0,0
+db "Orders" [tech: postgres] @ 0,150
+api -> db : SQL [motion: none]
+
+shape card1 note "Ask Ana first" [color: amber, fill, width: 130, height: 70, rotate: -6, shadow: deep] @ 200,80
+shape way1 arrow [color: red, from: card1, to: api, motion: dot] @ 200,100 -> 150,30

@@ -1,6 +1,6 @@
-# Gráfico (chart)
+# Números (chart)
 
-Unos pocos números, dibujados. Úsalo para comparar, para mostrar las partes de un total o un cambio en el tiempo.
+Unos pocos números, dibujados como un gráfico. Úsalo para comparar, para mostrar las partes de un total o un cambio en el tiempo.
 
 - [Elige un tipo](#elige-un-tipo)
 - [Números que escribes](#números-que-escribes)
@@ -15,7 +15,7 @@ Unos pocos números, dibujados. Úsalo para comparar, para mostrar las partes de
 El tipo va en la primera línea: `chart bar`. Aquí están todos, cada uno con datos parecidos.
 
 ```oak
-flow right format 3
+flow right format 4
 
 dataset ventas "Ventas"
   columns id number, semana number, canal text, total number
@@ -97,12 +97,12 @@ shape heatmap chart "heatmap" [chart: heatmap, data: atrasos, x: dia, y: hora, c
 | `funnel` | cuántos quedan después de cada paso |
 | `heatmap` | un número por celda |
 
-Los primeros siete funcionan en cualquier archivo. `combo`, `scatter`, `radar`, `funnel` y `heatmap` necesitan `format 3`. La imagen de arriba también, porque usa [formas libres](../shapes-and-comments.md#formas-libres) de tipo `chart`, que muestran su leyenda adentro.
+Los primeros siete funcionan en cualquier archivo. `combo`, `scatter`, `radar`, `funnel` y `heatmap` necesitan `format 3` o superior. La imagen de arriba también, porque usa [formas libres](../shapes-and-comments.md#formas-libres) de tipo `chart`, que muestran su leyenda adentro.
 
 ## Números que escribes
 
 ```oak
-chart bar
+chart bar format 4
 unit "k€"
 yMin 0
 categories Ene, Feb, Mar, Abr
@@ -130,7 +130,7 @@ series Meta 14, 16, 18, 20 [status: prop]
 ## Partes de un total
 
 ```oak
-chart donut
+chart donut format 4
 unit "%"
 categories Web, App, Tienda
 series Pedidos 55, 30, 15
@@ -140,10 +140,10 @@ series Pedidos 55, 30, 15
 
 ## Un gráfico desde datos
 
-Con `format 3`, un gráfico lee una [tabla de datos](../data.md#una-tabla-de-datos). En lugar de `categories` y `series` hay una línea, `data`.
+Con `format 3` o superior, un gráfico lee una [tabla de datos](../data.md#una-tabla-de-datos). En lugar de `categories` y `series` hay una línea, `data`.
 
 ```oak
-chart combo format 3
+chart combo format 4
 title "Ventas por hora"
 unit "$"
 dataset pedidos "Pedidos"
@@ -174,7 +174,7 @@ data pedidos [by: hora, sum: total, sort: name]
 Un `scatter` también puede tener sus puntos escritos a mano: `points x, y, grupo`.
 
 ```oak
-chart scatter format 3
+chart scatter format 4
 title "Distancia y tiempo"
 points 1, 9, Bici
 points 2, 13, Bici
@@ -188,7 +188,7 @@ points 9, 36, Furgón
 ![Puntos de dos grupos: el tiempo crece con la distancia, y la bici es más lenta](../../images/es/type-chart-scatter.svg)
 
 ```oak
-chart funnel format 3
+chart funnel format 4
 categories Visitas, Carro, Pago, Pagado
 series Pedidos 900, 420, 260, 210
 ```
@@ -196,7 +196,7 @@ series Pedidos 900, 420, 260, 210
 ![Un embudo de cuatro pasos, y cuántos se pierden en cada uno](../../images/es/type-chart-funnel.svg)
 
 ```oak
-chart heatmap format 3
+chart heatmap format 4
 dataset dia "Un día"
   columns id number, servicio text, hora number, latencia number
   row 1, API, 9, 180
@@ -208,7 +208,7 @@ data dia [x: hora, y: servicio, color: latencia, max: 900]
 
 ![Cuatro celdas, más oscuras donde la latencia es más alta](../../images/es/type-chart-heatmap.svg)
 
-Con `format 3` una torta o una dona tiene 6 partes como máximo: las más chicas se juntan en una.
+Con `format 3` o superior una torta o una dona tiene 6 partes como máximo: las más chicas se juntan en una.
 
 ## Un gráfico junto a un diagrama
 

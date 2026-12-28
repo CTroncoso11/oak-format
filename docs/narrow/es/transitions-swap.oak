@@ -1,0 +1,25 @@
+# animated
+architecture down format 4
+
+packet visita [size: 12, color: teal]
+style node [radius: 12, shadow: soft]
+style edge [weight: 2]
+
+gente "Clientes" [icon: user, stereotype: "en la web"] @ 10,0
+entrada "Entrada" [tech: lb] @ 200,0
+vieja "Tienda 1.8" [tech: docker, fill: "#eceae6", stroke: gray] @ 105,120
+nueva "Tienda 2.0" [tech: docker, fill: "#e4f3e9", stroke: green] @ 105,120
+gente -> entrada
+entrada -> vieja [color: gray]
+entrada -> nueva [color: green]
+
+animate scene
+  step : "Todos usan la versión 1.8" hold 3s
+    send visita gente -> entrada -> vieja [count: 3, every: 400ms]
+  step : "La versión 2.0 toma su lugar" hold 1800ms
+    hide entrada -> vieja [with: draw, over: 300ms]
+    hide vieja [with: slide-up, over: 600ms, ease: in]
+    show nueva [with: slide-up, over: 600ms, delay: 250ms, ease: out]
+    show entrada -> nueva [with: draw, delay: 400ms]
+  step : "Y nadie ve un corte" hold 3500ms
+    send visita gente -> entrada -> nueva [count: 3, every: 400ms]

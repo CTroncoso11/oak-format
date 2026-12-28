@@ -2,31 +2,31 @@
 
 Un diagrama se puede mostrar paso a paso, o tener flechas que se mueven.
 
-| ¿Qué página necesito? | Quiero… |
+| Quiero… | Página |
 |---|---|
-| **Animación** | un movimiento ya hecho para todo el dibujo |
-| [Transiciones](transitions.md) | elegir cómo entra o sale una pieza |
-| [Efectos](effects.md) | una pieza que dice algo: éxito, error, alarma |
-| [Escenas](scenes.md) | decidir cada paso: paquetes, textos y cámara |
+| un movimiento ya hecho para todo el dibujo | **Animación** |
+| una pieza que aparece o desaparece | [Transiciones](transitions.md) |
+| una pieza que dice algo: éxito, error, alarma | [Efectos](effects.md) |
+| decidir cada paso: paquetes, textos y cámara | [Escenas](scenes.md) |
 
 Esta página dice qué movimiento usar y cómo reproducirlo.
 
-- [¿Qué quieres hacer?](#qué-quieres-hacer)
+- [Elige un movimiento](#elige-un-movimiento)
 - [El bloque animate](#el-bloque-animate)
 - [`build`: una pieza tras otra](#build-una-pieza-tras-otra)
 - [`walkthrough`: una visita guiada](#walkthrough-una-visita-guiada)
 - [`pulse`: está vivo](#pulse-está-vivo)
 - [`scene`: algo pasa](#scene-algo-pasa)
-- [Pasos](#pasos)
+- [Pasos de una animación](#pasos-de-una-animación)
 - [Una flecha que se mueve](#una-flecha-que-se-mueve)
-- [Una cámara](#una-cámara)
+- [Mueve la vista con una cámara](#mueve-la-vista-con-una-cámara)
 - [Haz una buena animación](#haz-una-buena-animación)
-- [Reprodúcela](#reprodúcela)
-- [Menos movimiento](#menos-movimiento)
+- [Reproduce y detén una animación](#reproduce-y-detén-una-animación)
+- [Cuando una persona pide menos movimiento](#cuando-una-persona-pide-menos-movimiento)
 
-## ¿Qué quieres hacer?
+## Elige un movimiento
 
-| Quiero | Uso | Formato |
+| Quiero | Uso | Necesita formato |
 |---|---|---|
 | mostrar las piezas una tras otra | [`animate build`](#build-una-pieza-tras-otra) | — |
 | explicar un diagrama grande parte por parte | [`animate walkthrough`](#walkthrough-una-visita-guiada) | — |
@@ -35,20 +35,20 @@ Esta página dice qué movimiento usar y cómo reproducirlo.
 | una sola flecha que se mueve | [`motion: dot`](#una-flecha-que-se-mueve) en esa flecha | — |
 | algo que viaja: un pedido, un archivo, una moneda | un [paquete](scenes.md#paquetes) con `send` | 2 |
 | paquetes que pasan sin fin | [`carry`](scenes.md#paquetes) en la conexión | 2 |
-| una caja que late, se sacude o gira | un [`motion` tuyo](scenes.md#tus-propias-animaciones) | 2 |
-| una pieza que entra o sale | [`show` y `hide`](transitions.md) | 2 |
-| acercarme a una parte | [`camera`](#una-cámara) | 3 |
+| una pieza que late, se sacude o gira | un [`motion` tuyo](scenes.md#tus-propias-animaciones) | 2 |
+| una pieza que aparece o desaparece | [`show` y `hide`](transitions.md) | 2 |
+| acercarme a una parte | [`camera`](#mueve-la-vista-con-una-cámara) | 3 |
 | un número que sube, una tabla que recibe una fila | [acciones que cambian los datos](data.md#acciones-que-cambian-los-datos) | 3 |
 | un movimiento cuando una persona toca una pieza | [`on tap`](interaction.md#toca-una-pieza) | 3 |
 | la misma reacción en muchas piezas: una alarma, un éxito | un [efecto](effects.md) | 4 |
 | chispas, anillos, luz | [`burst`, `ripple`, `shine`, `glow`](effects.md#chispas) | 4 |
-| un cambio suave entre dos páginas | [`transition pages`](transitions.md#de-una-página-a-otra) | 4 |
+| un cambio suave entre dos páginas | [`transition pages`](transitions.md#transiciones-entre-páginas) | 4 |
 
-El formato es el número que necesitas al final de la primera línea: `architecture right format 2`. Una raya quiere decir que no hace falta ningún número.
+El formato es el número al final de la primera línea. Un archivo nuevo lleva `format 4`, como en `architecture right format 4`, y ahí funcionan todas las filas. Uno viejo necesita el número de la fila o uno superior, y una raya quiere decir que sirve cualquiera.
 
 ## El bloque animate
 
-`animate [modo] [tiempo] [loop|once]`, en una línea sin indentación. Cada parte es opcional. Debajo van los [pasos](#pasos).
+`animate [modo] [tiempo] [loop|once]`, en una línea sin indentación. Cada parte es opcional. Debajo van los [pasos](#pasos-de-una-animación).
 
 | Modo | Qué se ve | Textos de los pasos |
 |---|---|---|
@@ -60,16 +60,16 @@ El formato es el número que necesitas al final de la primera línea: `architect
 - El tiempo es el de una vuelta completa: `8s` o `800ms`. Sin él, cada paso tarda lo suyo.
 - `loop` repite (por defecto) y `once` se detiene al final, con la última imagen a la vista.
 - Sin un modo, todas las flechas corren y los pasos no se usan. Así que, si escribes pasos, escribe también un modo. Solo un archivo con acciones no lo necesita: reproduce `scene`.
-- Un diagrama tiene un solo `animate`. Para varias historias en el mismo dibujo, usa [escenarios](interaction.md#escenarios).
+- Un diagrama tiene un solo `animate`. Para varias historias en el mismo dibujo, usa [escenarios](interaction.md#escenarios-varias-historias).
 
-`build` y `walkthrough` funcionan en todos los tipos, pero algunos [gráficos](types/chart.md) se quedan quietos. `pulse` necesita conexiones: `flow`, `architecture`, `state`, `er`, `class` y `sankey`. `scene` y las acciones necesitan `format 2`.
+`build` y `walkthrough` funcionan en todos los tipos, pero algunos [gráficos](types/chart.md) se quedan quietos. `pulse` necesita conexiones: `flow`, `architecture`, `state`, `er`, `class` y `sankey`. `scene` y las acciones necesitan `format 2` o superior.
 
 ## `build`: una pieza tras otra
 
 Úsalo para explicar cómo se arma algo, o un camino que la gente ve por primera vez.
 
 ```oak animated
-architecture right format 2
+architecture right format 4
 
 style node [radius: 12, shadow: soft]
 style edge [weight: 2]
@@ -94,14 +94,14 @@ animate build
 
 - El lugar de todo está decidido desde el inicio, así que nada salta cuando llega una pieza nueva.
 - Lo que ningún paso nombra aparece al final, todo junto.
-- Para elegir cómo entra cada pieza, usa `scene` con [`show`](transitions.md) en lugar de `build`.
+- Para elegir cómo aparece cada pieza, usa `scene` con [`show`](transitions.md) en lugar de `build`.
 
 ## `walkthrough`: una visita guiada
 
 Úsalo cuando el diagrama es grande y la gente no sabe dónde mirar. El dibujo se acerca a cada paso, y el resto se atenúa.
 
 ```oak animated
-architecture right format 2
+architecture right format 4
 
 style node [radius: 12, shadow: soft]
 style edge [weight: 2]
@@ -127,14 +127,14 @@ animate walkthrough
 
 - Un paso con pocas piezas se ve más cerca que uno con muchas.
 - Lo que ningún paso nombra está siempre atenuado. Nombra lo más importante.
-- Si quieres elegir tú el lugar y la distancia, usa la [cámara](#una-cámara).
+- Si quieres elegir tú el lugar y la distancia, usa la [cámara](#mueve-la-vista-con-una-cámara).
 
 ## `pulse`: está vivo
 
 Úsalo para un sistema que nunca se detiene. No hay pasos ni textos: las líneas corren.
 
 ```oak animated
-architecture right format 2
+architecture right format 4
 
 style node [radius: 12, shadow: soft]
 style edge [weight: 2.4]
@@ -161,7 +161,7 @@ animate pulse
 Úsalo para contar lo que pasa. Todo está ahí desde el inicio, y solo se mueve lo que escribes. El lenguaje completo de las escenas está en [Escenas](scenes.md).
 
 ```oak animated
-architecture right format 2
+architecture right format 4
 
 packet pedido "Pedido" [shape: pill, color: teal, size: 20]
 packet si "Pagado" [shape: pill, color: green, size: 20]
@@ -189,9 +189,9 @@ animate scene
 
 ![Un pedido viaja de la tienda al banco y el banco late; después vuelve la palabra Pagado y la caja de pedidos se pone verde](../images/es/animation-scene.svg)
 
-Las mismas acciones se pueden ver también con los otros modos: mira [con cada modo](scenes.md#con-cada-modo).
+Las mismas acciones se pueden ver también con los otros modos: mira [acciones con cada modo](scenes.md#acciones-con-cada-modo).
 
-## Pasos
+## Pasos de una animación
 
 Cada `step` va indentado debajo de `animate`. Se ven en el orden de las líneas.
 
@@ -202,7 +202,7 @@ Cada `step` va indentado debajo de `animate`. Se ven en el orden de las líneas.
 | `step a -> b, b -> c` | muestra un camino más largo |
 | `step a : "Texto"` | escribe el texto debajo del dibujo mientras dura el paso |
 | `step a -> b : "Texto" hold 2s` | lo mismo, y se queda 2 segundos |
-| `step : "Texto"` | solo un texto; con `format 2` |
+| `step : "Texto"` | solo un texto; necesita `format 2` o superior |
 
 **Tiempo.** Cuánto dura un paso, del más simple al más completo:
 
@@ -215,7 +215,7 @@ Cada `step` va indentado debajo de `animate`. Se ven en el orden de las líneas.
 
 Un tiempo en la línea `animate` alarga o acorta todos los pasos, para que lo llenen. Si quieres el tiempo exacto de cada `hold`, no escribas ese otro.
 
-**Lo que ningún paso nombra.** En `build` aparece al final, todo junto. En `walkthrough` queda atenuado. En `scene` está ahí, como todo lo demás. Las zonas, los carriles, los `namespace`, los estados con otros estados dentro y las formas libres siempre están, y un paso no los puede nombrar. Una acción [sí](transitions.md#qué-puede-hacer-cada-pieza).
+**Lo que ningún paso nombra.** En `build` aparece al final, todo junto. En `walkthrough` queda atenuado. En `scene` está ahí, como todo lo demás. Las zonas, los carriles, los `namespace`, los estados con otros estados dentro y las formas libres siempre están, y un paso no los puede nombrar. Una acción [sí](transitions.md#transiciones-para-cada-clase-de-pieza).
 
 **Sin pasos**, el motor sigue las conexiones. Si no hay, va de arriba abajo.
 
@@ -228,7 +228,7 @@ Un id de un paso que no está en el diagrama se ignora, y el paso igual ocupa su
 `motion` en una conexión mueve solo esa, sin ningún bloque `animate`.
 
 ```oak animated
-architecture right format 2
+architecture right format 4
 
 style edge [weight: 2.4]
 style .sale [radius: 12, shadow: soft, fill: "#e0f2fe", stroke: blue]
@@ -257,7 +257,7 @@ archivo -> cinta : none [motion: none, color: gray]
 |---|---|
 | `motion` | `dashes` son guiones que corren por la línea, `dot` es un punto que viaja al otro extremo, `glow` hace que la línea brille y se apague, `none` la deja siempre quieta |
 | `speed` | `slow`, `normal` (por defecto), `fast` |
-| `travel` | `forward`, `back`, `both`; necesita `format 2`, y funciona con `dashes` y `dot` |
+| `travel` | `forward`, `back`, `both`; necesita `format 2` o superior, y funciona con `dashes` y `dot` |
 
 Funcionan en las conexiones de `flow`, `architecture` y `state`, en las relaciones de `er` y `class`, y en las [flechas libres](shapes-and-comments.md#formas-libres).
 
@@ -278,12 +278,12 @@ Lo que escribes en una flecha gana sobre el modo:
 - `speed` también cambia un [paquete](scenes.md#paquetes), pero no una [animación tuya](scenes.md#tus-propias-animaciones): su tiempo está en su línea `motion`.
 - Puedes escribir las palabras solas: `[dot, fast]`. Escribe la clave en `motion: none` y `speed: normal`, porque otros campos también conocen esas palabras.
 
-## Una cámara
+## Mueve la vista con una cámara
 
-`camera` es una acción de un paso: el dibujo se acerca a una pieza, sigue a un paquete o vuelve. Necesita `format 3`.
+`camera` es una acción de un paso: el dibujo se acerca a una pieza, sigue a un paquete o vuelve. Necesita `format 3` o superior.
 
 ```oak animated
-architecture right format 3
+architecture right format 4
 
 packet alarma "!" [color: red, size: 24]
 motion sacudir 450ms
@@ -372,27 +372,27 @@ animate scene
         run bien on api
 ```
 
-![Una pregunta va despacio a la base de datos y vuelve; una memoria entra desde abajo; después la pregunta va a la memoria, la respuesta llega de inmediato y la API se pone verde](../images/es/animation-good.svg)
+![Una pregunta va despacio a la base de datos y vuelve; una memoria aparece desde abajo; después la pregunta va a la memoria, la respuesta llega de inmediato y la API se pone verde](../images/es/animation-good.svg)
 
 1. **Escribe primero los textos.** Si lees solo los pasos y entiendes la historia, el movimiento es fácil.
 2. **Una idea en cada paso.** Viaja una cosa, o cambia una cosa. Si el texto dice «y además», haz dos pasos.
-3. **De 3 a 6 pasos**, y de 8 a 20 segundos en total. Más que eso son dos animaciones, o [escenarios](interaction.md#escenarios).
+3. **De 3 a 6 pasos**, y de 8 a 20 segundos en total. Más que eso son dos animaciones, o [escenarios](interaction.md#escenarios-varias-historias).
 4. **Un movimiento a la vez.** El ojo sigue una sola cosa. Si dos cosas empiezan juntas, debe ser porque pasan juntas.
 5. **Da tiempo para leer.** Unos 2,5 segundos para un texto corto, y 4 o 5 en el último paso, antes de que empiece de nuevo.
 6. **Colores que dicen algo.** Verde para «está bien» y rojo para «falló», iguales en todo el dibujo.
 7. **Lo que ya no importa se retira.** Ponlo pálido con `set db [opacity: 0.45]`, no lo escondas.
-8. **El dibujo quieto también tiene que ser bueno.** Mucha gente ve solo ese: en papel, o porque pide [menos movimiento](#menos-movimiento).
+8. **El dibujo quieto también tiene que ser bueno.** Mucha gente ve solo ese: en papel, o porque pide [menos movimiento](#cuando-una-persona-pide-menos-movimiento).
 
 Las chispas y los saltos son para el momento más importante. Si cada paso tiene uno, ninguno es importante.
 
-## Reprodúcela
+## Reproduce y detén una animación
 
 En una página, un diagrama que se puede mover espera con un botón para reproducir. Para que empiece de inmediato, escribe `<pre class="oak" data-animated>`, o usa `animated: true` en tu código:
 
 ```ts
 import { mount, render } from 'oak-format';
 
-const text = `flow right
+const text = `flow right format 4
 a "Pedido"
 b "Pagado"
 a -> b`;
@@ -423,7 +423,7 @@ console.log(moving.svg.length);
 
 **Dibujos fijos.** Sin `animated`, y en un canvas, el dibujo está completo y quieto. No tiene `motion`, `speed`, los paquetes, las acciones ni los textos de los pasos. Una pieza que un paso muestra después sí está.
 
-## Menos movimiento
+## Cuando una persona pide menos movimiento
 
 Algunas personas le piden a su computador menos movimiento, porque se marean o no pueden concentrarse. Para ellas nada se mueve, y el visor no tiene botón para reproducir. Ven el dibujo completo, sin los paquetes y sin los textos de los pasos.
 

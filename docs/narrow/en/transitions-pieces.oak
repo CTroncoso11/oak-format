@@ -1,0 +1,36 @@
+# animated
+architecture right format 4
+
+transition rise 500ms
+  at 0% [y: 36, opacity: 0]
+transition ink 700ms
+  at 0% [opacity: 0, color: amber, weight: 8]
+
+style node [radius: 12, shadow: soft]
+style edge [weight: 2]
+
+entry "Entry" [tech: lb, w: 120] @ 0,150
+zone north "North"
+  api1 "Orders" [tech: nestjs] @ 200,40
+  db1 "Data" [tech: postgres] @ 200,130
+zone south "South, for emergencies"
+  api2 "Orders" [tech: nestjs, fill: "#e4f3e9", stroke: green] @ 200,250
+  db2 "Copy" [tech: postgres, fill: "#e4f3e9", stroke: green] @ 200,340
+entry -> api1
+entry -> api2 [color: green]
+api1 -> db1
+api2 -> db2 [color: green]
+shape why note "Changed at 14:05" [color: amber, fill, width: 130, height: 60, rotate: -4] @ 0,250
+
+animate scene
+  step : "The north does not answer" hold 2s
+    set api1 [stroke: red, opacity: 0.4, over: 500ms]
+    set db1 [stroke: red, opacity: 0.4, over: 500ms]
+    set entry -> api1 [color: red, opacity: 0.4, over: 500ms]
+    set api1 -> db1 [color: red, opacity: 0.4, over: 500ms]
+  step : "The south takes its place" hold 5s
+    show south [with: fade]
+      show api2, db2 [with: rise]
+        show api2 -> db2 [with: draw]
+        show entry -> api2 [with: ink]
+          show why [with: grow, ease: back]

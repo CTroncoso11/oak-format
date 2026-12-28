@@ -1,4 +1,4 @@
-# Architecture
+# Systems (architecture)
 
 Systems, where they live and how they talk. Use it for a picture of your services, a C4 diagram or a deployment. If you want the order of the messages, use [sequence](sequence.md). If you want the inside of the code, use [class](class.md).
 
@@ -16,7 +16,7 @@ Systems, where they live and how they talk. Use it for a picture of your service
 An orders API on Google Cloud, with a web shop and a bank outside.
 
 ```oak
-architecture down
+architecture down format 4
 iconColor brand
 
 web "Web shop" [tech: react]
@@ -51,7 +51,7 @@ A box needs a title or a `tech`.
 `variant` changes the look, `status` adds a tag, and the other fields add text, an icon or depth.
 
 ```oak
-architecture right
+architecture right format 4
 v0 "default" [variant: default] @ 0,0
 v1 "soft" [variant: soft] @ 200,0
 v2 "dark" [variant: dark] @ 400,0
@@ -86,14 +86,14 @@ ic "icon" [icon: payment] @ 800,240
 
 It also takes the [style](../styles.md) fields.
 
-With `format 3` a box can also show [data](../data.md): a table, a meter, a number and [endpoints](../data.md#endpoints).
+With `format 3` or higher a box can also show [data](../data.md): a table, a meter, a number and [endpoints](../data.md#endpoints).
 
 ## Zones
 
 A zone is an area with a title. Zones can be inside zones.
 
 ```oak
-architecture right
+architecture right format 4
 zone z0 "plain" [kind: plain, note: "note"]
   n0 "A box" @ 0,0
 zone z1 "gcp" [kind: gcp, note: "note"]
@@ -135,7 +135,7 @@ A zone also takes `note`, a small text below the title. The C4 boundaries and `d
 `kind` in a box gives the C4 shapes.
 
 ```oak
-architecture right
+architecture right format 4
 x0 "box" [kind: box] @ 0,0
 x1 "person" [kind: person] @ 270,0
 x2 "external-person" [kind: external-person] @ 540,0
@@ -164,7 +164,7 @@ x10 "mobile" [kind: mobile] @ 540,520
 The levels of C4 are four pictures: context (people and systems), container (inside one system), component (inside one container) and code (use [class](class.md)). This is a container diagram.
 
 ```oak
-architecture right
+architecture right format 4
 iconColor brand
 
 buyer "Buyer" [kind: person, lines: ["Buys on the web"]]
@@ -194,7 +194,7 @@ The small text in brackets comes from the kind. Write `stereotype` to say more, 
 Where each piece runs: `deployment-node` zones, one inside another, and `box3d` for what runs there.
 
 ```oak
-architecture right
+architecture right format 4
 iconColor brand
 
 zone phone "Buyer phone" [kind: deployment-node, note: "iOS or Android"]

@@ -1,0 +1,38 @@
+# animated
+architecture down format 4
+
+package acme/signals 1 [title: "Signals", author: "Acme", license: "MIT"]
+  motion ping 900ms [ripple: 2]
+    at 40% [scale: 1.06]
+  transition arrive 500ms
+    at 0% [y: 30, opacity: 0, blur: 3]
+  effect ok target
+    play ping on target
+    set target [fill: "#e4f3e9", stroke: green, weight: 3]
+  effect down target
+    set target [fill: "#fdecec", stroke: red, weight: 3, opacity: 0.6, over: 500ms]
+
+style node [radius: 12, shadow: soft]
+style edge [weight: 2]
+entry "Entry" [w: 85] @ 0,120
+one "Copy 1" [stroke: green, w: 85] @ 125,0
+two "Copy 2" [stroke: green, w: 85] @ 125,120
+three "Copy 3" [stroke: green, w: 85] @ 125,240
+db "Orders" [w: 85] @ 250,120
+entry -> one
+entry -> two
+entry -> three
+one -> db
+two -> db
+three -> db
+
+animate scene
+  step : "Two copies work" hold 2200ms
+    run ok on one
+    run ok on two
+  step : "One of them falls" hold 2200ms
+    run signals.down on two
+  step : "Another one takes its place" hold 4s
+    show three [with: arrive]
+      show entry -> three, three -> db [with: draw]
+        run ok on three

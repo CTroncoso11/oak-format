@@ -1,4 +1,4 @@
-# Entity–relationship
+# Tables (er)
 
 Tables, columns and keys. Use it for a database, or for the model of the data before there is a database. If you want classes with methods, use [class](class.md).
 
@@ -14,7 +14,7 @@ Tables, columns and keys. Use it for a database, or for the model of the data be
 Users, orders and items.
 
 ```oak
-er right
+er right format 4
 entity users "Users"
   id uuid [pk]
   email "varchar(255)" [uk, nullable: false]
@@ -48,7 +48,7 @@ orders ||--|{ order_items : has
 An arrow has three parts: left end, line, right end.
 
 ```oak
-er right
+er right format 4
 entity a1 "a" @ 0,0
 entity a2 "b" @ 320,0
 entity b1 "a" @ 0,90
@@ -91,7 +91,7 @@ You can write the same with `->` and the fields: `a -> b [fromCard: one, toCard:
 A view and a routine are tables drawn with a dashed border. `stereotype` says which one it is.
 
 ```oak
-er right
+er right format 4
 entity orders "Orders" @ 0,30
   id uuid [pk]
   buyer_id uuid [fk]
@@ -124,7 +124,7 @@ close -> daily : refreshes
 The classic notation with diamonds for relations and ovals for attributes. Each one is an `entity` with a `kind`.
 
 ```oak
-er right
+er right format 4
 entity e1 "entity" [kind: entity] @ 0,0
 entity e2 "weak-entity" [kind: weak-entity] @ 200,0
 entity e3 "associative" [kind: associative] @ 400,0
@@ -160,7 +160,7 @@ entity r3 "function" [kind: routine, stereotype: function] @ 930,260
 Join them with `->` and say `none` where the line has no mark.
 
 ```oak
-er right
+er right format 4
 entity student "Student" [kind: entity] @ 0,130
 entity enrols "enrols" [kind: relationship] @ 250,130
 entity course "Course" [kind: entity] @ 500,130

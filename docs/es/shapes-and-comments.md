@@ -1,6 +1,6 @@
-# Formas libres, notas y comentarios
+# Formas libres
 
-Tres maneras de agregar algo que no es parte del diagrama. Funcionan en los trece tipos, sin indentar.
+Tres maneras de agregar algo que no es parte del diagrama: formas libres, notas y comentarios. Funcionan en los trece tipos, sin indentar.
 
 - [Formas libres](#formas-libres)
 - [Todas las formas](#todas-las-formas)
@@ -14,7 +14,7 @@ Tres maneras de agregar algo que no es parte del diagrama. Funcionan en los trec
 Una forma libre va donde tú digas. Úsala para marcar, explicar o enmarcar una parte del diagrama.
 
 ```oak
-architecture right
+architecture right format 4
 api "API de pedidos" @ 0,60
 db "Pedidos" [tech: postgres] @ 300,60
 api -> db : SQL
@@ -43,14 +43,14 @@ shape arrow1 arrow "¿por qué?" [color: red, from: note1, to: db] @ 380,190 -> 
 | `shadow`, `rotate` | igual que en [sombra y giro](styles.md#sombra-y-giro); no en una flecha |
 | `motion`, `speed` | solo en una flecha: [se mueve](animation.md#una-flecha-que-se-mueve) |
 
-Una flecha también necesita su final: `@ x,y -> x,y`. Con `from` y `to` se pega a dos elementos y los sigue, y `exit` y `enter` eligen los lados. `route` es `straight` (por defecto), `ortho` o `curved`. `start` y `end` cambian sus extremos, igual que en las [conexiones](style-fields.md#líneas).
+Una flecha también necesita su final: `@ x,y -> x,y`. Con `from` y `to` se pega a dos piezas y las sigue, y `exit` y `enter` eligen los lados. `route` es `straight` (por defecto), `ortho` o `curved`. `start` y `end` cambian sus extremos, igual que en las [conexiones](style-fields.md#líneas).
 
-Con [`format 2`](language.md#format-2), una forma libre también acepta `class`, `opacity`, `dash`, un `weight` con número, [su propia sombra](style-fields.md#tu-propia-sombra) y una [animación](scenes.md#tus-propias-animaciones) tuya. Una flecha acepta además `headSize` y `travel`. [Esta tabla](style-fields.md#quién-acepta-qué) dice quién acepta cada uno.
+Con [`format 2`](language.md#format-2) o superior, una forma libre también acepta `class`, `opacity`, `dash`, un `weight` con número, [su propia sombra](style-fields.md#tu-propia-sombra) y una [animación](scenes.md#tus-propias-animaciones) tuya. Una flecha acepta además `headSize` y `travel`. [Esta tabla](style-fields.md#quién-acepta-qué) dice quién acepta cada uno.
 
 Una nota girada y una flecha que se mueve:
 
 ```oak animated
-architecture right
+architecture right format 4
 api "API de pedidos" @ 0,0
 db "Pedidos" [tech: postgres] @ 300,0
 api -> db : SQL [motion: none]
@@ -70,7 +70,7 @@ Hay 53 tipos. Aquí hay 46, por familia. Los otros siete (`text`, `arrow`, `icon
 Formas básicas:
 
 ```oak
-flow right
+flow right format 4
 
 shape s0 rect [width: 100, height: 70, color: teal, fill] @ 30,0
 shape t0 text "rect" [width: 160, align: center, font: mono] @ 0,110
@@ -111,7 +111,7 @@ shape t15 text "cylinder" [width: 160, align: center, font: mono] @ 510,400
 Notas, globos y personas:
 
 ```oak
-flow right
+flow right format 4
 
 shape s0 note [width: 100, height: 70, color: teal, fill] @ 30,0
 shape t0 text "note" [width: 160, align: center, font: mono] @ 0,110
@@ -144,7 +144,7 @@ shape t11 text "person" [width: 160, align: center, font: mono] @ 850,255
 Flechas, llaves y marcos:
 
 ```oak
-flow right
+flow right format 4
 
 shape s0 block-arrow [width: 100, height: 70, color: teal, fill] @ 30,0
 shape t0 text "block-arrow" [width: 160, align: center, font: mono] @ 0,110
@@ -173,7 +173,7 @@ shape t9 text "frame" [width: 160, align: center, font: mono] @ 680,255
 UML:
 
 ```oak
-flow right
+flow right format 4
 
 shape s0 subject [width: 100, height: 70, color: teal, fill] @ 30,0
 shape t0 text "subject" [width: 160, align: center, font: mono] @ 0,110
@@ -198,7 +198,7 @@ shape t7 text "gate" [width: 160, align: center, font: mono] @ 510,255
 ## Atributos de algunas formas
 
 ```oak
-flow right format 2
+flow right format 4
 
 shape a1 block-arrow "derecha" [width: 120, height: 60, color: teal, fill] @ 0,0
 shape a2 block-arrow "izquierda" [direction: left, width: 120, height: 60, color: teal, fill] @ 150,0
@@ -220,7 +220,7 @@ shape t1 table [rows: [[Tamaño, Precio], [Chico, 3], [Grande, 5]], header, colW
 shape l1 list [rows: [["Pendiente"], ["Caja"], ["Etiqueta"]], header, listStyle: bullet, width: 130, height: 90] @ 190,250
 shape l2 list [rows: [["Pesar"], ["Armar"], ["Enviar"]], listStyle: number, width: 130] @ 340,250
 shape c1 container "Cocina" [header, width: 180, height: 130, color: teal, fill] @ 490,250
-shape c2 container "Sin cabecera" [width: 160, height: 130, color: teal, fill] @ 690,250
+shape c2 container "Sin encabezado" [width: 160, height: 130, color: teal, fill] @ 690,250
 
 shape f1 star [width: 90, height: 60, color: amber, fill] @ 0,410
 shape f2 star [width: 90, height: 60, color: amber, fill, fixed] @ 130,410
@@ -242,14 +242,14 @@ shape x4 rect "Girado" [width: 130, height: 60, color: green, fill, shadow: hard
 | `listStyle` | `list` | `none`, `bullet` o `number` |
 | `icon` | `icon` | uno de [tus propios íconos](icons.md#tus-propios-íconos), o uno de una biblioteca, como `"network:router"` |
 
-Dale un `height` a una `list` con cabecera cuando tiene varias filas: sin él la última queda apretada.
+Dale un `height` a una `list` con encabezado cuando tiene varias filas: sin él la última queda apretada.
 
 Los `ports` y `marker` que ves en otras páginas son de piezas de un [diagrama de clases](types/class.md) y de un [flujo](types/flow.md), no de las formas libres.
 
 ## Tablas, listas, contenedores y gráficos
 
 ```oak
-flow right format 3
+flow right format 4
 icon caja "<svg viewBox='0 0 24 24'><path d='M12 3l8 4v10l-8 4-8-4V7z M4 7l8 4 8-4 M12 11v10' fill='none' stroke='currentColor' stroke-width='2'/></svg>"
 dataset semana "Semana"
   columns id number, dia text, pedidos number
@@ -270,13 +270,13 @@ shape h table [table: semana, rows: 3, show: [dia, pedidos], width: 200, height:
 ![Un texto, una flecha, un ícono, una tabla, una lista, un contenedor, un gráfico y una tabla que lee datos](../images/es/shapes-data.svg)
 
 - Un `container` es una caja con título para otras cosas. No las contiene: las pones encima con sus propias posiciones.
-- Con [`format 3`](language.md#format-3), un `chart` lee una [tabla de datos](data.md#una-tabla-de-datos). Los corchetes llevan el [tipo](types/chart.md#elige-un-tipo) y la consulta: `by`, `sum`, `split` y el resto.
-- Con `format 3`, una `table` puede mostrar las filas de un dataset: `table` lo nombra, `show` elige las columnas y `rows` dice cuántas.
+- Con [`format 3`](language.md#format-3) o superior, un `chart` lee una [tabla de datos](data.md#una-tabla-de-datos). Los corchetes llevan el [tipo](types/chart.md#elige-un-tipo) y la consulta: `by`, `sum`, `split` y el resto.
+- Con `format 3` o superior, una `table` puede mostrar las filas de un dataset: `table` lo nombra, `show` elige las columnas y `rows` dice cuántas.
 
 Una tabla pequeña, una lista y un ícono junto a un flujo:
 
 ```oak
-flow right format 2
+flow right format 4
 icon caja "<svg viewBox='0 0 24 24'><path d='M12 3l8 4v10l-8 4-8-4V7z M4 7l8 4 8-4 M12 11v10' fill='none' stroke='currentColor' stroke-width='2'/></svg>"
 
 pack "Armar el pedido" @ 0,0
@@ -304,7 +304,7 @@ Algunos tipos tienen su propia nota. El motor la ubica, así que no necesitas un
 ## Comentarios de revisión
 
 ```oak
-flow right
+flow right format 4
 pay "Cobrar la tarjeta"
 mail "Enviar la boleta"
 pay -> mail
@@ -317,7 +317,7 @@ comment c1 "¿Y si el banco no responde?" [on: pay, by: Ana, at: 2027-01-14T10:0
 
 Un comentario es parte del texto pero **nunca se dibuja**. Está para los editores y para quienes revisan el archivo.
 
-- `on` es el id del elemento del que habla. Debe existir.
+- `on` es el id de la pieza de la que habla. Debe existir.
 - `by` es quién lo escribe y `at` es cuándo. `resolved` lo cierra.
 - Las respuestas van indentadas debajo.
 

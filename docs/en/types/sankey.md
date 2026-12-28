@@ -1,18 +1,18 @@
-# Sankey
+# Amounts that split (sankey)
 
 How an amount is shared out from one stage to the next. The wider the band, the bigger the amount. Use it for money, visits, orders or energy that splits and joins.
 
-- [Where the orders go](#where-the-orders-go)
+- [A first sankey](#a-first-sankey)
 - [Stages and amounts](#stages-and-amounts)
 - [Colours and direction](#colours-and-direction)
 - [From data](#from-data)
-- [Play it](#play-it)
+- [Animate the flow](#animate-the-flow)
 - [Traps](#traps)
 
-## Where the orders go
+## A first sankey
 
 ```oak
-sankey right format 3
+sankey right format 4
 title "Where the orders go"
 unit "$"
 web "Web"
@@ -36,7 +36,7 @@ transfer -> refused : 40
 
 | Line | What it is |
 |---|---|
-| `sankey right format 3` | the first line; `right` or `down` |
+| `sankey right format 4` | the first line; `right` or `down`. It needs `format 3` or higher |
 | `id "Title" [color: green]` | a stage |
 | `a -> b : 420` | an amount from one stage to another; more than 0 |
 | `unit "$"` | written with each number |
@@ -48,7 +48,7 @@ Each stage shows its amount and its share of the whole.
 `color` takes `teal`, `green`, `amber`, `red`, `gray`, `blue` or `"#rrggbb"`. `down` draws the flow from top to bottom.
 
 ```oak
-sankey down format 3
+sankey down format 4
 unit "k€"
 sales "Sales" [color: blue]
 web "Web" [color: "#7b4fc9"]
@@ -68,7 +68,7 @@ sales -> profit : 30
 A [table of data](../data.md#a-table-of-data) can give the bands. `steps` has the column of each stage, and the columns become titles.
 
 ```oak
-sankey right format 3
+sankey right format 4
 dataset orders "Orders"
   columns id number, city text, payment text, state text, total number
   row 1001, Santiago, Card, paid, 46
@@ -87,10 +87,10 @@ data orders [steps: [city, payment, state], sum: total, color: state]
 
 With `data`, you do not write stages or connections by hand.
 
-## Play it
+## Animate the flow
 
 ```oak animated
-sankey right format 3
+sankey right format 4
 unit "$"
 web "Web"
 card "Card"
@@ -107,11 +107,11 @@ animate build 6s
 
 ## Traps
 
-- The first line always has `format 3`.
+- The first line needs `format 3` or higher.
 - The bands cannot go in a circle.
 
 ```oak invalid
-sankey right format 3
+sankey right format 4
 a "Web"
 b "Card"
 a -> b : 3

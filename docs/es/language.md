@@ -1,6 +1,6 @@
 # El lenguaje .oak
 
-Escribes texto plano. Una línea es una cosa. Esta página empieza con tres líneas y agrega una idea a la vez.
+El lenguaje `.oak` es texto plano. Una línea es una cosa. Esta página empieza con tres líneas y agrega una idea a la vez.
 
 - [Tu primer diagrama](#tu-primer-diagrama)
 - [Piezas](#piezas)
@@ -18,7 +18,7 @@ Escribes texto plano. Una línea es una cosa. Esta página empieza con tres lín
 ## Tu primer diagrama
 
 ```oak
-flow right
+flow right format 4
 cart "Carro"
 pay "Pago"
 cart -> pay
@@ -27,7 +27,7 @@ cart -> pay
 ![Dos cajas, Carro y Pago, unidas por una flecha](../images/es/language-first.svg)
 
 1. La **primera línea** es el tipo del diagrama. `flow` es uno de los [trece tipos](README.md#los-trece-tipos).
-2. Cada línea siguiente crea una **pieza**: un id y un texto.
+2. Cada línea siguiente crea una **pieza**: un id y un texto. Una pieza es cada cosa del dibujo, como una caja, una tabla o una persona.
 3. `cart -> pay` une dos piezas.
 
 Nunca dices dónde va cada cosa. El motor las ubica.
@@ -35,7 +35,7 @@ Nunca dices dónde va cada cosa. El motor las ubica.
 ## Piezas
 
 ```oak
-flow right
+flow right format 4
 start
 check "Revisar el stock"
 decision enough "¿Alcanza?"
@@ -50,7 +50,7 @@ enough -> waiting : no
 
 ![Un punto de inicio, una acción, una decisión con dos salidas y dos finales](../images/es/language-pieces.svg)
 
-- Una pieza es `id "Texto"`. El id se usa en las conexiones. La gente ve el texto.
+- Escribe una pieza como `id "Texto"`. El id se usa en las conexiones. La gente ve el texto.
 - Una palabra antes del id da el tipo de la pieza: `decision enough "¿Alcanza?"`.
 - `start` y `end` pueden ir solos. Entonces el id es la misma palabra.
 
@@ -59,7 +59,7 @@ Las palabras que van antes del id dependen del tipo. Cada [página de tipo](READ
 ## Conexiones
 
 ```oak
-architecture right
+architecture right format 4
 web "Web"
 api "API"
 db "Base de datos"
@@ -82,7 +82,7 @@ Los diagramas de secuencia, de clases y entidad–relación tienen más flechas.
 ## Atributos
 
 ```oak
-architecture right
+architecture right format 4
 api "API de pedidos" [tech: nestjs, lines: ["3 copias", "puerto 8080"], status: exist]
 db "Pedidos" [tech: postgres, box3d]
 api -> db : SQL [line: dashed, color: blue]
@@ -113,7 +113,7 @@ Un valor puede ser:
 ## Indentación
 
 ```oak
-architecture right
+architecture right format 4
 zone cloud "Nube" [kind: gcp]
   api "API"
   zone data "Datos"
@@ -131,7 +131,7 @@ Usa 2 o 4 espacios, pero siempre la misma cantidad. Un tabulador cuenta como 4 e
 
 ```oak
 # Todo lo que sigue a un # es una nota para ti
-flow right
+flow right format 4
 a "Escribir código C#"   # esta también
 b "Publicarlo"
 a -> b
@@ -146,7 +146,7 @@ Estas notas quedan solo en el texto. Para fijar una nota en un diagrama para otr
 ## Comillas
 
 ```oak
-flow right
+flow right format 4
 a "Di \"hola\" [hoy]"
 b "Primera línea\nsegunda línea"
 a -> b : "50 % #1"
@@ -179,7 +179,7 @@ Estas líneas van al principio, sin indentar. Todas son opcionales.
 
 La dirección va en la primera línea: `flow right` o `flow down`. Por defecto es `right`.
 
-[`format 2`](#format-2) también va en la primera línea: `flow right format 2`.
+El formato va también en la primera línea, después de la dirección: `flow right format 4`.
 
 Una línea que se enciende o se apaga puede ir sola: `workdays` está encendida, `workdays off` está apagada.
 
@@ -188,7 +188,7 @@ Una página muestra `title`, `kicker`, `lead` y la leyenda alrededor del dibujo.
 ## Format 2
 
 ```oak animated
-flow right format 2
+flow right format 4
 
 color marca "#c33c00"
 style .dinero [stroke: marca, weight: 3]
@@ -201,9 +201,9 @@ shop -> bank : paga cada día [carry: moneda]
 
 ![Una tienda y un banco con un borde naranja grueso; una moneda naranja viaja de la tienda al banco una y otra vez](../images/es/language-format.svg)
 
-En tu página la moneda espera el botón de reproducir. Para que empiece de inmediato, escribe `<pre class="oak" data-animated>`. Más en [Reprodúcela](animation.md#reprodúcela).
+En tu página la moneda espera el botón de reproducir. Para que empiece de inmediato, escribe `<pre class="oak" data-animated>`. Más en [Reprodúcela](animation.md#reproduce-y-detén-una-animación).
 
-`format 2` en la primera línea abre la segunda parte del lenguaje: las cosas que defines tú. Primero les das un nombre, cada una en su línea y sin indentar. Después usas el nombre.
+Desde `format 2`, el lenguaje tiene una segunda parte: las cosas que defines tú. Primero les das un nombre, cada una en su línea y sin indentar. Después usas el nombre.
 
 | Línea | Qué defines | Se usa con | Lee |
 |---|---|---|---|
@@ -213,7 +213,7 @@ En tu página la moneda espera el botón de reproducir. Para que empiece de inme
 | `packet moneda "$"` | algo que viaja | `[carry: moneda]`, `send moneda shop -> bank` | [escenas](scenes.md#paquetes) |
 | `icon caja "<svg …>"` | un ícono | `[icon: own:caja]` | [íconos](icons.md#tus-propios-íconos) |
 
-Lo necesitas para estas cinco líneas, y también para:
+Estas cinco líneas lo necesitan, y también:
 
 - los [campos de estilo](style-fields.md) que van más allá de los básicos, como `radius`, `opacity` o un `weight` con número;
 - los nombres de la paleta en el `fill` y el `stroke` de una pieza;
@@ -223,13 +223,13 @@ Lo necesitas para estas cinco líneas, y también para:
 Si lo olvidas, el error dice: «esto necesita el formato 2». Todo lo demás funciona sin él, y un archivo que no lo tiene sigue igual que siempre.
 
 - Después de `2` viene [`3`](#format-3), que agrega datos y toques, y después [`4`](#format-4), que agrega valores, plantillas, cadenas y paquetes. [¿Qué formato escribo?](README.md#qué-formato-escribo) dice qué versión de `oak-format` pide cada uno.
-- En un archivo con varias [páginas](pages.md), va una sola vez, en la línea `pages`: `pages "Tienda" [format: 2]`.
+- En un archivo con varias [páginas](pages.md), el formato va una sola vez, en la línea `pages`: `pages "Tienda" [format: 4]`.
 - Un nombre lleva minúsculas sin tilde, números y `-`, y empieza con una letra. Un color y un paquete pueden llamarse igual.
 
 ## Format 3
 
 ```oak
-architecture right format 3
+architecture right format 4
 cliente "Cliente"
 api "API"
 cliente -> api : POST /pedidos [latency: 40ms, body: pedido]
@@ -246,7 +246,7 @@ on tap api
 | `trace "GET /inicio"`, con llamadas debajo | cuánto tardan juntas las llamadas | [datos](data.md#tiempos-y-trazas) |
 | `heat latencia [data: dia, on: servicio]` | cajas pintadas según un número | [datos](data.md#un-mapa-de-calor) |
 | `on tap api`, con acciones debajo | qué hace un toque | [interacción](interaction.md#toca-una-pieza) |
-| `scenario normal "Compra normal"`, con pasos debajo | un caso con su final esperado | [interacción](interaction.md#escenarios) |
+| `scenario normal "Compra normal"`, con pasos debajo | un caso con su final esperado | [interacción](interaction.md#escenarios-varias-historias) |
 | `data stock: 3 [on: base]`, dentro de un escenario | un dato del caso, en una etiqueta sobre esa caja; con `[travels: true]`, sobre los paquetes | [interacción](interaction.md#datos-que-viven-en-el-dibujo) |
 | `body pedido json`, con un texto entre tres comillas | lo que lleva un mensaje | [interacción](interaction.md#cuerpos-lo-que-lleva-un-mensaje) |
 
@@ -276,7 +276,7 @@ web -> orders -> prices
 | `template servicio [tech: nestjs]`, y luego `[as: servicio]` | los campos de una caja, una vez | [plantillas](format4.md#plantillas) |
 | `a -> b -> c` | varias conexiones en una línea | [cadenas](format4.md#cadenas) |
 | `style .urgente [class: tarjeta]` | un estilo basado en otro | [estilos](styles.md#varios-estilos-y-estilos-basados-en-otros) |
-| `transition caida 600ms`, y luego `[with: caida]` | cómo entra y sale una pieza | [transiciones](transitions.md#tu-propia-transición) |
+| `transition caida 600ms`, y luego `[with: caida]` | cómo aparece y desaparece una pieza | [transiciones](transitions.md#tu-propia-transición) |
 | `effect falla target`, y luego `run falla on api` | acciones con nombre | [efectos](effects.md) |
 | `package acme/marca 1`, con líneas debajo | un aspecto y nombres para muchos archivos | [paquetes](packages.md) |
 

@@ -1,11 +1,11 @@
-# Several pages
+# Pages
 
 One file can hold many diagrams, one on each page: the map, then the detail of each part, then the plan. They share their look, and a viewer goes from one to another.
 
 - [The first file with pages](#the-first-file-with-pages)
 - [Choose the page](#choose-the-page)
 - [Go from one page to another](#go-from-one-page-to-another)
-- [How the new page comes in](#how-the-new-page-comes-in)
+- [Transition between pages](#transition-between-pages)
 - [Styles for all the pages](#styles-for-all-the-pages)
 - [Pages in other files](#pages-in-other-files)
 - [Limits and traps](#limits-and-traps)
@@ -13,7 +13,7 @@ One file can hold many diagrams, one on each page: the map, then the detail of e
 ## The first file with pages
 
 ```oak
-pages "Online shop"
+pages "Online shop" [format: 4]
 
 page map "Map"
   architecture right
@@ -32,7 +32,7 @@ page plan "Plan"
 
 ![The first page: the map of the shop, with a web app, an API and a database](../images/en/pages-first.svg)
 
-1. The first line is `pages "Title"`. The title is optional.
+1. The first line is `pages "Title"`. The title is optional. The format of all the pages goes there too: `[format: 4]`.
 2. Each `page id "Name"` has a whole diagram indented below, with its own type line. Any [type](README.md) can go there, and each page can be of a different one.
 3. The `id` is what you use to ask for a page. The name is for people, for example in the tabs of the [Oak editor](https://editor.openarchkit.dev/).
 
@@ -135,9 +135,9 @@ export function withDoors(place: HTMLElement, text: string): void {
 - It works with a mouse, a finger and the keyboard.
 - Always draw a door to go back. The viewer does not remember the page before.
 
-## How the new page comes in
+## Transition between pages
 
-By default it is there at once. With `[format: 4]`, one line says that it slides, fades or comes nearer:
+By default the new page is there at once. With `[format: 4]`, one line says that it slides, fades or comes nearer:
 
 ```text
 transition pages slide
@@ -150,7 +150,7 @@ It goes before the first `page`. All the ways, and how to make your own, are in 
 What you write before the first `page` is for all of them. So a colour is changed in one place:
 
 ```oak
-pages "Online shop" [format: 2]
+pages "Online shop" [format: 4]
 
 color brand "#c33c00"
 style .critical [stroke: brand, weight: 2.4]
@@ -171,10 +171,10 @@ page order "Order"
 
 ![The first page: the API has an orange border, from the style that both pages share](../images/en/pages-styles.svg)
 
-| In the first line | You can share |
+| Format | You can share |
 |---|---|
-| `[format: 2]` | [`color` and `style`](styles.md#your-own-colours-and-styles), [`motion`](scenes.md#your-own-animations), [`packet`](scenes.md#packets), [`icon`](icons.md#your-own-icons) |
-| `[format: 3]` | also [`dataset`](data.md) and [`body`](interaction.md#bodies-what-a-message-carries) |
+| `[format: 2]` or higher | [`color` and `style`](styles.md#your-own-colours-and-styles), [`motion`](scenes.md#your-own-animations), [`packet`](scenes.md#packets), [`icon`](icons.md#your-own-icons) |
+| `[format: 3]` or higher | also [`dataset`](data.md) and [`body`](interaction.md#bodies-what-a-message-carries) |
 | `[format: 4]` | also [`value`, `template`](format4.md), [`transition`](transitions.md), [`effect`](effects.md) and [`package`](packages.md) |
 
 A page can add its own. If it repeats a name, the one of the page takes the **whole** place of the shared one: here `pay` is orange inside, and it does not have the thick border.

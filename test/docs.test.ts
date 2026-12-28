@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { JSDOM } from 'jsdom';
 import { describe, expect, test } from 'vitest';
-import { ROOT, docPages, examplesOf, localLink, nameOf, renderOptions, thumbs, type DocPage, type OakExample } from '../docs/examples.ts';
+import { ROOT, docPages, examplesOf, localLink, nameOf, narrows, renderOptions, thumbs, type DocPage, type OakExample } from '../docs/examples.ts';
 import { GALLERY_OPTIONS, galleryDrawings } from '../docs/gallery.ts';
 import * as oak from '../src/index.ts';
 
@@ -12,6 +12,7 @@ const pages = docPages();
 const examples = pages.flatMap((page) => examplesOf(page));
 const named = (list: readonly OakExample[]): [string, OakExample][] => list.map((example) => [nameOf(example), example]);
 const small = thumbs();
+const narrow = narrows();
 const right = examples.filter(({ problems }) => problems === undefined);
 const wrong = examples.filter(({ problems }) => problems !== undefined);
 
@@ -65,7 +66,7 @@ describe('.oak examples of the docs', () => {
     }
   });
 
-  test.each(named([...right, ...small]))('%s is right, draws a well-formed SVG and survives a round trip', async (_name, example) => {
+  test.each(named([...right, ...small, ...narrow]))('%s is right, draws a well-formed SVG and survives a round trip', async (_name, example) => {
     const options = renderOptions(example);
     const { data, errors } = parse(example.text, options);
     expect(errors).toEqual([]);
@@ -107,6 +108,24 @@ describe('small drawings of the tables', () => {
   test('each one is in a page', () => {
     const shown = new Set(pages.flatMap(picturesOf).map((path) => join(ROOT, path)));
     expect(small.filter(({ picture = '' }) => !shown.has(picture)).map(nameOf)).toEqual([]);
+  });
+});
+
+describe('versions for a phone', () => {
+  const names = (lang: string): string[] => narrow.filter(({ page }) => page.lang === lang).map(({ picture = '' }) => basename(picture));
+
+  test('both languages have the same ones', () => {
+    expect(names('es')).toEqual(names('en'));
+  });
+
+  test('each one is of a picture of the guide, and moves if that one does', () => {
+    const moves = new Map(examples.map(({ picture, animated }) => [picture, animated]));
+    expect(narrow.filter(({ picture, animated }) => moves.get(picture) !== animated).map(nameOf)).toEqual([]);
+  });
+
+  test('each one fits a phone', async () => {
+    const drawn = await Promise.all(narrow.map(async (example) => ({ name: nameOf(example), width: (await render(example.text, renderOptions(example))).width })));
+    expect(drawn.filter(({ width }) => width > 420)).toEqual([]);
   });
 });
 

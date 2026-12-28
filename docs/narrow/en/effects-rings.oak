@@ -1,0 +1,25 @@
+# animated
+architecture down format 4
+
+motion one 1600ms [ripple: 1]
+motion three 1600ms [ripple: 3]
+motion five 1600ms [ripple: 5]
+motion light 1600ms [shine]
+motion both 1600ms [ripple: 2, shine]
+
+style node [radius: 14, shadow: soft]
+a "ripple: 1" [lines: ["one ring"], stroke: blue, fill: "#e0f2fe", w: 130] @ 0,0
+b "ripple: 3" [lines: ["three rings"], stroke: blue, fill: "#e0f2fe", w: 130] @ 200,0
+c "ripple: 5" [lines: ["the most"], stroke: blue, fill: "#e0f2fe", w: 130] @ 0,120
+d "shine" [lines: ["a band of light"], stroke: teal, fill: "#0b4f59", w: 130] @ 200,120
+e "ripple and shine" [lines: ["the two together"], stroke: amber, fill: "#fff1e8", w: 130] @ 0,240
+f "In an arrow" [lines: ["from its middle"], stroke: green, fill: "#e4f3e9", w: 130] @ 200,240
+e -> f [weight: 2, color: green, motion: three]
+
+animate scene
+  step hold 2600ms
+    play one on a [delay: 300ms]
+    play three on b [delay: 300ms]
+    play five on c [delay: 300ms]
+    play light on d [delay: 300ms]
+    play both on e [delay: 300ms]

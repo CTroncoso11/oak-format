@@ -1,8 +1,8 @@
-# Boceto de pantalla (wireframe)
+# Pantallas (wireframe)
 
 Un boceto rápido de una pantalla. Úsalo para acordar qué tiene una pantalla antes de que alguien la diseñe. No es un diseño: los colores y los tamaños son fijos.
 
-- [Una pantalla](#una-pantalla)
+- [Una primera pantalla](#una-primera-pantalla)
 - [Formularios, navegación y datos](#formularios-navegación-y-datos)
 - [Una pantalla de escritorio](#una-pantalla-de-escritorio)
 - [Un diálogo](#un-diálogo)
@@ -10,12 +10,12 @@ Un boceto rápido de una pantalla. Úsalo para acordar qué tiene una pantalla a
 - [Atributos](#atributos)
 - [Trampas](#trampas)
 
-## Una pantalla
+## Una primera pantalla
 
 Cada `screen` tiene sus controles indentados debajo. Varias pantallas van una al lado de otra.
 
 ```oak
-wireframe
+wireframe format 4
 device phone
 screen "Pagar"
   navbar Mi tienda
@@ -43,7 +43,7 @@ screen "Listo"
 Casi todos los controles, en tres pantallas de teléfono.
 
 ```oak
-wireframe
+wireframe format 4
 device phone
 
 screen "Formularios"
@@ -102,7 +102,7 @@ screen "Datos y medios"
 `row` pone controles uno al lado de otro, `column` uno debajo de otro, `card` y `section` los agrupan.
 
 ```oak
-wireframe
+wireframe format 4
 device desktop
 
 screen "Pedidos"
@@ -132,7 +132,7 @@ screen "Pedidos"
 Un `modal` tapa la pantalla. Sus `items` son sus botones; el último es el principal.
 
 ```oak
-wireframe
+wireframe format 4
 device tablet
 
 screen "Borrar"
@@ -150,8 +150,8 @@ screen "Borrar"
 
 | Control | Qué hacen `items`, el texto y `value` |
 |---|---|
-| `row`, `column` | cajas para otros controles, lado a lado o uno debajo de otro |
-| `card`, `section` | cajas para otros controles, con el texto como título |
+| `row`, `column` | áreas para otros controles, lado a lado o uno debajo de otro |
+| `card`, `section` | áreas para otros controles, con el texto como título |
 | `modal` | el texto es el título; `items` son los botones |
 | `navbar` | el texto es la marca; `items` son los enlaces, y un teléfono muestra un botón de menú en su lugar |
 | `sidebar` | el texto es el título; `items` son las entradas, la primera marcada |
@@ -167,11 +167,11 @@ screen "Borrar"
 | `input`, `textarea`, `select`, `search`, `datepicker` | el primer ítem es la etiqueta de arriba; el texto es lo escrito en el campo |
 | `checkbox`, `radio`, `toggle` | el texto, o varias opciones en `items`; `checked` marca la primera |
 | `slider`, `progress` | `value` de 0 a 100 |
-| `image`, `video`, `map` | una caja de un `height` |
+| `image`, `video`, `map` | un área de un `height` |
 | `avatar`, `icon` | el nombre junto a la imagen, o un [ícono](../icons.md#íconos) |
 | `chart` | `items` son números: el alto de cada barra |
 | `list` | cada ítem es `"título\|subtítulo\|valor"` |
-| `table` | cada ítem es una fila con celdas separadas por `\|`; la primera es la cabecera; `[texto]` en una celda es una insignia |
+| `table` | cada ítem es una fila con celdas separadas por `\|`; la primera es el encabezado; `[texto]` en una celda es una insignia |
 
 Una insignia en una tabla tiene color solo con estas palabras: `pagado`, `activo`, `completado`, `entregado`, `pendiente`, `en curso`, `rechazado`, `cancelado`, `error`.
 
@@ -194,7 +194,7 @@ Una insignia en una tabla tiene color solo con estas palabras: `pagado`, `activo
 - Un control va dentro de una `screen`.
 
 ```oak invalid
-wireframe
+wireframe format 4
 button Ir
 ```
 

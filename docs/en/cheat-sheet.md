@@ -2,19 +2,26 @@
 
 The words of the .oak language on one page, to look up what you do not remember.
 
-## Every diagram
+## Lines for every diagram
 
 ```oak
-flow right                       # type and direction: right or down
-aspect 2                         # width / height
-a "Text" [status: prop] @ 0,0    # id "Text" [attributes] and, only if you need it, @ x,y
-b "Text" [fill: "#e0f2fe", shadow: deep] @ 240,0  # a free colour
-a -> b : label [dashed, blue]    # one connection per line, spaces around the arrow
+# type, right or down, format
+flow right format 4
+# width / height
+aspect 2
+# id, attributes; @ x,y is optional
+a "Text" [status: prop] @ 0,0
+# a free colour
+b "Text" [fill: "#e0f2fe", shadow: deep]
+# one arrow per line, with spaces
+a -> b : label [dashed, blue]
 
-shape s1 text "Look here" [color: red] @ 240,90
+shape s1 text "Here" [color: red] @ 240,90
 comment c1 "Not drawn" [on: a] @ 0,0
-animate build                    # shows it step by step, in the order of these lines
+# step by step, in this order
+animate build
   step a
+  # a text under the drawing, for 2s
   step a -> b : "Text below" hold 2s
 ```
 
@@ -28,37 +35,44 @@ animate build                    # shows it step by step, in the order of these 
 | a colour from the palette | `teal`, `green`, `amber`, `red`, `gray`, `blue` |
 | a free colour | `#rrggbb` or `#rgb`, with or without quotes |
 | a [transparent](style-fields.md#transparent-colours) colour, only in `fill`, `fillTo` and `stroke` | `#rrggbbaa` or `#rgba` |
-| a name for a colour | `format 2` on the first line, then `color brand "#c33c00"` and `[fill: brand]` |
-| one look for many pieces | `format 2` on the first line, then `style .critical [fill: "#fff1e8", weight: 2.4]` and `[class: critical]` |
+| a name for a colour | `color brand "#c33c00"` and `[fill: brand]` (needs `format 2` or higher) |
+| one look for many pieces | `style .critical [fill: "#fff1e8", weight: 2.4]` and `[class: critical]` (needs `format 2` or higher) |
 | a shadow: `none`, `soft`, `deep`, `hard` | `[shadow: deep]` |
 | a turned piece, in degrees | `[rotate: -8]` |
 | an arrow that moves: `dashes`, `dot`, `glow`, `none` | `[motion: dot]` |
 | how fast it moves: `slow`, `normal`, `fast` | `[motion: dot, speed: fast]` |
 | steps, with a text below | `animate build` or `animate walkthrough 8s once`, then `step a -> b : "Text"` |
-| packets that travel, boxes that change | [a scene](#a-scene) |
+| packets that travel, pieces that change | [a scene](#a-scene-with-actions) |
 | an icon | `[tech: postgres]`, `[icon: db]`, `[icon: "si:github"]` |
 | a line break in a text | `"one\ntwo"` |
 | a note only for me | `# text` |
 | a reserved word as an id | `node title "Title"` |
 
-## A scene
+## A scene with actions
 
 ```oak animated
-flow right format 2                    # format 2 goes on the first line
-packet order "Order" [color: amber]    # what travels
-motion beat 500ms                      # an animation of yours
-  at 50% [scale: 1.1]                  # how it looks at half of its time
+flow right format 4
+# what travels
+packet order "Order" [color: amber]
+# an animation of yours
+motion beat 500ms
+  # how it looks halfway through
+  at 50% [scale: 1.1]
 a "Shop"
 b "API"
 c "Orders"
 a -> b
 b -> c
 
-animate scene                          # only what is below moves
+# only what is below moves
+animate scene
   step : "Text below" hold 5s
-    send order a -> b -> c [over: 2s]  # first this
-      play beat on c                   # when it arrives
-      set c [fill: green, over: 1s]    # together with the line above
+    # first this
+    send order a -> b -> c [over: 2s]
+      # when it arrives
+      play beat on c
+      # together with the line above
+      set c [fill: green, over: 1s]
 ```
 
 ![An order goes through three boxes; at the end, the last one beats and turns green](../images/en/cheat-sheet-scene.svg)
@@ -70,7 +84,7 @@ animate scene                          # only what is below moves
 | three packets | `send order a -> b [count: 3, every: 400ms]` |
 | a packet that passes all the time | `a -> b [carry: order, every: 900ms]` |
 | a piece that moves all the time | `a "Shop" [motion: beat]` |
-| to make something appear or go away | `show c, b -> c [with: grow]`, `hide a [with: fade]` |
+| to make something appear or disappear | `show c, b -> c [with: grow]`, `hide a [with: fade]` |
 | how it appears | `fade`, `grow`, `draw` for a line, `slide-left`, `slide-right`, `slide-up`, `slide-down` |
 | how it starts and stops | `[ease: out]`: `linear`, `in`, `out`, `smooth`, `back` |
 | the shape of a packet | `[shape: pill, size: 20]`: `circle`, `square`, `diamond`, `hexagon`, `pill`, `none` |
@@ -79,9 +93,9 @@ animate scene                          # only what is below moves
 
 More in [Scenes](scenes.md).
 
-## Data and touches
+## Data and touch
 
-They need `format 3` on the first line.
+They need `format 3` or higher.
 
 | I want | I write |
 |---|---|
@@ -99,18 +113,18 @@ They need `format 3` on the first line.
 | what a message carries | `body order json """`, the text, `"""`, and then `a -> b [body: order]` |
 | a value that nobody sees | below its packet, `token: "abc" [private]` |
 
-More in [Data](data.md) and in [Touch, scenarios and bodies](interaction.md).
+More in [Data](data.md) and in [Touch and scenarios](interaction.md).
 
 ## The actions of a step
 
-Each one is a line below a `step`. The format is in brackets.
+Each one is a line below a `step`. The lowest format it needs is in brackets.
 
 | I write | What it does |
 |---|---|
 | `send order a -> b` (2) | a packet travels |
 | `play beat on a` (2) | an animation |
 | `set a [fill: green]` (2) | changes the look |
-| `show a [with: fade]`, `hide a` (2) | makes it appear or go |
+| `show a [with: fade]`, `hide a` (2) | makes it appear or disappear |
 | `count a 0 -> 100` (3) | counts a number |
 | `write a "Paid" [with: type]` (3) | changes a text |
 | `camera a [zoom: 1.8]`, `camera all` (3) | moves the view |
@@ -123,28 +137,35 @@ The options are `delay`, `over`, `ease` (`linear`, `in`, `out`, `smooth`, `back`
 
 ## Format 4
 
+`format 4` has all of `format 2` and `format 3`, and also this:
+
 ```oak animated
-architecture right format 4                 # format 4 has all of 2 and 3
-value version "2.1"                         # a text, used as {{version}}
-template service [tech: nestjs, class: card]   # fields that repeat
+architecture right format 4
+# a text, used as {{version}}
+value version "2.1"
+# fields that repeat
+template svc [tech: nestjs, class: card]
 style .card [radius: 12, shadow: soft]
-transition drop 600ms                       # how a piece comes in
+# how a piece appears
+transition drop 600ms
   at 0% [y: -30, opacity: 0]
-effect ok target                            # actions with a name
+# actions with a name
+effect ok target
   set target [stroke: green, weight: 3]
 
-web "Web {{version}}" [tech: react, class: card]
-api "Orders" [as: service]
+web "Web {{version}}" [tech: react]
+api "Orders" [as: svc]
 db "Data" [tech: postgres, class: card]
-web -> api -> db                            # a chain
+# a chain
+web -> api -> db
 
 animate scene
-  step : "The pieces come in" hold 2s
+  step : "The pieces appear" hold 2s
     show api [with: drop]
     show web -> api [with: draw]
       show db [with: drop]
       show api -> db [with: draw]
-  step : "One effect marks the service" hold 3s
+  step : "Effect on the service" hold 3s
     run ok on api
 ```
 
@@ -165,7 +186,7 @@ animate scene
 
 More in [Format 4](format4.md), [Transitions](transitions.md), [Effects](effects.md), [Packages](packages.md) and [Looks to copy](looks.md). All that Oak can do, with links, is in [Everything you can do](everything.md).
 
-## Each type
+## Each diagram type
 
 | Type | Main lines |
 |---|---|
@@ -180,8 +201,8 @@ More in [Format 4](format4.md), [Transitions](transitions.md), [Effects](effects
 | [gitgraph](types/gitgraph.md) | `commit Message`, `branch x`, `checkout main`, `merge x` |
 | [chart](types/chart.md) | `chart bar`, `categories Jan, Feb`, `series Sales 12, 19` |
 | [wireframe](types/wireframe.md) | `screen "Login"`, indented `input Email`, `button Enter [variant: primary]` |
-| [sankey](types/sankey.md) | `sankey right format 3`, `web "Web"`, `web -> paid : 120` |
-| [topic](types/topic.md) | `topic orders "Orders" format 3`, `partitions 3`, `event Ana "created"`, `group mail "Mail"` |
+| [sankey](types/sankey.md) | `sankey right format 4`, `web "Web"`, `web -> paid : 120` |
+| [topic](types/topic.md) | `topic orders "Orders" format 4`, `partitions 3`, `event Ana "created"`, `group mail "Mail"` |
 | [several pages](pages.md) | `pages "Title"`, `page id "Name"` with a diagram indented |
 
 ## In a web page
@@ -189,7 +210,7 @@ More in [Format 4](format4.md), [Transitions](transitions.md), [Effects](effects
 ```html
 <script src="oak/oak-format.js"></script>
 <pre class="oak">
-flow right
+flow right format 4
 a "Order"
 b "Paid"
 a -> b

@@ -1,0 +1,22 @@
+# animated
+architecture right format 4
+
+packet pedido "Pedido" [shape: pill, color: amber, size: 20]
+packet item [color: teal, size: 14, trail]
+
+web "Tienda web" [tech: react] @ 0,0
+api "API de pedidos" [tech: nestjs] @ 230,0
+queue "Cola" [tech: rabbitmq] @ 230,130
+worker "Procesador" [tech: docker] @ 0,130
+db "Pedidos" [tech: postgres] @ 0,260
+web -> api : POST
+api -> queue : publica
+queue -> worker : consume
+worker -> db : guarda
+
+animate scene
+  step : "Un pedido cruza todo el sistema" hold 4s
+    send pedido web -> api -> queue -> worker -> db [over: 3200ms, ease: linear]
+      set db [stroke: green, weight: 3]
+  step : "Cinco productos, uno cada 250 ms" hold 4s
+    send item web -> api -> queue [count: 5, every: 250ms, over: 1600ms]

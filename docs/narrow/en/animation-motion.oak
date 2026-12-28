@@ -1,0 +1,22 @@
+# animated
+architecture right format 4
+
+style edge [weight: 2.4]
+style .from [radius: 12, shadow: soft, fill: "#e0f2fe", stroke: blue]
+style .to [radius: 12, shadow: soft]
+
+sensor "Sensor" [icon: chip, class: from, w: 135] @ 0,0
+readings "Readings" [icon: stream, class: to, w: 130] @ 250,0
+shop "Shop" [icon: store, class: from, w: 135] @ 0,76
+orders "Orders" [icon: db, class: to, w: 130] @ 250,76
+bank "Bank" [icon: lock, class: from, w: 135] @ 0,152
+alerts "Alerts" [icon: bell, class: to, w: 130] @ 250,152
+cache "Cache" [icon: cache, class: from, w: 135] @ 0,228
+data "Data" [icon: db, class: to, w: 130] @ 250,228
+archive "Archive" [icon: file, class: from, w: 135] @ 0,304
+tape "Tape" [icon: history, class: to, w: 130] @ 250,304
+sensor -> readings : dashes [motion: dashes]
+shop -> orders : dot [motion: dot, color: teal]
+bank -> alerts : glow [motion: glow, color: amber]
+cache -> data : dot, both ways [motion: dot, travel: both, color: green]
+archive -> tape : none [motion: none, color: gray]

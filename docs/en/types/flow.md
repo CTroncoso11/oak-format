@@ -1,4 +1,4 @@
-# Flow
+# Steps and decisions (flow)
 
 Steps, decisions and who does them. Use it for a process: an order, an invoice, a refund. If you want the states of one thing, use [state](state.md). If you want the messages between systems, use [sequence](sequence.md).
 
@@ -17,7 +17,7 @@ Steps, decisions and who does them. Use it for a process: an order, an invoice, 
 An order with two lanes, the shop and the warehouse.
 
 ```oak
-flow right
+flow right format 4
 aspect 2.2
 
 lane shop "Shop"
@@ -67,7 +67,7 @@ The engine places the pieces. When a flow has many turns, you can give the place
 For a process with paths that run at the same time, signals and waits.
 
 ```oak
-flow right
+flow right format 4
 
 start @ 0,104
 call-behavior pay "Charge the card" @ 60,90
@@ -101,7 +101,7 @@ ask -> end
 ![An activity diagram: charge the card, then pack the order and announce it at the same time, wait three days and ask for a review](../../images/en/type-flow-activity.svg)
 
 ```oak
-flow right
+flow right format 4
 start n0 "start" @ 0,0
 action n1 "action" @ 170,0
 decision n2 "decision" @ 340,0
@@ -145,7 +145,7 @@ note n13 "note" @ 170,240
 The classic symbols for programs, paperwork and data processing.
 
 ```oak
-flow right
+flow right format 4
 
 terminator go "Invoice arrives" @ 0,8
 manual-input type "Type the data" @ 190,6
@@ -173,7 +173,7 @@ done -> stop
 ![A flow chart of an invoice: type the data, check the supplier, record it, make the payment order and wait](../../images/en/type-flow-chart.svg)
 
 ```oak
-flow right
+flow right format 4
 terminator n0 "terminator" @ 0,0
 data n1 "data" @ 170,0
 document n2 "document" @ 340,0
@@ -248,7 +248,7 @@ sequential-data n27 "sequential-data" @ 510,480
 For what information goes where: who gives it, what changes it and where it stays. Each arrow is data, not order.
 
 ```oak
-flow right
+flow right format 4
 dfd-external buyer "Buyer" @ 0,20
 dfd-process take "1. Take order" @ 230,0
 dfd-store orders "D1 Orders" @ 440,25
@@ -277,7 +277,7 @@ bill -> buyer : receipt
 For business processes, with events, tasks, gateways and lanes.
 
 ```oak
-flow right
+flow right format 4
 
 lane customer "Customer"
   bpmn-event ask "Refund asked" [marker: start-message] @ 40,0
@@ -304,7 +304,7 @@ pay -> slip [kind: association]
 ![A BPMN process of a refund with three lanes: customer, support and finance](../../images/en/type-flow-bpmn.svg)
 
 ```oak
-flow right
+flow right format 4
 bpmn-task n0 "bpmn-task" @ 0,0
 bpmn-subprocess n1 "bpmn-subprocess" @ 170,0
 bpmn-call n2 "bpmn-call" @ 340,0
@@ -331,7 +331,7 @@ bpmn-data-store n6 "bpmn-data-store" @ 340,120
 Tasks:
 
 ```oak
-flow right
+flow right format 4
 bpmn-task n0 "user" [marker: user] @ 0,0
 bpmn-task n1 "service" [marker: service] @ 170,0
 bpmn-task n2 "script" [marker: script] @ 340,0
@@ -356,7 +356,7 @@ bpmn-task n6 "rule" [marker: rule] @ 340,120
 Events:
 
 ```oak
-flow right
+flow right format 4
 bpmn-event n0 "start" [marker: start] @ 0,0
 bpmn-event n1 "start-message" [marker: start-message] @ 140,0
 bpmn-event n2 "start-timer" [marker: start-timer] @ 280,0
@@ -396,7 +396,7 @@ bpmn-event n18 "end-signal" [marker: end-signal] @ 560,220
 Gateways and data:
 
 ```oak
-flow right
+flow right format 4
 bpmn-gateway n0 "exclusive" [marker: exclusive] @ 0,0
 bpmn-gateway n1 "parallel" [marker: parallel] @ 140,0
 bpmn-gateway n2 "inclusive" [marker: inclusive] @ 280,0
@@ -435,7 +435,7 @@ It also takes the [style](../styles.md) fields.
 `->` joins two pieces. `-->` is the same, and `<->` has two heads. `kind` says what the line means.
 
 ```oak
-flow right
+flow right format 4
 connector a0 "" @ 0,0
 connector b0 "" @ 200,0
 connector a1 "" @ 300,0
@@ -473,7 +473,7 @@ a9 -> b9 : association [kind: association]
 `start` and `end` change each end of the line.
 
 ```oak
-flow right
+flow right format 4
 connector a0 "" @ 0,0
 connector b0 "" @ 200,0
 connector a1 "" @ 300,0

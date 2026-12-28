@@ -1,17 +1,17 @@
-# Grafo de Git (gitgraph)
+# Ramas (gitgraph)
 
 Ramas, commits y uniones. Úsalo para explicar cómo trabaja un equipo con Git, o qué pasó con una versión.
 
-- [Un grafo](#un-grafo)
-- [Las líneas](#las-líneas)
+- [Un primer grafo de Git](#un-primer-grafo-de-git)
+- [Líneas de un grafo](#líneas-de-un-grafo)
 - [Tipos de commit](#tipos-de-commit)
 - [De arriba abajo](#de-arriba-abajo)
 - [Trampas](#trampas)
 
-## Un grafo
+## Un primer grafo de Git
 
 ```oak
-gitgraph
+gitgraph format 4
 commit Primera versión [tag: v1.0]
 branch old
 checkout main
@@ -28,7 +28,7 @@ commit Deshacer el banner [reverse]
 
 ![Una rama principal, una rama de acceso que se une y una rama antigua con un cherry-pick](../../images/es/type-gitgraph.svg)
 
-## Las líneas
+## Líneas de un grafo
 
 | Línea | Qué hace |
 |---|---|
@@ -44,7 +44,7 @@ commit Deshacer el banner [reverse]
 Cada commit puede tener un `id`, un `tag` y un `kind`.
 
 ```oak
-gitgraph
+gitgraph format 4
 mainBranch "trunk"
 commit Inicio [id: a1, tag: v1.0]
 commit Normal [kind: normal]
@@ -77,7 +77,7 @@ Una palabra sola también sirve: `commit Deshacer [reverse]`.
 `gitgraph down` dibuja la historia de arriba abajo.
 
 ```oak
-gitgraph down
+gitgraph down format 4
 commit Primero [tag: v1.0]
 branch login
 commit Página de acceso
@@ -97,7 +97,7 @@ Un commit sin mensaje muestra un código corto en su lugar.
 - Una rama no se puede unir consigo misma.
 
 ```oak invalid
-gitgraph
+gitgraph format 4
 commit Primero
 branch login
 merge login

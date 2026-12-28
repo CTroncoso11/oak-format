@@ -1,11 +1,11 @@
-# Varias páginas
+# Páginas
 
 Un archivo puede tener muchos diagramas, uno en cada página: el mapa, después el detalle de cada parte, después el plan. Comparten su aspecto, y un visor pasa de una a otra.
 
 - [El primer archivo con páginas](#el-primer-archivo-con-páginas)
 - [Elige la página](#elige-la-página)
 - [Pasa de una página a otra](#pasa-de-una-página-a-otra)
-- [Cómo entra la página nueva](#cómo-entra-la-página-nueva)
+- [Transición entre páginas](#transición-entre-páginas)
 - [Estilos para todas las páginas](#estilos-para-todas-las-páginas)
 - [Páginas en otros archivos](#páginas-en-otros-archivos)
 - [Límites y trampas](#límites-y-trampas)
@@ -13,7 +13,7 @@ Un archivo puede tener muchos diagramas, uno en cada página: el mapa, después 
 ## El primer archivo con páginas
 
 ```oak
-pages "Tienda en línea"
+pages "Tienda en línea" [format: 4]
 
 page map "Mapa"
   architecture right
@@ -32,7 +32,7 @@ page plan "Plan"
 
 ![La primera página: el mapa de la tienda, con una app web, una API y una base de datos](../images/es/pages-first.svg)
 
-1. La primera línea es `pages "Título"`. El título es opcional.
+1. La primera línea es `pages "Título"`. El título es opcional. El formato de todas las páginas va ahí también: `[format: 4]`.
 2. Cada `page id "Nombre"` tiene un diagrama completo indentado debajo, con su propia línea de tipo. Ahí va cualquier [tipo](README.md), y cada página puede ser de uno distinto.
 3. El `id` es lo que usas para pedir una página. El nombre es para las personas, por ejemplo en las pestañas del [editor de Oak](https://editor.openarchkit.dev/).
 
@@ -40,7 +40,7 @@ Los ids de las cajas son de cada página. Dos páginas pueden tener una caja `ap
 
 ## Elige la página
 
-Se dibuja una página a la vez. Si no dices cuál, sale la primera.
+Se dibuja una página a la vez. Si no dices cuál, se muestra la primera.
 
 | Dónde | Cómo lo dices |
 |---|---|
@@ -135,9 +135,9 @@ export function withDoors(place: HTMLElement, text: string): void {
 - Funciona con el mouse, con un dedo y con el teclado.
 - Dibuja siempre una puerta para volver. El visor no recuerda la página anterior.
 
-## Cómo entra la página nueva
+## Transición entre páginas
 
-Si no dices nada, aparece de una vez. Con `[format: 4]`, una línea dice que se deslice, que aparezca de a poco o que se acerque:
+Si no dices nada, la página nueva aparece de una vez. Con `[format: 4]`, una línea dice que se deslice, que aparezca de a poco o que se acerque:
 
 ```text
 transition pages slide
@@ -150,7 +150,7 @@ Va antes de la primera `page`. Todas las formas, y cómo hacer la tuya, están e
 Lo que escribes antes de la primera `page` vale para todas. Así un color se cambia en un solo lugar:
 
 ```oak
-pages "Tienda en línea" [format: 2]
+pages "Tienda en línea" [format: 4]
 
 color marca "#c33c00"
 style .critico [stroke: marca, weight: 2.4]
@@ -171,10 +171,10 @@ page order "Pedido"
 
 ![La primera página: la API tiene el borde naranja, del estilo que comparten las dos páginas](../images/es/pages-styles.svg)
 
-| En la primera línea | Puedes compartir |
+| Formato | Puedes compartir |
 |---|---|
-| `[format: 2]` | [`color` y `style`](styles.md#tus-propios-colores-y-estilos), [`motion`](scenes.md#tus-propias-animaciones), [`packet`](scenes.md#paquetes), [`icon`](icons.md#tus-propios-íconos) |
-| `[format: 3]` | también [`dataset`](data.md) y [`body`](interaction.md#cuerpos-lo-que-lleva-un-mensaje) |
+| `[format: 2]` o superior | [`color` y `style`](styles.md#tus-propios-colores-y-estilos), [`motion`](scenes.md#tus-propias-animaciones), [`packet`](scenes.md#paquetes), [`icon`](icons.md#tus-propios-íconos) |
+| `[format: 3]` o superior | también [`dataset`](data.md) y [`body`](interaction.md#cuerpos-lo-que-lleva-un-mensaje) |
 | `[format: 4]` | también [`value`, `template`](format4.md), [`transition`](transitions.md), [`effect`](effects.md) y [`package`](packages.md) |
 
 Una página puede agregar los suyos. Si repite un nombre, el de la página ocupa **todo** el lugar del común: aquí `pay` es naranja por dentro, y no tiene el borde grueso.

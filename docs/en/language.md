@@ -1,6 +1,6 @@
 # The .oak language
 
-You write plain text. One line is one thing. This page starts with three lines and adds one idea at a time.
+The `.oak` language is plain text. One line is one thing. This page starts with three lines and adds one idea at a time.
 
 - [Your first diagram](#your-first-diagram)
 - [Pieces](#pieces)
@@ -18,7 +18,7 @@ You write plain text. One line is one thing. This page starts with three lines a
 ## Your first diagram
 
 ```oak
-flow right
+flow right format 4
 cart "Cart"
 pay "Payment"
 cart -> pay
@@ -27,7 +27,7 @@ cart -> pay
 ![Two boxes, Cart and Payment, joined by an arrow](../images/en/language-first.svg)
 
 1. The **first line** is the type of the diagram. `flow` is one of [thirteen types](README.md#the-thirteen-types).
-2. Each next line makes a **piece**: an id and a text.
+2. Each next line makes a **piece**: an id and a text. A piece is each thing of the drawing, such as a box, a table or a person.
 3. `cart -> pay` joins two pieces.
 
 You never say where things go. The engine places them.
@@ -35,7 +35,7 @@ You never say where things go. The engine places them.
 ## Pieces
 
 ```oak
-flow right
+flow right format 4
 start
 check "Check the stock"
 decision enough "Enough?"
@@ -50,7 +50,7 @@ enough -> waiting : no
 
 ![A start dot, an action, a decision with two exits and two ends](../images/en/language-pieces.svg)
 
-- A piece is `id "Text"`. You use the id in connections. People see the text.
+- Write a piece as `id "Text"`. You use the id in connections. People see the text.
 - A word before the id gives the kind of the piece: `decision enough "Enough?"`.
 - `start` and `end` can go alone. Then the id is the same word.
 
@@ -59,7 +59,7 @@ The words that go before the id depend on the type. Each [type page](README.md#t
 ## Connections
 
 ```oak
-architecture right
+architecture right format 4
 web "Web"
 api "API"
 db "Database"
@@ -82,7 +82,7 @@ Sequence, class and entity–relationship diagrams have more arrows. See their p
 ## Attributes
 
 ```oak
-architecture right
+architecture right format 4
 api "Orders API" [tech: nestjs, lines: ["3 copies", "port 8080"], status: exist]
 db "Orders" [tech: postgres, box3d]
 api -> db : SQL [line: dashed, color: blue]
@@ -113,7 +113,7 @@ A value can be:
 ## Indentation
 
 ```oak
-architecture right
+architecture right format 4
 zone cloud "Cloud" [kind: gcp]
   api "API"
   zone data "Data"
@@ -131,7 +131,7 @@ Use 2 or 4 spaces, but always the same number. A tab counts as 4 spaces.
 
 ```oak
 # Everything after a # is a note for you
-flow right
+flow right format 4
 a "Write C# code"   # this one too
 b "Ship it"
 a -> b
@@ -146,7 +146,7 @@ These notes stay in the text only. To pin a note on a diagram for other people, 
 ## Quotes
 
 ```oak
-flow right
+flow right format 4
 a "Say \"hi\" [today]"
 b "First line\nsecond line"
 a -> b : "50 % #1"
@@ -179,7 +179,7 @@ These lines go at the start, without indentation. All are optional.
 
 The direction goes on the first line: `flow right` or `flow down`. The default is `right`.
 
-[`format 2`](#format-2) goes on the first line too: `flow right format 2`.
+The format goes on the first line too, after the direction: `flow right format 4`.
 
 A line that is on or off can go alone: `workdays` is on, `workdays off` is off.
 
@@ -188,7 +188,7 @@ A page shows `title`, `kicker`, `lead` and the legend around the drawing. They a
 ## Format 2
 
 ```oak animated
-flow right format 2
+flow right format 4
 
 color brand "#c33c00"
 style .money [stroke: brand, weight: 3]
@@ -201,9 +201,9 @@ shop -> bank : pays every day [carry: coin]
 
 ![A shop and a bank with a thick orange border; an orange coin travels from the shop to the bank again and again](../images/en/language-format.svg)
 
-In your page the coin waits for the play button. To make it start at once, write `<pre class="oak" data-animated>`. More in [Play it](animation.md#play-it).
+In your page the coin waits for the play button. To make it start at once, write `<pre class="oak" data-animated>`. More in [Play it](animation.md#play-and-stop-an-animation).
 
-`format 2` on the first line opens the second part of the language: the things that you define yourself. First you give them a name, each on its line and without indentation. Then you use the name.
+From `format 2` on, the language has a second part: the things that you define yourself. First you give them a name, each on its line and without indentation. Then you use the name.
 
 | Line | What you define | You use it with | Read |
 |---|---|---|---|
@@ -213,7 +213,7 @@ In your page the coin waits for the play button. To make it start at once, write
 | `packet coin "$"` | something that travels | `[carry: coin]`, `send coin shop -> bank` | [scenes](scenes.md#packets) |
 | `icon box "<svg …>"` | an icon | `[icon: own:box]` | [icons](icons.md#your-own-icons) |
 
-You need it for these five lines, and also for:
+These five lines need it, and so do:
 
 - the [style fields](style-fields.md) beyond the basic ones, like `radius`, `opacity` or a `weight` with a number;
 - the names of the palette in the `fill` and the `stroke` of a piece;
@@ -223,13 +223,13 @@ You need it for these five lines, and also for:
 If you forget it, the error says: “this needs format 2”. Everything else works without it, and a file that does not have it stays as it always was.
 
 - After `2` comes [`3`](#format-3), which adds data and touches, and then [`4`](#format-4), which adds values, templates, chains and packages. [Which format do I write?](README.md#which-format-do-i-write) says what version of `oak-format` each one needs.
-- In a file with several [pages](pages.md), it goes once, on the line `pages`: `pages "Shop" [format: 2]`.
+- In a file with several [pages](pages.md), the format goes once, on the `pages` line: `pages "Shop" [format: 4]`.
 - A name has small letters without accents, numbers and `-`, and it starts with a letter. A colour and a packet can have the same name.
 
 ## Format 3
 
 ```oak
-architecture right format 3
+architecture right format 4
 client "Client"
 api "API"
 client -> api : POST /orders [latency: 40ms, body: order]
@@ -246,7 +246,7 @@ on tap api
 | `trace "GET /home"`, with calls below | how long the calls take together | [data](data.md#times-and-traces) |
 | `heat latency [data: day, on: service]` | boxes painted by a number | [data](data.md#a-heat-map) |
 | `on tap api`, with actions below | what a touch does | [interaction](interaction.md#touch-a-piece) |
-| `scenario normal "Normal order"`, with steps below | a case with its expected end | [interaction](interaction.md#scenarios) |
+| `scenario normal "Normal order"`, with steps below | a case with its expected end | [interaction](interaction.md#scenarios-several-stories) |
 | `data stock: 3 [on: db]`, inside a scenario | a datum of the case, in a tag over that box; with `[travels: true]`, over the packets | [interaction](interaction.md#data-that-live-in-the-drawing) |
 | `body order json`, with a text between three quotes | what a message carries | [interaction](interaction.md#bodies-what-a-message-carries) |
 
@@ -276,7 +276,7 @@ web -> orders -> prices
 | `template service [tech: nestjs]`, then `[as: service]` | the fields of a box, once | [templates](format4.md#templates) |
 | `a -> b -> c` | several connections in one line | [chains](format4.md#chains) |
 | `style .hot [class: card]` | a style based on another | [styles](styles.md#several-styles-and-styles-based-on-others) |
-| `transition drop 600ms`, then `[with: drop]` | how a piece comes in and goes out | [transitions](transitions.md#your-own-transition) |
+| `transition drop 600ms`, then `[with: drop]` | how a piece appears and disappears | [transitions](transitions.md#your-own-transition) |
 | `effect fail target`, then `run fail on api` | actions with a name | [effects](effects.md) |
 | `package acme/brand 1`, with lines below | a look and names for many files | [packages](packages.md) |
 

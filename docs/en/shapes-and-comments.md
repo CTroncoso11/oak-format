@@ -1,6 +1,6 @@
-# Free shapes, notes and comments
+# Free shapes
 
-Three ways to add something that is not part of the diagram. They work in all thirteen types, without indentation.
+Three ways to add something that is not part of the diagram: free shapes, notes and comments. They work in all thirteen types, without indentation.
 
 - [Free shapes](#free-shapes)
 - [All the shapes](#all-the-shapes)
@@ -14,7 +14,7 @@ Three ways to add something that is not part of the diagram. They work in all th
 A free shape goes where you say. Use it to mark, to explain or to frame a part of a diagram.
 
 ```oak
-architecture right
+architecture right format 4
 api "Orders API" @ 0,60
 db "Orders" [tech: postgres] @ 300,60
 api -> db : SQL
@@ -43,14 +43,14 @@ shape arrow1 arrow "why?" [color: red, from: note1, to: db] @ 380,190 -> 380,140
 | `shadow`, `rotate` | the same as in [shadow and turn](styles.md#shadow-and-turn); not in an arrow |
 | `motion`, `speed` | only in an arrow: [it moves](animation.md#one-arrow-that-moves) |
 
-An arrow also needs its end: `@ x,y -> x,y`. With `from` and `to` it sticks to two elements and follows them, and `exit` and `enter` choose the sides. `route` is `straight` (the default), `ortho` or `curved`. `start` and `end` change its ends, as in the [connections](style-fields.md#lines).
+An arrow also needs its end: `@ x,y -> x,y`. With `from` and `to` it sticks to two pieces and follows them, and `exit` and `enter` choose the sides. `route` is `straight` (the default), `ortho` or `curved`. `start` and `end` change its ends, as in the [connections](style-fields.md#lines).
 
-With [`format 2`](language.md#format-2), a free shape also takes `class`, `opacity`, `dash`, a `weight` with a number, [its own shadow](style-fields.md#your-own-shadow) and an [animation](scenes.md#your-own-animations) of your own. An arrow takes `headSize` and `travel` too. [This table](style-fields.md#who-takes-what) says who takes each one.
+With [`format 2`](language.md#format-2) or higher, a free shape also takes `class`, `opacity`, `dash`, a `weight` with a number, [its own shadow](style-fields.md#your-own-shadow) and an [animation](scenes.md#your-own-animations) of your own. An arrow takes `headSize` and `travel` too. [This table](style-fields.md#who-takes-what) says who takes each one.
 
 A turned note and an arrow that moves:
 
 ```oak animated
-architecture right
+architecture right format 4
 api "Orders API" @ 0,0
 db "Orders" [tech: postgres] @ 300,0
 api -> db : SQL [motion: none]
@@ -70,7 +70,7 @@ There are 53 kinds. Here are 46 of them by family. The other seven (`text`, `arr
 Basic shapes:
 
 ```oak
-flow right
+flow right format 4
 
 shape s0 rect [width: 100, height: 70, color: teal, fill] @ 30,0
 shape t0 text "rect" [width: 160, align: center, font: mono] @ 0,110
@@ -111,7 +111,7 @@ shape t15 text "cylinder" [width: 160, align: center, font: mono] @ 510,400
 Notes, callouts and people:
 
 ```oak
-flow right
+flow right format 4
 
 shape s0 note [width: 100, height: 70, color: teal, fill] @ 30,0
 shape t0 text "note" [width: 160, align: center, font: mono] @ 0,110
@@ -144,7 +144,7 @@ shape t11 text "person" [width: 160, align: center, font: mono] @ 850,255
 Arrows, braces and frames:
 
 ```oak
-flow right
+flow right format 4
 
 shape s0 block-arrow [width: 100, height: 70, color: teal, fill] @ 30,0
 shape t0 text "block-arrow" [width: 160, align: center, font: mono] @ 0,110
@@ -173,7 +173,7 @@ shape t9 text "frame" [width: 160, align: center, font: mono] @ 680,255
 UML:
 
 ```oak
-flow right
+flow right format 4
 
 shape s0 subject [width: 100, height: 70, color: teal, fill] @ 30,0
 shape t0 text "subject" [width: 160, align: center, font: mono] @ 0,110
@@ -198,7 +198,7 @@ shape t7 text "gate" [width: 160, align: center, font: mono] @ 510,255
 ## Attributes of some shapes
 
 ```oak
-flow right format 2
+flow right format 4
 
 shape a1 block-arrow "right" [width: 120, height: 60, color: teal, fill] @ 0,0
 shape a2 block-arrow "left" [direction: left, width: 120, height: 60, color: teal, fill] @ 150,0
@@ -249,7 +249,7 @@ The `ports` and `marker` that you see in other pages belong to pieces of a [clas
 ## Tables, lists, containers and charts
 
 ```oak
-flow right format 3
+flow right format 4
 icon box "<svg viewBox='0 0 24 24'><path d='M12 3l8 4v10l-8 4-8-4V7z M4 7l8 4 8-4 M12 11v10' fill='none' stroke='currentColor' stroke-width='2'/></svg>"
 dataset week "Week"
   columns id number, day text, orders number
@@ -270,13 +270,13 @@ shape h table [table: week, rows: 3, show: [day, orders], width: 200, height: 13
 ![A text, an arrow, an icon, a table, a list, a container, a chart and a table that reads data](../images/en/shapes-data.svg)
 
 - A `container` is a box with a title for other things. It does not hold them: you put them on top with their own positions.
-- With [`format 3`](language.md#format-3), a `chart` reads a [table of data](data.md#a-table-of-data). The brackets have the [kind](types/chart.md#choose-a-kind) and the query: `by`, `sum`, `split` and the rest.
-- With `format 3`, a `table` can show the rows of a dataset: `table` names it, `show` picks the columns and `rows` says how many.
+- With [`format 3`](language.md#format-3) or higher, a `chart` reads a [table of data](data.md#a-table-of-data). The brackets have the [kind](types/chart.md#choose-a-kind) and the query: `by`, `sum`, `split` and the rest.
+- With `format 3` or higher, a `table` can show the rows of a dataset: `table` names it, `show` picks the columns and `rows` says how many.
 
 A small table, a list and an icon next to a flow:
 
 ```oak
-flow right format 2
+flow right format 4
 icon box "<svg viewBox='0 0 24 24'><path d='M12 3l8 4v10l-8 4-8-4V7z M4 7l8 4 8-4 M12 11v10' fill='none' stroke='currentColor' stroke-width='2'/></svg>"
 
 pack "Pack the order" @ 0,0
@@ -304,7 +304,7 @@ Some types have their own note. The engine places it, so you do not need a posit
 ## Review comments
 
 ```oak
-flow right
+flow right format 4
 pay "Charge the card"
 mail "Send the receipt"
 pay -> mail
@@ -317,7 +317,7 @@ comment c1 "What if the bank does not answer?" [on: pay, by: Ana, at: 2027-01-14
 
 A comment is part of the text but it is **never drawn**. It is there for editors and for people who review the file.
 
-- `on` is the id of the element that it talks about. It must exist.
+- `on` is the id of the piece that it talks about. It must exist.
 - `by` is who writes it and `at` is when. `resolved` closes it.
 - Replies go indented below.
 

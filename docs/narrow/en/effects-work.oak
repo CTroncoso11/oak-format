@@ -1,0 +1,60 @@
+# animated
+architecture down format 4
+
+# focus: it comes near, with a blue light
+effect focus target
+  set target [scale: 1.1, shadowColor: blue, shadowX: 0, shadowY: 0, shadowBlur: 28, shadowOpacity: 0.7, over: 500ms, ease: back]
+
+# heartbeat: two beats and a rest
+effect heartbeat target
+  play heart on target [times: 4]
+motion heart 1100ms
+  at 12% [scale: 1.1, ease: out]
+  at 24% [scale: 1]
+  at 36% [scale: 1.07, ease: out]
+  at 55% [scale: 1]
+
+# loading: a light passes while it works, and then it is ready
+effect loading target
+  play work on target [times: 3]
+    set target [stroke: green, weight: 3]
+motion work 1s [shine]
+  at 0% [opacity: 0.55]
+  at 50% [opacity: 0.8]
+  at 100% [opacity: 0.55]
+
+# polish: a band of light and a soft glow
+effect polish target
+  play gloss on target [times: 2]
+motion gloss 1300ms [shine]
+  at 50% [glow: 12]
+
+# sleep: it goes to the back
+effect sleep target
+  set target [opacity: 0.4, blur: 1.5, scale: 0.94, over: 700ms]
+
+# approve: a stamp
+effect approve target
+  play press on target
+  set target [rotate: -4, stroke: green, weight: 4, over: 450ms]
+motion press 450ms
+  at 0% [scale: 1.35, rotate: -8]
+  at 60% [scale: 0.95, rotate: -4, ease: in]
+  at 100% [scale: 1, rotate: -4]
+
+style node [radius: 14, shadow: soft]
+a "focus" [icon: search, lines: ["near, with a blue light"], w: 142] @ 0,0
+b "heartbeat" [icon: monitor, lines: ["two beats and a rest"], w: 142] @ 170,0
+c "loading" [icon: sync, lines: ["it works, it is ready"], w: 142] @ 0,105
+d "polish" [icon: layers, lines: ["a band of light"], fill: "#0b4f59", stroke: teal, w: 142] @ 170,105
+e "sleep" [icon: clock, lines: ["it goes to the back"], w: 142] @ 0,210
+f "approve" [icon: cert, lines: ["a stamp"], w: 142] @ 170,210
+
+animate scene
+  step hold 5s
+    run focus on a [delay: 200ms]
+    run heartbeat on b [delay: 200ms]
+    run loading on c [delay: 200ms]
+    run polish on d [delay: 600ms]
+    run sleep on e [delay: 1s]
+    run approve on f [delay: 1500ms]

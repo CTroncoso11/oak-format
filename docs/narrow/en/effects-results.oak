@@ -1,0 +1,57 @@
+# animated
+architecture down format 4
+
+# success: it nods and stays green
+effect success target
+  play nod on target
+  set target [fill: "#e4f3e9", stroke: green, weight: 3]
+motion nod 500ms
+  at 40% [scale: 1.08, ease: out]
+
+# error: it shakes and stays red
+effect error target
+  set target [fill: "#fdecec", stroke: red, weight: 3]
+  play shake on target
+motion shake 450ms
+  at 20% [x: -8]
+  at 40% [x: 8]
+  at 60% [x: -5]
+  at 80% [x: 5]
+
+# alert: a red light, three times
+effect alert target
+  set target [stroke: red, weight: 3]
+  play siren on target [times: 3]
+motion siren 700ms
+  at 0% [shadowColor: red, shadowX: 0, shadowY: 0, shadowBlur: 0, shadowOpacity: 0.9]
+  at 100% [shadowColor: red, shadowX: 0, shadowY: 0, shadowBlur: 44, shadowOpacity: 0, ease: out]
+
+# warning: rings and an amber border
+effect warning target
+  set target [fill: "#fff6df", stroke: amber, weight: 3]
+  play rings on target [times: 2]
+motion rings 1200ms [ripple: 3]
+
+# celebrate: a jump, stars and a light
+effect celebrate target
+  play joy on target
+  set target [fill: "#fff1e8", stroke: amber, weight: 3]
+motion joy 1200ms [burst: 12, burstFigure: star, burstColor: amber, shine]
+  at 15% [scale: 0.94]
+  at 35% [scale: 1.12, rotate: -3, ease: out]
+  at 60% [rotate: 2]
+
+style node [radius: 14, shadow: soft]
+a "success" [icon: check, lines: ["it nods, stays green"], w: 138] @ 0,0
+b "error" [icon: alert, lines: ["it shakes, stays red"], w: 138] @ 174,0
+c "alert" [icon: bell, lines: ["a red light"], w: 138] @ 0,115
+d "warning" [icon: shield, lines: ["rings, amber border"], stroke: amber, w: 138] @ 174,115
+e "celebrate" [icon: payment, lines: ["a jump and stars"], w: 138] @ 87,250
+
+animate scene
+  step hold 5s
+    run success on a [delay: 200ms]
+    run error on b [delay: 700ms]
+    run alert on c [delay: 1200ms]
+    run warning on d [delay: 1700ms]
+    run celebrate on e [delay: 2200ms]

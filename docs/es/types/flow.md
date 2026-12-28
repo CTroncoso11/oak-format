@@ -1,4 +1,4 @@
-# Flujo (flow)
+# Pasos y decisiones (flow)
 
 Pasos, decisiones y quién los hace. Úsalo para un proceso: un pedido, una factura, un reembolso. Si quieres los estados de una cosa, usa [estados](state.md). Si quieres los mensajes entre sistemas, usa [secuencia](sequence.md).
 
@@ -17,7 +17,7 @@ Pasos, decisiones y quién los hace. Úsalo para un proceso: un pedido, una fact
 Un pedido con dos carriles, la tienda y la bodega.
 
 ```oak
-flow right
+flow right format 4
 aspect 2.2
 
 lane shop "Tienda"
@@ -67,7 +67,7 @@ El motor ubica las piezas. Cuando un flujo tiene muchas vueltas, puedes dar el l
 Para un proceso con caminos que corren al mismo tiempo, señales y esperas.
 
 ```oak
-flow right
+flow right format 4
 
 start @ 0,104
 call-behavior pay "Cobrar la tarjeta" @ 60,90
@@ -101,7 +101,7 @@ ask -> end
 ![Un diagrama de actividad: cobrar la tarjeta, luego embalar el pedido y avisarlo al mismo tiempo, esperar tres días y pedir una opinión](../../images/es/type-flow-activity.svg)
 
 ```oak
-flow right
+flow right format 4
 start n0 "start" @ 0,0
 action n1 "action" @ 170,0
 decision n2 "decision" @ 340,0
@@ -145,7 +145,7 @@ note n13 "note" @ 170,240
 Los símbolos clásicos para programas, papeleo y procesamiento de datos.
 
 ```oak
-flow right
+flow right format 4
 
 terminator go "Llega la factura" @ 0,8
 manual-input type "Digitar datos" @ 190,6
@@ -173,7 +173,7 @@ done -> stop
 ![Un diagrama de flujo de una factura: digitar los datos, revisar al proveedor, registrarla, hacer la orden de pago y esperar](../../images/es/type-flow-chart.svg)
 
 ```oak
-flow right
+flow right format 4
 terminator n0 "terminator" @ 0,0
 data n1 "data" @ 170,0
 document n2 "document" @ 340,0
@@ -248,7 +248,7 @@ sequential-data n27 "sequential-data" @ 510,480
 Para ver qué información va a dónde: quién la entrega, qué la cambia y dónde queda. Cada flecha son datos, no orden.
 
 ```oak
-flow right
+flow right format 4
 dfd-external buyer "Comprador" @ 0,20
 dfd-process take "1. Tomar pedido" @ 230,0
 dfd-store orders "D1 Pedidos" @ 440,25
@@ -277,7 +277,7 @@ bill -> buyer : boleta
 Para procesos de negocio, con eventos, tareas, compuertas y carriles.
 
 ```oak
-flow right
+flow right format 4
 
 lane customer "Cliente"
   bpmn-event ask "Pide reembolso" [marker: start-message] @ 40,0
@@ -304,7 +304,7 @@ pay -> slip [kind: association]
 ![Un proceso BPMN de un reembolso con tres carriles: cliente, soporte y finanzas](../../images/es/type-flow-bpmn.svg)
 
 ```oak
-flow right
+flow right format 4
 bpmn-task n0 "bpmn-task" @ 0,0
 bpmn-subprocess n1 "bpmn-subprocess" @ 170,0
 bpmn-call n2 "bpmn-call" @ 340,0
@@ -331,7 +331,7 @@ bpmn-data-store n6 "bpmn-data-store" @ 340,120
 Tareas:
 
 ```oak
-flow right
+flow right format 4
 bpmn-task n0 "user" [marker: user] @ 0,0
 bpmn-task n1 "service" [marker: service] @ 170,0
 bpmn-task n2 "script" [marker: script] @ 340,0
@@ -356,7 +356,7 @@ bpmn-task n6 "rule" [marker: rule] @ 340,120
 Eventos:
 
 ```oak
-flow right
+flow right format 4
 bpmn-event n0 "start" [marker: start] @ 0,0
 bpmn-event n1 "start-message" [marker: start-message] @ 140,0
 bpmn-event n2 "start-timer" [marker: start-timer] @ 280,0
@@ -396,7 +396,7 @@ bpmn-event n18 "end-signal" [marker: end-signal] @ 560,220
 Compuertas y datos:
 
 ```oak
-flow right
+flow right format 4
 bpmn-gateway n0 "exclusive" [marker: exclusive] @ 0,0
 bpmn-gateway n1 "parallel" [marker: parallel] @ 140,0
 bpmn-gateway n2 "inclusive" [marker: inclusive] @ 280,0
@@ -435,7 +435,7 @@ También acepta los campos de [estilo](../styles.md).
 `->` une dos piezas. `-->` es igual, y `<->` tiene dos puntas. `kind` dice qué significa la línea.
 
 ```oak
-flow right
+flow right format 4
 connector a0 "" @ 0,0
 connector b0 "" @ 200,0
 connector a1 "" @ 300,0
@@ -473,7 +473,7 @@ a9 -> b9 : association [kind: association]
 `start` y `end` cambian cada extremo de la línea.
 
 ```oak
-flow right
+flow right format 4
 connector a0 "" @ 0,0
 connector b0 "" @ 200,0
 connector a1 "" @ 300,0

@@ -1,0 +1,10 @@
+# animated
+flow down format 4
+
+color marca "#c33c00"
+style .dinero [stroke: marca, weight: 3]
+packet moneda "$" [color: marca, size: 22]
+
+shop "Tienda"
+bank "Banco" [class: dinero]
+shop -> bank : paga cada día [carry: moneda]

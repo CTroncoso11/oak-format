@@ -1,17 +1,17 @@
-# Tema (topic)
+# Cola de eventos (topic)
 
 Una cola de eventos, como en Kafka: en qué partición está cada evento, y hasta dónde leyó cada grupo. Úsalo para explicar el orden, las claves y el atraso.
 
-- [Un tema](#un-tema)
-- [Las líneas](#las-líneas)
+- [Un primer tema](#un-primer-tema)
+- [Líneas de un tema](#líneas-de-un-tema)
 - [Claves y particiones](#claves-y-particiones)
 - [Grupos que se detienen](#grupos-que-se-detienen)
 - [Trampas](#trampas)
 
-## Un tema
+## Un primer tema
 
 ```oak
-topic pedidos "Pedidos" format 3
+topic pedidos "Pedidos" format 4
 partitions 3 [key: cliente]
 event Ana "creado" [partition: 0, offset: 0]
 event Beto "creado" [partition: 1, offset: 0]
@@ -23,11 +23,11 @@ group reportes "Reportes" [committed: [1, 0, 1]]
 
 ![Tres particiones con sus eventos, y dos grupos; los reportes van dos eventos atrás](../../images/es/type-topic.svg)
 
-## Las líneas
+## Líneas de un tema
 
 | Línea | Qué es |
 |---|---|
-| `topic id "Título" format 3` | la primera línea |
+| `topic id "Título" format 4` | la primera línea; necesita `format 3` o superior |
 | `partitions 3 [key: cliente]` | cuántas hay, y qué significa la clave |
 | `event Ana "creado" [partition: 0, offset: 1]` | un evento: su clave, su texto y, si quieres, su lugar |
 | `group correo "Correo" [committed: [2, 1, 1]]` | quién lee, y el próximo evento que va a leer en cada partición |
@@ -52,7 +52,7 @@ group reportes "Reportes" [committed: [1, 0, 1]]
 Un grupo puede detenerse y volver. Mientras está apagado, se atrasa; después lee todo lo que le faltó. La tabla bajo las particiones cuenta el atraso.
 
 ```oak animated
-topic pedidos "Pedidos" format 3
+topic pedidos "Pedidos" format 4
 partitions 3 [key: cliente]
 event Ana "creado"
 event Beto "creado"
@@ -77,7 +77,7 @@ animate
 - Una partición se cuenta desde 0. Un tema acepta hasta 12 particiones, 200 eventos y 6 grupos.
 
 ```oak invalid
-topic pedidos "Pedidos" format 3
+topic pedidos "Pedidos" format 4
 partitions 2
 event Ana "creado" [partition: 2]
 ```

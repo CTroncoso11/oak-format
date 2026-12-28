@@ -2,7 +2,7 @@
 
 Eleven finished looks. Take one, change the boxes, and keep the lines above them.
 
-- [Which one to choose](#which-one-to-choose)
+- [Which look to choose](#which-look-to-choose)
 - [Corporate](#corporate)
 - [Blueprint](#blueprint)
 - [Soft pastel](#soft-pastel)
@@ -20,7 +20,7 @@ All of them are built in the same way. First come the lines `color` and `style`,
 
 They all say `format 4`, for the [chains, templates and styles based on others](format4.md) that some of them use. `iconColor brand` gives each logo its own colours, and it is not part of the look: take it out if you want all the icons in one colour.
 
-## Which one to choose
+## Which look to choose
 
 The same three boxes in each look, so you compare only the look. Press a picture to go to its code.
 
@@ -36,7 +36,7 @@ The same three boxes in each look, so you compare only the look. Press a picture
 | [![Critical path look: two orange boxes joined by a thick orange line, and the rest in grey](../images/en/thumb-look-path.svg)](#the-critical-path) | [The critical path](#the-critical-path) | make people look at one thing |
 | [![Today and tomorrow look: the old box in grey dashes and the new one in green](../images/en/thumb-look-before-after.svg)](#today-and-tomorrow) | [Today and tomorrow](#today-and-tomorrow) | ask for a change |
 | [![Glass look: see-through boxes over a gradient from violet to green blue](../images/en/thumb-look-glass.svg)](#glass) | [Glass](#glass) | make a cover, or the first picture of a page |
-| [![Tables look: each table has the head in the colour of its subject](../images/en/thumb-look-tables.svg)](#tables-by-subject) | [Tables by subject](#tables-by-subject) | show a database with many tables |
+| [![Tables look: each table has the header in the colour of its subject](../images/en/thumb-look-tables.svg)](#tables-by-subject) | [Tables by subject](#tables-by-subject) | show a database with many tables |
 
 These looks have their own colours, so they are drawn the same on a light page and on a dark one. Only the paper, the zones, the rows of a table and the names of the arrows change. The one that is made for dark paper is Dark night. Any other can have [two tones, in a package](#put-a-look-in-a-package).
 
@@ -82,8 +82,8 @@ orders -> cache : reads
 Three parts keep the colours of Oak, because no field changes them:
 
 - **The text of an arrow** has the colour of the theme. If it is not good beside your brand, take the text out, or write it with a [free shape](shapes-and-comments.md#free-shapes) `text`.
-- **The head of a zone** is sand. With `[kind: boundary]`, as here, the zone is only a grey dashed line.
-- **The ground of an icon of Oak**, such as `payment`, is peach. [An icon of your own](icons.md#your-own-icons) has no ground and keeps its colours.
+- **The header of a zone** is sand. With `[kind: boundary]`, as here, the zone is only a grey dashed line.
+- **The background of an icon of Oak**, such as `payment`, is peach. [An icon of your own](icons.md#your-own-icons) has no background and keeps its colours.
 
 ## Blueprint
 
@@ -156,6 +156,12 @@ ok -> help : no [exit: bottom, enter: left]
 
 Use it on a dark page, on a screen on the wall or in a talk in a dark room. The light around each box is a shadow with a colour and without a place: `shadowX` and `shadowY` are 0.
 
+**It needs the dark theme, and the theme is not in the text.** You set it where you draw:
+
+- in code, `render(text, { theme: 'dark' })`, and the same in `mount`;
+- in a page, `<oak-diagram theme="dark">` or `<pre class="oak" data-theme="dark">`;
+- in the editor, choose `Dark` in `Theme` when you export. The canvas of the editor always has light paper.
+
 ```oak theme=dark
 architecture right format 4
 iconColor brand
@@ -186,7 +192,7 @@ detect -> screen
 
 ![Dark blue boxes with turquoise, violet and coral light around them, and a bright line from the cameras to the alarm](../images/en/looks-night.svg)
 
-Draw it with `theme: 'dark'`. The names of the connections take the colour of the theme and not one of yours, so here the thick line tells the way.
+The names of the connections take the colour of the theme and not one of yours, so here the thick line tells the way.
 
 ## Hand-drawn sketch
 
@@ -309,7 +315,7 @@ The whole way is one line of the text, because a [chain](format4.md#chains) give
 
 ## Today and tomorrow
 
-Use it to ask for a change: what goes away and what comes, in one picture, with the same start and the same end. Grey dashes for the old thing and green for the new one.
+Use it to ask for a change: what disappears and what appears, in one picture, with the same start and the same end. Grey dashes for the old thing and green for the new one.
 
 ```oak
 architecture right format 4
@@ -339,7 +345,7 @@ svc -> db : 2 seconds [class: comes]
 
 ![The shops and the stock joined by two ways: above, a grey one with dashes that takes 8 hours; below, a thick green one that takes 2 seconds](../images/en/looks-before-after.svg)
 
-Write the number that changes on both ways, here the time. To make the old way go out and the new one come in, see [Transitions](transitions.md).
+Write the number that changes on both ways, here the time. To make the old way disappear and the new one appear, see [Transitions](transitions.md).
 
 ## Glass
 
@@ -410,7 +416,7 @@ orders ||--|{ items : has
 product ||--o{ items : is in
 ```
 
-![Four tables: the head of the customer is purple, those of the order and the item are blue, and the one of the product is green](../images/en/looks-tables.svg)
+![Four tables: the header of the customer is purple, those of the order and the item are blue, and the one of the product is green](../images/en/looks-tables.svg)
 
 The same styles work in [class](types/class.md), where `fill` paints the name of the class.
 

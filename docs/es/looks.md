@@ -2,7 +2,7 @@
 
 Once aspectos terminados. Toma uno, cambia las cajas y deja las líneas de arriba.
 
-- [Cuál elegir](#cuál-elegir)
+- [Qué aspecto elegir](#qué-aspecto-elegir)
 - [Corporativo](#corporativo)
 - [Plano técnico](#plano-técnico)
 - [Pastel suave](#pastel-suave)
@@ -20,7 +20,7 @@ Todos están hechos igual. Primero van las líneas `color` y `style`, y después
 
 Todos dicen `format 4`, por las [cadenas, plantillas y estilos basados en otros](format4.md) que usan algunos. `iconColor brand` da a cada logo sus propios colores, y no es parte del aspecto: quítalo si quieres todos los íconos de un solo color.
 
-## Cuál elegir
+## Qué aspecto elegir
 
 Las mismas tres cajas en cada aspecto, así comparas solo el aspecto. Toca un dibujo para ir a su código.
 
@@ -36,7 +36,7 @@ Las mismas tres cajas en cada aspecto, así comparas solo el aspecto. Toca un di
 | [![Aspecto de camino crítico: dos cajas naranjas unidas por una línea naranja gruesa, y el resto en gris](../images/es/thumb-look-path.svg)](#el-camino-crítico) | [El camino crítico](#el-camino-crítico) | que la gente mire una sola cosa |
 | [![Aspecto de hoy y mañana: la caja vieja en guiones grises y la nueva en verde](../images/es/thumb-look-before-after.svg)](#hoy-y-mañana) | [Hoy y mañana](#hoy-y-mañana) | pedir un cambio |
 | [![Aspecto de vidrio: cajas transparentes sobre un degradado de violeta a verde azulado](../images/es/thumb-look-glass.svg)](#vidrio) | [Vidrio](#vidrio) | hacer una portada, o el primer dibujo de una página |
-| [![Aspecto de tablas: cada tabla tiene la cabecera del color de su tema](../images/es/thumb-look-tables.svg)](#tablas-por-tema) | [Tablas por tema](#tablas-por-tema) | mostrar una base de datos con muchas tablas |
+| [![Aspecto de tablas: cada tabla tiene el encabezado del color de su tema](../images/es/thumb-look-tables.svg)](#tablas-por-tema) | [Tablas por tema](#tablas-por-tema) | mostrar una base de datos con muchas tablas |
 
 Estos aspectos tienen colores propios, así que se dibujan igual en una página clara y en una oscura. Solo cambian el papel, las zonas, las filas de una tabla y los nombres de las flechas. El que está hecho para papel oscuro es Noche oscura. Cualquier otro puede tener [dos tonos, en un paquete](#pon-un-aspecto-en-un-paquete).
 
@@ -82,7 +82,7 @@ orders -> cache : lee
 Tres partes conservan los colores de Oak, porque ningún campo los cambia:
 
 - **El texto de una flecha** tiene el color del tema. Si no queda bien junto a tu marca, quita el texto, o escríbelo con una [forma libre](shapes-and-comments.md#formas-libres) `text`.
-- **La cabecera de una zona** es color arena. Con `[kind: boundary]`, como aquí, la zona es solo una línea gris de guiones.
+- **El encabezado de una zona** es color arena. Con `[kind: boundary]`, como aquí, la zona es solo una línea gris de guiones.
 - **El fondo de un ícono de Oak**, como `payment`, es color durazno. [Un ícono tuyo](icons.md#tus-propios-íconos) no tiene fondo y conserva sus colores.
 
 ## Plano técnico
@@ -156,6 +156,12 @@ ok -> help : no [exit: bottom, enter: left]
 
 Úsalo en una página oscura, en una pantalla en la pared o en una charla con la sala a oscuras. La luz alrededor de cada caja es una sombra con color y sin moverse: `shadowX` y `shadowY` son 0.
 
+**Necesita el tema oscuro, y el tema no va en el texto.** Lo pones donde dibujas:
+
+- en código, `render(texto, { theme: 'dark' })`, y lo mismo en `mount`;
+- en una página, `<oak-diagram theme="dark">` o `<pre class="oak" data-theme="dark">`;
+- en el editor, elige `Oscuro` en `Tema` cuando exportas. El lienzo del editor siempre tiene papel claro.
+
 ```oak theme=dark
 architecture right format 4
 iconColor brand
@@ -186,7 +192,7 @@ detect -> screen
 
 ![Cajas azul oscuro con luz turquesa, violeta y coral alrededor, y una línea brillante desde las cámaras hasta la alarma](../images/es/looks-night.svg)
 
-Dibújalo con `theme: 'dark'`. Los nombres de las conexiones toman el color del tema y no uno tuyo, así que aquí el camino lo cuenta la línea gruesa.
+Los nombres de las conexiones toman el color del tema y no uno tuyo, así que aquí el camino lo cuenta la línea gruesa.
 
 ## Boceto a mano
 
@@ -309,7 +315,7 @@ Todo el camino es una sola línea del texto, porque una [cadena](format4.md#cade
 
 ## Hoy y mañana
 
-Úsalo para pedir un cambio: lo que se va y lo que llega, en un solo dibujo, con el mismo comienzo y el mismo final. Guiones grises para lo viejo y verde para lo nuevo.
+Úsalo para pedir un cambio: lo que desaparece y lo que aparece, en un solo dibujo, con el mismo comienzo y el mismo final. Guiones grises para lo viejo y verde para lo nuevo.
 
 ```oak
 architecture right format 4
@@ -339,7 +345,7 @@ svc -> db : 2 segundos [class: entra]
 
 ![Las tiendas y el stock unidos por dos caminos: arriba, uno gris de guiones que tarda 8 horas; abajo, uno verde y grueso que tarda 2 segundos](../images/es/looks-before-after.svg)
 
-Escribe en los dos caminos el número que cambia, aquí el tiempo. Para que salga el camino viejo y entre el nuevo, mira [Transiciones](transitions.md).
+Escribe en los dos caminos el número que cambia, aquí el tiempo. Para que desaparezca el camino viejo y aparezca el nuevo, mira [Transiciones](transitions.md).
 
 ## Vidrio
 
@@ -410,7 +416,7 @@ pedido ||--|{ detalle : tiene
 producto ||--o{ detalle : está en
 ```
 
-![Cuatro tablas: la cabeza del cliente es morada, las del pedido y el detalle son azules, y la del producto es verde](../images/es/looks-tables.svg)
+![Cuatro tablas: el encabezado del cliente es morado, los del pedido y el detalle son azules, y el del producto es verde](../images/es/looks-tables.svg)
 
 Los mismos estilos sirven en [class](types/class.md), donde `fill` pinta el nombre de la clase.
 

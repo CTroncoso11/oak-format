@@ -21,7 +21,7 @@ Write the diagram in a block marked `oak`:
 
 ````markdown
 ```oak
-flow right
+flow right format 4
 draft "Draft"
 post "Published"
 draft -> post
@@ -121,7 +121,7 @@ export const text = stringify({
 The result is this text:
 
 ```oak
-architecture right
+architecture right format 4
 
 web "Web shop"
 api "Orders \"v2\""
@@ -136,7 +136,7 @@ To learn the shape of the object for any diagram, write a small example and look
 ## Draw while a person writes
 
 ```html
-<textarea id="text" rows="8">flow right
+<textarea id="text" rows="8">flow right format 4
 a "Order"
 b "Paid"
 a -> b</textarea>
@@ -201,7 +201,7 @@ The SVG has its styles inside, so it works in an `<img>` and in a README. For a 
 Give each step a text and each arrow a dot:
 
 ```oak animated
-architecture right
+architecture right format 4
 web "Web" [tech: react]
 api "Orders" [tech: nestjs]
 db "Data" [tech: postgres]
@@ -224,10 +224,10 @@ animate walkthrough
 
 ## Send an order as a packet
 
-In the recipe above, the arrows move. Here something travels: the order goes, the receipt comes back, and then three boxes leave.
+In the recipe above, the arrows move. Here something travels: the order goes, the receipt comes back, and then three boxes travel.
 
 ```oak animated
-architecture right format 2
+architecture right format 4
 
 packet order "Order" [shape: pill, color: amber, size: 20]
 packet receipt "Paid" [shape: pill, color: green, size: 20]
@@ -252,7 +252,7 @@ animate scene
     send order orders -> bank
       send receipt bank -> orders [delay: 300ms]
         set orders [stroke: green, weight: 3]
-  step : "3. Three boxes leave" hold 4s
+  step : "3. Three boxes travel" hold 4s
     send parcel orders -> store [count: 3, every: 400ms]
       play beat on store
 ```
@@ -263,10 +263,10 @@ To make it yours, change the boxes first, then the names in each `send`. Two pie
 
 ## Show an alarm that pulses
 
-A shadow that grows and goes away looks like an alarm. It pulses four times, a warning goes to the person on call, and then everything is calm:
+A shadow that grows and disappears looks like an alarm. It pulses four times, a warning goes to the person on call, and then everything is calm:
 
 ```oak animated
-architecture right format 2
+architecture right format 4
 
 motion alarm 800ms
   at 0% [shadowColor: red, shadowX: 0, shadowY: 0, shadowBlur: 0, shadowOpacity: 0.9]
@@ -300,7 +300,7 @@ A person who asks for less motion does not see the alarm. If the danger is in th
 
 ## Change a version without a cut
 
-A release, told in four steps. The new version comes in with [your own transition](transitions.md#your-own-transition), an [effect](effects.md) says that it is well, and the old one goes away with the same transition backwards. The look is in three `style` lines.
+A release, told in four steps. The new version appears with [your own transition](transitions.md#your-own-transition), an [effect](effects.md) says that it is well, and the old one disappears with the same transition backwards. The look is in three `style` lines.
 
 ```oak animated
 architecture right format 4
@@ -340,13 +340,13 @@ animate scene
   step : "The first visit goes well" hold 2500ms
     send visit users -> lb -> v2 -> db [over: 1600ms]
       run healthy on v2
-  step : "Version 1.8 leaves" hold 5s
+  step : "Version 1.8 disappears" hold 5s
     hide lb -> v1, v1 -> db [with: draw]
     hide v1 [with: rise, delay: 300ms]
       send visit users -> lb -> v2 -> db [count: 3, every: 300ms, over: 1600ms]
 ```
 
-![Visits go to version 1.8 of a shop; version 2.0 rises beside it, throws stars and rings when the first visit arrives, and then version 1.8 goes away](../images/en/recipes-release.svg)
+![Visits go to version 1.8 of a shop; version 2.0 rises beside it, throws stars and rings when the first visit arrives, and then version 1.8 disappears](../images/en/recipes-release.svg)
 
 - The new box and its arrows are hidden at the start, because their first action is `show`.
 - To use it again, change the names of the boxes. The transition and the effect stay the same.
@@ -439,7 +439,7 @@ Give it three things:
 
 ```text
 Answer with one .oak diagram and nothing else.
-The first line is the type.
+The first line is the type, then "format 4": flow right format 4.
 One connection per line, with spaces around the arrow.
 Put every text in quotes. Put colours like "#2f6db5" in quotes.
 Use only the fields in the cheat sheet. Do not write positions.

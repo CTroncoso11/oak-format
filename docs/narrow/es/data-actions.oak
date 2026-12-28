@@ -1,0 +1,23 @@
+# animated
+architecture down format 4
+
+dataset pedidos "Pedidos"
+  columns id number, producto text, total number, estado text
+  row 1001, Zapatillas, 46, pagado
+  row 1002, Polera, 13, pendiente
+  row 1003, Bolso, 30, rechazado
+  row 1004, Gorro, 20, pagado
+
+api "API de pedidos" [tech: nestjs]
+db "Pedidos" [tech: postgres, table: pedidos, show: [id, producto, total, estado], rows: 6]
+api -> db
+shape sales chart "Ventas" [chart: bar, data: pedidos, by: producto, sum: total, width: 340, height: 230] @ 0,420
+
+animate scene
+  step : "select marca algunas filas" hold 2s
+    select pedidos [estado: pagado]
+  step : "delete quita una" hold 2s
+    delete pedidos 1003
+  step : "insert agrega una y update la cambia" hold 3s
+    insert pedidos 1005, Bufanda, 25, pendiente
+      update pedidos 1005 [estado: pagado, total: 40, delay: 600ms]

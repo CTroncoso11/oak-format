@@ -113,26 +113,30 @@ export function examplesOf(page: DocPage, firstLine = 1): OakExample[] {
   });
 }
 
-const THUMBS = 'docs/thumbs';
-
-/** The small drawings of the tables where people choose. Their text is in a file of its own, and the first line can say `# theme=dark`. */
-export const thumbs = (): OakExample[] =>
+/** The diagrams of a folder with a file for each one. The first line can say `# theme=dark animated`. */
+const filesIn = (folder: string, prefix = ''): OakExample[] =>
   (['en', 'es'] as const).flatMap((lang) =>
-    readdirSync(join(ROOT, THUMBS, lang))
+    readdirSync(join(ROOT, folder, lang))
       .filter((file) => file.endsWith('.oak'))
       .map((file) => {
-        const path = `${THUMBS}/${lang}/${file}`;
+        const path = `${folder}/${lang}/${file}`;
         const text = readFileSync(join(ROOT, path), 'utf8').replaceAll('\r\n', '\n');
         return {
           page: { path, lang, markdown: text },
           line: 1,
           text,
           theme: /^#.*\btheme=dark\b/.test(text) ? 'dark' : 'light',
-          animated: false,
-          picture: join(ROOT, `docs/images/${lang}/thumb-${file.replace(/\.oak$/, '.svg')}`),
+          animated: /^#.*\banimated\b/.test(text),
+          picture: join(ROOT, `docs/images/${lang}/${prefix}${file.replace(/\.oak$/, '.svg')}`),
         };
       }),
   );
+
+/** The small drawings of the tables where people choose. */
+export const thumbs = (): OakExample[] => filesIn('docs/thumbs', 'thumb-');
+
+/** The version for a phone of a picture of the guide, with its name, when its own text cannot simply go from top to bottom. The site draws it. */
+export const narrows = (): OakExample[] => filesIn('docs/narrow');
 
 export const nameOf = ({ page, line }: OakExample): string => `${page.path}:${line}`;
 

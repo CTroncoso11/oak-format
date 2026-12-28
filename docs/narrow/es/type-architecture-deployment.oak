@@ -1,0 +1,15 @@
+architecture down format 4
+iconColor brand
+
+zone phone "Teléfono del comprador" [kind: deployment-node, note: "iOS o Android"]
+  app "App del comprador" [tech: mobile, w: 280]
+zone cloud "Región de la nube" [kind: deployment-node]
+  zone run "Servidor de apps" [kind: deployment-node, note: "3 copias"]
+    api "API de pedidos" [tech: nestjs, box3d, w: 280]
+  zone data "Servidor de base de datos" [kind: deployment-node]
+    db "Pedidos" [tech: postgres, box3d, w: 280]
+    copy "Copia de lectura" [tech: postgres, variant: prop, box3d, w: 280]
+
+app -> api : HTTPS
+api -> db : escribe
+db -> copy : replica [async]

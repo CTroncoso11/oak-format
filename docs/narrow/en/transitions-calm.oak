@@ -1,0 +1,44 @@
+# animated
+architecture down format 4
+
+transition rise 500ms
+  at 0% [y: 36, opacity: 0]
+  at 100% [y: 0, ease: out]
+transition drop 600ms
+  at 0% [y: -44, opacity: 0]
+  at 70% [y: 5, opacity: 1]
+transition glide 550ms
+  at 0% [x: -60, opacity: 0, blur: 5]
+  at 100% [x: 0, blur: 0, ease: out]
+transition focus 700ms
+  at 0% [scale: 1.08, opacity: 0, blur: 12]
+transition settle 650ms
+  at 0% [scale: 0.9, opacity: 0]
+  at 60% [scale: 1.04, opacity: 1]
+transition unfold 500ms
+  at 0% [scaleY: 0, opacity: 0]
+  at 75% [scaleY: 1.06, opacity: 1]
+
+style .calm [radius: 14, shadow: soft, fill: "#e0f2fe", stroke: blue]
+zone calm "Calm"
+  a "rise" [lines: ["from below"], class: calm] @ 20,60
+  b "drop" [lines: ["falls and stops"], class: calm] @ 200,60
+  c "glide" [lines: ["from a side, blurred"], class: calm] @ 200,170
+  d "focus" [lines: ["from a blur"], class: calm] @ 20,170
+  e "settle" [lines: ["a soft arrival"], class: calm] @ 20,280
+  f "unfold" [lines: ["opens like a blind"], class: calm] @ 200,280
+
+animate scene
+  step hold 10s
+    hide a [with: rise, over: 600ms]
+      show a [with: rise, over: 900ms]
+    hide b [with: drop, over: 600ms, delay: 600ms]
+      show b [with: drop, over: 900ms]
+    hide c [with: glide, over: 600ms, delay: 1200ms]
+      show c [with: glide, over: 900ms]
+    hide d [with: focus, over: 600ms, delay: 1800ms]
+      show d [with: focus, over: 900ms]
+    hide e [with: settle, over: 600ms, delay: 2400ms]
+      show e [with: settle, over: 900ms]
+    hide f [with: unfold, over: 600ms, delay: 3000ms]
+      show f [with: unfold, over: 900ms]

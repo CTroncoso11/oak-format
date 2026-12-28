@@ -1,0 +1,23 @@
+# animated
+architecture down format 4
+
+dataset orders "Orders"
+  columns id number, product text, total number, state text
+  row 1001, Shoes, 46, paid
+  row 1002, Shirt, 13, pending
+  row 1003, Bag, 30, refused
+  row 1004, Hat, 20, paid
+
+api "Orders API" [tech: nestjs]
+db "Orders" [tech: postgres, table: orders, show: [id, product, total, state], rows: 6]
+api -> db
+shape sales chart "Sales" [chart: bar, data: orders, by: product, sum: total, width: 340, height: 230] @ 0,420
+
+animate scene
+  step : "select marks some rows" hold 2s
+    select orders [state: paid]
+  step : "delete takes one away" hold 2s
+    delete orders 1003
+  step : "insert adds one, and update changes it" hold 3s
+    insert orders 1005, Scarf, 25, pending
+      update orders 1005 [state: paid, total: 40, delay: 600ms]

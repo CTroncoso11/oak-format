@@ -1,0 +1,38 @@
+# animated
+architecture down format 4
+
+package acme/senales 1 [title: "Señales", author: "Acme", license: "MIT"]
+  motion pulso 900ms [ripple: 2]
+    at 40% [scale: 1.06]
+  transition llegar 500ms
+    at 0% [y: 30, opacity: 0, blur: 3]
+  effect bien target
+    play pulso on target
+    set target [fill: "#e4f3e9", stroke: green, weight: 3]
+  effect caida target
+    set target [fill: "#fdecec", stroke: red, weight: 3, opacity: 0.6, over: 500ms]
+
+style node [radius: 12, shadow: soft]
+style edge [weight: 2]
+entrada "Entrada" [w: 85] @ 0,120
+una "Copia 1" [stroke: green, w: 85] @ 125,0
+dos "Copia 2" [stroke: green, w: 85] @ 125,120
+tres "Copia 3" [stroke: green, w: 85] @ 125,240
+db "Pedidos" [w: 85] @ 250,120
+entrada -> una
+entrada -> dos
+entrada -> tres
+una -> db
+dos -> db
+tres -> db
+
+animate scene
+  step : "Dos copias funcionan" hold 2200ms
+    run bien on una
+    run bien on dos
+  step : "Una se cae" hold 2200ms
+    run senales.caida on dos
+  step : "Otra toma su lugar" hold 4s
+    show tres [with: llegar]
+      show entrada -> tres, tres -> db [with: draw]
+        run bien on tres

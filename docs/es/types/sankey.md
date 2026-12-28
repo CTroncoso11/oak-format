@@ -1,18 +1,18 @@
-# Sankey
+# Cantidades repartidas (sankey)
 
 Cómo se reparte una cantidad de una etapa a la siguiente. Mientras más ancha la banda, más grande la cantidad. Úsalo para dinero, visitas, pedidos o energía que se divide y se junta.
 
-- [Por dónde pasan los pedidos](#por-dónde-pasan-los-pedidos)
+- [Un primer sankey](#un-primer-sankey)
 - [Etapas y cantidades](#etapas-y-cantidades)
 - [Colores y dirección](#colores-y-dirección)
 - [Desde datos](#desde-datos)
-- [Reprodúcelo](#reprodúcelo)
+- [Anima el flujo](#anima-el-flujo)
 - [Trampas](#trampas)
 
-## Por dónde pasan los pedidos
+## Un primer sankey
 
 ```oak
-sankey right format 3
+sankey right format 4
 title "Por dónde pasan los pedidos"
 unit "$"
 web "Web"
@@ -36,7 +36,7 @@ transferencia -> rechazado : 40
 
 | Línea | Qué es |
 |---|---|
-| `sankey right format 3` | la primera línea; `right` o `down` |
+| `sankey right format 4` | la primera línea; `right` o `down`. Necesita `format 3` o superior |
 | `id "Título" [color: green]` | una etapa |
 | `a -> b : 420` | una cantidad de una etapa a otra; mayor que 0 |
 | `unit "$"` | se escribe con cada número |
@@ -48,7 +48,7 @@ Cada etapa muestra su cantidad y su parte del total.
 `color` acepta `teal`, `green`, `amber`, `red`, `gray`, `blue` o `"#rrggbb"`. `down` dibuja el flujo de arriba abajo.
 
 ```oak
-sankey down format 3
+sankey down format 4
 unit "k€"
 sales "Ventas" [color: blue]
 web "Web" [color: "#7b4fc9"]
@@ -68,7 +68,7 @@ sales -> profit : 30
 Una [tabla de datos](../data.md#una-tabla-de-datos) puede dar las bandas. `steps` tiene la columna de cada etapa, y las columnas pasan a ser títulos.
 
 ```oak
-sankey right format 3
+sankey right format 4
 dataset pedidos "Pedidos"
   columns id number, ciudad text, pago text, estado text, total number
   row 1001, Santiago, Tarjeta, pagado, 46
@@ -87,10 +87,10 @@ data pedidos [steps: [ciudad, pago, estado], sum: total, color: estado]
 
 Con `data`, no escribes etapas ni conexiones a mano.
 
-## Reprodúcelo
+## Anima el flujo
 
 ```oak animated
-sankey right format 3
+sankey right format 4
 unit "$"
 web "Web"
 tarjeta "Tarjeta"
@@ -107,11 +107,11 @@ animate build 6s
 
 ## Trampas
 
-- La primera línea siempre lleva `format 3`.
+- La primera línea necesita `format 3` o superior.
 - Las bandas no pueden dar la vuelta.
 
 ```oak invalid
-sankey right format 3
+sankey right format 4
 a "Web"
 b "Tarjeta"
 a -> b : 3

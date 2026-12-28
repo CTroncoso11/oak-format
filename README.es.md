@@ -11,7 +11,7 @@ Esa imagen es [un archivo de texto](https://github.com/CTroncoso11/oak-format/bl
 Escribes esto, y obtienes la imagen de abajo:
 
 ```oak
-architecture right
+architecture right format 4
 iconColor brand
 
 zone shop "Tienda en línea"
@@ -32,7 +32,7 @@ Nunca dices dónde va cada cosa. El motor las coloca.
 Y un diagrama puede mostrar lo que pasa. Aquí un pedido viaja al banco, y la respuesta vuelve:
 
 ```oak animated
-architecture right format 2
+architecture right format 4
 
 packet pedido "Pedido" [color: amber, shape: pill, size: 20]
 packet pagado "Pagado" [color: green, shape: pill, size: 20]
@@ -51,7 +51,7 @@ animate
 
 ![Una etiqueta que dice Pedido viaja de la tienda al banco, el banco se pone verde, y una etiqueta que dice Pagado vuelve](https://openarchkit.dev/docs/images/es/readme-packet.svg)
 
-En tu página espera su botón de reproducir. Para que empiece de inmediato, escribe `<pre class="oak" data-animated>`. En código es `render(texto, { animated: true })`. Más en [Reprodúcela](https://openarchkit.dev/es/docs/animation/#reprodúcela).
+En tu página espera su botón de reproducir. Para que empiece de inmediato, escribe `<pre class="oak" data-animated>`. En código es `render(texto, { animated: true })`. Más en [Reprodúcela](https://openarchkit.dev/es/docs/animation/#reproduce-y-detén-una-animación).
 
 ## Galería
 
@@ -65,9 +65,9 @@ Todos son texto, y casi todos se mueven. Copia uno y cámbialo. Están en inglé
 
 ![Un pedido se paga y se prepara, y tres cajas viajan en camión a una casa](https://raw.githubusercontent.com/CTroncoso11/oak-format/main/gallery/parcel.svg)
 
-**Una versión nueva, sin cortes.** Las piezas aparecen, toman el tráfico y se van. [Texto](https://github.com/CTroncoso11/oak-format/blob/main/gallery/deploy.oak)
+**Una versión nueva, sin cortes.** Las piezas aparecen, toman el tráfico y desaparecen. [Texto](https://github.com/CTroncoso11/oak-format/blob/main/gallery/deploy.oak)
 
-![La versión 2 aparece junto a la 1, toma su tráfico, y la versión 1 se va](https://raw.githubusercontent.com/CTroncoso11/oak-format/main/gallery/deploy.svg)
+![La versión 2 aparece junto a la 1, toma su tráfico, y la versión 1 desaparece](https://raw.githubusercontent.com/CTroncoso11/oak-format/main/gallery/deploy.svg)
 
 **Lo que lleva cada mensaje.** Una persona abre un mensaje y lee su JSON, su SQL o su XML. [Texto](https://github.com/CTroncoso11/oak-format/blob/main/gallery/payment.oak)
 
@@ -115,7 +115,7 @@ Para una página sin herramientas, copia la carpeta `node_modules/oak-format/dis
 <html lang="es">
   <meta charset="utf-8">
   <pre class="oak">
-flow right
+flow right format 4
 order "Tomar el pedido"
 pay "Cobrar la tarjeta"
 order -> pay
@@ -131,7 +131,7 @@ En código:
 ```ts
 import { render } from 'oak-format';
 
-const { svg } = await render(`flow right
+const { svg } = await render(`flow right format 4
 order "Tomar el pedido"
 pay "Cobrar la tarjeta"
 order -> pay`);
@@ -158,12 +158,12 @@ Todos pueden aparecer [paso a paso](https://openarchkit.dev/es/docs/animation/),
 | En el archivo | En tu página |
 |---|---|
 | [`on tap api`](https://openarchkit.dev/es/docs/interaction/#toca-una-pieza) | un toque, un clic o Enter sobre la pieza muestra lo que hace |
-| [`scenario`](https://openarchkit.dev/es/docs/interaction/#escenarios) | una persona elige un caso y ve si termina como se esperaba |
+| [`scenario`](https://openarchkit.dev/es/docs/interaction/#escenarios-varias-historias) | una persona elige un caso y ve si termina como se esperaba |
 | [`body`](https://openarchkit.dev/es/docs/interaction/#cuerpos-lo-que-lleva-un-mensaje) | un toque en la flecha abre el JSON, el SQL o el CSV como texto, árbol o tabla; los valores privados son `•••` |
 | [`heat … time`](https://openarchkit.dev/es/docs/data/#un-mapa-de-calor) | un deslizador va de un momento a otro |
 | [`dataset`](https://openarchkit.dev/es/docs/data/) | tablas vivas, gráficos y medidores cambian mientras corre la escena |
 
-Necesitan `format 3` en la primera línea. Su código se carga solo con el primer diagrama que los usa.
+Necesitan `format 3` o superior en la primera línea. Su código se carga solo con el primer diagrama que los usa.
 
 ## Compilar y probar
 
@@ -185,17 +185,17 @@ npm run check
 - [El lenguaje .oak](https://openarchkit.dev/es/docs/language/), paso a paso
 - [Formato 4](https://openarchkit.dev/es/docs/format4/): valores, plantillas, cadenas y paquetes
 - [Efectos, transiciones y estallidos](https://openarchkit.dev/es/docs/effects/)
-- [Paquetes, `.oakpack` y quién gana](https://openarchkit.dev/es/docs/packages/)
+- [Paquetes](https://openarchkit.dev/es/docs/packages/)
 - [Datos](https://openarchkit.dev/es/docs/data/), y [toques, escenarios y cuerpos](https://openarchkit.dev/es/docs/interaction/)
 - [Hoja de referencia](https://openarchkit.dev/es/docs/cheat-sheet/): el lenguaje en una página
 - [Recetas](https://openarchkit.dev/es/docs/recipes/): sitios Markdown, CI, tus propios datos, archivos SVG, un camino paso a paso, agentes de IA
 - [Referencia de la API](https://openarchkit.dev/es/docs/api/)
-- [Límites y errores comunes](https://openarchkit.dev/es/docs/limits/)
+- [Límites y errores](https://openarchkit.dev/es/docs/limits/)
 - [Todo lo demás](https://openarchkit.dev/es/docs/)
 
 ## Licencia
 
-oak-format es de código abierto, con la licencia [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0): úsalo, cámbialo y ponlo en tus productos, también en los que vendes. Si le das una copia a otras personas, deja los archivos `LICENSE` y `NOTICE`, y di qué cambiaste. Tus diagramas son tuyos y no necesitan ningún aviso.
+oak-format es de código abierto, con la licencia [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0): úsalo, cámbialo y ponlo en tus productos, también en los que vendes. Si le das una copia a otras personas, deja los archivos `LICENSE` y `NOTICE`, y di qué cambiaste. Tus diagramas son tuyos y no necesitan atribución.
 
 El editor de [Oak](https://openarchkit.dev) es otro programa, open-arch-kit, con la licencia PolyForm Shield 1.0.0. Vive en otro repositorio.
 

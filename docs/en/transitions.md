@@ -1,31 +1,31 @@
 # Transitions
 
-How a piece comes in, and how it goes out.
+How a piece appears, and how it disappears.
 
-| Which page do I need? | I want… |
+| I want… | Page |
 |---|---|
-| [Animation](animation.md) | a ready movement for the whole drawing |
-| **Transitions** | to choose how a piece comes in or goes out |
-| [Effects](effects.md) | a piece that says something: success, error, alarm |
-| [Scenes](scenes.md) | to decide each step: packets, texts and camera |
+| a ready movement for the whole drawing | [Animation](animation.md) |
+| a piece that appears or disappears | **Transitions** |
+| a piece that says something: success, error, alarm | [Effects](effects.md) |
+| to decide each step: packets, texts and camera | [Scenes](scenes.md) |
 
-Oak has seven ready ones, and with `format 4` you make your own.
+Oak has seven ready transitions, and with `format 4` you make your own.
 
-- [The shortest one](#the-shortest-one)
-- [The ready ones](#the-ready-ones)
-- [How long and how soft](#how-long-and-how-soft)
-- [One behind another](#one-behind-another)
-- [One goes out and another comes in](#one-goes-out-and-another-comes-in)
+- [The shortest transition](#the-shortest-transition)
+- [Seven ready transitions](#seven-ready-transitions)
+- [Time and easing](#time-and-easing)
+- [One piece after another](#one-piece-after-another)
+- [Change one piece for another](#change-one-piece-for-another)
 - [Your own transition](#your-own-transition)
-- [Twelve to copy](#twelve-to-copy)
-- [What each piece can do](#what-each-piece-can-do)
-- [From one page to another](#from-one-page-to-another)
+- [Twelve transitions to copy](#twelve-transitions-to-copy)
+- [Transitions for each kind of piece](#transitions-for-each-kind-of-piece)
+- [Transitions between pages](#transitions-between-pages)
 - [Limits and traps](#limits-and-traps)
 
-## The shortest one
+## The shortest transition
 
 ```oak animated
-architecture right format 2
+architecture right format 4
 shop "Shop" [tech: react]
 api "Orders" [tech: nestjs, fill: "#e4f3e9", stroke: green]
 shop -> api
@@ -37,16 +37,16 @@ animate
 
 ![A shop; an arrow is drawn from it, and at its end a green orders service grows from its centre](../images/en/transitions-first.svg)
 
-`show` brings a piece, and `with` says how. `show api [with: grow]` is all that you need. The line above it brings the arrow, because an arrow does not wait for its box. More indentation means “after”.
+`show` makes a piece appear, and `with` says how. `show api [with: grow]` is all that you need. The line above it brings the arrow, because an arrow does not wait for its box. More indentation means “after”.
 
-To take a piece away, write `hide` in place of `show`. They are [actions of a step](scenes.md#the-actions-of-a-step), and they need `format 2` at the end of the first line.
+To make a piece disappear, write `hide` in place of `show`. They are [actions of a step](scenes.md#the-actions-of-a-step), and they need `format 2` or higher at the end of the first line.
 
-## The ready ones
+## Seven ready transitions
 
-Each piece goes out and comes in again with the transition that it has as its name, one after another.
+Each piece disappears and appears again with the transition that it has as its name, one after another.
 
 ```oak animated
-architecture right format 2
+architecture right format 4
 
 color sky "#e0f2fe"
 color leaf "#e4f3e9"
@@ -83,9 +83,9 @@ animate scene
       show shop -> bank [with: draw, over: 900ms]
 ```
 
-![Six boxes that go out and come back one after another, each one in its own way, and an arrow between a shop and a bank that goes back and is drawn again](../images/en/transitions.svg)
+![Six boxes that disappear and appear again one after another, each one in its own way, and an arrow between a shop and a bank that goes back and is drawn again](../images/en/transitions.svg)
 
-| `with` | It comes in | It goes out | Good for |
+| `with` | It appears | It disappears | Good for |
 |---|---|---|---|
 | `fade` | little by little | little by little | everything; it is the one without `with` |
 | `grow` | from its centre | to its centre | something new: a copy, an alarm, a note |
@@ -93,12 +93,12 @@ animate scene
 | `slide-left`, `slide-right` | it moves a little to that side | it goes on to the same side | things that follow a path |
 | `slide-up`, `slide-down` | the same, up or down | the same | layers, versions, lists |
 
-A slide says where the piece **goes to**, not where it comes from: `slide-left` comes in from the right.
+A slide says where the piece **goes to**, not where it starts: `slide-left` appears from the right.
 
-## How long and how soft
+## Time and easing
 
 ```oak animated
-flow right format 2
+flow right format 4
 
 style node [radius: 18, textColor: "#ffffff", shadow: soft]
 a "linear" [sub: "always the same speed", fill: "#5a6b6f", stroke: "#5a6b6f", w: 170] @ 0,0
@@ -136,17 +136,17 @@ All six leave together and arrive together. Only the way is different.
 | `delay` | how long it waits before it starts | nothing |
 | `ease` | how it goes: `linear`, `in`, `out`, `smooth`, `back` or four numbers | `smooth` |
 
-- To come in, `out` and `back` look good: the piece is fast at the start and rests at the end. To go out, use `in`.
+- To make a piece appear, `out` and `back` look good: the piece is fast at the start and rests at the end. To make it disappear, use `in`.
 - From 300 to 700 ms is a good time for a box. Below 200 ms people do not see it, and above one second they wait.
 - The four numbers are the ones of `cubic-bezier` in CSS. The first and the third go from 0 to 1. The second and the fourth go from -2 to 3: out of 0 to 1, the piece goes too far and comes back.
 - `ease` works in the same way in `send`, `set` and `camera`, and in the [points of an animation](scenes.md#your-own-animations).
 
-## One behind another
+## One piece after another
 
 An action that is more indented waits for the one above it. Actions with the same indentation start together, and a `delay` makes a cascade.
 
 ```oak animated
-architecture right format 2
+architecture right format 4
 
 style node [radius: 12, shadow: soft]
 style edge [weight: 2, color: blue]
@@ -176,19 +176,19 @@ animate scene
     show sessions [with: slide-right, delay: 700ms]
 ```
 
-![A shop comes in, an arrow is drawn to the API, and then three services come in one behind another, each one with its arrow](../images/en/transitions-cascade.svg)
+![A shop appears, an arrow is drawn to the API, and then three services appear one behind another, each one with its arrow](../images/en/transitions-cascade.svg)
 
 - In the first step each thing waits for the end of the one before.
 - In the second step each arrow starts 200 ms after the one above it, and its box comes when the arrow is almost there.
 - From 100 to 200 ms between two pieces is enough. With many pieces, make it shorter.
 - One line can bring several pieces at once: `show orders, search, sessions [with: grow]`.
 
-## One goes out and another comes in
+## Change one piece for another
 
 Put two pieces in the same place. In one step, hide the first and show the second.
 
 ```oak animated
-architecture right format 2
+architecture right format 4
 
 packet visit [size: 12, color: teal]
 style node [radius: 12, shadow: soft]
@@ -214,7 +214,7 @@ animate scene
     send visit people -> entry -> new [count: 3, every: 400ms]
 ```
 
-![Visits go to the version 1.8 of a shop; the box goes up and away, the box of the version 2.0 comes from below into the same place, and the visits go to it](../images/en/transitions-swap.svg)
+![Visits go to the version 1.8 of a shop; the box goes up and disappears, the box of the version 2.0 appears from below in the same place, and the visits go to it](../images/en/transitions-swap.svg)
 
 - Use the same transition in both, and the eye follows one single movement.
 - A `delay` in the second one lets the first one go away before the texts are one over another.
@@ -248,7 +248,7 @@ animate scene
     hide order [with: settle]
 ```
 
-![Three dashed boxes show the moments of a transition: above, small and turned; a little too far; and in its place. At their side, an order comes in with the three together, and goes out backwards](../images/en/transitions-own.svg)
+![Three dashed boxes show the moments of a transition: above, small and turned; a little too far; and in its place. At their side, an order appears with the three together, and disappears backwards](../images/en/transitions-own.svg)
 
 `transition name time`, and below it one line for each moment: `at 60% [how it is]`.
 
@@ -274,27 +274,33 @@ animate scene
 - The piece always appears little by little too, even if you do not write `opacity`. To see it from the first moment, write `opacity: 1` in `at 0%`.
 - The time goes from `100ms` to `60s`, with up to 20 points. An `over` in the action wins over the time of the transition.
 
-## Twelve to copy
+## Twelve transitions to copy
 
-Copy the lines of the ones that you like. These six are calm, for pieces of every day:
+These six are calm, for pieces of every day. The buttons under the code copy one each. Paste it below the first line of your file, which needs `format 4`.
 
-```oak animated
+```oak animated pieces
 architecture right format 4
 
+# rise: from below
 transition rise 500ms
   at 0% [y: 36, opacity: 0]
   at 100% [y: 0, ease: out]
+# drop: falls and stops
 transition drop 600ms
   at 0% [y: -44, opacity: 0]
   at 70% [y: 5, opacity: 1]
+# glide: from a side, blurred
 transition glide 550ms
   at 0% [x: -60, opacity: 0, blur: 5]
   at 100% [x: 0, blur: 0, ease: out]
+# focus: from a blur
 transition focus 700ms
   at 0% [scale: 1.08, opacity: 0, blur: 12]
+# settle: a soft arrival
 transition settle 650ms
   at 0% [scale: 0.9, opacity: 0]
   at 60% [scale: 1.04, opacity: 1]
+# unfold: opens like a blind
 transition unfold 500ms
   at 0% [scaleY: 0, opacity: 0]
   at 75% [scaleY: 1.06, opacity: 1]
@@ -324,30 +330,36 @@ animate scene
       show f [with: unfold, over: 900ms]
 ```
 
-![Six blue boxes that go out and come back one behind another: from below, falling, from a side, from a blur, growing a little, and opening like a blind](../images/en/transitions-calm.svg)
+![Six blue boxes that disappear and appear again one behind another: from below, falling, from a side, from a blur, growing a little, and opening like a blind](../images/en/transitions-calm.svg)
 
-These six ask for attention. Use one, for the piece that matters:
+And these six ask for attention. Use one, for the piece that matters:
 
-```oak animated
+```oak animated pieces
 architecture right format 4
 
+# tilt: leans and recovers
 transition tilt 700ms
   at 0% [scale: 0.9, rotate: -14, opacity: 0]
   at 60% [scale: 1.03, rotate: 3, opacity: 1]
+# zoom: from far away
 transition zoom 550ms
   at 0% [scale: 0.4, opacity: 0, blur: 8]
   at 70% [scale: 1.06, opacity: 1, blur: 0]
+# flip: turns like a card
 transition flip 650ms
   at 0% [scaleX: -1, opacity: 0]
   at 50% [scaleX: 0, opacity: 1, ease: in]
   at 100% [scaleX: 1, ease: out]
+# spin: half a turn
 transition spin 750ms
   at 0% [rotate: -180, scale: 0, opacity: 0]
+# neon: a lamp that lights up
 transition neon 900ms
   at 0% [opacity: 0, glow: 0]
   at 20% [opacity: 1, glow: 24]
   at 35% [opacity: 0.3, glow: 4]
   at 55% [opacity: 1, glow: 20]
+# stamp: hits the paper
 transition stamp 500ms
   at 0% [scale: 1.5, opacity: 0]
   at 60% [scale: 0.94, opacity: 1, ease: in]
@@ -377,11 +389,11 @@ animate scene
       show f [with: stamp, over: 900ms]
 ```
 
-![Six orange boxes that go out and come back one behind another: leaning, from far away, turning like a card, spinning, blinking like a lamp, and falling like a stamp](../images/en/transitions-strong.svg)
+![Six orange boxes that disappear and appear again one behind another: leaning, from far away, turning like a card, spinning, blinking like a lamp, and falling like a stamp](../images/en/transitions-strong.svg)
 
 To use the same ones in many files, put them in a [package](packages.md).
 
-## What each piece can do
+## Transitions for each kind of piece
 
 ```oak animated
 architecture right format 4
@@ -421,22 +433,22 @@ animate scene
           show why [with: grow, ease: back]
 ```
 
-![The boxes of the north become pale; then the area of the south appears, its two boxes come up, the arrows are drawn, and a note grows at the left](../images/en/transitions-pieces.svg)
+![The boxes of the north become pale; then the area of the south appears, its two boxes appear from below, the arrows are drawn, and a note grows at the left](../images/en/transitions-pieces.svg)
 
-| Piece | Ready ones | From your own transition it takes |
+| Piece | Ready transitions | From your own transition it takes |
 |---|---|---|
 | a box, a state, a table, a class | all but `draw` | everything |
 | a [free shape](shapes-and-comments.md#free-shapes) | all but `draw` | everything, with `color` in the place of `fill`, `stroke` and `textColor` |
 | a connection, a relation, a free arrow | `fade`, `draw` | `opacity`, `color` and `weight` |
 | a zone, a lane, a namespace | `fade` | `opacity` |
 
-What a piece cannot do is seen as `fade`, without a notice. So one transition can bring boxes and arrows in the same line. Only `draw` on something that is not a line gives a notice.
+What a piece cannot do is seen as `fade`, without a warning. So one transition can bring boxes and arrows in the same line. Only `draw` on something that is not a line gives a warning.
 
-A zone comes without its boxes, and a box comes without its arrows. Name all of them, as in this example.
+A zone appears without its boxes, and a box appears without its arrows. Name all of them, as in this example.
 
-## From one page to another
+## Transitions between pages
 
-In a file with [several pages](pages.md), the line `transition pages` says how each page comes in. It needs `[format: 4]`.
+In a file with [several pages](pages.md), the line `transition pages` says how each page appears. It needs `[format: 4]`.
 
 ```oak
 pages "Online shop" [format: 4]
@@ -466,9 +478,9 @@ page order "Order"
 | I write | The new page |
 |---|---|
 | `transition pages fade` | appears little by little |
-| `transition pages slide` | comes from the right |
-| `transition pages zoom` | comes a little nearer |
-| `transition pages turn` | comes with your transition `turn` |
+| `transition pages slide` | appears from the right |
+| `transition pages zoom` | appears a little nearer |
+| `transition pages turn` | appears with your transition `turn` |
 | nothing | is there at once |
 
 You see it in a viewer, when the page changes. A picture has only one page, so it is not in the SVG of `render`.
@@ -483,22 +495,22 @@ export function withButton(place: HTMLElement, next: HTMLButtonElement, text: st
 ```
 
 - The line goes before the first `page`, once for all of them.
-- The ready ones take 400 ms. Yours takes the time that it says.
-- The new page comes in; the one before goes away at once.
+- The ready transitions take 400 ms. Yours takes the time that it says.
+- The new page appears; the one before disappears at once.
 - The transitions of the file are for the pages too: each page can use `turn` in its own steps.
 
 ## Limits and traps
 
 **Hidden or not at the start.** The first action of a piece decides. If it is `show`, the piece is hidden from the start of the round. If it is `hide`, `set` or `play`, or if there is none, it is there. When the round starts again, everything is as at the start.
 
-**A still drawing has all the pieces**, also the ones that a `show` brings later. So does the one that a person sees who [asks for less motion](animation.md#play-it).
+**A still drawing has all the pieces**, also the ones that a `show` brings later. So does the one that a person sees who [asks for less motion](animation.md#play-and-stop-an-animation).
 
-**A round that ends empty looks broken.** If you hide everything at the end, people see a blank drawing before it starts again. Leave the last step with something to read and a `hold`. To show a way out too, `hide` first and `show` after, as in [the ready ones](#the-ready-ones).
+**A round that ends empty looks broken.** If you hide everything at the end, people see a blank drawing before it starts again. Leave the last step with something to read and a `hold`. To show how it disappears too, `hide` first and `show` after, as in [seven ready transitions](#seven-ready-transitions).
 
 **The step does not wait for the text.** A step with actions lasts what they last. If it has a text, write a `hold` of 2 or 3 seconds.
 
-**Names.** `fade`, `grow`, `draw` and the slides are always the ones of Oak in `show` and `hide`, and `fade`, `slide` and `zoom` in `transition pages`. Give another name to yours. A name that does not exist is seen as `fade`, with a notice.
+**Names.** `fade`, `grow`, `draw` and the slides are always the ones of Oak in `show` and `hide`, and `fade`, `slide` and `zoom` in `transition pages`. Give another name to yours. A name that does not exist is seen as `fade`, with a warning.
 
 **In a state diagram** a transition is a connection between states, so you cannot write this one there. Put it in a [package](packages.md), or before the pages of a file with pages.
 
-**`blur` and `glow`** are heavy to draw. Up to 20 pieces can have them at the same time; the others come in without them, with a notice.
+**`blur` and `glow`** are heavy to draw. Up to 20 pieces can have them at the same time; the others appear without them, with a warning.

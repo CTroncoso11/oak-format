@@ -1,9 +1,9 @@
-# Packages, `.oakpack` and who wins
+# Packages
 
 A package is a group of colours, styles, values, templates, movements and icons with a name and a version. It is how the same look goes to many diagrams, and to other people.
 
 - [Use a package](#use-a-package)
-- [Make your own](#make-your-own)
+- [Make your own package](#make-your-own-package)
 - [The `.oakpack` file](#the-oakpack-file)
 - [Versions](#versions)
 - [Change one thing in one file](#change-one-thing-in-one-file)
@@ -45,7 +45,7 @@ The boxes do not say any colour. `style node` and `style edge` dress everything,
 
 The file has **its own copy** of the package. So it is drawn the same without a network, today and in five years, and nobody can change your diagram from outside.
 
-## Make your own
+## Make your own package
 
 1. Make one diagram that looks as you want. [Looks to copy](looks.md) is a good start.
 2. Put its lines `color`, `style`, `value`, `template`… under a `package` line, with two spaces more.
@@ -71,7 +71,7 @@ These lines can go inside, written as in a file:
 | `value`, `template` | texts and boxes with a name | [Format 4](format4.md) |
 | `icon` | your own drawings | [Icons](icons.md#your-own-icons) |
 | `motion`, `packet` | animations and what travels | [Scenes](scenes.md) |
-| `transition`, `effect` | how things come in, and groups of actions | [Transitions](transitions.md), [Effects](effects.md) |
+| `transition`, `effect` | how things appear, and groups of actions | [Transitions](transitions.md), [Effects](effects.md) |
 
 A good package is small and is about one thing: a look, a set of icons, the services of a company. Give names that say what a thing **is**, such as `.critical` or `.outside`, and not how it looks, such as `.orange`. In the next version the orange can be blue.
 
@@ -137,8 +137,8 @@ web -> api -> db
 ![The same three boxes with orange borders, round corners and a shadow](../images/en/packages-version-2.svg)
 
 - **Nothing changes by itself.** The copy of each diagram stays in its version until you put another block in its place. The editor tells you that there is a new version, and shows what it brings, what it takes away and what it changes before you update.
-- In a new version you can change what a name looks like and add names. If you take a name away, the diagrams that use it lose that look, with a notice.
-- The `hash` says if somebody changed the copy by hand. Then there is a notice, and the drawing goes on. If you want to change a package by hand, take the `hash` out and give it your own name.
+- In a new version you can change what a name looks like and add names. If you take a name away, the diagrams that use it lose that look, with a warning.
+- The `hash` says if somebody changed the copy by hand. Then there is a warning, and the drawing goes on. If you want to change a package by hand, take the `hash` out and give it your own name.
 
 ## Change one thing in one file
 
@@ -277,7 +277,7 @@ mine -> db
 | a `.oakpack` | 256 KB |
 | versions of a package in the community | 100 |
 
-- A package without lines gives a notice, and so does a tone of the `palette` where the text has a contrast below 4.5. The drawing goes on.
+- A package without lines gives a warning, and so does a tone of the `palette` where the text has a contrast below 4.5. The drawing goes on.
 - A `dataset`, a `body` and the steps of an `animate` do not go in a package: they are of the diagram.
 - In a file with [several pages](pages.md), write the packages before the first `page`, and all the pages have them.
 - A program can read and write packages too: the block is part of what [`parse`](api.md) gives, in `packages`.

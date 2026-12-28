@@ -1,0 +1,10 @@
+# animated
+flow down format 4
+
+color brand "#c33c00"
+style .money [stroke: brand, weight: 3]
+packet coin "$" [color: brand, size: 22]
+
+shop "Shop"
+bank "Bank" [class: money]
+shop -> bank : pays every day [carry: coin]

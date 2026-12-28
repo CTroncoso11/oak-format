@@ -1,4 +1,4 @@
-# Secuencia (sequence)
+# Mensajes (sequence)
 
 Quién habla con quién, en orden de tiempo. Úsala para una petición y sus respuestas, un pago o un inicio de sesión. Si quieres los pasos de un proceso, usa un [flujo](flow.md). Si quieres los sistemas y no el orden, usa [arquitectura](architecture.md).
 
@@ -7,7 +7,7 @@ Quién habla con quién, en orden de tiempo. Úsala para una petición y sus res
 - [Mensajes](#mensajes)
 - [Bloques](#bloques)
 - [Notas y separadores](#notas-y-separadores)
-- [Todos los bloques juntos](#todos-los-bloques-juntos)
+- [Un pago con todos los bloques](#un-pago-con-todos-los-bloques)
 - [Lo que una secuencia no puede hacer](#lo-que-una-secuencia-no-puede-hacer)
 
 ## Una secuencia terminada
@@ -15,7 +15,7 @@ Quién habla con quién, en orden de tiempo. Úsala para una petición y sus res
 Un comprador envía un pedido; la API lo guarda y responde de una de dos formas.
 
 ```oak
-sequence
+sequence format 4
 autonumber
 
 actor buyer "Comprador"
@@ -42,7 +42,7 @@ note over buyer, api : El comprador puede reintentar
 `participant id "Nombre"`, o una palabra más exacta. Se dibujan de izquierda a derecha en el orden en que los escribes.
 
 ```oak
-sequence
+sequence format 4
 participant p "participant"
 actor a "actor"
 service s "service"
@@ -89,7 +89,7 @@ Atributos: `tech`, `icon`, `status`.
 | `activate` | empieza la barra de actividad de quien recibe |
 | `deactivate` | termina la barra de quien envía |
 | `status` | `prop` y `risk` cambian la línea |
-| `body` | los datos que lleva el mensaje, con `format 3`: [Interacción](../interaction.md) |
+| `body` | los datos que lleva el mensaje; necesita `format 3` o superior: [Interacción](../interaction.md) |
 
 `autonumber`, solo en una línea, pone un número en cada mensaje.
 
@@ -117,7 +117,7 @@ Un bloque es un marco alrededor de algunos pasos. Los pasos van indentados. Cier
 Un proceso nocturno con un ciclo, una parte opcional, un separador y un mensaje a sí mismo.
 
 ```oak
-sequence
+sequence format 4
 service job "Proceso nocturno"
 database db "Pedidos"
 external bank "Banco"
@@ -135,10 +135,10 @@ job ->> job : limpiar
 
 ![Un ciclo con una parte opcional dentro, un separador y un mensaje a sí mismo](../../images/es/type-sequence-blocks.svg)
 
-## Todos los bloques juntos
+## Un pago con todos los bloques
 
 ```oak
-sequence
+sequence format 4
 autonumber
 
 actor buyer "Comprador"

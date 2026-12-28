@@ -1,0 +1,20 @@
+pages "Tienda en línea" [format: 4]
+
+transition hojear 500ms
+  at 0% [x: 90, rotate: 3, opacity: 0]
+  at 100% [x: 0, rotate: 0, ease: out]
+transition pages hojear
+
+page mapa "Mapa"
+  architecture down
+  web "Web" [tech: react]
+  api "API" [tech: nestjs]
+  db "Pedidos" [tech: postgres]
+  web -> api -> db
+
+page pedido "Pedido"
+  flow down
+  pagar "Pagar"
+  empacar "Empacar"
+  enviar "Enviar"
+  pagar -> empacar -> enviar

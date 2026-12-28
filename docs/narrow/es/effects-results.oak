@@ -1,0 +1,57 @@
+# animated
+architecture down format 4
+
+# éxito: asiente y queda verde
+effect exito target
+  play asentir on target
+  set target [fill: "#e4f3e9", stroke: green, weight: 3]
+motion asentir 500ms
+  at 40% [scale: 1.08, ease: out]
+
+# error: se sacude y queda roja
+effect error target
+  set target [fill: "#fdecec", stroke: red, weight: 3]
+  play sacudir on target
+motion sacudir 450ms
+  at 20% [x: -8]
+  at 40% [x: 8]
+  at 60% [x: -5]
+  at 80% [x: 5]
+
+# alerta: una luz roja, tres veces
+effect alerta target
+  set target [stroke: red, weight: 3]
+  play sirena on target [times: 3]
+motion sirena 700ms
+  at 0% [shadowColor: red, shadowX: 0, shadowY: 0, shadowBlur: 0, shadowOpacity: 0.9]
+  at 100% [shadowColor: red, shadowX: 0, shadowY: 0, shadowBlur: 44, shadowOpacity: 0, ease: out]
+
+# aviso: anillos y un borde ámbar
+effect aviso target
+  set target [fill: "#fff6df", stroke: amber, weight: 3]
+  play anillos on target [times: 2]
+motion anillos 1200ms [ripple: 3]
+
+# celebrar: un salto, estrellas y una luz
+effect celebrar target
+  play alegria on target
+  set target [fill: "#fff1e8", stroke: amber, weight: 3]
+motion alegria 1200ms [burst: 12, burstFigure: star, burstColor: amber, shine]
+  at 15% [scale: 0.94]
+  at 35% [scale: 1.12, rotate: -3, ease: out]
+  at 60% [rotate: 2]
+
+style node [radius: 14, shadow: soft]
+a "exito" [icon: check, lines: ["asiente, queda verde"], w: 138] @ 0,0
+b "error" [icon: alert, lines: ["se sacude, queda roja"], w: 138] @ 174,0
+c "alerta" [icon: bell, lines: ["una luz roja"], w: 138] @ 0,115
+d "aviso" [icon: shield, lines: ["anillos, borde ámbar"], stroke: amber, w: 138] @ 174,115
+e "celebrar" [icon: payment, lines: ["un salto y estrellas"], w: 138] @ 87,250
+
+animate scene
+  step hold 5s
+    run exito on a [delay: 200ms]
+    run error on b [delay: 700ms]
+    run alerta on c [delay: 1200ms]
+    run aviso on d [delay: 1700ms]
+    run celebrar on e [delay: 2200ms]

@@ -1,0 +1,27 @@
+# animated
+architecture down format 4
+
+style node [radius: 14, stroke: blue, fill: "#e0f2fe"]
+style .lejos [stroke: amber, fill: "#fff1e8"]
+a "glow: 4" [lines: ["apenas"]] @ 20,0
+b "glow: 10" [lines: ["mira aquí"]] @ 190,0
+c "glow: 24" [lines: ["el máximo"]] @ 20,130
+d "blur: 1" [lines: ["un poco lejos"], class: lejos] @ 190,130
+e "blur: 3" [lines: ["muy lejos"], class: lejos] @ 20,260
+f "blur: 12" [lines: ["el máximo"], class: lejos] @ 190,260
+
+animate scene
+  step hold 3200ms
+    set a [glow: 4, over: 900ms]
+    set b [glow: 10, over: 900ms]
+    set c [glow: 24, over: 900ms]
+    set d [blur: 1, over: 900ms]
+    set e [blur: 3, over: 900ms]
+    set f [blur: 12, over: 900ms]
+  step hold 1200ms
+    set a [glow: 0, over: 700ms]
+    set b [glow: 0, over: 700ms]
+    set c [glow: 0, over: 700ms]
+    set d [blur: 0, over: 700ms]
+    set e [blur: 0, over: 700ms]
+    set f [blur: 0, over: 700ms]

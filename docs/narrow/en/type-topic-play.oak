@@ -1,0 +1,14 @@
+# animated
+topic orders "Orders" format 4
+partitions 3 [key: customer]
+event Ana "created"
+event Beto "created"
+event Caro "created"
+event Ana "paid"
+event Dani "created"
+event Beto "paid"
+event Ana "sent"
+group mail "Mail" [pace: 500ms]
+group reports "Reports" [pace: 900ms, stop: 1800ms, back: 3500ms]
+
+animate
