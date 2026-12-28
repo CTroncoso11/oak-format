@@ -1,7 +1,17 @@
 # Transitions
 
-How a piece comes in, and how it goes out. Oak has seven ready ones, and with `format 4` you make your own.
+How a piece comes in, and how it goes out.
 
+| Which page do I need? | I want… |
+|---|---|
+| [Animation](animation.md) | a ready movement for the whole drawing |
+| **Transitions** | to choose how a piece comes in or goes out |
+| [Effects](effects.md) | a piece that says something: success, error, alarm |
+| [Scenes](scenes.md) | to decide each step: packets, texts and camera |
+
+Oak has seven ready ones, and with `format 4` you make your own.
+
+- [The shortest one](#the-shortest-one)
 - [The ready ones](#the-ready-ones)
 - [How long and how soft](#how-long-and-how-soft)
 - [One behind another](#one-behind-another)
@@ -12,9 +22,28 @@ How a piece comes in, and how it goes out. Oak has seven ready ones, and with `f
 - [From one page to another](#from-one-page-to-another)
 - [Limits and traps](#limits-and-traps)
 
+## The shortest one
+
+```oak animated
+architecture right format 2
+shop "Shop" [tech: react]
+api "Orders" [tech: nestjs, fill: "#e4f3e9", stroke: green]
+shop -> api
+animate
+  step hold 4s
+    show shop -> api [with: draw]
+      show api [with: grow]
+```
+
+![A shop; an arrow is drawn from it, and at its end a green orders service grows from its centre](../images/en/transitions-first.svg)
+
+`show` brings a piece, and `with` says how. `show api [with: grow]` is all that you need. The line above it brings the arrow, because an arrow does not wait for its box. More indentation means “after”.
+
+To take a piece away, write `hide` in place of `show`. They are [actions of a step](scenes.md#the-actions-of-a-step), and they need `format 2` at the end of the first line.
+
 ## The ready ones
 
-`show` brings a piece and `hide` takes it away. They are [actions of a step](scenes.md#the-actions-of-a-step), and `with` says how. They need `format 2` at the end of the first line.
+Each piece goes out and comes in again with the transition that it has as its name, one after another.
 
 ```oak animated
 architecture right format 2
@@ -37,25 +66,24 @@ zone lines "Connections"
 shop -> bank : draw [weight: 3, color: amber]
 
 animate scene
-  step hold 3s
-    show fade [with: fade, over: 900ms, delay: 200ms]
-    show grow [with: grow, over: 900ms, delay: 200ms]
-    show left [with: slide-left, over: 900ms, delay: 200ms]
-    show right [with: slide-right, over: 900ms, delay: 200ms]
-    show up [with: slide-up, over: 900ms, delay: 200ms]
-    show down [with: slide-down, over: 900ms, delay: 200ms]
-    show shop -> bank [with: draw, over: 900ms, delay: 200ms]
-  step
-    hide fade [with: fade, over: 900ms]
-    hide grow [with: grow, over: 900ms]
-    hide left [with: slide-left, over: 900ms]
-    hide right [with: slide-right, over: 900ms]
-    hide up [with: slide-up, over: 900ms]
-    hide down [with: slide-down, over: 900ms]
-    hide shop -> bank [with: draw, over: 900ms]
+  step hold 10s
+    hide fade [with: fade, over: 600ms]
+      show fade [with: fade, over: 900ms]
+    hide grow [with: grow, over: 600ms, delay: 600ms]
+      show grow [with: grow, over: 900ms]
+    hide left [with: slide-left, over: 600ms, delay: 1200ms]
+      show left [with: slide-left, over: 900ms]
+    hide right [with: slide-right, over: 600ms, delay: 1800ms]
+      show right [with: slide-right, over: 900ms]
+    hide up [with: slide-up, over: 600ms, delay: 2400ms]
+      show up [with: slide-up, over: 900ms]
+    hide down [with: slide-down, over: 600ms, delay: 3000ms]
+      show down [with: slide-down, over: 900ms]
+    hide shop -> bank [with: draw, over: 600ms, delay: 3600ms]
+      show shop -> bank [with: draw, over: 900ms]
 ```
 
-![Six boxes that come in at the same time, each one in its own way, and an arrow that is drawn from the shop to the bank; then all of them go out](../images/en/transitions.svg)
+![Six boxes that go out and come back one after another, each one in its own way, and an arrow between a shop and a bank that goes back and is drawn again](../images/en/transitions.svg)
 
 | `with` | It comes in | It goes out | Good for |
 |---|---|---|---|
@@ -240,7 +268,7 @@ animate scene
 | `blur` | out of focus | 0 to 12 |
 | `glow` | light around it, with the colour of its border | 0 to 24 |
 | `fill`, `stroke`, `textColor`, `color` | it starts with another colour | a colour |
-| `weight`, `radius`, `shadowBlur` and the rest of the shadow | it starts with another border, corner or shadow | as in [styles](styles.md#who-takes-what) |
+| `weight`, `radius`, `shadowBlur` and the rest of the shadow | it starts with another border, corner or shadow | as in [styles](style-fields.md#who-takes-what) |
 
 - `ease` in a point says how the piece **gets to** that point. In the first point it does nothing.
 - The piece always appears little by little too, even if you do not write `opacity`. To see it from the first moment, write `opacity: 1` in `at 0%`.
@@ -281,23 +309,22 @@ zone calm "Calm"
   f "unfold" [lines: ["opens like a blind"], class: calm] @ 380,160
 
 animate scene
-  step hold 3600ms
-    show a [with: rise, over: 900ms, delay: 200ms]
-    show b [with: drop, over: 900ms, delay: 400ms]
-    show c [with: glide, over: 900ms, delay: 600ms]
-    show d [with: focus, over: 900ms, delay: 800ms]
-    show e [with: settle, over: 900ms, delay: 1s]
-    show f [with: unfold, over: 900ms, delay: 1200ms]
-  step
-    hide a [with: rise]
-    hide b [with: drop]
-    hide c [with: glide]
-    hide d [with: focus]
-    hide e [with: settle]
-    hide f [with: unfold]
+  step hold 10s
+    hide a [with: rise, over: 600ms]
+      show a [with: rise, over: 900ms]
+    hide b [with: drop, over: 600ms, delay: 600ms]
+      show b [with: drop, over: 900ms]
+    hide c [with: glide, over: 600ms, delay: 1200ms]
+      show c [with: glide, over: 900ms]
+    hide d [with: focus, over: 600ms, delay: 1800ms]
+      show d [with: focus, over: 900ms]
+    hide e [with: settle, over: 600ms, delay: 2400ms]
+      show e [with: settle, over: 900ms]
+    hide f [with: unfold, over: 600ms, delay: 3000ms]
+      show f [with: unfold, over: 900ms]
 ```
 
-![Six blue boxes that come in one behind another: from below, falling, from a side, from a blur, growing a little, and opening like a blind](../images/en/transitions-calm.svg)
+![Six blue boxes that go out and come back one behind another: from below, falling, from a side, from a blur, growing a little, and opening like a blind](../images/en/transitions-calm.svg)
 
 These six ask for attention. Use one, for the piece that matters:
 
@@ -335,23 +362,22 @@ zone strong "With character"
   f "stamp" [lines: ["hits the paper"], class: strong] @ 380,160
 
 animate scene
-  step hold 3600ms
-    show a [with: tilt, over: 900ms, delay: 200ms]
-    show b [with: zoom, over: 900ms, delay: 400ms]
-    show c [with: flip, over: 900ms, delay: 600ms]
-    show d [with: spin, over: 900ms, delay: 800ms]
-    show e [with: neon, over: 900ms, delay: 1s]
-    show f [with: stamp, over: 900ms, delay: 1200ms]
-  step
-    hide a [with: tilt]
-    hide b [with: zoom]
-    hide c [with: flip]
-    hide d [with: spin]
-    hide e [with: neon]
-    hide f [with: stamp]
+  step hold 10s
+    hide a [with: tilt, over: 600ms]
+      show a [with: tilt, over: 900ms]
+    hide b [with: zoom, over: 600ms, delay: 600ms]
+      show b [with: zoom, over: 900ms]
+    hide c [with: flip, over: 600ms, delay: 1200ms]
+      show c [with: flip, over: 900ms]
+    hide d [with: spin, over: 600ms, delay: 1800ms]
+      show d [with: spin, over: 900ms]
+    hide e [with: neon, over: 600ms, delay: 2400ms]
+      show e [with: neon, over: 900ms]
+    hide f [with: stamp, over: 600ms, delay: 3000ms]
+      show f [with: stamp, over: 900ms]
 ```
 
-![Six orange boxes that come in one behind another: leaning, from far away, turning like a card, spinning, blinking like a lamp, and falling like a stamp](../images/en/transitions-strong.svg)
+![Six orange boxes that go out and come back one behind another: leaning, from far away, turning like a card, spinning, blinking like a lamp, and falling like a stamp](../images/en/transitions-strong.svg)
 
 To use the same ones in many files, put them in a [package](packages.md).
 
@@ -467,7 +493,7 @@ export function withButton(place: HTMLElement, next: HTMLButtonElement, text: st
 
 **A still drawing has all the pieces**, also the ones that a `show` brings later. So does the one that a person sees who [asks for less motion](animation.md#play-it).
 
-**A round that ends empty looks broken.** If you hide everything at the end, people see a blank drawing before it starts again. Leave the last step with something to read and a `hold`.
+**A round that ends empty looks broken.** If you hide everything at the end, people see a blank drawing before it starts again. Leave the last step with something to read and a `hold`. To show a way out too, `hide` first and `show` after, as in [the ready ones](#the-ready-ones).
 
 **The step does not wait for the text.** A step with actions lasts what they last. If it has a text, write a `hold` of 2 or 3 seconds.
 
@@ -475,4 +501,4 @@ export function withButton(place: HTMLElement, next: HTMLButtonElement, text: st
 
 **In a state diagram** a transition is a connection between states, so you cannot write this one there. Put it in a [package](packages.md), or before the pages of a file with pages.
 
-**Blur and glow** are heavy to draw. Up to 20 pieces can have them at the same time; the others come in without them, with a notice.
+**`blur` and `glow`** are heavy to draw. Up to 20 pieces can have them at the same time; the others come in without them, with a notice.

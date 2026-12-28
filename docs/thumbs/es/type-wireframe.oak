@@ -1,0 +1,18 @@
+wireframe
+device desktop
+screen "Pedidos"
+  navbar Mi tienda
+  row
+    sidebar Tienda [items: ["Pedidos", "Cliente", "Bodega"], width: 260]
+    column
+      chart [items: [5, 7, 6, 9, 8, 12, 14], height: 370]
+      row
+        card Pedidos
+          title 42
+          progress [value: 70]
+        card Pago
+          title 3 900 €
+          progress [value: 45]
+        card Tarde
+          title 3
+          button Enviar [variant: primary, width: fill]

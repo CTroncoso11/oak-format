@@ -223,7 +223,7 @@ La flecha apunta hacia donde van los **datos**. `->` es en un sentido y `<->` en
 |---|---|
 | `kind` | `flow`, `both`, `ret`, `prop`, `risk`, `sync`, `async`, `plain`, `message`, `association`; [míralos](flow.md#conexiones) |
 | `start`, `end` | la forma de cada extremo; [míralas](flow.md#conexiones) |
-| `route`, `line`, `weight`, `color`, `motion`, `speed` | el aspecto y el movimiento: [Estilos](../styles.md#conexiones) |
+| `route`, `line`, `weight`, `color`, `motion`, `speed` | el aspecto y el movimiento: [Estilos](../style-fields.md#líneas) |
 | `via`, `exit`, `enter`, `labelAt` | la ruta a mano: [Disposición](../layout.md#rutas-a-mano) |
 | `evidence` | líneas de código que prueban la conexión: `["src/orders.ts:12"]`; no se dibuja |
 

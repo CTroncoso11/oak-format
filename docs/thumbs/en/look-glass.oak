@@ -1,0 +1,12 @@
+architecture right format 4
+style node [fill: "#ffffff66", fillTo: "#ffffff26", stroke: "#ffffffd9", radius: 16, shadow: deep, textColor: "#ffffff"]
+style .stage [fill: "#5b3df0", fillTo: "#0f7f90", fillAngle: 25, stroke: "#5b3df000", radius: 24, shadow: none]
+style .hero [fill: "#ffffffe6", fillTo: "#ffffffb3", textColor: "#2a1c73"]
+style shape [color: "#ffffff", weight: 2.6]
+
+stage "" [w: 360, h: 190, z: -1, class: stage] @ 0,0
+order "Order" [icon: store, stereotype: "new", class: hero, w: 130] @ 24,72
+pay "Payment" [icon: payment, stereotype: "card", w: 130] @ 206,24
+stock "Stock" [icon: warehouse, stereotype: "12 left", w: 130] @ 206,116
+shape a1 arrow [from: order, to: pay, route: curved] @ 154,95 -> 206,48
+shape a2 arrow [from: order, to: stock, route: curved] @ 154,95 -> 206,140

@@ -1,6 +1,15 @@
 # Scenes
 
-A scene tells what happens in your diagram. A packet travels, a box beats when it arrives, a border turns green. Everything is there from the start, and only what you write moves.
+A scene tells what happens in your diagram.
+
+| Which page do I need? | I want… |
+|---|---|
+| [Animation](animation.md) | a ready movement for the whole drawing |
+| [Transitions](transitions.md) | to choose how a piece comes in or goes out |
+| [Effects](effects.md) | a piece that says something: success, error, alarm |
+| **Scenes** | to decide each step: packets, texts and camera |
+
+A packet travels, a box beats when it arrives, a border turns green. Everything is there from the start, and only what you write moves.
 
 Write the format at the end of the first line. `send`, `play`, `set`, `show` and `hide` need [`format 2`](language.md#format-2). The other actions need `format 3`, and `run` needs [`format 4`](format4.md).
 
@@ -210,7 +219,7 @@ What can change:
 | `opacity` | all of them | from `0`, which nobody sees, to `1` |
 | `weight` | all of them | how thick the line is |
 
-One animation can be for boxes and for arrows: each one takes only what it knows. Zones, lanes and namespaces take only `opacity`, and only from the actions of a step. The colours, the shadow, `weight` and `radius` take the same values as in [styles](styles.md#who-takes-what).
+One animation can be for boxes and for arrows: each one takes only what it knows. Zones, lanes and namespaces take only `opacity`, and only from the actions of a step. The colours, the shadow, `weight` and `radius` take the same values as in [styles](style-fields.md#who-takes-what).
 
 `scaleX` and `scaleY` are the size of one side only, from `-4` to `4`, and need `format 3`. A negative value turns the piece over, as a mirror. A motion can also have `burst`, from 4 to 40 sparks that leave the piece, with `format 3`. [Effects](effects.md) has the colour and the figure of the sparks, rings, light and blur.
 

@@ -27,7 +27,7 @@ animate build                    # shows it step by step, in the order of these 
 | a dashed, thick or curved line | `[dashed]`, `[thick]`, `[curved]` |
 | a colour from the palette | `teal`, `green`, `amber`, `red`, `gray`, `blue` |
 | a free colour | `#rrggbb` or `#rgb`, with or without quotes |
-| a [transparent](styles.md#transparent-colours) colour, only in `fill`, `fillTo` and `stroke` | `#rrggbbaa` or `#rgba` |
+| a [transparent](style-fields.md#transparent-colours) colour, only in `fill`, `fillTo` and `stroke` | `#rrggbbaa` or `#rgba` |
 | a name for a colour | `format 2` on the first line, then `color brand "#c33c00"` and `[fill: brand]` |
 | one look for many pieces | `format 2` on the first line, then `style .critical [fill: "#fff1e8", weight: 2.4]` and `[class: critical]` |
 | a shadow: `none`, `soft`, `deep`, `hard` | `[shadow: deep]` |

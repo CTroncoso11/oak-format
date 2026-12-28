@@ -1,0 +1,12 @@
+architecture right format 4
+color hot "#c65a1e"
+style node [fill: "#ffffff", stroke: "#b8bec6", radius: 8, shadow: none, textColor: "#5f6773"]
+style edge [color: "#b8bec6", weight: 1.6]
+style .critical [fill: "#fff1e8", stroke: hot, weight: 3, textColor: "#431407", shadow: soft]
+style .path [color: hot, weight: 3.4]
+
+order "Order" [w: 118, icon: store, stereotype: "new", class: critical] @ 0,48
+pay "Payment" [w: 118, icon: payment, stereotype: "card", class: critical] @ 196,0
+stock "Stock" [w: 118, icon: warehouse, stereotype: "12 left"] @ 196,96
+order -> pay : charge [class: path]
+order -> stock

@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { JSDOM } from 'jsdom';
 import { describe, expect, test } from 'vitest';
-import { ROOT, docPages, examplesOf, localLink, nameOf, renderOptions, type DocPage, type OakExample } from '../docs/examples.ts';
+import { ROOT, docPages, examplesOf, localLink, nameOf, renderOptions, thumbs, type DocPage, type OakExample } from '../docs/examples.ts';
 import { GALLERY_OPTIONS, galleryDrawings } from '../docs/gallery.ts';
 import * as oak from '../src/index.ts';
 
@@ -11,6 +11,7 @@ const { parse, render, stringify, validate } = oak;
 const pages = docPages();
 const examples = pages.flatMap((page) => examplesOf(page));
 const named = (list: readonly OakExample[]): [string, OakExample][] => list.map((example) => [nameOf(example), example]);
+const small = thumbs();
 const right = examples.filter(({ problems }) => problems === undefined);
 const wrong = examples.filter(({ problems }) => problems !== undefined);
 
@@ -18,7 +19,8 @@ const gallery = galleryDrawings();
 
 const { DOMParser } = new JSDOM().window;
 
-const LINK = /!?\[[^\]]*\]\(([^)\s]+)\)/g;
+/** What goes after the text of a link or a picture, also when the text of the link is a picture. */
+const LINK = /\]\(([^)\s]+)\)/g;
 const HTML_LINK = /<(?:img|a)\b[^>]*\b(?:src|href)="([^"]+)"/g;
 const CODE = /^(`{3,})[\s\S]*?^\1[ \t]*$|`[^`\n]+`/gm;
 const HEADING = /^#{1,6}[ \t]+(.+)$/gm;
@@ -63,7 +65,7 @@ describe('.oak examples of the docs', () => {
     }
   });
 
-  test.each(named(right))('%s is right, draws a well-formed SVG and survives a round trip', async (_name, example) => {
+  test.each(named([...right, ...small]))('%s is right, draws a well-formed SVG and survives a round trip', async (_name, example) => {
     const options = renderOptions(example);
     const { data, errors } = parse(example.text, options);
     expect(errors).toEqual([]);
@@ -94,13 +96,27 @@ describe('gallery', () => {
   });
 });
 
+describe('small drawings of the tables', () => {
+  const names = (lang: string): string[] => small.filter(({ page }) => page.lang === lang).map(({ picture = '' }) => basename(picture));
+
+  test('both languages have the same ones', () => {
+    expect(names('en')).not.toEqual([]);
+    expect(names('es')).toEqual(names('en'));
+  });
+
+  test('each one is in a page', () => {
+    const shown = new Set(pages.flatMap(picturesOf).map((path) => join(ROOT, path)));
+    expect(small.filter(({ picture = '' }) => !shown.has(picture)).map(nameOf)).toEqual([]);
+  });
+});
+
 describe('links and pictures of the docs', () => {
   test.each(pages.map((page): [string, DocPage] => [page.path, page]))('%s has no broken links', (_path, page) => {
     expect(brokenLinks(page)).toEqual([]);
   });
 
   test('every picture of the docs is made from the example above it', () => {
-    const made = new Set([...examples, ...gallery].flatMap(({ picture }) => picture ?? []));
+    const made = new Set([...examples, ...small, ...gallery].flatMap(({ picture }) => picture ?? []));
     expect(pages.flatMap(picturesOf).filter((path) => !made.has(join(ROOT, path)))).toEqual([]);
   });
 

@@ -34,18 +34,18 @@ shape arrow1 arrow "why?" [color: red, from: note1, to: db] @ 380,190 -> 380,140
 | `color` | `teal`, `green`, `amber`, `red`, `gray`, `blue` or `"#rrggbb"` |
 | `fill` | fills it softly; without it you see only the border |
 | dark theme | the names of the palette change with the theme; a `"#rrggbb"` colour stays the same, so check that its text can be read |
-| `line`, `weight` | the same as in [connections](styles.md#connections) |
+| `line`, `weight` | the same as in [connections](style-fields.md#lines) |
 | `radius` | round corners, 0 to 999 pixels. It works in the shapes that are a box, like `rect`, `table`, `list` or `frame`, and in a `text` with `fill` |
 | `fixed` | keeps the proportion of the shape; the drawing can then be larger than the size you write |
 | `z` | which one is in front |
 | `group` | shapes with the same group move together in an editor |
-| `textColor`, `font`, `fontSize`, `align`, `valign` | the same as in [text](styles.md#text-of-a-piece) |
+| `textColor`, `font`, `fontSize`, `align`, `valign` | the same as in [text](style-fields.md#text) |
 | `shadow`, `rotate` | the same as in [shadow and turn](styles.md#shadow-and-turn); not in an arrow |
 | `motion`, `speed` | only in an arrow: [it moves](animation.md#one-arrow-that-moves) |
 
-An arrow also needs its end: `@ x,y -> x,y`. With `from` and `to` it sticks to two elements and follows them, and `exit` and `enter` choose the sides. `route` is `straight` (the default), `ortho` or `curved`. `start` and `end` change its ends, as in the [connections](styles.md#connections).
+An arrow also needs its end: `@ x,y -> x,y`. With `from` and `to` it sticks to two elements and follows them, and `exit` and `enter` choose the sides. `route` is `straight` (the default), `ortho` or `curved`. `start` and `end` change its ends, as in the [connections](style-fields.md#lines).
 
-With [`format 2`](language.md#format-2), a free shape also takes `class`, `opacity`, `dash`, a `weight` with a number, [its own shadow](styles.md#your-own-shadow) and an [animation](scenes.md#your-own-animations) of your own. An arrow takes `headSize` and `travel` too. [This table](styles.md#who-takes-what) says who takes each one.
+With [`format 2`](language.md#format-2), a free shape also takes `class`, `opacity`, `dash`, a `weight` with a number, [its own shadow](style-fields.md#your-own-shadow) and an [animation](scenes.md#your-own-animations) of your own. An arrow takes `headSize` and `travel` too. [This table](style-fields.md#who-takes-what) says who takes each one.
 
 A turned note and an arrow that moves:
 

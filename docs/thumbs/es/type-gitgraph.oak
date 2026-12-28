@@ -1,0 +1,8 @@
+gitgraph
+commit Inicio [tag: v1]
+branch login
+commit Página
+commit Prueba
+checkout main
+commit Arreglo
+merge login [tag: v2]

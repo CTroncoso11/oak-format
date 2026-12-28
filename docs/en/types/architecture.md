@@ -223,7 +223,7 @@ The arrow points where the **data** goes. `->` is one way and `<->` is both ways
 |---|---|
 | `kind` | `flow`, `both`, `ret`, `prop`, `risk`, `sync`, `async`, `plain`, `message`, `association`; [see them](flow.md#connections) |
 | `start`, `end` | the shape of each end; [see them](flow.md#connections) |
-| `route`, `line`, `weight`, `color`, `motion`, `speed` | the look and the movement: [Styles](../styles.md#connections) |
+| `route`, `line`, `weight`, `color`, `motion`, `speed` | the look and the movement: [Styles](../style-fields.md#lines) |
 | `via`, `exit`, `enter`, `labelAt` | the route by hand: [Layout](../layout.md#routes-by-hand) |
 | `evidence` | code lines that prove the connection: `["src/orders.ts:12"]`; not drawn |
 

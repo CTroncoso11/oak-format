@@ -43,107 +43,75 @@ animate
 
 ![A label that says Order travels from the shop to the bank, the bank becomes green, and a label that says Paid comes back](../images/en/readme-packet.svg)
 
-And with a look, a transition of your own and an effect, it tells [a change of version](recipes.md#change-a-version-without-a-cut):
-
-```oak animated
-architecture right format 4
-iconColor brand
-
-style .card [radius: 14, shadow: soft, weight: 1.8]
-style .old [class: card, fill: "#f0eee9", stroke: "#8a8f94"]
-style .new [class: card, fill: "#e4f3e9", stroke: "#2f7d46"]
-style edge [weight: 2, color: teal]
-
-transition rise 700ms
-  at 0% [y: 44, scale: 0.9, opacity: 0, blur: 8]
-motion cheer 1200ms [burst: 12, burstFigure: star, burstColor: amber, ripple: 2]
-  at 35% [scale: 1.08, ease: out]
-effect healthy target
-  set target [glow: 14, weight: 3]
-  play cheer on target
-
-packet visit [color: amber, size: 14, trail]
-
-users "Customers" [icon: user, stereotype: "on the web", class: card]
-lb "Entry" [tech: nginx, class: card]
-v1 "Shop 1.8" [tech: docker, class: old]
-v2 "Shop 2.0" [tech: docker, class: new]
-db "Orders" [tech: postgres, class: card]
-
-users -> lb -> v1 -> db
-lb -> v2 -> db
-
-animate scene
-  step : "Today everybody uses version 1.8" hold 2500ms
-    send visit users -> lb -> v1 -> db [count: 3, every: 300ms, over: 1600ms]
-  step : "Version 2.0 comes up beside it" hold 2200ms
-    show v2 [with: rise]
-      show lb -> v2 [with: draw]
-      show v2 -> db [with: draw]
-  step : "The first visit goes well" hold 2500ms
-    send visit users -> lb -> v2 -> db [over: 1600ms]
-      run healthy on v2
-  step : "Version 1.8 leaves" hold 5s
-    hide lb -> v1, v1 -> db [with: draw]
-    hide v1 [with: rise, delay: 300ms]
-      send visit users -> lb -> v2 -> db [count: 3, every: 300ms, over: 1600ms]
-```
-
-![Visits go to version 1.8 of a shop; version 2.0 rises beside it, throws stars and rings when the first visit arrives, and then version 1.8 goes away](../images/en/recipes-release.svg)
+And with a look, a transition of your own and an effect, it can tell [a change of version](recipes.md#change-a-version-without-a-cut).
 
 ## Start
 
 1. [Everything you can do](everything.md): the map, with one line of code for each thing.
-2. [Getting started](getting-started.md): put a diagram on a page.
+2. [Getting started](getting-started.md): try it in the editor, and put a diagram on a page.
 3. [The .oak language](language.md): step by step, from three lines.
 4. [Cheat sheet](cheat-sheet.md): everything on one page.
 
+## Which format do I write?
+
+The number at the end of the first line, as in `flow right format 4`, says which version of the language the file needs. **In a new file, write `format 4`**: it has all of the others.
+
+| Format | It adds | It needs |
+|---|---|---|
+| nothing, or `1` | the thirteen types less two, colours and ready movements | `oak-format` 0.1.0 |
+| `2` | names for colours and looks, packets and actions | `oak-format` 0.1.0 |
+| `3` | data, touch, scenarios, `sankey` and `topic` | `oak-format` 0.2.0 |
+| `4` | values, templates, chains, effects and packages | `oak-format` 0.8.0 |
+
+The [editor](https://editor.openarchkit.dev) reads them all. An old file stays as it is: you do not have to change its number. If a program says that it does not understand a format, [update it](limits.md#common-errors).
+
 ## The thirteen types
 
-| Type | Shows |
-|---|---|
-| [flow](types/flow.md) | steps and decisions, activity, flow charts, DFD and BPMN |
-| [architecture](types/architecture.md) | systems and where they live, C4 and deployment |
-| [sequence](types/sequence.md) | who talks to whom, in order |
-| [er](types/er.md) | tables and keys, and Chen notation |
-| [class](types/class.md) | classes and their members, use cases and components |
-| [state](types/state.md) | the states of one thing |
-| [gantt](types/gantt.md) | tasks and dates |
-| [mindmap](types/mindmap.md) | an idea and its branches |
-| [gitgraph](types/gitgraph.md) | branches and merges |
-| [chart](types/chart.md) | numbers |
-| [wireframe](types/wireframe.md) | sketches of screens |
-| [sankey](types/sankey.md) | how an amount is shared out |
-| [topic](types/topic.md) | a queue of events and who reads it |
+| Type | Shows | Looks like |
+|---|---|---|
+| [Steps and decisions (flow)](types/flow.md) | steps and decisions, activity, flow charts, DFD and BPMN | ![An order and a question about the stock: yes sends it, no makes it wait](../images/en/thumb-type-flow.svg) |
+| [Systems (architecture)](types/architecture.md) | systems and where they live, C4 and deployment | ![A web, and a cloud with a service and its database](../images/en/thumb-type-architecture.svg) |
+| [Messages (sequence)](types/sequence.md) | who talks to whom, in order | ![A buyer, a shop and a bank that talk in order](../images/en/thumb-type-sequence.svg) |
+| [Tables (er)](types/er.md) | tables and their keys, and Chen notation | ![Two tables with their keys](../images/en/thumb-type-er.svg) |
+| [Classes (class)](types/class.md) | classes and their members, use cases and components | ![Two classes: an order, and the items that it has](../images/en/thumb-type-class.svg) |
+| [States (state)](types/state.md) | the states of one thing | ![An open order that becomes paid or cancelled](../images/en/thumb-type-state.svg) |
+| [Dates (gantt)](types/gantt.md) | tasks and dates | ![Tasks of three stages on a calendar](../images/en/thumb-type-gantt.svg) |
+| [Ideas (mindmap)](types/mindmap.md) | an idea and its branches | ![A shop and its four branches](../images/en/thumb-type-mindmap.svg) |
+| [Branches (gitgraph)](types/gitgraph.md) | branches and merges of a repository | ![A branch that goes out and comes back](../images/en/thumb-type-gitgraph.svg) |
+| [Numbers (chart)](types/chart.md) | bars, lines, areas, parts of a total, and more | ![Bars of orders by day, in two colours](../images/en/thumb-type-chart.svg) |
+| [Screens (wireframe)](types/wireframe.md) | a sketch of a screen | ![A sketch of a screen with a menu, a chart and three cards](../images/en/thumb-type-wireframe.svg) |
+| [Amounts that split (sankey)](types/sankey.md) | how an amount is shared out | ![Orders of a web and an app that split by payment and by result](../images/en/thumb-type-sankey.svg) |
+| [Event queue (topic)](types/topic.md) | a queue of events and who reads it | ![A queue in two parts, with its events and its reader](../images/en/thumb-type-topic.svg) |
 
 ## Make it look good
 
-- [Styles and colours](styles.md)
-- [Looks to copy](looks.md)
-- [Icons and technologies](icons.md)
-- [Layout: positions and routes by hand](layout.md)
-- [Free shapes, notes and comments](shapes-and-comments.md)
+- [Styles and colours](styles.md): status, palette, names for your looks.
+- [Style fields](style-fields.md): the reference, with every field and its values.
+- [Looks to copy](looks.md): eleven finished looks.
+- [Icons and technologies](icons.md): the logos, and icons of your own.
+- [Layout](layout.md): direction, order, and positions and routes by hand.
+- [Free shapes](shapes-and-comments.md): arrows, notes, tables and comments, anywhere.
 
 ## Make it move
 
-- [Animation](animation.md)
-- [Transitions](transitions.md)
-- [Effects](effects.md)
-- [Scenes: packets, animations of yours and actions](scenes.md)
+- [Animation](animation.md): a ready movement for the whole drawing.
+- [Transitions](transitions.md): how a piece comes in and goes out.
+- [Effects](effects.md): a piece that says success, error or alarm.
+- [Scenes](scenes.md): packets, texts and camera, step by step.
 
 ## Data and people
 
-- [Data: live tables, charts, meters, heat maps and times](data.md)
-- [Touch, scenarios and bodies](interaction.md)
+- [Data](data.md): live tables, charts, meters, heat maps and times.
+- [Touch and scenarios](interaction.md): boxes that answer, buttons with cases, and what a message carries.
 
 ## Write less and share
 
-- [Format 4: values, templates, chains, styles, packages, transitions and effects](format4.md)
-- [Packages, `.oakpack` and who wins](packages.md)
-- [Several pages and links between them](pages.md)
+- [Format 4](format4.md): values, templates, chains and names for movements.
+- [Packages](packages.md): the same look in many files, `.oakpack`, and who wins.
+- [Pages](pages.md): several diagrams in one file.
 
 ## Use it in your code
 
 - [Recipes](recipes.md): Markdown sites, CI, your own data, live text, SVG files, finished scenes, AI agents.
-- [API reference](api.md)
-- [Limits and common errors](limits.md)
+- [API reference](api.md): each function and its options.
+- [Limits and errors](limits.md): what a message means, and how big a diagram can be.

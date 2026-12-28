@@ -1,0 +1,8 @@
+state right format 2
+start @ 0,58
+state open "Open" @ 60,46
+state paid "Paid" [fill: "#e4f3e9", stroke: green] @ 220,0
+state gone "Cancelled" [fill: "#fdecec", stroke: red] @ 220,92
+start -> open
+open -> paid : pay
+open -> gone : cancel

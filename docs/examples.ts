@@ -113,6 +113,27 @@ export function examplesOf(page: DocPage, firstLine = 1): OakExample[] {
   });
 }
 
+const THUMBS = 'docs/thumbs';
+
+/** The small drawings of the tables where people choose. Their text is in a file of its own, and the first line can say `# theme=dark`. */
+export const thumbs = (): OakExample[] =>
+  (['en', 'es'] as const).flatMap((lang) =>
+    readdirSync(join(ROOT, THUMBS, lang))
+      .filter((file) => file.endsWith('.oak'))
+      .map((file) => {
+        const path = `${THUMBS}/${lang}/${file}`;
+        const text = readFileSync(join(ROOT, path), 'utf8').replaceAll('\r\n', '\n');
+        return {
+          page: { path, lang, markdown: text },
+          line: 1,
+          text,
+          theme: /^#.*\btheme=dark\b/.test(text) ? 'dark' : 'light',
+          animated: false,
+          picture: join(ROOT, `docs/images/${lang}/thumb-${file.replace(/\.oak$/, '.svg')}`),
+        };
+      }),
+  );
+
 export const nameOf = ({ page, line }: OakExample): string => `${page.path}:${line}`;
 
 /** How the docs draw an example: solid, so that it is readable on a light page and on a dark one. */

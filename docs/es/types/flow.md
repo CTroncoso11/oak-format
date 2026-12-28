@@ -528,7 +528,7 @@ a14 -> b14 : none [end: none]
 | `kind` | `flow`, `both`, `ret`, `prop`, `risk`, `sync`, `async`, `plain`, `message`, `association` |
 | `start`, `end` | la forma de cada extremo; los nombres están en la imagen de arriba |
 | `fromCard`, `toCard`, `fromRole`, `toRole` | un texto pequeño en cada extremo: cuántos y en qué papel |
-| `route`, `line`, `weight`, `color`, `motion`, `speed` | el aspecto y el movimiento: [Estilos](../styles.md#conexiones) |
+| `route`, `line`, `weight`, `color`, `motion`, `speed` | el aspecto y el movimiento: [Estilos](../style-fields.md#líneas) |
 | `via`, `exit`, `enter`, `labelAt` | la ruta a mano: [Disposición](../layout.md#rutas-a-mano) |
 
 Con [`format 4`](../format4.md) puedes escribir una cadena en una sola línea: `a -> b -> c`.

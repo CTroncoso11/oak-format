@@ -1,0 +1,13 @@
+architecture right format 4
+color black "#111111"
+style node [fill: "#ffffff", stroke: black, textColor: black, radius: 0, shadow: none, weight: 1, font: serif, fontSize: 16]
+style .main [weight: 3]
+style .option [dash: [2, 3]]
+style edge [color: black, weight: 1]
+style .way [weight: 3]
+
+order "Pedido" [w: 118, icon: store, stereotype: "nuevo", class: main] @ 0,48
+pay "Pago" [w: 118, icon: payment, stereotype: "tarjeta", class: main] @ 196,0
+stock "Bodega" [w: 118, icon: warehouse, stereotype: "quedan 12", class: option] @ 196,96
+order -> pay : cobra [class: way]
+order -> stock

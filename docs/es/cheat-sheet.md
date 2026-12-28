@@ -27,7 +27,7 @@ animate build                    # lo muestra paso a paso, en el orden de estas 
 | una línea de guiones, gruesa o curva | `[dashed]`, `[thick]`, `[curved]` |
 | un color de la paleta | `teal`, `green`, `amber`, `red`, `gray`, `blue` |
 | un color libre | `#rrggbb` o `#rgb`, con o sin comillas |
-| un color [transparente](styles.md#colores-transparentes), solo en `fill`, `fillTo` y `stroke` | `#rrggbbaa` o `#rgba` |
+| un color [transparente](style-fields.md#colores-transparentes), solo en `fill`, `fillTo` y `stroke` | `#rrggbbaa` o `#rgba` |
 | un nombre para un color | `format 2` en la primera línea, y luego `color marca "#c33c00"` y `[fill: marca]` |
 | un aspecto para muchas piezas | `format 2` en la primera línea, y luego `style .critico [fill: "#fff1e8", weight: 2.4]` y `[class: critico]` |
 | una sombra: `none`, `soft`, `deep`, `hard` | `[shadow: deep]` |

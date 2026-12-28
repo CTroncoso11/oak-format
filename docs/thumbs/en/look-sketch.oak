@@ -1,0 +1,13 @@
+architecture right format 4
+color pencil "#4b4b52"
+style node [fill: "#fffdf5", stroke: pencil, font: hand, fontSize: 18, radius: 14, shadow: hard, shadowColor: "#d8d2c2", weight: 2, textColor: "#33333a"]
+style .star [fill: "#fff0a8"]
+style .maybe [fill: "#ffffff", line: dashed, shadow: none]
+style edge [color: pencil, weight: 2, route: curved]
+style .later [line: dashed]
+
+order "Order" [w: 118, icon: store, stereotype: "new", class: star, rotate: -4] @ 0,48
+pay "Payment" [w: 118, icon: payment, stereotype: "card", rotate: 3] @ 196,0
+stock "Stock" [w: 118, icon: warehouse, stereotype: "12 left", class: maybe, rotate: -2] @ 196,96
+order -> pay : charge
+order -> stock [class: later]

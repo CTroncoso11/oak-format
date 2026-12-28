@@ -178,7 +178,7 @@ It also takes the [style](../styles.md) fields.
 
 `->` goes one way. The text after `:` is the event, the condition or the action, as you write it: `pay [stock] / reserve`.
 
-A transition takes the same fields as a [connection](../styles.md#connections): `kind`, `route`, `line`, `weight`, `color`, `motion`, `speed`, and the ends `start` and `end`.
+A transition takes the same fields as a [connection](../style-fields.md#lines): `kind`, `route`, `line`, `weight`, `color`, `motion`, `speed`, and the ends `start` and `end`.
 
 ## What a state diagram cannot do
 

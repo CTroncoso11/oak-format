@@ -1,0 +1,13 @@
+flow right format 3
+dataset week "Week"
+  columns id number, day text, shop text, orders number
+  row 1, Mon, Web, 14
+  row 2, Mon, App, 9
+  row 3, Tue, Web, 18
+  row 4, Tue, App, 12
+  row 5, Wed, Web, 16
+  row 6, Wed, App, 20
+  row 7, Thu, Web, 24
+  row 8, Thu, App, 28
+room " " [w: 320, h: 200, opacity: 0] @ 0,0
+shape sales chart "Orders" [chart: bar, data: week, by: day, sum: orders, split: shop, width: 320, height: 200] @ 0,0

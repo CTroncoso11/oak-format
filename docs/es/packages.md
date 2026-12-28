@@ -66,7 +66,7 @@ Estas líneas pueden ir adentro, escritas igual que en un archivo:
 
 | Línea | Qué da | Más en |
 |---|---|---|
-| `palette teal "#d7eef2" "#0e3b45"` | un nombre de la paleta con un tono claro y uno oscuro. Solo un paquete la tiene | [Una paleta con dos tonos](styles.md#una-paleta-con-dos-tonos) |
+| `palette teal "#d7eef2" "#0e3b45"` | un nombre de la paleta con un tono claro y uno oscuro. Solo un paquete la tiene | [Una paleta con dos tonos](style-fields.md#una-paleta-con-dos-tonos) |
 | `color`, `style` | colores y aspectos | [Estilos](styles.md#tus-propios-colores-y-estilos) |
 | `value`, `template` | textos y cajas con nombre | [Formato 4](format4.md) |
 | `icon` | tus propios dibujos | [Íconos](icons.md#tus-propios-íconos) |

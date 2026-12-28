@@ -1,0 +1,13 @@
+architecture right format 4
+color pencil "#4b4b52"
+style node [fill: "#fffdf5", stroke: pencil, font: hand, fontSize: 18, radius: 14, shadow: hard, shadowColor: "#d8d2c2", weight: 2, textColor: "#33333a"]
+style .star [fill: "#fff0a8"]
+style .maybe [fill: "#ffffff", line: dashed, shadow: none]
+style edge [color: pencil, weight: 2, route: curved]
+style .later [line: dashed]
+
+order "Pedido" [w: 118, icon: store, stereotype: "nuevo", class: star, rotate: -4] @ 0,48
+pay "Pago" [w: 118, icon: payment, stereotype: "tarjeta", rotate: 3] @ 196,0
+stock "Bodega" [w: 118, icon: warehouse, stereotype: "quedan 12", class: maybe, rotate: -2] @ 196,96
+order -> pay : cobra
+order -> stock [class: later]

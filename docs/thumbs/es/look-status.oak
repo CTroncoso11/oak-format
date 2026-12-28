@@ -1,0 +1,13 @@
+architecture right format 4
+style node [radius: 10, weight: 2.4, shadow: none]
+style .ok [fill: "#e4f3e9", stroke: "#2f7d46"]
+style .slow [fill: "#fdf0cf", stroke: "#a87200"]
+style .down [fill: "#fbe0e3", stroke: "#b23a48", weight: 4]
+style edge [color: "#6b7785", weight: 1.8]
+style .cut [color: "#b23a48", line: dashed, weight: 3]
+
+order "Pedido" [w: 118, icon: store, stereotype: "OK", class: ok] @ 0,48
+pay "Pago" [w: 118, icon: payment, stereotype: "CAÍDO", class: down] @ 196,0
+stock "Bodega" [w: 118, icon: warehouse, stereotype: "LENTO", class: slow] @ 196,96
+order -> pay : cobra [class: cut]
+order -> stock

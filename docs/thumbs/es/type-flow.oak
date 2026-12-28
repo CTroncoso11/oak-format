@@ -1,0 +1,8 @@
+flow right format 2
+order "Pedido" [w: 84] @ 0,52
+decision stock "¿Hay stock?" [w: 120, h: 88] @ 160,36
+ship "Enviar" [icon: container, w: 112, fill: "#e4f3e9", stroke: green] @ 330,0
+wait "Esperar" [icon: clock, w: 112, fill: "#fdf0cf", stroke: amber] @ 330,104
+order -> stock
+stock -> ship : sí
+stock -> wait : no

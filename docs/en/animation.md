@@ -1,6 +1,15 @@
 # Animation
 
-A diagram can show itself step by step, or have arrows that move. This page says which movement to use, and how to play it. The packets and the boxes that change are in [Scenes](scenes.md).
+A diagram can show itself step by step, or have arrows that move.
+
+| Which page do I need? | I want… |
+|---|---|
+| **Animation** | a ready movement for the whole drawing |
+| [Transitions](transitions.md) | to choose how a piece comes in or goes out |
+| [Effects](effects.md) | a piece that says something: success, error, alarm |
+| [Scenes](scenes.md) | to decide each step: packets, texts and camera |
+
+This page says which movement to use, and how to play it.
 
 - [What do you want?](#what-do-you-want)
 - [The animate block](#the-animate-block)
@@ -19,11 +28,11 @@ A diagram can show itself step by step, or have arrows that move. This page says
 
 | I want | I use | Format |
 |---|---|---|
-| to show the pieces one after another | [`animate build`](#build-one-piece-after-another) | 1 |
-| to explain a big diagram part by part | [`animate walkthrough`](#walkthrough-a-guided-visit) | 1 |
-| to say “this works all the time” | [`animate pulse`](#pulse-it-is-alive) | 1 |
+| to show the pieces one after another | [`animate build`](#build-one-piece-after-another) | — |
+| to explain a big diagram part by part | [`animate walkthrough`](#walkthrough-a-guided-visit) | — |
+| to say “this works all the time” | [`animate pulse`](#pulse-it-is-alive) | — |
 | to tell a story: something arrives, something changes | [`animate scene`](#scene-something-happens) | 2 |
-| only one arrow that moves | [`motion: dot`](#one-arrow-that-moves) in that arrow | 1 |
+| only one arrow that moves | [`motion: dot`](#one-arrow-that-moves) in that arrow | — |
 | something that travels: an order, a file, a coin | a [packet](scenes.md#packets) with `send` | 2 |
 | packets that pass without end | [`carry`](scenes.md#packets) in the connection | 2 |
 | a box that beats, shakes or turns | a [`motion` of your own](scenes.md#your-own-animations) | 2 |
@@ -35,7 +44,7 @@ A diagram can show itself step by step, or have arrows that move. This page says
 | sparks, rings, light | [`burst`, `ripple`, `shine`, `glow`](effects.md#sparks) | 4 |
 | a soft change between two pages | [`transition pages`](transitions.md#from-one-page-to-another) | 4 |
 
-The format is the number that you need at the end of the first line: `architecture right format 2`. Format 1 is the usual one and you do not write it.
+The format is the number that you need at the end of the first line: `architecture right format 2`. A dash means that no number is needed.
 
 ## The animate block
 
@@ -404,7 +413,7 @@ console.log(moving.svg.length);
 | `mount` | the same, and `play()` and `stop()` from your code |
 | an SVG file, with `render` and `animated: true` | alone, also inside an `<img>` or in a README. It has no buttons |
 | a canvas, with `paint` | it does not move |
-| a GIF or a video | the library does not make them. The [Oak editor](https://openarchkit.dev) exports a diagram as GIF, WebP, WebM and MP4 |
+| a GIF or a video | the library does not make them. The [Oak editor](https://editor.openarchkit.dev) exports a diagram as GIF, WebP, WebM and MP4 |
 
 - `play()` in the viewer uses the preset of the text. `play('build')` uses another one, and `play('scene')` plays only the actions. `stop()` ends it.
 - The viewer has a play button if there is something to play: an `animate` block, an arrow with its own `motion` or `speed`, a piece with `motion`, or a connection with `carry`.

@@ -34,18 +34,18 @@ shape arrow1 arrow "¿por qué?" [color: red, from: note1, to: db] @ 380,190 -> 
 | `color` | `teal`, `green`, `amber`, `red`, `gray`, `blue` o `"#rrggbb"` |
 | `fill` | la rellena suave; sin él solo se ve el borde |
 | tema oscuro | los nombres de la paleta cambian con el tema; un color `"#rrggbb"` queda igual, así que revisa que su texto se lea |
-| `line`, `weight` | igual que en las [conexiones](styles.md#conexiones) |
+| `line`, `weight` | igual que en las [conexiones](style-fields.md#líneas) |
 | `radius` | esquinas redondas, de 0 a 999 píxeles. Funciona en las formas que son una caja, como `rect`, `table`, `list` o `frame`, y en un `text` con `fill` |
 | `fixed` | conserva la proporción de la forma; entonces el dibujo puede ser más grande que el tamaño que escribes |
 | `z` | cuál queda delante |
 | `group` | las formas del mismo grupo se mueven juntas en un editor |
-| `textColor`, `font`, `fontSize`, `align`, `valign` | igual que en el [texto](styles.md#texto-de-una-pieza) |
+| `textColor`, `font`, `fontSize`, `align`, `valign` | igual que en el [texto](style-fields.md#texto) |
 | `shadow`, `rotate` | igual que en [sombra y giro](styles.md#sombra-y-giro); no en una flecha |
 | `motion`, `speed` | solo en una flecha: [se mueve](animation.md#una-flecha-que-se-mueve) |
 
-Una flecha también necesita su final: `@ x,y -> x,y`. Con `from` y `to` se pega a dos elementos y los sigue, y `exit` y `enter` eligen los lados. `route` es `straight` (por defecto), `ortho` o `curved`. `start` y `end` cambian sus extremos, igual que en las [conexiones](styles.md#conexiones).
+Una flecha también necesita su final: `@ x,y -> x,y`. Con `from` y `to` se pega a dos elementos y los sigue, y `exit` y `enter` eligen los lados. `route` es `straight` (por defecto), `ortho` o `curved`. `start` y `end` cambian sus extremos, igual que en las [conexiones](style-fields.md#líneas).
 
-Con [`format 2`](language.md#format-2), una forma libre también acepta `class`, `opacity`, `dash`, un `weight` con número, [su propia sombra](styles.md#tu-propia-sombra) y una [animación](scenes.md#tus-propias-animaciones) tuya. Una flecha acepta además `headSize` y `travel`. [Esta tabla](styles.md#quién-acepta-qué) dice quién acepta cada uno.
+Con [`format 2`](language.md#format-2), una forma libre también acepta `class`, `opacity`, `dash`, un `weight` con número, [su propia sombra](style-fields.md#tu-propia-sombra) y una [animación](scenes.md#tus-propias-animaciones) tuya. Una flecha acepta además `headSize` y `travel`. [Esta tabla](style-fields.md#quién-acepta-qué) dice quién acepta cada uno.
 
 Una nota girada y una flecha que se mueve:
 

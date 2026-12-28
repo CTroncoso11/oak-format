@@ -1,0 +1,13 @@
+gantt
+barText none
+section "Diseño" [color: blue]
+  a "Ideas" [start: 2027-01-04, duration: 5d]
+  b "Dibujos" [after: a, duration: 7d]
+section "Construir" [color: teal]
+  c "API" [after: a, lag: 2d, duration: 10d]
+  d "Web" [after: b, duration: 9d]
+  e "App" [after: b, duration: 12d]
+section "Estreno" [color: amber]
+  f "Prueba" [after: c, lag: 3d, duration: 9d]
+  g "Capacitar" [after: d, duration: 6d]
+  h "Abierto" [after: [e, f, g], milestone]

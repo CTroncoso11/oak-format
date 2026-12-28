@@ -2,6 +2,7 @@
 
 Pon tu primer diagrama en una página: con una etiqueta script, con npm, en React o en Node.
 
+- [Pruébalo sin instalar](#pruébalo-sin-instalar)
 - [Conseguir la biblioteca](#conseguir-la-biblioteca)
 - [Una página web, sin herramientas](#una-página-web-sin-herramientas)
 - [El elemento propio](#el-elemento-propio)
@@ -9,6 +10,10 @@ Pon tu primer diagrama en una página: con una etiqueta script, con npm, en Reac
 - [React](#react)
 - [Node](#node)
 - [¿Cuál uso?](#cuál-uso)
+
+## Pruébalo sin instalar
+
+Abre el [editor de Oak](https://editor.openarchkit.dev). Puedes entrar como invitado, sin una cuenta. Pega el texto de cualquier ejemplo de esta guía y cámbialo: el dibujo sigue lo que escribes. Después vuelve aquí para ponerlo en tu página.
 
 ## Conseguir la biblioteca
 

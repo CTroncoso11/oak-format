@@ -1,0 +1,15 @@
+er right format 4
+style node [radius: 8, shadow: soft]
+style .sales [fill: "#2563a8", stroke: "#2563a8"]
+style .money [fill: "#7a4fb0", stroke: "#7a4fb0"]
+style .stock [fill: "#23805a", stroke: "#23805a"]
+style edge [color: "#6b7785", weight: 2]
+
+entity pedido "Pedido" [class: sales] @ 0,48
+  id int [pk]
+entity pago "Pago" [class: money] @ 236,0
+  id int [pk]
+entity bodega "Bodega" [class: stock] @ 236,96
+  id int [pk]
+pedido ||--|| pago : cobra
+pedido ||--o{ bodega

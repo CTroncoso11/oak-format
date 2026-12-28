@@ -65,7 +65,7 @@ a -> b -> c
 5:8 this needs format 4: write format 4 on the first line of the .oak ([format: 4] on a pages line), or "format": 4 at the root of the JSON
 ```
 
-**A colour with a digit too few or too many.** After the `#` there are 6 digits, or 3 in the short form. A [transparent colour](styles.md#transparent-colours) has 8, or 4.
+**A colour with a digit too few or too many.** After the `#` there are 6 digits, or 3 in the short form. A [transparent colour](style-fields.md#transparent-colours) has 8, or 4.
 
 ```oak invalid
 flow
@@ -148,6 +148,15 @@ a "Order"
 ```text
 1:13 This file uses format 9 and this program understands up to 4.
 ```
+
+These are the versions that read each one:
+
+| Format | It adds | It needs |
+|---|---|---|
+| nothing, or `1` | the thirteen types less two, colours and ready movements | `oak-format` 0.1.0 |
+| `2` | names for colours and looks, packets and actions | `oak-format` 0.1.0 |
+| `3` | data, touch, scenarios, `sankey` and `topic` | `oak-format` 0.2.0 |
+| `4` | values, templates, chains, effects and packages | `oak-format` 0.8.0 |
 
 **A label without the colon.** Write `a -> b : pays`.
 
@@ -353,7 +362,7 @@ The names of the series and of the slices of a [chart](types/chart.md) are in th
 | packets of `send` at the same time | 60; the ones of `carry` do not count |
 | a round with actions | 60 seconds |
 
-How to use them is in [scenes](scenes.md). The limits of the looks are beside each field, in [styles](styles.md#corners-borders-and-gradients).
+How to use them is in [scenes](scenes.md). The limits of the looks are beside each field, in [styles](style-fields.md#corners-and-borders).
 
 Over a limit there is always a message. Most of them are errors, and nothing is drawn. In five cases the drawing goes on, and the message is in the [`warnings`](api.md#render) of `render`:
 

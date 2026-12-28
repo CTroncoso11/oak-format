@@ -1,0 +1,10 @@
+er right format 2
+style .a [fill: blue, stroke: blue]
+style .b [fill: teal, stroke: teal]
+entity customer "Customer" [class: a]
+  id int [pk]
+  email text
+entity order "Order" [class: b]
+  id int [pk]
+  customer_id int [fk]
+customer ||--o{ order

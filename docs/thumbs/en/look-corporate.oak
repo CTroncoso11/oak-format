@@ -1,0 +1,13 @@
+architecture right format 4
+color navy "#1f3a5f"
+color sky "#2f7ac9"
+style node [fill: "#ffffff", stroke: "#7b8794", radius: 8, shadow: soft, textColor: navy]
+style .main [fill: navy, stroke: navy, textColor: "#ffffff"]
+style edge [color: "#7b8794", weight: 1.8]
+style .key [color: sky, weight: 3.4]
+
+order "Order" [w: 118, icon: store, stereotype: "new", class: main] @ 0,48
+pay "Payment" [w: 118, icon: payment, stereotype: "card"] @ 196,0
+stock "Stock" [w: 118, icon: warehouse, stereotype: "12 left"] @ 196,96
+order -> pay : charge [class: key]
+order -> stock

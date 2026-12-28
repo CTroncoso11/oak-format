@@ -1,6 +1,15 @@
 # Escenas
 
-Una escena cuenta lo que pasa en tu diagrama. Un paquete viaja, una caja late cuando llega, un borde se pone verde. Todo está a la vista desde el inicio, y solo se mueve lo que escribes.
+Una escena cuenta lo que pasa en tu diagrama.
+
+| ¿Qué página necesito? | Quiero… |
+|---|---|
+| [Animación](animation.md) | un movimiento ya hecho para todo el dibujo |
+| [Transiciones](transitions.md) | elegir cómo entra o sale una pieza |
+| [Efectos](effects.md) | una pieza que dice algo: éxito, error, alarma |
+| **Escenas** | decidir cada paso: paquetes, textos y cámara |
+
+Un paquete viaja, una caja late cuando llega, un borde se pone verde. Todo está a la vista desde el inicio, y solo se mueve lo que escribes.
 
 Escribe el formato al final de la primera línea. `send`, `play`, `set`, `show` y `hide` necesitan [`format 2`](language.md#format-2). Las otras acciones necesitan `format 3`, y `run` necesita [`format 4`](format4.md).
 
@@ -15,7 +24,7 @@ Escribe el formato al final de la primera línea. `send`, `play`, `set`, `show` 
 - [Escribe un texto](#escribe-un-texto)
 - [Mueve la vista](#mueve-la-vista)
 - [Mensajes de una secuencia](#mensajes-de-una-secuencia)
-- [Con cada preset](#con-cada-preset)
+- [Con cada modo](#con-cada-modo)
 - [Sin movimiento](#sin-movimiento)
 - [Quién gana](#quién-gana)
 - [Nombres y límites](#nombres-y-límites)
@@ -108,7 +117,7 @@ Hay dos maneras de usar un paquete:
 | `send pedido shop -> api`, en un paso | viaja una vez y desaparece al llegar |
 | `[carry: pedido]`, en una conexión | pasa uno cada 1,2 segundos, sin fin |
 
-**Con `carry`** también puedes escribir `every` (de `200ms` a `60s`), `speed` (`slow`, `normal`, `fast`) y `travel` (`forward`, `back`, `both`). Funciona en las conexiones de flow, architecture y state, y en las relaciones de er y class. No funciona en una flecha libre, ni junto con `motion: dot`.
+**Con `carry`** también puedes escribir `every` (de `200ms` a `60s`), `speed` (`slow`, `normal`, `fast`) y `travel` (`forward`, `back`, `both`). Funciona en las conexiones de `flow`, `architecture` y `state`, y en las relaciones de `er` y `class`. No funciona en una flecha libre, ni junto con `motion: dot`.
 
 Aquí `speed` es para el paquete: una [animación tuya](#tus-propias-animaciones) en la misma conexión conserva su tiempo. Sin `carry`, `speed` y una animación tuya no van juntas.
 
@@ -210,7 +219,7 @@ Lo que puede cambiar:
 | `opacity` | todas | de `0`, que no se ve, a `1` |
 | `weight` | todas | el grosor de la línea |
 
-Una misma animación sirve para cajas y para flechas: cada una toma solo lo que conoce. Las zonas, los carriles y los namespaces toman solo `opacity`, y solo de las acciones de un paso. Los colores, la sombra, `weight` y `radius` llevan los mismos valores que en los [estilos](styles.md#quién-acepta-qué).
+Una misma animación sirve para cajas y para flechas: cada una toma solo lo que conoce. Las zonas, los carriles y los `namespace` toman solo `opacity`, y solo de las acciones de un paso. Los colores, la sombra, `weight` y `radius` llevan los mismos valores que en los [estilos](style-fields.md#quién-acepta-qué).
 
 `scaleX` y `scaleY` son el tamaño de un solo lado, de `-4` a `4`, y necesitan `format 3`. Un valor negativo da vuelta la pieza, como un espejo. Una animación también puede tener `burst`, de 4 a 40 chispas que salen de la pieza, con `format 3`. En [Efectos](effects.md) están el color y la figura de las chispas, los anillos, la luz y el desenfoque.
 
@@ -282,10 +291,10 @@ Las opciones van entre corchetes, al final. En `set` van junto al aspecto: `set 
 
 - Cada tiempo lleva su unidad: `over: 1s` u `over: 800ms`.
 - `play`, `set` y `run` toman una pieza o una conexión. `show` y `hide` toman varias.
-- `set` cambia las mismas propiedades que una animación, y cuatro más que cambian de golpe: `line` y `dash`, en todas menos en las relaciones de er y class; `shadow`, en piezas y formas libres; y `fillTo`, en piezas.
+- `set` cambia las mismas propiedades que una animación, y cuatro más que cambian de golpe: `line` y `dash`, en todas menos en las relaciones de `er` y `class`; `shadow`, en piezas y formas libres; y `fillTo`, en piezas.
 - Un paquete puede ir en contra de la flecha: con `api -> db`, `send ok db -> api` funciona.
 - Si varias conexiones unen las mismas dos piezas, se usa la primera del archivo que va en la dirección que escribes. Si no hay ninguna, se usa la primera en la otra dirección.
-- `send` necesita conexiones, así que funciona en flow, architecture, state, er y class, y con `format 3` en las [secuencias](#mensajes-de-una-secuencia). En los otros tipos, las acciones sirven solo para las [formas libres](shapes-and-comments.md#formas-libres).
+- `send` necesita conexiones, así que funciona en `flow`, `architecture`, `state`, `er` y `class`, y con `format 3` en las [secuencias](#mensajes-de-una-secuencia). En los otros tipos, las acciones sirven solo para las [formas libres](shapes-and-comments.md#formas-libres).
 
 ## Una tras otra, o juntas
 
@@ -361,7 +370,7 @@ Una flecha no se va con su caja, y una caja no se va con su zona. Nómbralas tam
 | `draw` | la línea se dibuja; solo para conexiones y flechas libres |
 | `slide-left`, `slide-right`, `slide-up`, `slide-down` | se mueve un poco hacia ese lado mientras aparece o se va |
 
-Solo las piezas y las formas libres crecen y se deslizan. En una conexión, una zona, un carril o un namespace, eso se ve como `fade`.
+Solo las piezas y las formas libres crecen y se deslizan. En una conexión, una zona, un carril o un `namespace`, eso se ve como `fade`.
 
 Con `format 4` puedes nombrar una entrada propia y usarla aquí. Todas están en [Transiciones](transitions.md).
 
@@ -518,11 +527,11 @@ animate scene
 - Un `send` toma el siguiente mensaje entre esos dos, en el orden del archivo. Cuando no quedan más, vuelve a empezar por el primero.
 - Una respuesta puede ir en contra de un mensaje: si no hay un mensaje en esa dirección, el paquete vuelve por el otro.
 
-## Con cada preset
+## Con cada modo
 
-Las mismas acciones se pueden reproducir con otro preset de [`animate`](animation.md#el-bloque-animate):
+Las mismas acciones se pueden reproducir con otro modo de [`animate`](animation.md#el-bloque-animate):
 
-| Preset | Qué se ve |
+| Modo | Qué se ve |
 |---|---|
 | `scene` | todo está a la vista, y solo se mueven las acciones. Las piezas que nombra el propio paso, como en `step a, b`, no cambian nada |
 | `build` | aparecen las piezas del paso y las de sus acciones, y medio segundo después empiezan las acciones |

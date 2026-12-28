@@ -1,0 +1,6 @@
+topic orders "Pedidos" format 3
+partitions 2 [key: cliente]
+event Ana "nuevo" [partition: 0, offset: 0]
+event Beto "nuevo" [partition: 1, offset: 0]
+event Ana "pagado" [partition: 0, offset: 1]
+group mail "Correo" [committed: [2, 1]]

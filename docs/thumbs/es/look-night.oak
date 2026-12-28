@@ -1,0 +1,14 @@
+# theme=dark
+architecture right format 4
+color neon "#38d6d0"
+color coral "#ff7a90"
+style node [fill: "#171a2b", stroke: neon, radius: 12, textColor: "#e8ecff", shadowColor: neon, shadowX: 0, shadowY: 0, shadowBlur: 18, shadowOpacity: 0.6]
+style .alert [fill: "#2d1522", stroke: coral, shadowColor: coral]
+style edge [color: "#7f8bb3", weight: 1.8]
+style .live [color: neon, weight: 3]
+
+order "Pedido" [w: 118, icon: store, stereotype: "nuevo"] @ 0,48
+pay "Pago" [w: 118, icon: payment, stereotype: "tarjeta", class: alert] @ 196,0
+stock "Bodega" [w: 118, icon: warehouse, stereotype: "quedan 12"] @ 196,96
+order -> pay : cobra [class: live]
+order -> stock

@@ -215,14 +215,14 @@ En tu página la moneda espera el botón de reproducir. Para que empiece de inme
 
 Lo necesitas para estas cinco líneas, y también para:
 
-- los aspectos desde [esquinas, bordes y degradados](styles.md#esquinas-bordes-y-degradados) en adelante, como `radius`, `opacity` o un `weight` con número;
+- los [campos de estilo](style-fields.md) que van más allá de los básicos, como `radius`, `opacity` o un `weight` con número;
 - los nombres de la paleta en el `fill` y el `stroke` de una pieza;
 - el `color` y el `weight` de una relación de er o class;
 - las [acciones](scenes.md#las-acciones-de-un-paso) dentro de un paso, como `send` y `play`, y `animate scene`.
 
 Si lo olvidas, el error dice: «esto necesita el formato 2». Todo lo demás funciona sin él, y un archivo que no lo tiene sigue igual que siempre.
 
-- Después de `2` viene [`3`](#format-3), que agrega datos y toques, y después [`4`](#format-4), que agrega valores, plantillas, cadenas y paquetes. Un archivo para una versión más nueva da un [error](limits.md#errores-comunes).
+- Después de `2` viene [`3`](#format-3), que agrega datos y toques, y después [`4`](#format-4), que agrega valores, plantillas, cadenas y paquetes. [¿Qué formato escribo?](README.md#qué-formato-escribo) dice qué versión de `oak-format` pide cada uno.
 - En un archivo con varias [páginas](pages.md), va una sola vez, en la línea `pages`: `pages "Tienda" [format: 2]`.
 - Un nombre lleva minúsculas sin tilde, números y `-`, y empieza con una letra. Un color y un paquete pueden llamarse igual.
 
@@ -280,7 +280,7 @@ web -> orders -> prices
 | `effect falla target`, y luego `run falla on api` | acciones con nombre | [efectos](effects.md) |
 | `package acme/marca 1`, con líneas debajo | un aspecto y nombres para muchos archivos | [paquetes](packages.md) |
 
-También agrega `blur`, `glow`, `ripple`, `shine` y el color y la figura de las chispas. Todo lo que abre cada format está en [Todo lo que puedes hacer](everything.md).
+También agrega `blur`, `glow`, `ripple`, `shine` y el color y la figura de las chispas. Todo lo que abre cada formato está en [Todo lo que puedes hacer](everything.md).
 
 ## Ids y palabras reservadas
 

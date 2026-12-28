@@ -1,7 +1,17 @@
 # Transiciones
 
-Cómo entra una pieza y cómo sale. Oak trae siete listas, y con `format 4` haces las tuyas.
+Cómo entra una pieza y cómo sale.
 
+| ¿Qué página necesito? | Quiero… |
+|---|---|
+| [Animación](animation.md) | un movimiento ya hecho para todo el dibujo |
+| **Transiciones** | elegir cómo entra o sale una pieza |
+| [Efectos](effects.md) | una pieza que dice algo: éxito, error, alarma |
+| [Escenas](scenes.md) | decidir cada paso: paquetes, textos y cámara |
+
+Oak trae siete ya hechas, y con `format 4` haces las tuyas.
+
+- [La más corta](#la-más-corta)
 - [Las que ya vienen](#las-que-ya-vienen)
 - [Cuánto tarda y qué tan suave](#cuánto-tarda-y-qué-tan-suave)
 - [Una detrás de otra](#una-detrás-de-otra)
@@ -12,9 +22,28 @@ Cómo entra una pieza y cómo sale. Oak trae siete listas, y con `format 4` hace
 - [De una página a otra](#de-una-página-a-otra)
 - [Límites y trampas](#límites-y-trampas)
 
+## La más corta
+
+```oak animated
+architecture right format 2
+tienda "Tienda" [tech: react]
+api "Pedidos" [tech: nestjs, fill: "#e4f3e9", stroke: green]
+tienda -> api
+animate
+  step hold 4s
+    show tienda -> api [with: draw]
+      show api [with: grow]
+```
+
+![Una tienda; de ella se dibuja una flecha, y en su punta crece desde el centro un servicio de pedidos verde](../images/es/transitions-first.svg)
+
+`show` trae una pieza, y `with` dice cómo. `show api [with: grow]` es todo lo que necesitas. La línea de arriba trae la flecha, porque una flecha no espera a su caja. Más indentación quiere decir «después».
+
+Para llevarte una pieza, escribe `hide` en lugar de `show`. Son [acciones de un paso](scenes.md#las-acciones-de-un-paso), y piden `format 2` al final de la primera línea.
+
 ## Las que ya vienen
 
-`show` trae una pieza y `hide` se la lleva. Son [acciones de un paso](scenes.md#las-acciones-de-un-paso), y `with` dice cómo. Necesitan `format 2` al final de la primera línea.
+Cada pieza sale y vuelve a entrar con la transición que lleva por nombre, una detrás de otra.
 
 ```oak animated
 architecture right format 2
@@ -37,25 +66,24 @@ zone lineas "Conexiones"
 tienda -> banco : draw [weight: 3, color: amber]
 
 animate scene
-  step hold 3s
-    show aparecer [with: fade, over: 900ms, delay: 200ms]
-    show crecer [with: grow, over: 900ms, delay: 200ms]
-    show izquierda [with: slide-left, over: 900ms, delay: 200ms]
-    show derecha [with: slide-right, over: 900ms, delay: 200ms]
-    show arriba [with: slide-up, over: 900ms, delay: 200ms]
-    show abajo [with: slide-down, over: 900ms, delay: 200ms]
-    show tienda -> banco [with: draw, over: 900ms, delay: 200ms]
-  step
-    hide aparecer [with: fade, over: 900ms]
-    hide crecer [with: grow, over: 900ms]
-    hide izquierda [with: slide-left, over: 900ms]
-    hide derecha [with: slide-right, over: 900ms]
-    hide arriba [with: slide-up, over: 900ms]
-    hide abajo [with: slide-down, over: 900ms]
-    hide tienda -> banco [with: draw, over: 900ms]
+  step hold 10s
+    hide aparecer [with: fade, over: 600ms]
+      show aparecer [with: fade, over: 900ms]
+    hide crecer [with: grow, over: 600ms, delay: 600ms]
+      show crecer [with: grow, over: 900ms]
+    hide izquierda [with: slide-left, over: 600ms, delay: 1200ms]
+      show izquierda [with: slide-left, over: 900ms]
+    hide derecha [with: slide-right, over: 600ms, delay: 1800ms]
+      show derecha [with: slide-right, over: 900ms]
+    hide arriba [with: slide-up, over: 600ms, delay: 2400ms]
+      show arriba [with: slide-up, over: 900ms]
+    hide abajo [with: slide-down, over: 600ms, delay: 3000ms]
+      show abajo [with: slide-down, over: 900ms]
+    hide tienda -> banco [with: draw, over: 600ms, delay: 3600ms]
+      show tienda -> banco [with: draw, over: 900ms]
 ```
 
-![Seis cajas que entran al mismo tiempo, cada una a su manera, y una flecha que se dibuja de la tienda al banco; después todas salen](../images/es/transitions.svg)
+![Seis cajas que salen y vuelven una detrás de otra, cada una a su manera, y una flecha entre una tienda y un banco que se recoge y se dibuja otra vez](../images/es/transitions.svg)
 
 | `with` | Entra | Sale | Sirve para |
 |---|---|---|---|
@@ -65,7 +93,7 @@ animate scene
 | `slide-left`, `slide-right` | se mueve un poco hacia ese lado | sigue hacia el mismo lado | cosas que siguen un camino |
 | `slide-up`, `slide-down` | lo mismo, hacia arriba o abajo | lo mismo | capas, versiones, listas |
 
-Un slide dice hacia dónde **va** la pieza, no de dónde viene: `slide-left` entra desde la derecha.
+Un deslizamiento (`slide`) dice hacia dónde **va** la pieza, no de dónde viene: `slide-left` entra desde la derecha.
 
 ## Cuánto tarda y qué tan suave
 
@@ -240,7 +268,7 @@ animate scene
 | `blur` | desenfocada | 0 a 12 |
 | `glow` | luz alrededor, con el color de su borde | 0 a 24 |
 | `fill`, `stroke`, `textColor`, `color` | empieza con otro color | un color |
-| `weight`, `radius`, `shadowBlur` y el resto de la sombra | empieza con otro borde, esquina o sombra | como en [estilos](styles.md#quién-acepta-qué) |
+| `weight`, `radius`, `shadowBlur` y el resto de la sombra | empieza con otro borde, esquina o sombra | como en [estilos](style-fields.md#quién-acepta-qué) |
 
 - `ease` en un punto dice cómo la pieza **llega a** ese punto. En el primer punto no hace nada.
 - La pieza siempre aparece también poco a poco, aunque no escribas `opacity`. Para verla desde el primer momento, escribe `opacity: 1` en `at 0%`.
@@ -281,23 +309,22 @@ zone calma "Tranquilas"
   f "desplegar" [lines: ["como una persiana"], class: calma] @ 380,160
 
 animate scene
-  step hold 3600ms
-    show a [with: subir, over: 900ms, delay: 200ms]
-    show b [with: caer, over: 900ms, delay: 400ms]
-    show c [with: deslizar, over: 900ms, delay: 600ms]
-    show d [with: enfocar, over: 900ms, delay: 800ms]
-    show e [with: asentar, over: 900ms, delay: 1s]
-    show f [with: desplegar, over: 900ms, delay: 1200ms]
-  step
-    hide a [with: subir]
-    hide b [with: caer]
-    hide c [with: deslizar]
-    hide d [with: enfocar]
-    hide e [with: asentar]
-    hide f [with: desplegar]
+  step hold 10s
+    hide a [with: subir, over: 600ms]
+      show a [with: subir, over: 900ms]
+    hide b [with: caer, over: 600ms, delay: 600ms]
+      show b [with: caer, over: 900ms]
+    hide c [with: deslizar, over: 600ms, delay: 1200ms]
+      show c [with: deslizar, over: 900ms]
+    hide d [with: enfocar, over: 600ms, delay: 1800ms]
+      show d [with: enfocar, over: 900ms]
+    hide e [with: asentar, over: 600ms, delay: 2400ms]
+      show e [with: asentar, over: 900ms]
+    hide f [with: desplegar, over: 600ms, delay: 3000ms]
+      show f [with: desplegar, over: 900ms]
 ```
 
-![Seis cajas azules que entran una detrás de otra: desde abajo, cayendo, desde un lado, de borrosa a clara, creciendo un poco y abriéndose como una persiana](../images/es/transitions-calm.svg)
+![Seis cajas azules que salen y vuelven una detrás de otra: desde abajo, cayendo, desde un lado, de borrosa a clara, creciendo un poco y abriéndose como una persiana](../images/es/transitions-calm.svg)
 
 Estas seis piden atención. Usa una, para la pieza que importa:
 
@@ -335,23 +362,22 @@ zone fuerte "Con carácter"
   f "sellar" [lines: ["golpea el papel"], class: fuerte] @ 380,160
 
 animate scene
-  step hold 3600ms
-    show a [with: inclinar, over: 900ms, delay: 200ms]
-    show b [with: acercar, over: 900ms, delay: 400ms]
-    show c [with: voltear, over: 900ms, delay: 600ms]
-    show d [with: girar, over: 900ms, delay: 800ms]
-    show e [with: neon, over: 900ms, delay: 1s]
-    show f [with: sellar, over: 900ms, delay: 1200ms]
-  step
-    hide a [with: inclinar]
-    hide b [with: acercar]
-    hide c [with: voltear]
-    hide d [with: girar]
-    hide e [with: neon]
-    hide f [with: sellar]
+  step hold 10s
+    hide a [with: inclinar, over: 600ms]
+      show a [with: inclinar, over: 900ms]
+    hide b [with: acercar, over: 600ms, delay: 600ms]
+      show b [with: acercar, over: 900ms]
+    hide c [with: voltear, over: 600ms, delay: 1200ms]
+      show c [with: voltear, over: 900ms]
+    hide d [with: girar, over: 600ms, delay: 1800ms]
+      show d [with: girar, over: 900ms]
+    hide e [with: neon, over: 600ms, delay: 2400ms]
+      show e [with: neon, over: 900ms]
+    hide f [with: sellar, over: 600ms, delay: 3000ms]
+      show f [with: sellar, over: 900ms]
 ```
 
-![Seis cajas naranjas que entran una detrás de otra: ladeada, desde muy lejos, girando como una carta, dando vueltas, parpadeando como una luz y cayendo como un sello](../images/es/transitions-strong.svg)
+![Seis cajas naranjas que salen y vuelven una detrás de otra: ladeada, desde muy lejos, girando como una carta, dando vueltas, parpadeando como una luz y cayendo como un sello](../images/es/transitions-strong.svg)
 
 Para usar las mismas en muchos archivos, ponlas en un [paquete](packages.md).
 
@@ -402,7 +428,7 @@ animate scene
 | una caja, un estado, una tabla, una clase | todas menos `draw` | todo |
 | una [forma libre](shapes-and-comments.md#formas-libres) | todas menos `draw` | todo, con `color` en lugar de `fill`, `stroke` y `textColor` |
 | una conexión, una relación, una flecha libre | `fade`, `draw` | `opacity`, `color` y `weight` |
-| una zona, un carril, un namespace | `fade` | `opacity` |
+| una zona, un carril, un `namespace` | `fade` | `opacity` |
 
 Lo que una pieza no puede hacer se ve como `fade`, sin aviso. Así una transición puede traer cajas y flechas en la misma línea. Solo `draw` en algo que no es una línea da un aviso.
 
@@ -467,12 +493,12 @@ export function withButton(place: HTMLElement, next: HTMLButtonElement, text: st
 
 **Un dibujo quieto tiene todas las piezas**, también las que un `show` trae después. Lo mismo ve una persona que [pide menos movimiento](animation.md#reprodúcela).
 
-**Una vuelta que termina vacía parece rota.** Si escondes todo al final, la gente ve un dibujo en blanco antes de que empiece de nuevo. Deja en el último paso algo para leer y un `hold`.
+**Una vuelta que termina vacía parece rota.** Si escondes todo al final, la gente ve un dibujo en blanco antes de que empiece de nuevo. Deja en el último paso algo para leer y un `hold`. Para mostrar también una salida, primero `hide` y después `show`, como en [las que ya vienen](#las-que-ya-vienen).
 
 **El paso no espera al texto.** Un paso con acciones dura lo que duran ellas. Si tiene un texto, escribe un `hold` de 2 o 3 segundos.
 
-**Nombres.** `fade`, `grow`, `draw` y los slides son siempre los de Oak en `show` y `hide`, y `fade`, `slide` y `zoom` en `transition pages`. Dale otro nombre a la tuya. Un nombre que no existe se ve como `fade`, con un aviso.
+**Nombres.** `fade`, `grow`, `draw` y los cuatro `slide-` son siempre los de Oak en `show` y `hide`, y `fade`, `slide` y `zoom` en `transition pages`. Dale otro nombre a la tuya. Un nombre que no existe se ve como `fade`, con un aviso.
 
 **En un diagrama de estados** una transición es una conexión entre estados, así que ahí no puedes escribir esta. Ponla en un [paquete](packages.md), o antes de las páginas de un archivo con páginas.
 
-**Blur y glow** son pesados de dibujar. Hasta 20 piezas pueden tenerlos al mismo tiempo; las demás entran sin ellos, con un aviso.
+**`blur` y `glow`** son pesados de dibujar. Hasta 20 piezas pueden tenerlos al mismo tiempo; las demás entran sin ellos, con un aviso.

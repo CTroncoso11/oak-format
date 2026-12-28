@@ -22,18 +22,23 @@ They all say `format 4`, for the [chains, templates and styles based on others](
 
 ## Which one to choose
 
-| I want to… | Take |
-|---|---|
-| show a system to people outside | [Corporate](#corporate) or [Glass](#glass) |
-| show what is built and what is not | [Blueprint](#blueprint) or [Today and tomorrow](#today-and-tomorrow) |
-| explain something to people without a technical job | [Soft pastel](#soft-pastel) |
-| ask for opinions about an idea | [Hand-drawn sketch](#hand-drawn-sketch) |
-| make people look at one thing | [The critical path](#the-critical-path) |
-| say how things are now | [Status by colour](#status-by-colour) |
-| print it | [Minimal, for paper](#minimal-for-paper) |
-| put it on a dark page | [Dark night](#dark-night), or any one [in a package with two tones](#put-a-look-in-a-package) |
+The same three boxes in each look, so you compare only the look. Press a picture to go to its code.
 
-These looks have their own colours, so they are drawn the same on a light page and on a dark one. Only the paper, the zones, the rows of a table and the names of the arrows change. The one that is made for dark paper is Dark night.
+| It looks like this | Its name | Use it to… |
+|---|---|---|
+| [![Corporate look: a navy box, white boxes and one thick blue arrow](../images/en/thumb-look-corporate.svg)](#corporate) | [Corporate](#corporate) | show a system to people outside: a report, the page of a product |
+| [![Blueprint look: straight corners, letters of one width and dashes for what is not built](../images/en/thumb-look-blueprint.svg)](#blueprint) | [Blueprint](#blueprint) | show what is built and what is not |
+| [![Soft pastel look: very round boxes in lilac, green and honey](../images/en/thumb-look-pastel.svg)](#soft-pastel) | [Soft pastel](#soft-pastel) | explain something to people without a technical job |
+| [![Dark night look: dark boxes with turquoise and coral light on a black page](../images/en/thumb-look-night.svg)](#dark-night) | [Dark night](#dark-night) | put it on a dark page or on a screen on the wall |
+| [![Hand-drawn look: paper cards a little turned, with letters by hand](../images/en/thumb-look-sketch.svg)](#hand-drawn-sketch) | [Hand-drawn sketch](#hand-drawn-sketch) | ask for opinions about an idea |
+| [![Minimal look: black lines on white, thick on the main way](../images/en/thumb-look-minimal.svg)](#minimal-for-paper) | [Minimal](#minimal-for-paper) | print it |
+| [![Status look: a green box, an amber one and a red one, each with its word](../images/en/thumb-look-status.svg)](#status-by-colour) | [Status by colour](#status-by-colour) | say how things are now |
+| [![Critical path look: two orange boxes joined by a thick orange line, and the rest in grey](../images/en/thumb-look-path.svg)](#the-critical-path) | [The critical path](#the-critical-path) | make people look at one thing |
+| [![Today and tomorrow look: the old box in grey dashes and the new one in green](../images/en/thumb-look-before-after.svg)](#today-and-tomorrow) | [Today and tomorrow](#today-and-tomorrow) | ask for a change |
+| [![Glass look: see-through boxes over a gradient from violet to green blue](../images/en/thumb-look-glass.svg)](#glass) | [Glass](#glass) | make a cover, or the first picture of a page |
+| [![Tables look: each table has the head in the colour of its subject](../images/en/thumb-look-tables.svg)](#tables-by-subject) | [Tables by subject](#tables-by-subject) | show a database with many tables |
+
+These looks have their own colours, so they are drawn the same on a light page and on a dark one. Only the paper, the zones, the rows of a table and the names of the arrows change. The one that is made for dark paper is Dark night. Any other can have [two tones, in a package](#put-a-look-in-a-package).
 
 ## Corporate
 
@@ -43,20 +48,24 @@ Use it in a report or on the page of a product: white boxes, one strong colour f
 architecture right format 4
 iconColor brand
 
-color navy "#1f3a5f"
-color sky "#2f7ac9"
-color steel "#7b8794"
-style node [fill: "#ffffff", stroke: steel, radius: 8, shadow: soft, textColor: navy]
-style .main [fill: navy, stroke: navy, textColor: "#ffffff"]
-style .data [fill: "#e8f1fc", stroke: sky]
-style .outside [fill: "#f3f4f6", line: dashed, shadow: none]
-style edge [color: steel, weight: 1.6]
-style .key [color: sky, weight: 2.8]
+color dark "#1f3a5f"
+color strong "#2f7ac9"
+color pale "#e8f1fc"
+color line "#7b8794"
+color quiet "#f3f4f6"
+color paper "#ffffff"
+
+style node [fill: paper, stroke: line, radius: 8, shadow: soft, textColor: dark]
+style .main [fill: dark, stroke: dark, textColor: paper]
+style .data [fill: pale, stroke: strong]
+style .outside [fill: quiet, line: dashed, shadow: none]
+style edge [color: line, weight: 1.6]
+style .key [color: strong, weight: 2.8]
 
 shop "Web shop" [tech: react]
 orders "Orders" [tech: nestjs, class: main]
 bank "Bank" [icon: payment, stereotype: "outside", class: outside]
-zone data "Data"
+zone data "Data" [kind: boundary]
   db "Orders DB" [tech: postgres, class: data]
   cache "Prices" [tech: redis, class: data]
 
@@ -66,9 +75,15 @@ orders -> db : saves
 orders -> cache : reads
 ```
 
-![A white web shop joined by thick blue arrows to a navy orders service and to the bank, with two pale blue databases in a zone](../images/en/looks-corporate.svg)
+![A white web shop joined by thick blue arrows to a navy orders service and to the bank, with two pale blue databases inside a grey dashed line](../images/en/looks-corporate.svg)
 
-To use it with your brand, change the two colours `navy` and `sky`.
+**To use it with your brand**, change the six lines `color`. No other line has a colour. `dark` is the text and the main box, `strong` is the main way, `pale` is a very light `strong`, and `line` and `quiet` are greys.
+
+Three parts keep the colours of Oak, because no field changes them:
+
+- **The text of an arrow** has the colour of the theme. If it is not good beside your brand, take the text out, or write it with a [free shape](shapes-and-comments.md#free-shapes) `text`.
+- **The head of a zone** is sand. With `[kind: boundary]`, as here, the zone is only a grey dashed line.
+- **The ground of an icon of Oak**, such as `payment`, is peach. [An icon of your own](icons.md#your-own-icons) has no ground and keeps its colours.
 
 ## Blueprint
 
@@ -407,7 +422,7 @@ When a look is in three files, a change is made three times. A [package](package
 2. For the insides, change the hex colours for names of the palette, and say with `palette` the tone of each one on a light page and on a dark one.
 3. Copy that block to the other files, or save it as a [`.oakpack`](packages.md#the-oakpack-file).
 
-This is Corporate after the three steps. The boxes did not change:
+This is Corporate after the three steps, on a smaller diagram. The lines of the boxes and their classes did not change:
 
 ```oak
 architecture right format 4

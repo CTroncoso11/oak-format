@@ -1,0 +1,13 @@
+architecture right format 4
+style node [radius: 10, shadow: none, weight: 1.8]
+style .same [fill: "#ffffff", stroke: "#475569"]
+style .new [fill: "#e6f6ee", stroke: "#2f8a55", shadow: soft, weight: 3]
+style .old [fill: "#f3f4f6", stroke: "#8b93a0", line: dashed, textColor: "#5b6470"]
+style .comes [color: "#2f8a55", weight: 3.4]
+style .goes [color: "#8b93a0", line: dashed, weight: 1.8]
+
+order "Order" [w: 118, icon: store, stereotype: "new", class: same] @ 0,48
+pay "Payment" [w: 118, icon: payment, stereotype: "card", class: new] @ 196,0
+stock "Stock" [w: 118, icon: warehouse, stereotype: "12 left", class: old] @ 196,96
+order -> pay : charge [class: comes]
+order -> stock [class: goes]

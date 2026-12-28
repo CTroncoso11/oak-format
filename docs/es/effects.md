@@ -1,8 +1,17 @@
 # Efectos
 
-Un efecto es un grupo pequeño de acciones con nombre. Lo escribes una vez y lo corres en cualquier pieza: «esta falló», «esta está lista», «mira aquí».
+Un efecto es un grupo pequeño de acciones con nombre.
 
-Todo esto necesita [`format 4`](format4.md) al final de la primera línea. Cómo entra y sale una pieza está en [Transiciones](transitions.md).
+| ¿Qué página necesito? | Quiero… |
+|---|---|
+| [Animación](animation.md) | un movimiento ya hecho para todo el dibujo |
+| [Transiciones](transitions.md) | elegir cómo entra o sale una pieza |
+| **Efectos** | una pieza que dice algo: éxito, error, alarma |
+| [Escenas](scenes.md) | decidir cada paso: paquetes, textos y cámara |
+
+Lo escribes una vez y lo corres en cualquier pieza: «esta falló», «esta está lista», «mira aquí».
+
+Todo esto necesita [`format 4`](format4.md) al final de la primera línea.
 
 - [Un primer efecto](#un-primer-efecto)
 - [Córrelo donde quieras](#córrelo-donde-quieras)
@@ -114,7 +123,7 @@ animate scene
 
 Un `run` toma una sola pieza y solo `delay`. No tiene `over`: los tiempos están dentro del efecto.
 
-Una caja y una conexión no aceptan los mismos campos: una caja tiene `stroke` y `fill`, y una conexión tiene `color`. Por eso, escribe un efecto para las cajas y otro para las flechas, como aquí. Un `set` con un campo que la pieza no tiene da un aviso. Un [motion](scenes.md#tus-propias-animaciones) lo da solo cuando la pieza no puede tomar nada de él: por ejemplo, un `scale` solo en una conexión.
+Una caja y una conexión no aceptan los mismos campos: una caja tiene `stroke` y `fill`, y una conexión tiene `color`. Por eso, escribe un efecto para las cajas y otro para las flechas, como aquí. Un `set` con un campo que la pieza no tiene da un aviso. Un [`motion`](scenes.md#tus-propias-animaciones) lo da solo cuando la pieza no puede tomar nada de él: por ejemplo, un `scale` solo en una conexión.
 
 ## Qué va adentro
 
@@ -395,7 +404,7 @@ Para algo que no para nunca, no uses un efecto. Escribe el movimiento en la piez
 
 ## Compártelos en un paquete
 
-Pon los efectos que usas todos los días en un [paquete](packages.md), con sus motions. Después pegas un solo bloque en cada archivo.
+Pon los efectos que usas todos los días en un [paquete](packages.md), con sus animaciones (`motion`). Después pegas un solo bloque en cada archivo.
 
 ```oak animated
 architecture right format 4
@@ -441,7 +450,7 @@ animate scene
 
 Usa los nombres tal como son: `run bien`, `with: llegar`. Si el archivo u otro paquete tiene el mismo nombre, escribe antes la última parte del nombre del paquete: `run senales.caida`. Quién gana está en [paquetes](packages.md#quién-gana).
 
-Si el archivo tiene un `motion` con el mismo nombre que uno del paquete, el efecto usa el del archivo. Por eso, dales a tus motions nombres que nadie más use.
+Si el archivo tiene un `motion` con el mismo nombre que uno del paquete, el efecto usa el del archivo. Por eso, dales a tus animaciones nombres que nadie más use.
 
 ## Límites y trampas
 
@@ -454,6 +463,6 @@ Si el archivo tiene un `motion` con el mismo nombre que uno del paquete, el efec
 
 - **Un aspecto que pones se queda** hasta que termina la vuelta. Para volver, usa otro `set`.
 - **`play` y `set` juntos.** Mientras dura un `play`, gana él. Si los dos cambian lo mismo, pon el `set` debajo del `play`, más indentado.
-- **Palabras reservadas.** Con `format 4`, `effect`, `transition`, `template`, `value` y `package` empiezan una línea propia. En architecture y flow, una caja con uno de esos ids se escribe `node effect "Efecto"`.
+- **Palabras reservadas.** Con `format 4`, `effect`, `transition`, `template`, `value` y `package` empiezan una línea propia. En `architecture` y `flow`, una caja con uno de esos ids se escribe `node effect "Efecto"`.
 - **Un nombre que no existe** da un aviso con su línea, y ese `run` no hace nada.
 - **Dibujos quietos y menos movimiento.** Ahí no se ve nada de un efecto: ni color ni anillos. Si importa que algo falló, escribe también `[status: risk]` en la caja.

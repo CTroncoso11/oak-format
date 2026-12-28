@@ -1,0 +1,13 @@
+sankey right format 3
+web "Web"
+app "App"
+card "Tarjeta"
+cash "Efectivo"
+paid "Pagado" [color: green]
+refused "Rechazado" [color: red]
+web -> card : 420
+web -> cash : 120
+app -> card : 260
+card -> paid : 600
+card -> refused : 80
+cash -> paid : 120

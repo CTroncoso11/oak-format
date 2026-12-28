@@ -2,6 +2,7 @@
 
 Put your first diagram on a page: with a script tag, with npm, in React or in Node.
 
+- [Try it without installing](#try-it-without-installing)
 - [Get the library](#get-the-library)
 - [A web page, without tools](#a-web-page-without-tools)
 - [The custom element](#the-custom-element)
@@ -9,6 +10,10 @@ Put your first diagram on a page: with a script tag, with npm, in React or in No
 - [React](#react)
 - [Node](#node)
 - [Which one do I use?](#which-one-do-i-use)
+
+## Try it without installing
+
+Open the [Oak editor](https://editor.openarchkit.dev). You can enter as a guest, without an account. Paste the text of any example of this guide, and change it: the drawing follows what you write. Then come back here to put it on your page.
 
 ## Get the library
 

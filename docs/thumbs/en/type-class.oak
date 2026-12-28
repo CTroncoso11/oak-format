@@ -1,0 +1,9 @@
+class right format 2
+style .a [fill: blue, stroke: blue]
+class Order "Order" [class: a]
+  +total: int
+  +pay()
+class Item "Item" [class: a]
+  +price: int
+  +units: int
+Order *-- Item

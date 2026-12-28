@@ -2,7 +2,7 @@
 
 El formato 4 es para diagramas que repiten cosas. Tiene todo lo del formato 2 y del formato 3, y agrega formas de escribir cada cosa una sola vez.
 
-Escribe `format 4` al final de la primera línea, o `[format: 4]` en una línea `pages`.
+Escribe `format 4` al final de la primera línea, o `[format: 4]` en una línea `pages`. Necesita `oak-format` 0.8.0 o más nuevo; [los otros formatos](README.md#qué-formato-escribo) piden menos.
 
 - [Qué resuelve](#qué-resuelve)
 - [Constantes](#constantes)
@@ -23,7 +23,7 @@ Escribe `format 4` al final de la primera línea, o `[format: 4]` en una línea 
 | cuatro estilos son iguales menos en un color | [`style .b [class: a]`](#estilos-basados-en-estilos) |
 | tres archivos deben tener el mismo aspecto | [`package`](#paquetes-en-un-archivo) |
 | cada pieza entra y falla con las mismas seis acciones | [`transition` y `effect`](#movimientos-con-nombre) |
-| hay que desenfocar una pieza, o iluminarla | [`blur` y `glow`](styles.md#desenfoque-y-brillo) |
+| hay que desenfocar una pieza, o iluminarla | [`blur` y `glow`](style-fields.md#desenfoque-y-brillo) |
 
 Las cuatro secciones que siguen tienen el mismo diagrama dos veces: primero sin el formato 4, y después con él. Los dos dibujan lo mismo.
 
@@ -276,7 +276,7 @@ animate scene
 | `transition caer 700ms` | cómo entra una pieza con `show`, y cómo sale con `hide` | [Transiciones](transitions.md) |
 | `transition pages slide` | cómo entra la [página](pages.md) que sigue | [Transiciones](transitions.md) |
 | `effect falla target` | unas acciones que `run` hace en la pieza que digas | [Efectos](effects.md) |
-| `blur`, `glow` | no son líneas sino campos, para `set`, `motion` y `transition` | [Desenfoque y brillo](styles.md#desenfoque-y-brillo) |
+| `blur`, `glow` | no son líneas sino campos, para `set`, `motion` y `transition` | [Desenfoque y brillo](style-fields.md#desenfoque-y-brillo) |
 
 ## Lleva un archivo al formato 4
 

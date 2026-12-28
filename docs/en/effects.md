@@ -1,8 +1,17 @@
 # Effects
 
-An effect is a small set of actions with a name. You write it once and you run it on any piece: “this one failed”, “this one is ready”, “look here”.
+An effect is a small set of actions with a name.
 
-All of this needs [`format 4`](format4.md) at the end of the first line. How a piece comes in and goes out is in [Transitions](transitions.md).
+| Which page do I need? | I want… |
+|---|---|
+| [Animation](animation.md) | a ready movement for the whole drawing |
+| [Transitions](transitions.md) | to choose how a piece comes in or goes out |
+| **Effects** | a piece that says something: success, error, alarm |
+| [Scenes](scenes.md) | to decide each step: packets, texts and camera |
+
+You write it once and you run it on any piece: “this one failed”, “this one is ready”, “look here”.
+
+All of this needs [`format 4`](format4.md) at the end of the first line.
 
 - [A first effect](#a-first-effect)
 - [Run it where you want](#run-it-where-you-want)

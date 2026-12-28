@@ -178,7 +178,7 @@ También acepta los campos de [estilo](../styles.md).
 
 `->` va en un sentido. El texto después de `:` es el evento, la condición o la acción, tal como lo escribes: `pagar [hay stock] / reservar`.
 
-Una transición acepta los mismos campos que una [conexión](../styles.md#conexiones): `kind`, `route`, `line`, `weight`, `color`, `motion`, `speed`, y los extremos `start` y `end`.
+Una transición acepta los mismos campos que una [conexión](../style-fields.md#líneas): `kind`, `route`, `line`, `weight`, `color`, `motion`, `speed`, y los extremos `start` y `end`.
 
 ## Lo que un diagrama de estados no puede hacer
 

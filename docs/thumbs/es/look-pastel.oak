@@ -1,0 +1,12 @@
+architecture right format 4
+style node [radius: 26, textColor: "#4a4458", shadow: none, weight: 2]
+style .lilac [fill: "#f4effc", stroke: "#a78bda"]
+style .mint [fill: "#e6f6ee", stroke: "#4fa67c"]
+style .honey [fill: "#fdf3dd", stroke: "#c98f2b"]
+style edge [color: "#9a93a8", weight: 2.2]
+
+order "Pedido" [w: 118, icon: store, stereotype: "nuevo", class: lilac] @ 0,48
+pay "Pago" [w: 118, icon: payment, stereotype: "tarjeta", class: mint] @ 196,0
+stock "Bodega" [w: 118, icon: warehouse, stereotype: "quedan 12", class: honey] @ 196,96
+order -> pay : cobra
+order -> stock

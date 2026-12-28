@@ -215,14 +215,14 @@ In your page the coin waits for the play button. To make it start at once, write
 
 You need it for these five lines, and also for:
 
-- the looks from [corners, borders and gradients](styles.md#corners-borders-and-gradients) on, like `radius`, `opacity` or a `weight` with a number;
+- the [style fields](style-fields.md) beyond the basic ones, like `radius`, `opacity` or a `weight` with a number;
 - the names of the palette in the `fill` and the `stroke` of a piece;
 - the `color` and the `weight` of a relation of er or class;
 - the [actions](scenes.md#the-actions-of-a-step) inside a step, like `send` and `play`, and `animate scene`.
 
 If you forget it, the error says: “this needs format 2”. Everything else works without it, and a file that does not have it stays as it always was.
 
-- After `2` comes [`3`](#format-3), which adds data and touches, and then [`4`](#format-4), which adds values, templates, chains and packages. A file for a newer version gives an [error](limits.md#common-errors).
+- After `2` comes [`3`](#format-3), which adds data and touches, and then [`4`](#format-4), which adds values, templates, chains and packages. [Which format do I write?](README.md#which-format-do-i-write) says what version of `oak-format` each one needs.
 - In a file with several [pages](pages.md), it goes once, on the line `pages`: `pages "Shop" [format: 2]`.
 - A name has small letters without accents, numbers and `-`, and it starts with a letter. A colour and a packet can have the same name.
 

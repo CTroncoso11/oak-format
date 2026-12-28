@@ -1,0 +1,8 @@
+architecture right
+iconColor brand
+web "Web" [tech: react, w: 112] @ 0,82
+zone cloud "Cloud" [kind: gcp]
+  api "Orders" [tech: nestjs, w: 124] @ 190,40
+  db "Data" [tech: postgres, w: 124] @ 190,124
+web -> api
+api -> db

@@ -1,0 +1,18 @@
+wireframe
+device desktop
+screen "Orders"
+  navbar My shop
+  row
+    sidebar Shop [items: ["Orders", "Customer", "Stock"], width: 260]
+    column
+      chart [items: [5, 7, 6, 9, 8, 12, 14], height: 370]
+      row
+        card Orders
+          title 42
+          progress [value: 70]
+        card Payment
+          title 3 900 €
+          progress [value: 45]
+        card Late
+          title 3
+          button Send [variant: primary, width: fill]

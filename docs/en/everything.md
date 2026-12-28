@@ -2,24 +2,19 @@
 
 The map of Oak, ordered by what you want. Each row has one short piece of code and a link to the place that explains it.
 
-- [Draw](#draw)
+- [The thirteen types](#the-thirteen-types)
 - [Write the pieces](#write-the-pieces)
 - [Connect](#connect)
-- [Place](#place)
-- [Dress](#dress)
-- [Name once and reuse](#name-once-and-reuse)
-- [Animate](#animate)
-- [Change things in a step](#change-things-in-a-step)
-- [Use data](#use-data)
-- [Let people touch](#let-people-touch)
-- [Make many pages](#make-many-pages)
-- [Bring in and out](#bring-in-and-out)
-- [Share](#share)
+- [Make it look good](#make-it-look-good)
+- [Make it move](#make-it-move)
+- [Data and people](#data-and-people)
+- [Write less and share](#write-less-and-share)
 - [Use it in your code](#use-it-in-your-code)
+- [What Oak does not do](#what-oak-does-not-do)
 
-The code in a row is a piece, not a whole file. The column “format” says which number goes at the end of the first line, as in `flow right format 3`. A dash means that no number is needed.
+The code in a row is a piece, not a whole file. The column “Format” says which number goes at the end of the first line, as in `flow right format 3`. A dash means that no number is needed. In a new file you can always write [`format 4`](README.md#which-format-do-i-write).
 
-## Draw
+## The thirteen types
 
 The first line of the file says which kind of diagram it is.
 
@@ -82,13 +77,31 @@ The chart kinds are `bar`, `hbar`, `stacked`, `line`, `area`, `pie`, `donut`, `c
 | several in one line | `a -> b -> c` | 4 | [Chains](format4.md#chains) |
 | what the line means | `[kind: async]` | — | [Kinds of connection](types/flow.md#connections) |
 | dashed, dotted, thick, coloured | `[dashed]`, `[line: dotted]`, `[thick]`, `[color: blue]` | — | [Lines](styles.md#connections) |
-| other ends | `[start: circle, end: diamond]` | — | [Ends of a line](styles.md#the-ends-of-a-line) |
+| other ends | `[start: circle, end: diamond]` | — | [Ends of a line](style-fields.md#the-ends-of-a-line) |
 | crow's feet | `users \|\|..o{ orders` | — | [Relations](types/er.md#relations) |
 | class relations | `Car --\|> Vehicle` | — | [Relations](types/class.md#relations) |
 | a small text at each end | `[fromCard: "1", toCard: "*"]` | — | [Connections](types/flow.md#connections) |
 | blocks in a sequence | `alt "paid"` … `else "no"` … `end` | — | [Blocks](types/sequence.md#blocks) |
 
-## Place
+## Make it look good
+
+### Colours and lines
+
+| I want | I write | Format | Read |
+|---|---|---|---|
+| my colours in a piece | `[fill: "#e0f2fe", stroke: "#2f6db5"]` | — | [Colours](styles.md#colours-of-a-piece) |
+| a colour you can see through | `[fill: "#2f6db540"]` | — | [Transparent](style-fields.md#transparent-colours) |
+| the text | `[textColor: "#1e1a16", font: mono, fontSize: 16, align: left, valign: top]` | — | [Text](styles.md#text-of-a-piece) |
+| a shadow, or a turn | `[shadow: deep, rotate: -6]` | — | [Shadow and turn](styles.md#shadow-and-turn) |
+| corners, borders, gradients, see through | `[radius: 14, weight: 3, fillTo: "#ffb787", fillAngle: 0, opacity: 0.6]` | 2 | [Borders and gradients](styles.md#corners-borders-and-gradients) |
+| a shadow of my own | `[shadowColor: red, shadowX: 0, shadowY: 6, shadowBlur: 18, shadowOpacity: 0.3]` | 2 | [Your own shadow](style-fields.md#your-own-shadow) |
+| dashes and arrow heads | `[dash: [8, 4], headSize: 1.6]` | 2 | [Lines and heads](style-fields.md#thick-lines-dashes-and-heads) |
+| out of focus, or lit | `set api [blur: 6]`, `[glow: 12]` | 4 | [Blur and glow](style-fields.md#blur-and-glow) |
+| a complete look, ready | `style .card [radius: 14, shadow: soft]` | 2 | [Looks to copy](looks.md) |
+| dark or print | `render(text, { theme: 'dark' })` | — | [Theme](styles.md#theme-and-background) |
+| a colour for light and for dark | `palette teal "#d7eef2" "#0e3b45"`, in a package | 4 | [Two tones](style-fields.md#a-palette-with-two-tones) |
+
+### Places
 
 The engine places everything. Use these only when you want another result.
 
@@ -101,23 +114,92 @@ The engine places everything. Use these only when you want another result.
 | a square, curved or straight line | `[route: curved]` | — | [Shape of a line](layout.md#the-shape-of-a-line) |
 | the sides and the points of a line | `[exit: right, enter: top, via: [200 40]]` | — | [Routes by hand](layout.md#routes-by-hand) |
 
-## Dress
+## Make it move
+
+### Ready movements and scenes
 
 | I want | I write | Format | Read |
 |---|---|---|---|
-| my colours in a piece | `[fill: "#e0f2fe", stroke: "#2f6db5"]` | — | [Colours](styles.md#colours-of-a-piece) |
-| a colour you can see through | `[fill: "#2f6db540"]` | — | [Transparent](styles.md#transparent-colours) |
-| the text | `[textColor: "#1e1a16", font: mono, fontSize: 16, align: left, valign: top]` | — | [Text](styles.md#text-of-a-piece) |
-| a shadow, or a turn | `[shadow: deep, rotate: -6]` | — | [Shadow and turn](styles.md#shadow-and-turn) |
-| corners, borders, gradients, see through | `[radius: 14, weight: 3, fillTo: "#ffb787", fillAngle: 0, opacity: 0.6]` | 2 | [Borders and gradients](styles.md#corners-borders-and-gradients) |
-| a shadow of my own | `[shadowColor: red, shadowX: 0, shadowY: 6, shadowBlur: 18, shadowOpacity: 0.3]` | 2 | [Your own shadow](styles.md#your-own-shadow) |
-| dashes and arrow heads | `[dash: [8, 4], headSize: 1.6]` | 2 | [Lines and heads](styles.md#thick-lines-dashes-and-heads) |
-| out of focus, or lit | `set api [blur: 6]`, `[glow: 12]` | 4 | [Blur and glow](styles.md#blur-and-glow) |
-| a complete look, ready | `style .card [radius: 14, shadow: soft]` | 4 | [Looks to copy](looks.md) |
-| dark or print | `render(text, { theme: 'dark' })` | — | [Theme](styles.md#theme-and-background) |
-| a colour for light and for dark | `palette teal "#d7eef2" "#0e3b45"`, in a package | 4 | [Two tones](styles.md#a-palette-with-two-tones) |
+| all the pieces, one after another | `animate build` | — | [`build`](animation.md#build-one-piece-after-another) |
+| a guided visit | `animate walkthrough` | — | [`walkthrough`](animation.md#walkthrough-a-guided-visit) |
+| connections that move | `animate pulse` | — | [`pulse`](animation.md#pulse-it-is-alive) |
+| a story with actions | `animate scene` | 2 | [`scene`](animation.md#scene-something-happens) |
+| one total time, once or without end | `animate build 8s once`, `loop` | — | [The animate block](animation.md#the-animate-block) |
+| steps with a text | `step a -> b : "Pay" hold 2s` | — | [Steps](animation.md#steps) |
+| one arrow that moves | `[motion: dot, speed: fast]`; also `dashes`, `glow`, `none` | — | [One arrow](animation.md#one-arrow-that-moves) |
+| which way it moves | `[travel: both]`; also `forward`, `back` | 2 | [One arrow](animation.md#one-arrow-that-moves) |
+| packets that pass without end | `a -> b [carry: order, every: 900ms]` | 2 | [Packets](scenes.md#packets) |
+| the look of a packet | `[icon: mail, color: teal, size: 20, shape: diamond, trail]` | 2 | [Packets](scenes.md#packets) |
+| a piece that moves all the time | `[motion: beat]` | 2 | [Your own animations](scenes.md#your-own-animations) |
+| the points of an animation | `at 50% [scale: 1.1, ease: out]` | 2 | [Your own animations](scenes.md#your-own-animations) |
+| sparks | `motion win 1s [burst: 12]` | 3 | [Sparks](effects.md#sparks) |
+| the colour and figure of the sparks | `[burstColor: amber, burstFigure: star]` | 4 | [Sparks](effects.md#sparks) |
+| rings and a band of light | `motion w 1s [ripple: 2, shine]` | 4 | [Rings and light](effects.md#rings-and-light) |
+| a cascade | the same indentation, with `[delay: 200ms]` | 2 | [One behind another](transitions.md#one-behind-another) |
+| one piece in the place of another | `hide old [with: slide-up]`, `show new [with: slide-up]` | 2 | [Change of version](transitions.md#one-goes-out-and-another-comes-in) |
+| a soft change of page | `transition pages slide`; also `fade`, `zoom` or my own | 4 | [Between pages](transitions.md#from-one-page-to-another) |
 
-## Name once and reuse
+The fields that a point of an animation can change are `scale`, `scaleX`, `scaleY`, `rotate`, `x`, `y`, `opacity`, `fill`, `stroke`, `textColor`, `color`, `weight`, `radius`, `shadowColor`, `shadowX`, `shadowY`, `shadowBlur`, `shadowOpacity`, `blur`, `glow` and `ease`. `scaleX` and `scaleY` need `format 3`, and `blur` and `glow` need `format 4`.
+
+The ready ways to show and hide are `fade`, `grow`, `draw`, `slide-left`, `slide-right`, `slide-up` and `slide-down`. The easings are `linear`, `in`, `out`, `smooth`, `back` or four numbers.
+
+### The actions of a step
+
+These are all the actions. Each one is a line below a `step`.
+
+| I want to | I write | Format | Read |
+|---|---|---|---|
+| make a packet travel | `send order a -> b -> c [count: 3]` | 2 | [Long ways](scenes.md#long-ways-and-many-packets) |
+| play an animation | `play beat on api [times: 2]` | 2 | [Actions](scenes.md#the-actions-of-a-step) |
+| change the look | `set api [stroke: red, line: dashed]` | 2 | [Actions](scenes.md#the-actions-of-a-step) |
+| make one piece appear, soft or fast | `show api [with: grow, over: 600ms, ease: back]` | 2 | [How long and how soft](transitions.md#how-long-and-how-soft) |
+| take one piece away | `hide api [with: fade]` | 2 | [Show and hide](scenes.md#show-and-hide) |
+| count a number | `count sales 0 -> 900 [with: wheel]` | 3 | [Count](scenes.md#count-a-number) |
+| write a text | `write api "Paid" [with: type]` | 3 | [Write](scenes.md#write-a-text) |
+| move the view | `camera api [zoom: 1.8]`, `camera follow order`, `camera all` | 3 | [Camera](scenes.md#move-the-view) |
+| add a row | `insert orders 1003, Bag, 30, paid` | 3 | [Data actions](data.md#actions-that-change-data) |
+| change a row | `update orders 1002 [state: paid]` | 3 | [Data actions](data.md#actions-that-change-data) |
+| take a row away | `delete orders 1002` | 3 | [Data actions](data.md#actions-that-change-data) |
+| mark some rows | `select orders [state: paid]` | 3 | [Data actions](data.md#actions-that-change-data) |
+| change a packet | `data order "POST /charges" [id: 7]` | 3 | [Packets with fields](interaction.md#packets-with-fields) |
+| change a datum of a case | `value stock 2` | 3 | [Live data](interaction.md#data-that-live-in-the-drawing) |
+| run an effect | `run fail on api` | 4 | [Effects](effects.md#run-it-where-you-want) |
+
+## Data and people
+
+### Data
+
+| I want | I write | Format | Read |
+|---|---|---|---|
+| a table of data | `dataset orders`, `columns id number, state text`, `row 1, paid` | 3 | [Table](data.md#a-table-of-data) |
+| a box that shows its rows | `[table: orders, rows: 5]` | 3 | [Live table](data.md#a-live-table-in-a-box) |
+| a chart from the data | `data orders [by: product, sum: total]` | 3 | [Chart from data](types/chart.md#a-chart-from-data) |
+| a chart beside the boxes | `shape s chart [chart: bar, data: orders, by: state] @ 0,200` | 3 | [Chart beside](data.md#a-chart-beside-the-diagram) |
+| a meter | `[meter: cpu, meterAs: dial, value: 40, warn: 70, crit: 85]` | 3 | [Meters](data.md#meters) |
+| boxes painted by a number | `heat latency [data: day, on: service]` | 3 | [Heat map](data.md#a-heat-map) |
+| the rows of an API | `endpoint new POST /orders [status: 201]` | 3 | [Endpoints](data.md#endpoints) |
+| the time of each call | `a -> b [latency: 40ms]` | 3 | [Times](data.md#times-and-traces) |
+| how long it all takes | `trace "GET /home" [limit: 250ms]` | 3 | [Traces](data.md#times-and-traces) |
+| a sankey from data | `data orders [steps: [city, state], sum: total]` | 3 | [Sankey](types/sankey.md#from-data) |
+| plans with dates | `api "API" [start: 2027-01-04, duration: 2w]` | — | [Gantt tasks](types/gantt.md#tasks) |
+
+### Touch
+
+All of this needs `format 3` and works in a viewer.
+
+| I want | I write | Format | Read |
+|---|---|---|---|
+| something that runs on a touch | `on tap api`, with actions below | 3 | [Touch a piece](interaction.md#touch-a-piece) |
+| buttons with cases | `scenario outage "Database is down" [expect: 503]` | 3 | [Scenarios](interaction.md#scenarios) |
+| a value in a tag | `data stock: 3 [on: db]` | 3 | [Live data](interaction.md#data-that-live-in-the-drawing) |
+| a value over the packets | `data total: 46 [travels: true]` | 3 | [Live data](interaction.md#data-that-live-in-the-drawing) |
+| open what a message carries | `a -> b [body: order]` | 3 | [Bodies](interaction.md#bodies-what-a-message-carries) |
+| fields that open on a packet | `total: 46`, below a `packet` | 3 | [Packets with fields](interaction.md#packets-with-fields) |
+| a value that nobody sees | `token: "abc" [private]` | 3 | [Private values](interaction.md#private-values) |
+
+## Write less and share
+
+### Names
 
 These lines go without indentation, before you use the name.
 
@@ -138,87 +220,7 @@ These lines go without indentation, before you use the name.
 | some actions | `effect fail target` then `run fail on api` | 4 | [Effects](effects.md) |
 | all of the above, for many files | `package acme/brand 1` | 4 | [Packages](packages.md) |
 
-## Animate
-
-| I want | I write | Format | Read |
-|---|---|---|---|
-| pieces that appear one by one | `animate build` | — | [Build](animation.md#build-one-piece-after-another) |
-| a guided visit | `animate walkthrough` | — | [Walkthrough](animation.md#walkthrough-a-guided-visit) |
-| connections that move | `animate pulse` | — | [Pulse](animation.md#pulse-it-is-alive) |
-| a story with actions | `animate scene` | 2 | [Scene](animation.md#scene-something-happens) |
-| one total time, once or without end | `animate build 8s once`, `loop` | — | [The animate block](animation.md#the-animate-block) |
-| steps with a text | `step a -> b : "Pay" hold 2s` | — | [Steps](animation.md#steps) |
-| one arrow that moves | `[motion: dot, speed: fast]`; also `dashes`, `glow`, `none` | — | [One arrow](animation.md#one-arrow-that-moves) |
-| which way it moves | `[travel: both]`; also `forward`, `back` | 2 | [One arrow](animation.md#one-arrow-that-moves) |
-| packets that pass without end | `a -> b [carry: order, every: 900ms]` | 2 | [Packets](scenes.md#packets) |
-| the look of a packet | `[icon: mail, color: teal, size: 20, shape: diamond, trail]` | 2 | [Packets](scenes.md#packets) |
-| a piece that moves all the time | `[motion: beat]` | 2 | [Your own animations](scenes.md#your-own-animations) |
-| the points of an animation | `at 50% [scale: 1.1, ease: out]` | 2 | [Your own animations](scenes.md#your-own-animations) |
-| sparks | `motion win 1s [burst: 12]` | 3 | [Sparks](effects.md#sparks) |
-| the colour and figure of the sparks | `[burstColor: amber, burstFigure: star]` | 4 | [Sparks](effects.md#sparks) |
-| rings and a band of light | `motion w 1s [ripple: 2, shine]` | 4 | [Rings and light](effects.md#rings-and-light) |
-| a piece that comes in soft | `show api [with: grow, over: 600ms, ease: back]` | 2 | [Transitions](transitions.md#how-long-and-how-soft) |
-| a cascade | the same indentation, with `[delay: 200ms]` | 2 | [One behind another](transitions.md#one-behind-another) |
-| one piece in the place of another | `hide old [with: slide-up]`, `show new [with: slide-up]` | 2 | [Change of version](transitions.md#one-goes-out-and-another-comes-in) |
-| a soft change of page | `transition pages slide`; also `fade`, `zoom` or my own | 4 | [Between pages](transitions.md#from-one-page-to-another) |
-
-The fields that a point of an animation can change are `scale`, `scaleX`, `scaleY`, `rotate`, `x`, `y`, `opacity`, `fill`, `stroke`, `textColor`, `color`, `weight`, `radius`, `shadowColor`, `shadowX`, `shadowY`, `shadowBlur`, `shadowOpacity`, `blur`, `glow` and `ease`. `scaleX` and `scaleY` need format 3, and `blur` and `glow` need format 4.
-
-The ready ways to show and hide are `fade`, `grow`, `draw`, `slide-left`, `slide-right`, `slide-up` and `slide-down`. The easings are `linear`, `in`, `out`, `smooth`, `back` or four numbers.
-
-## Change things in a step
-
-These are all the actions. Each one is a line below a `step`.
-
-| I want to | I write | Format | Read |
-|---|---|---|---|
-| make a packet travel | `send order a -> b -> c [count: 3]` | 2 | [Long ways](scenes.md#long-ways-and-many-packets) |
-| play an animation | `play beat on api [times: 2]` | 2 | [Actions](scenes.md#the-actions-of-a-step) |
-| change the look | `set api [stroke: red, line: dashed]` | 2 | [Actions](scenes.md#the-actions-of-a-step) |
-| make something appear | `show api [with: fade]` | 2 | [Show and hide](scenes.md#show-and-hide) |
-| take something away | `hide api [with: fade]` | 2 | [Show and hide](scenes.md#show-and-hide) |
-| count a number | `count sales 0 -> 900 [with: wheel]` | 3 | [Count](scenes.md#count-a-number) |
-| write a text | `write api "Paid" [with: type]` | 3 | [Write](scenes.md#write-a-text) |
-| move the view | `camera api [zoom: 1.8]`, `camera follow order`, `camera all` | 3 | [Camera](scenes.md#move-the-view) |
-| add a row | `insert orders 1003, Bag, 30, paid` | 3 | [Data actions](data.md#actions-that-change-data) |
-| change a row | `update orders 1002 [state: paid]` | 3 | [Data actions](data.md#actions-that-change-data) |
-| take a row away | `delete orders 1002` | 3 | [Data actions](data.md#actions-that-change-data) |
-| mark some rows | `select orders [state: paid]` | 3 | [Data actions](data.md#actions-that-change-data) |
-| change a packet | `data order "POST /charges" [id: 7]` | 3 | [Packets with fields](interaction.md#packets-with-fields) |
-| change a datum of a case | `value stock 2` | 3 | [Live data](interaction.md#data-that-live-in-the-drawing) |
-| run an effect | `run fail on api` | 4 | [Effects](effects.md#run-it-where-you-want) |
-
-## Use data
-
-| I want | I write | Format | Read |
-|---|---|---|---|
-| a table of data | `dataset orders`, `columns id number, state text`, `row 1, paid` | 3 | [Table](data.md#a-table-of-data) |
-| a box that shows its rows | `[table: orders, rows: 5]` | 3 | [Live table](data.md#a-live-table-in-a-box) |
-| a chart from the data | `data orders [by: product, sum: total]` | 3 | [Chart from data](types/chart.md#a-chart-from-data) |
-| a chart beside the boxes | `shape s chart [chart: bar, data: orders, by: state] @ 0,200` | 3 | [Chart beside](data.md#a-chart-beside-the-diagram) |
-| a meter | `[meter: cpu, meterAs: dial, value: 40, warn: 70, crit: 85]` | 3 | [Meters](data.md#meters) |
-| boxes painted by a number | `heat latency [data: day, on: service]` | 3 | [Heat map](data.md#a-heat-map) |
-| the rows of an API | `endpoint new POST /orders [status: 201]` | 3 | [Endpoints](data.md#endpoints) |
-| the time of each call | `a -> b [latency: 40ms]` | 3 | [Times](data.md#times-and-traces) |
-| how long it all takes | `trace "GET /home" [limit: 250ms]` | 3 | [Traces](data.md#times-and-traces) |
-| a sankey from data | `data orders [steps: [city, state], sum: total]` | 3 | [Sankey](types/sankey.md#from-data) |
-| plans with dates | `api "API" [start: 2027-01-04, duration: 2w]` | — | [Gantt tasks](types/gantt.md#tasks) |
-
-## Let people touch
-
-All of this needs `format 3` and works in a viewer.
-
-| I want | I write | Format | Read |
-|---|---|---|---|
-| something that runs on a touch | `on tap api`, with actions below | 3 | [Touch a piece](interaction.md#touch-a-piece) |
-| buttons with cases | `scenario outage "Database is down" [expect: 503]` | 3 | [Scenarios](interaction.md#scenarios) |
-| a value in a tag | `data stock: 3 [on: db]` | 3 | [Live data](interaction.md#data-that-live-in-the-drawing) |
-| a value over the packets | `data total: 46 [travels: true]` | 3 | [Live data](interaction.md#data-that-live-in-the-drawing) |
-| open what a message carries | `a -> b [body: order]` | 3 | [Bodies](interaction.md#bodies-what-a-message-carries) |
-| fields that open on a packet | `total: 46`, below a `packet` | 3 | [Packets with fields](interaction.md#packets-with-fields) |
-| a value that nobody sees | `token: "abc" [private]` | 3 | [Private values](interaction.md#private-values) |
-
-## Make many pages
+### Several pages
 
 | I want | I write | Format | Read |
 |---|---|---|---|
@@ -227,7 +229,31 @@ All of this needs `format 3` and works in a viewer.
 | to go from one to another | `viewer.showPage('plan')` | — | [Go to a page](pages.md#go-from-one-page-to-another) |
 | the same styles in all | write them before the first `page` | 2 | [Shared styles](pages.md#styles-for-all-the-pages) |
 
-## Bring in and out
+### Packages
+
+| I want | I write | Read |
+|---|---|---|
+| the same look in many files | `package acme/brand 2 [license: "MIT"]` | [Make your own](packages.md#make-your-own) |
+| a file that has only a package | `brand.oakpack` | [The .oakpack file](packages.md#the-oakpack-file) |
+| a new version of it | `package acme/brand 3` | [Versions](packages.md#versions) |
+| to publish it for others | the community of the editor | [Community](packages.md#share-it-with-the-community) |
+
+## Use it in your code
+
+### In your page
+
+| I want | I write | Read |
+|---|---|---|
+| diagrams in a page, with no code | `<pre class="oak">` | [A web page](getting-started.md#a-web-page-without-tools) |
+| an element of HTML | `<oak-diagram src="order.oak">` | [The element](getting-started.md#the-custom-element) |
+| a diagram that my code changes | `mount(place, text)` | [mount](api.md#mount) |
+| all the blocks of the page | `run()` | [run](api.md#run) |
+| a React component | `<OakDiagram text={text} />` | [React](getting-started.md#react) |
+| files and checks in Node | `validate(text, { lang: 'en' })` | [Check in CI](recipes.md#check-your-oak-files-in-ci) |
+| one file with everything | `oak-format/embedded` | [Plugins](recipes.md#put-oak-inside-a-plugin-of-one-file) |
+| an AI that writes diagrams | the cheat sheet, as context | [AI agents](recipes.md#let-an-ai-agent-write-oak) |
+
+### Texts and files
 
 | I want | I write | Read |
 |---|---|---|
@@ -240,24 +266,23 @@ All of this needs `format 3` and works in a viewer.
 
 The library reads only `.oak`.
 
-## Share
+## What Oak does not do
 
-| I want | I write | Read |
-|---|---|---|
-| the same look in many files | `package acme/brand 2 [license: "MIT"]` | [Make your own](packages.md#make-your-own) |
-| a file that has only a package | `brand.oakpack` | [The .oakpack file](packages.md#the-oakpack-file) |
-| a new version of it | `package acme/brand 3` | [Versions](packages.md#versions) |
-| to publish it for others | the community of the editor | [Community](packages.md#share-it-with-the-community) |
+The way to the same end is beside each one.
 
-## Use it in your code
+| What it does not do | What to do |
+|---|---|
+| make a GIF, a video, a PNG or a PDF | the [editor](https://editor.openarchkit.dev) exports them. For a PNG in your page, [`paint`](api.md#paint) draws on a canvas, and the canvas makes the file |
+| edit in your page: the viewer only shows | the [editor](https://editor.openarchkit.dev), or a text that changes with [`update`](api.md#mount) |
+| run JavaScript that is in the file | [`on tap`](interaction.md#touch-a-piece) for a touch, and `onTap` in [your program](api.md#mount) |
+| take CSS in the file | the [style fields](style-fields.md) |
+| take the font of your brand | [four fonts](style-fields.md#text): `sans`, `serif`, `mono` and `hand` |
+| show a photo or a picture of another site | an [icon of your own](icons.md#your-own-icons), as the text of an SVG |
+| put a link in a box, to a page or to a site | [`on tap` and `showPage`](pages.md#go-from-one-page-to-another) |
+| read another file, such as a `page` in its own file | write the page there, and share the look with a [package](packages.md) |
+| ask a server for data | your program writes the [`dataset`](data.md#a-table-of-data) with fresh rows |
+| colour a zone as you want | the [`kind` of a zone](style-fields.md#zones), which brings its colours |
+| put things by hand in a sequence, a gantt, a chart or a mind map | the [order of the lines](layout.md#the-order-of-the-lines); in the types with boxes, [`@ x,y`](layout.md#fixed-positions) |
+| read Mermaid, PlantUML or draw.io | make the diagram as an object and write it with [`stringify`](recipes.md#make-a-diagram-from-your-own-data) |
 
-| I want | I write | Read |
-|---|---|---|
-| diagrams in a page, with no code | `<pre class="oak">` | [A web page](getting-started.md#a-web-page-without-tools) |
-| an element of HTML | `<oak-diagram src="order.oak">` | [The element](getting-started.md#the-custom-element) |
-| a diagram that my code changes | `mount(place, text)` | [mount](api.md#mount) |
-| all the blocks of the page | `run()` | [run](api.md#run) |
-| a React component | `<OakDiagram text={text} />` | [React](getting-started.md#react) |
-| files and checks in Node | `validate(text, { lang: 'en' })` | [Check in CI](recipes.md#check-your-oak-files-in-ci) |
-| one file with everything | `oak-format/embedded` | [Plugins](recipes.md#put-oak-inside-a-plugin-of-one-file) |
-| an AI that writes diagrams | the cheat sheet, as context | [AI agents](recipes.md#let-an-ai-agent-write-oak) |
+The numbers of the engine, such as how many packets or rows, are in the [limits](limits.md#limits).

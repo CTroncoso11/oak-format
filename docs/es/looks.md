@@ -22,18 +22,23 @@ Todos dicen `format 4`, por las [cadenas, plantillas y estilos basados en otros]
 
 ## Cuál elegir
 
-| Quiero… | Toma |
-|---|---|
-| mostrar un sistema a gente de afuera | [Corporativo](#corporativo) o [Vidrio](#vidrio) |
-| mostrar lo que está hecho y lo que no | [Plano técnico](#plano-técnico) u [Hoy y mañana](#hoy-y-mañana) |
-| explicar algo a gente sin un trabajo técnico | [Pastel suave](#pastel-suave) |
-| pedir opiniones sobre una idea | [Boceto a mano](#boceto-a-mano) |
-| que la gente mire una sola cosa | [El camino crítico](#el-camino-crítico) |
-| decir cómo están las cosas ahora | [Estado por color](#estado-por-color) |
-| imprimirlo | [Mínimo, para papel](#mínimo-para-papel) |
-| ponerlo en una página oscura | [Noche oscura](#noche-oscura), o cualquiera [en un paquete con dos tonos](#pon-un-aspecto-en-un-paquete) |
+Las mismas tres cajas en cada aspecto, así comparas solo el aspecto. Toca un dibujo para ir a su código.
 
-Estos aspectos tienen colores propios, así que se dibujan igual en una página clara y en una oscura. Solo cambian el papel, las zonas, las filas de una tabla y los nombres de las flechas. El que está hecho para papel oscuro es Noche oscura.
+| Se ve así | Su nombre | Úsalo para… |
+|---|---|---|
+| [![Aspecto corporativo: una caja azul marino, cajas blancas y una flecha azul gruesa](../images/es/thumb-look-corporate.svg)](#corporativo) | [Corporativo](#corporativo) | mostrar un sistema a gente de afuera: un informe, la página de un producto |
+| [![Aspecto de plano técnico: esquinas rectas, letras de un solo ancho y guiones para lo que no está construido](../images/es/thumb-look-blueprint.svg)](#plano-técnico) | [Plano técnico](#plano-técnico) | mostrar lo que está hecho y lo que no |
+| [![Aspecto pastel: cajas muy redondas en lila, verde y miel](../images/es/thumb-look-pastel.svg)](#pastel-suave) | [Pastel suave](#pastel-suave) | explicar algo a gente sin un trabajo técnico |
+| [![Aspecto nocturno: cajas oscuras con luz turquesa y coral en una página negra](../images/es/thumb-look-night.svg)](#noche-oscura) | [Noche oscura](#noche-oscura) | ponerlo en una página oscura o en una pantalla de pared |
+| [![Aspecto a mano: tarjetas de papel un poco giradas, con letras a mano](../images/es/thumb-look-sketch.svg)](#boceto-a-mano) | [Boceto a mano](#boceto-a-mano) | pedir opiniones sobre una idea |
+| [![Aspecto mínimo: líneas negras sobre blanco, gruesas en el camino principal](../images/es/thumb-look-minimal.svg)](#mínimo-para-papel) | [Mínimo](#mínimo-para-papel) | imprimirlo |
+| [![Aspecto de estado: una caja verde, una ámbar y una roja, cada una con su palabra](../images/es/thumb-look-status.svg)](#estado-por-color) | [Estado por color](#estado-por-color) | decir cómo están las cosas ahora |
+| [![Aspecto de camino crítico: dos cajas naranjas unidas por una línea naranja gruesa, y el resto en gris](../images/es/thumb-look-path.svg)](#el-camino-crítico) | [El camino crítico](#el-camino-crítico) | que la gente mire una sola cosa |
+| [![Aspecto de hoy y mañana: la caja vieja en guiones grises y la nueva en verde](../images/es/thumb-look-before-after.svg)](#hoy-y-mañana) | [Hoy y mañana](#hoy-y-mañana) | pedir un cambio |
+| [![Aspecto de vidrio: cajas transparentes sobre un degradado de violeta a verde azulado](../images/es/thumb-look-glass.svg)](#vidrio) | [Vidrio](#vidrio) | hacer una portada, o el primer dibujo de una página |
+| [![Aspecto de tablas: cada tabla tiene la cabecera del color de su tema](../images/es/thumb-look-tables.svg)](#tablas-por-tema) | [Tablas por tema](#tablas-por-tema) | mostrar una base de datos con muchas tablas |
+
+Estos aspectos tienen colores propios, así que se dibujan igual en una página clara y en una oscura. Solo cambian el papel, las zonas, las filas de una tabla y los nombres de las flechas. El que está hecho para papel oscuro es Noche oscura. Cualquier otro puede tener [dos tonos, en un paquete](#pon-un-aspecto-en-un-paquete).
 
 ## Corporativo
 
@@ -43,20 +48,24 @@ Estos aspectos tienen colores propios, así que se dibujan igual en una página 
 architecture right format 4
 iconColor brand
 
-color marino "#1f3a5f"
-color cielo "#2f7ac9"
-color acero "#7b8794"
-style node [fill: "#ffffff", stroke: acero, radius: 8, shadow: soft, textColor: marino]
-style .principal [fill: marino, stroke: marino, textColor: "#ffffff"]
-style .datos [fill: "#e8f1fc", stroke: cielo]
-style .externo [fill: "#f3f4f6", line: dashed, shadow: none]
-style edge [color: acero, weight: 1.6]
-style .clave [color: cielo, weight: 2.8]
+color oscuro "#1f3a5f"
+color fuerte "#2f7ac9"
+color palido "#e8f1fc"
+color linea "#7b8794"
+color quieto "#f3f4f6"
+color papel "#ffffff"
+
+style node [fill: papel, stroke: linea, radius: 8, shadow: soft, textColor: oscuro]
+style .principal [fill: oscuro, stroke: oscuro, textColor: papel]
+style .datos [fill: palido, stroke: fuerte]
+style .externo [fill: quieto, line: dashed, shadow: none]
+style edge [color: linea, weight: 1.6]
+style .clave [color: fuerte, weight: 2.8]
 
 shop "Tienda web" [tech: react]
 orders "Pedidos" [tech: nestjs, class: principal]
 bank "Banco" [icon: payment, stereotype: "afuera", class: externo]
-zone data "Datos"
+zone data "Datos" [kind: boundary]
   db "Base de pedidos" [tech: postgres, class: datos]
   cache "Precios" [tech: redis, class: datos]
 
@@ -66,9 +75,15 @@ orders -> db : guarda
 orders -> cache : lee
 ```
 
-![Una tienda web blanca unida por flechas azules gruesas a un servicio de pedidos azul marino y al banco, con dos bases celestes en una zona](../images/es/looks-corporate.svg)
+![Una tienda web blanca unida por flechas azules gruesas a un servicio de pedidos azul marino y al banco, con dos bases celestes dentro de una línea gris de guiones](../images/es/looks-corporate.svg)
 
-Para usarlo con tu marca, cambia los dos colores `marino` y `cielo`.
+**Para usarlo con tu marca**, cambia las seis líneas `color`. Ninguna otra línea tiene un color. `oscuro` es el texto y la caja principal, `fuerte` es el camino principal, `palido` es un `fuerte` muy claro, y `linea` y `quieto` son grises.
+
+Tres partes conservan los colores de Oak, porque ningún campo los cambia:
+
+- **El texto de una flecha** tiene el color del tema. Si no queda bien junto a tu marca, quita el texto, o escríbelo con una [forma libre](shapes-and-comments.md#formas-libres) `text`.
+- **La cabecera de una zona** es color arena. Con `[kind: boundary]`, como aquí, la zona es solo una línea gris de guiones.
+- **El fondo de un ícono de Oak**, como `payment`, es color durazno. [Un ícono tuyo](icons.md#tus-propios-íconos) no tiene fondo y conserva sus colores.
 
 ## Plano técnico
 
@@ -407,7 +422,7 @@ Cuando un aspecto está en tres archivos, un cambio se hace tres veces. Un [paqu
 2. Para los interiores, cambia los colores hex por nombres de la paleta, y di con `palette` el tono de cada uno en una página clara y en una oscura.
 3. Copia ese bloque a los otros archivos, o guárdalo como un [`.oakpack`](packages.md#el-archivo-oakpack).
 
-Este es Corporativo después de los tres pasos. Las cajas no cambiaron:
+Este es Corporativo después de los tres pasos, en un diagrama más pequeño. Las líneas de las cajas y sus clases no cambiaron:
 
 ```oak
 architecture right format 4

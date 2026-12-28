@@ -66,7 +66,7 @@ These lines can go inside, written as in a file:
 
 | Line | What it gives | More in |
 |---|---|---|
-| `palette teal "#d7eef2" "#0e3b45"` | a name of the palette with a light tone and a dark one. Only a package has it | [A palette with two tones](styles.md#a-palette-with-two-tones) |
+| `palette teal "#d7eef2" "#0e3b45"` | a name of the palette with a light tone and a dark one. Only a package has it | [A palette with two tones](style-fields.md#a-palette-with-two-tones) |
 | `color`, `style` | colours and looks | [Styles](styles.md#your-own-colours-and-styles) |
 | `value`, `template` | texts and boxes with a name | [Format 4](format4.md) |
 | `icon` | your own drawings | [Icons](icons.md#your-own-icons) |

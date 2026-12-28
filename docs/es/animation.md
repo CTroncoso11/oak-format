@@ -1,13 +1,22 @@
 # Animación
 
-Un diagrama se puede mostrar paso a paso, o tener flechas que se mueven. Esta página dice qué movimiento usar y cómo reproducirlo. Los paquetes y las cajas que cambian están en [Escenas](scenes.md).
+Un diagrama se puede mostrar paso a paso, o tener flechas que se mueven.
+
+| ¿Qué página necesito? | Quiero… |
+|---|---|
+| **Animación** | un movimiento ya hecho para todo el dibujo |
+| [Transiciones](transitions.md) | elegir cómo entra o sale una pieza |
+| [Efectos](effects.md) | una pieza que dice algo: éxito, error, alarma |
+| [Escenas](scenes.md) | decidir cada paso: paquetes, textos y cámara |
+
+Esta página dice qué movimiento usar y cómo reproducirlo.
 
 - [¿Qué quieres hacer?](#qué-quieres-hacer)
 - [El bloque animate](#el-bloque-animate)
-- [Build: una pieza tras otra](#build-una-pieza-tras-otra)
-- [Walkthrough: una visita guiada](#walkthrough-una-visita-guiada)
-- [Pulse: está vivo](#pulse-está-vivo)
-- [Scene: algo pasa](#scene-algo-pasa)
+- [`build`: una pieza tras otra](#build-una-pieza-tras-otra)
+- [`walkthrough`: una visita guiada](#walkthrough-una-visita-guiada)
+- [`pulse`: está vivo](#pulse-está-vivo)
+- [`scene`: algo pasa](#scene-algo-pasa)
 - [Pasos](#pasos)
 - [Una flecha que se mueve](#una-flecha-que-se-mueve)
 - [Una cámara](#una-cámara)
@@ -19,11 +28,11 @@ Un diagrama se puede mostrar paso a paso, o tener flechas que se mueven. Esta p�
 
 | Quiero | Uso | Formato |
 |---|---|---|
-| mostrar las piezas una tras otra | [`animate build`](#build-una-pieza-tras-otra) | 1 |
-| explicar un diagrama grande parte por parte | [`animate walkthrough`](#walkthrough-una-visita-guiada) | 1 |
-| decir «esto funciona todo el tiempo» | [`animate pulse`](#pulse-está-vivo) | 1 |
+| mostrar las piezas una tras otra | [`animate build`](#build-una-pieza-tras-otra) | — |
+| explicar un diagrama grande parte por parte | [`animate walkthrough`](#walkthrough-una-visita-guiada) | — |
+| decir «esto funciona todo el tiempo» | [`animate pulse`](#pulse-está-vivo) | — |
 | contar una historia: algo llega, algo cambia | [`animate scene`](#scene-algo-pasa) | 2 |
-| una sola flecha que se mueve | [`motion: dot`](#una-flecha-que-se-mueve) en esa flecha | 1 |
+| una sola flecha que se mueve | [`motion: dot`](#una-flecha-que-se-mueve) en esa flecha | — |
 | algo que viaja: un pedido, un archivo, una moneda | un [paquete](scenes.md#paquetes) con `send` | 2 |
 | paquetes que pasan sin fin | [`carry`](scenes.md#paquetes) en la conexión | 2 |
 | una caja que late, se sacude o gira | un [`motion` tuyo](scenes.md#tus-propias-animaciones) | 2 |
@@ -35,13 +44,13 @@ Un diagrama se puede mostrar paso a paso, o tener flechas que se mueven. Esta p�
 | chispas, anillos, luz | [`burst`, `ripple`, `shine`, `glow`](effects.md#chispas) | 4 |
 | un cambio suave entre dos páginas | [`transition pages`](transitions.md#de-una-página-a-otra) | 4 |
 
-El formato es el número que necesitas al final de la primera línea: `architecture right format 2`. El formato 1 es el normal y no se escribe.
+El formato es el número que necesitas al final de la primera línea: `architecture right format 2`. Una raya quiere decir que no hace falta ningún número.
 
 ## El bloque animate
 
-`animate [preset] [tiempo] [loop|once]`, en una línea sin indentación. Cada parte es opcional. Debajo van los [pasos](#pasos).
+`animate [modo] [tiempo] [loop|once]`, en una línea sin indentación. Cada parte es opcional. Debajo van los [pasos](#pasos).
 
-| Preset | Qué se ve | Textos de los pasos |
+| Modo | Qué se ve | Textos de los pasos |
 |---|---|---|
 | `build` | las piezas aparecen una tras otra | sí |
 | `walkthrough` | un paso se ve cerca y claro, y el resto se atenúa; las líneas siguen a la vista | sí |
@@ -50,12 +59,12 @@ El formato es el número que necesitas al final de la primera línea: `architect
 
 - El tiempo es el de una vuelta completa: `8s` o `800ms`. Sin él, cada paso tarda lo suyo.
 - `loop` repite (por defecto) y `once` se detiene al final, con la última imagen a la vista.
-- Sin un preset, todas las flechas corren y los pasos no se usan. Así que, si escribes pasos, escribe también un preset. Solo un archivo con acciones no lo necesita: reproduce `scene`.
+- Sin un modo, todas las flechas corren y los pasos no se usan. Así que, si escribes pasos, escribe también un modo. Solo un archivo con acciones no lo necesita: reproduce `scene`.
 - Un diagrama tiene un solo `animate`. Para varias historias en el mismo dibujo, usa [escenarios](interaction.md#escenarios).
 
-`build` y `walkthrough` funcionan en todos los tipos, pero algunos [gráficos](types/chart.md) se quedan quietos. `pulse` necesita conexiones: flow, architecture, state, er, class y sankey. `scene` y las acciones necesitan `format 2`.
+`build` y `walkthrough` funcionan en todos los tipos, pero algunos [gráficos](types/chart.md) se quedan quietos. `pulse` necesita conexiones: `flow`, `architecture`, `state`, `er`, `class` y `sankey`. `scene` y las acciones necesitan `format 2`.
 
-## Build: una pieza tras otra
+## `build`: una pieza tras otra
 
 Úsalo para explicar cómo se arma algo, o un camino que la gente ve por primera vez.
 
@@ -87,7 +96,7 @@ animate build
 - Lo que ningún paso nombra aparece al final, todo junto.
 - Para elegir cómo entra cada pieza, usa `scene` con [`show`](transitions.md) en lugar de `build`.
 
-## Walkthrough: una visita guiada
+## `walkthrough`: una visita guiada
 
 Úsalo cuando el diagrama es grande y la gente no sabe dónde mirar. El dibujo se acerca a cada paso, y el resto se atenúa.
 
@@ -120,7 +129,7 @@ animate walkthrough
 - Lo que ningún paso nombra está siempre atenuado. Nombra lo más importante.
 - Si quieres elegir tú el lugar y la distancia, usa la [cámara](#una-cámara).
 
-## Pulse: está vivo
+## `pulse`: está vivo
 
 Úsalo para un sistema que nunca se detiene. No hay pasos ni textos: las líneas corren.
 
@@ -147,7 +156,7 @@ animate pulse
 
 `speed` en una conexión dice qué tan rápido corre: `slow`, `normal` o `fast`. Para dejar una quieta, escribe `motion: none` en ella.
 
-## Scene: algo pasa
+## `scene`: algo pasa
 
 Úsalo para contar lo que pasa. Todo está ahí desde el inicio, y solo se mueve lo que escribes. El lenguaje completo de las escenas está en [Escenas](scenes.md).
 
@@ -180,7 +189,7 @@ animate scene
 
 ![Un pedido viaja de la tienda al banco y el banco late; después vuelve la palabra Pagado y la caja de pedidos se pone verde](../images/es/animation-scene.svg)
 
-Las mismas acciones se pueden ver también en los otros presets: mira [con cada preset](scenes.md#con-cada-preset).
+Las mismas acciones se pueden ver también con los otros modos: mira [con cada modo](scenes.md#con-cada-modo).
 
 ## Pasos
 
@@ -206,7 +215,7 @@ Cada `step` va indentado debajo de `animate`. Se ven en el orden de las líneas.
 
 Un tiempo en la línea `animate` alarga o acorta todos los pasos, para que lo llenen. Si quieres el tiempo exacto de cada `hold`, no escribas ese otro.
 
-**Lo que ningún paso nombra.** En `build` aparece al final, todo junto. En `walkthrough` queda atenuado. En `scene` está ahí, como todo lo demás. Las zonas, los carriles, los namespaces, los estados con otros estados dentro y las formas libres siempre están, y un paso no los puede nombrar. Una acción [sí](transitions.md#qué-puede-hacer-cada-pieza).
+**Lo que ningún paso nombra.** En `build` aparece al final, todo junto. En `walkthrough` queda atenuado. En `scene` está ahí, como todo lo demás. Las zonas, los carriles, los `namespace`, los estados con otros estados dentro y las formas libres siempre están, y un paso no los puede nombrar. Una acción [sí](transitions.md#qué-puede-hacer-cada-pieza).
 
 **Sin pasos**, el motor sigue las conexiones. Si no hay, va de arriba abajo.
 
@@ -250,11 +259,11 @@ archivo -> cinta : none [motion: none, color: gray]
 | `speed` | `slow`, `normal` (por defecto), `fast` |
 | `travel` | `forward`, `back`, `both`; necesita `format 2`, y funciona con `dashes` y `dot` |
 
-Funcionan en las conexiones de flow, architecture y state, en las relaciones de er y class, y en las [flechas libres](shapes-and-comments.md#formas-libres).
+Funcionan en las conexiones de `flow`, `architecture` y `state`, en las relaciones de `er` y `class`, y en las [flechas libres](shapes-and-comments.md#formas-libres).
 
-Lo que escribes en una flecha gana sobre el preset:
+Lo que escribes en una flecha gana sobre el modo:
 
-| Preset | Una conexión con `motion` | Las otras conexiones |
+| Modo | Una conexión con `motion` | Las otras conexiones |
 |---|---|---|
 | ninguno | se mueve siempre | también corren |
 | `pulse` | se mueve siempre | también corren |
@@ -265,7 +274,7 @@ Lo que escribes en una flecha gana sobre el preset:
 - Una flecha libre solo se mueve si tiene `motion`. Entonces se mueve siempre y nunca se atenúa.
 - `once` no detiene una flecha con `motion`.
 - Para que se mueva una sola flecha, usa `build`, `walkthrough` o `scene`, o escribe `motion: none` en las otras.
-- `speed` sin `motion` cambia la velocidad de una conexión que ya corre: con `pulse` o sin preset.
+- `speed` sin `motion` cambia la velocidad de una conexión que ya corre: con `pulse` o sin un modo.
 - `speed` también cambia un [paquete](scenes.md#paquetes), pero no una [animación tuya](scenes.md#tus-propias-animaciones): su tiempo está en su línea `motion`.
 - Puedes escribir las palabras solas: `[dot, fast]`. Escribe la clave en `motion: none` y `speed: normal`, porque otros campos también conocen esas palabras.
 
@@ -404,9 +413,9 @@ console.log(moving.svg.length);
 | `mount` | lo mismo, y con `play()` y `stop()` desde tu código |
 | un archivo SVG, con `render` y `animated: true` | solo, también dentro de un `<img>` o en un README. No tiene botones |
 | un canvas, con `paint` | no se mueve |
-| un GIF o un video | la librería no los hace. El [editor de Oak](https://openarchkit.dev) exporta un diagrama como GIF, WebP, WebM y MP4 |
+| un GIF o un video | la librería no los hace. El [editor de Oak](https://editor.openarchkit.dev) exporta un diagrama como GIF, WebP, WebM y MP4 |
 
-- `play()` en el visor usa el preset del texto. `play('build')` usa otro, y `play('scene')` reproduce solo las acciones. `stop()` la termina.
+- `play()` en el visor usa el modo del texto. `play('build')` usa otro, y `play('scene')` reproduce solo las acciones. `stop()` la termina.
 - El visor tiene un botón para reproducir si hay algo que reproducir: un bloque `animate`, una flecha con su propio `motion` o `speed`, una pieza con `motion`, o una conexión con `carry`.
 - Después de una animación con `once`, el mismo botón la reproduce de nuevo.
 - `controls: false` esconde los botones, e `interactive: false` deja un dibujo sin zoom y sin botones. Con `animated: true` igual se mueve.

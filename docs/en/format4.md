@@ -2,7 +2,7 @@
 
 Format 4 is for diagrams that repeat things. It has all of format 2 and format 3, and it adds ways to write each thing once.
 
-Write `format 4` at the end of the first line, or `[format: 4]` on a `pages` line.
+Write `format 4` at the end of the first line, or `[format: 4]` on a `pages` line. It needs `oak-format` 0.8.0 or newer; [the other formats](README.md#which-format-do-i-write) need less.
 
 - [What it solves](#what-it-solves)
 - [Constants](#constants)
@@ -23,7 +23,7 @@ Write `format 4` at the end of the first line, or `[format: 4]` on a `pages` lin
 | four styles are the same but for one colour | [`style .b [class: a]`](#styles-based-on-styles) |
 | three files must have the same look | [`package`](#packages-in-a-file) |
 | each piece comes in and fails with the same six actions | [`transition` and `effect`](#movements-with-a-name) |
-| a piece must be put out of focus, or lit | [`blur` and `glow`](styles.md#blur-and-glow) |
+| a piece must be put out of focus, or lit | [`blur` and `glow`](style-fields.md#blur-and-glow) |
 
 The next four sections have the same diagram twice: first without format 4, and then with it. The two draw the same picture.
 
@@ -276,7 +276,7 @@ animate scene
 | `transition drop 700ms` | how a piece comes in with `show`, and how it goes out with `hide` | [Transitions](transitions.md) |
 | `transition pages slide` | how the next [page](pages.md) comes in | [Transitions](transitions.md) |
 | `effect fail target` | some actions that `run` plays on the piece that you say | [Effects](effects.md) |
-| `blur`, `glow` | they are not lines but fields, for `set`, `motion` and `transition` | [Blur and glow](styles.md#blur-and-glow) |
+| `blur`, `glow` | they are not lines but fields, for `set`, `motion` and `transition` | [Blur and glow](style-fields.md#blur-and-glow) |
 
 ## Take a file to format 4
 

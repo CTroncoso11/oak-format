@@ -1,0 +1,8 @@
+sequence
+actor buyer "Buyer"
+service shop "Shop" [tech: react]
+service bank "Bank" [icon: payment]
+buyer -> shop : buys
+shop -> bank : charges
+bank --> shop : ok
+shop --> buyer : receipt

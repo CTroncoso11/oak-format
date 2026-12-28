@@ -65,7 +65,7 @@ a -> b -> c
 5:8 esto necesita el formato 4: escribe format 4 en la primera línea del .oak ([format: 4] en una línea pages), o "format": 4 en la raíz del JSON
 ```
 
-**Un color con un dígito de más o de menos.** Después del `#` van 6 dígitos, o 3 en la forma corta. Un [color transparente](styles.md#colores-transparentes) lleva 8, o 4.
+**Un color con un dígito de más o de menos.** Después del `#` van 6 dígitos, o 3 en la forma corta. Un [color transparente](style-fields.md#colores-transparentes) lleva 8, o 4.
 
 ```oak invalid
 flow
@@ -148,6 +148,15 @@ a "Pedido"
 ```text
 1:13 Este archivo usa el formato 9 y este programa entiende hasta el 4.
 ```
+
+Estas son las versiones que leen cada uno:
+
+| Formato | Agrega | Necesita |
+|---|---|---|
+| nada, o `1` | los trece tipos menos dos, colores y movimientos ya hechos | `oak-format` 0.1.0 |
+| `2` | nombres para colores y aspectos, paquetes que viajan y acciones | `oak-format` 0.1.0 |
+| `3` | datos, toques, escenarios, `sankey` y `topic` | `oak-format` 0.2.0 |
+| `4` | valores, plantillas, cadenas, efectos y paquetes | `oak-format` 0.8.0 |
 
 **Una etiqueta sin los dos puntos.** Escribe `a -> b : paga`.
 
@@ -318,7 +327,7 @@ x "X" [class: a]
 - Un `step` de `animate` que nombra una zona, un carril, un namespace, un estado con otros estados dentro o una forma libre no hace nada, y no hay mensaje. Las [acciones](scenes.md#las-acciones-de-un-paso) debajo de un paso sí pueden nombrar esas piezas. Un id que no existe es un problema en `validate`, pero el dibujo sigue.
 - En flow y architecture, un `dataset` sin [`format 3`](language.md#format-3) y un `template` sin [`format 4`](language.md#format-4) se leen como cajas. Si ves una caja con el texto “dataset” o “template”, agrega el formato a la primera línea.
 - En flow, una primera palabra que no es un [tipo](types/flow.md) se toma como el id, y el resto de la línea como su texto.
-- Los pasos de un `animate` sin preset no se usan, salvo que uno de ellos tenga acciones.
+- Los pasos de un `animate` sin un modo no se usan, salvo que uno de ellos tenga acciones.
 - `rotate` en un estado con otros estados dentro se conserva en el texto, pero no se dibuja.
 - `shadow` no se dibuja con el tema `print`. Con `shadow: none`, los otros campos de la sombra no hacen nada.
 - `radius` no hace nada en una pieza que no es una caja, como una decisión o una nota.
@@ -353,7 +362,7 @@ Los nombres de las series y de las partes de un [gráfico](types/chart.md) está
 | paquetes de `send` al mismo tiempo | 60; los de `carry` no cuentan |
 | una vuelta con acciones | 60 segundos |
 
-Cómo usarlos está en [escenas](scenes.md). Los límites de los aspectos están junto a cada campo, en [estilos](styles.md#esquinas-bordes-y-degradados).
+Cómo usarlos está en [escenas](scenes.md). Los límites de los aspectos están junto a cada campo, en [estilos](style-fields.md#esquinas-y-bordes).
 
 Si algo pasa un límite, siempre hay un mensaje. La mayoría son errores, y no se dibuja nada. En cinco casos el dibujo sigue, y el mensaje está en los [`warnings`](api.md#render) de `render`:
 
