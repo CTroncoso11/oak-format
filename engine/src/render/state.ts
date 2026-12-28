@@ -6,7 +6,7 @@ import { routeContext, routeFromContext, type Obstacle } from './route.js';
 import { edgeInputs, edgeLegend, prepareEdges, renderEdges, withMarks } from './edges.js';
 import { nodeGroup, withEffects } from './effects.js';
 import { center } from './geometry.js';
-import { straightLanding, turnIn, type Turns } from './turn.js';
+import { straightLanding, targetOf, turnIn, type Turns } from './turn.js';
 import { turnOf } from './turned.js';
 import { drawState, statePaint } from './nodes/state.js';
 import { drawComposite, drawNote, noteMetrics } from './state-shapes.js';
@@ -136,7 +136,7 @@ export async function renderState(spec: StateSpec): Promise<RenderedDiagram> {
     const owner = layout.boxes.get(s.id);
     if (!b || !owner || !s.note) continue;
     const turn = turnIn(turns, s.id);
-    const a = turn ? straightLanding(center(b), center(owner), owner, turn) : clip(owner, center(b));
+    const a = turn ? straightLanding(center(b), center(targetOf(owner, turn)), owner, turn) : clip(owner, center(b));
     const z = clip(b, center(owner));
     links += `<path class="sm-note-link" d="M${r(a.x)} ${r(a.y)}L${r(z.x)} ${r(z.y)}"/>`;
     nodes += `<g class="oak-node" data-id="${esc(noteId)}" ${dataBox(b)}>${drawNote(s.note, b)}</g>`;

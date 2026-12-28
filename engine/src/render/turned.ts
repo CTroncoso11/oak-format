@@ -4,7 +4,7 @@ import type { GeometryParams, ShapeGeometry } from '../model/kinds.js';
 import type { Effects } from '../specs/style.js';
 import { unescapeXml } from './boxes.js';
 import { angleOf } from './effects.js';
-import { overlaps, type Point, type Size } from './geometry.js';
+import { boxAround, overlaps, type Box, type Point, type Size } from './geometry.js';
 import { outlineLines } from './geometry/outline.js';
 import { rectD } from './geometry/paths.js';
 import { drawGeometry } from './shape-geometry.js';
@@ -27,28 +27,38 @@ const BOX_GEOMETRIES: ReadonlySet<ShapeGeometry> = new Set<ShapeGeometry>(['rect
 
 const share = (v: number, size: number): number => Math.round((v / size) * 1000) / 1000;
 
-/** The text under a figure is part of what a line may touch. */
-function captionLine({ figure, textBox }: FittedLabel): Point[][] {
-  if (textBox.width <= 0 || textBox.height <= 0 || overlaps(figure, textBox)) return [];
-  const corners = rotatedCorners(textBox, 0);
-  return [[...corners, corners[0]]];
-}
+const boxLine = (b: Box): Point[] => [...rotatedCorners(b, 0), { x: b.x, y: b.y }];
 
-/** The turn of an element drawn at `size`, with its outline when it is not its box; undefined when it is not turned nor has very round corners. */
+/** Whether the text of a figure goes under it, where it is part of what a line may touch. */
+const isTextUnder = ({ figure, textBox }: FittedLabel): boolean => textBox.width > 0 && textBox.height > 0 && !overlaps(figure, textBox);
+
+const isClosed = (line: readonly Point[]): boolean => line[0]?.x === line.at(-1)?.x && line[0]?.y === line.at(-1)?.y;
+
+/** The turn of an element drawn at `size`, with its outline when it is not its box; undefined when it is not turned, holds its text and has no very round corners. */
 export function turnOf(e: Effects, size: Size, figure: TurnedFigure = {}): Turn | undefined {
   const angle = angleOf(e);
   const { geom, params, fit, corner = 0 } = figure;
   const round = corner >= ROUND_CORNER;
-  if (angle === 0 && !round) return undefined;
+  const label = geom && fit && isTextUnder(fit) ? fit : undefined;
+  if (angle === 0 && !round && !label) return undefined;
   const { width, height } = size;
   if ((!round && (!geom || BOX_GEOMETRIES.has(geom))) || width <= 0 || height <= 0) return { angle };
-  const outline = geom ? drawGeometry(geom, fit?.figure ?? { x: 0, y: 0, width, height }, { params }).outline : rectD(0, 0, width, height, corner);
-  return { angle, outline: [...outlineLines(outline), ...(fit ? captionLine(fit) : [])].map((line) => line.map((p) => ({ x: share(p.x, width), y: share(p.y, height) }))) };
+  const inShares = (p: Point): Point => ({ x: share(p.x, width), y: share(p.y, height) });
+  const body = outlineLines(geom ? drawGeometry(geom, fit?.figure ?? { x: 0, y: 0, width, height }, { params }).outline : rectD(0, 0, width, height, corner));
+  if (!label) return { angle, outline: body.map((line) => line.map(inShares)) };
+  if (angle !== 0) return { angle, outline: [...body, boxLine(label.textBox)].map((line) => line.map(inShares)) };
+  // A figure of open lines, as a person, is touched at its box, and the text under it at the edge of the element.
+  const lines = body.every(isClosed) ? body : [boxLine(label.figure)];
+  const around = boxAround(lines.flat());
+  const { y } = label.textBox;
+  return { angle, outline: [...lines, boxLine({ x: 0, y, width, height: height - y })].map((line) => line.map(inShares)), figure: { ...inShares(around), width: share(around.width, width), height: share(around.height, height) } };
 }
+
+const PointSchema = z.object({ x: z.number(), y: z.number() });
 
 export const TurnsSchema = z.record(
   z.string(),
-  z.object({ angle: z.number(), outline: z.array(z.array(z.object({ x: z.number(), y: z.number() }))).optional() }),
+  z.object({ angle: z.number(), outline: z.array(z.array(PointSchema)).optional(), figure: PointSchema.extend({ width: z.number(), height: z.number() }).optional() }),
 ) satisfies z.ZodType<Turns>;
 
 const ROUTE_META = /<metadata class="oak-route">([^<]*)<\/metadata>/;

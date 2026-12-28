@@ -1,7 +1,7 @@
 import { boxAround, center, type Box, type Size } from './geometry.js';
 import { LABEL_GAP } from './route-manual.js';
 import { clearOfLoops, routeFromContext, type LaidEdge, type LayoutEdgeIn, type RouteContext } from './route.js';
-import { footprint, footprints, innerReach, landEnds, turnIn, type Turn } from './turn.js';
+import { footprint, footprints, innerReach, landEnds, targetOf, turnIn, type Turn } from './turn.js';
 
 /* The loops of er and class. The ones of the router and of ELK are tight against the box and leave no room for the marks. */
 
@@ -21,15 +21,17 @@ const hasCornerLoops = (kind: string | null): boolean => kind === 'er' || kind =
  */
 function loopsOver(box: Box, turn: Turn | undefined, loops: readonly LayoutEdgeIn[], roomy: boolean): LaidEdge[] {
   const b = footprint(box, turn);
+  const middle = center(targetOf(b, turn));
+  const reach = innerReach(targetOf(box, turn));
   const right = b.x + b.width;
   const half = b.width / 2;
   const marks = Math.max(0, ...loops.map(({ loop = 0 }) => loop));
   const step = LOOP_STEP + 2 * Math.max(0, ...loops.map(({ side = 0 }) => side));
   const apart = Math.max(step, LOOP_STEP + marks / 2);
   const near = Math.min(half, roomy ? Math.min(TOP_END, Math.max(SIDE_END, marks / 2, half - loops.length * apart)) : TOP_END);
-  const spread = (from: number, middle: number): number => (roomy ? Math.min(apart, Math.max(LOOP_STEP, (middle - from) / loops.length)) : LOOP_STEP);
-  const startOf = (nth: number): number => (turn ? Math.round(center(b).x + innerReach(box) / (nth + 1)) : right - Math.min(half, near + nth * spread(near, half)));
-  const endOf = (nth: number): number => (turn ? Math.round(center(b).y - innerReach(box) / (nth + 1)) : b.y + Math.min(b.height / 2, SIDE_END + nth * spread(SIDE_END, b.height / 2)));
+  const spread = (from: number, to: number): number => (roomy ? Math.min(apart, Math.max(LOOP_STEP, (to - from) / loops.length)) : LOOP_STEP);
+  const startOf = (nth: number): number => (turn ? Math.round(middle.x + reach / (nth + 1)) : right - Math.min(half, near + nth * spread(near, half)));
+  const endOf = (nth: number): number => (turn ? Math.round(middle.y - reach / (nth + 1)) : b.y + Math.min(b.height / 2, SIDE_END + nth * spread(SIDE_END, b.height / 2)));
   const first = Math.max(LOOP, marks);
   let far = { x: right + first, y: b.y - first };
   let inner: Box | undefined;

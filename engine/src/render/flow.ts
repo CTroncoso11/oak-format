@@ -5,7 +5,8 @@ import { allPinned, bounds, holdShadows, layoutGraph, linesRoom, pinned, routeCo
 import { hasManualPath, routeFromContext, type Obstacle } from './route.js';
 import { edgeInputs, edgeLegend, prepareEdges, renderEdges, withMarks, type PreparedEdge } from './edges.js';
 import { nodeGroup } from './effects.js';
-import { footprint, footprints, landEnds, turnIn, type Turns } from './turn.js';
+import { reachFigures, type FreeLine } from './figure-ends.js';
+import { footprint, footprints, landEnds, turnIn, type TurnedEnd, type Turns } from './turn.js';
 import { turnOf } from './turned.js';
 import { drawFlowNode, flowPaint } from './nodes/flow.js';
 import { flowMetrics, type FlowMetrics } from '../size/flow.js';
@@ -122,6 +123,7 @@ async function stackedLanes(
   }
 
   const rooms = footprints(boxes, turns);
+  const crossing = new Map<string, FreeLine & { e: PreparedEdge; ends: [TurnedEnd, TurnedEnd]; sLane: Box }>();
   for (const e of edges) {
     const sl = laneOf.get(e.from);
     const tl = laneOf.get(e.to);
@@ -133,12 +135,16 @@ async function stackedLanes(
     if (!s || !t || !sLane || !tLane) continue;
     const obstacles = (lane: string, self: string): Box[] =>
       [...laneOf.entries()].filter(([id, l]) => l === lane && id !== self).flatMap(([id]) => rooms.get(id) ?? []);
-    const from = { box: s, turn: turnIn(turns, e.from) };
-    const to = { box: t, turn: turnIn(turns, e.to) };
-    const points = landEnds(crossRoute(footprint(s, from.turn), footprint(t, to.turn), sLane, tLane, obstacles(sl, e.from), obstacles(tl, e.to)), from, to);
+    const [from, to] = [{ box: s, turn: turnIn(turns, e.from) }, { box: t, turn: turnIn(turns, e.to) }];
+    const points = crossRoute(footprint(s, from.turn), footprint(t, to.turn), sLane, tLane, obstacles(sl, e.from), obstacles(tl, e.to));
+    crossing.set(e.id, { from: e.from, to: e.to, points, e, ends: [from, to], sLane });
+  }
+  const reached = reachFigures(crossing, boxes, turns);
+  for (const [id, { e, ends, sLane, points: free }] of crossing) {
+    const points = landEnds(reached.get(id) ?? free, ...ends);
     const knee = points.find((p, i) => i > 0 && (points[i - 1]?.x ?? p.x) === p.x && Math.abs(p.y - (sLane.y + sLane.height + LANE_GAP / 2)) < 1) ?? points[1];
     const label = knee && (e.lines.length > 0 || e.mark) ? { x: knee.x + 6, y: knee.y - 8 - (e.lines.length - 1) * 12, width: 0, height: 0 } : undefined;
-    laid.set(e.id, { id: e.id, points, label });
+    laid.set(id, { id, points, label });
   }
 
   return { layout: { x: 0, y: 0, width, height: Math.max(0, y - LANE_GAP), boxes, edges: laid }, laneBoxes };

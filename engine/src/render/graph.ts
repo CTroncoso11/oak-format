@@ -6,6 +6,7 @@ import type { Effects } from '../specs/style.js';
 import { effectsRoom } from './effects.js';
 import { shadowPaint } from './shadow.js';
 import { boxAround, center, grown, type Box, type Point, type Size } from './geometry.js';
+import { reachFigures } from './figure-ends.js';
 import type { CornerRoom } from './corner-loops.js';
 import { routeContext as contextOf, clearOfLoops, hasManualPath, routeFromContext, type LaidEdge, type LayoutEdgeIn, type Obstacle, type RouteContext } from './route.js';
 import { footprint, footprints, landEnds, turnIn, type Turn, type Turns } from './turn.js';
@@ -194,9 +195,9 @@ export function holdShadows(layout: Layout, elements: Iterable<Effects & Pick<No
 }
 
 export const leavesOf = (item: LayoutItem): LayoutLeaf[] => (item.kind === 'leaf' ? [item] : item.children.flatMap(leavesOf));
-/** The room of the lines of a drawing with turned boxes: they stand farther from the bodies, so the frame must hold them too. */
+/** The room of the lines of a drawing with turned boxes: they stand farther from the bodies, so the frame must hold them too. A figure with its text under it does not move them. */
 export const linesRoom = (edges: Map<string, LaidEdge>, turns: Turns | undefined): Box[] =>
-  turns && Object.keys(turns).length > 0 ? [...edges.values()].flatMap((e) => [boxAround(e.points), ...(e.label ? [e.label] : [])]) : [];
+  turns && Object.values(turns).some(({ figure }) => !figure) ? [...edges.values()].flatMap((e) => [boxAround(e.points), ...(e.label ? [e.label] : [])]) : [];
 
 const leafIds = (item: LayoutItem): string[] => leavesOf(item).map((l) => l.id);
 const turnsOf = (items: LayoutItem[]): Turns => Object.fromEntries(items.flatMap(leavesOf).flatMap((l) => (l.turn ? [[l.id, l.turn]] : [])));
@@ -293,11 +294,12 @@ function settled(items: LayoutItem[], elk: Layout, edges: LayoutEdgeIn[]): Layou
     boxes.set(leaf.id, { x: Math.round(c.x - width / 2), y: Math.round(c.y - height / 2), width, height });
   }
   const laid = new Map(elk.edges);
+  const reached = reachFigures(new Map(edges.flatMap(({ id, from, to }) => (elk.edges.has(id) ? [[id, { from, to, points: elk.edges.get(id)?.points ?? [] }]] : []))), boxes, turns);
   for (const e of edges) {
     const line = elk.edges.get(e.id);
     const from = boxes.get(e.from);
     const to = boxes.get(e.to);
-    if (line && from && to) laid.set(e.id, { ...line, points: landEnds(line.points, { box: from, turn: turnIn(turns, e.from) }, { box: to, turn: turnIn(turns, e.to) }) });
+    if (line && from && to) laid.set(e.id, { ...line, points: landEnds(reached.get(e.id) ?? line.points, { box: from, turn: turnIn(turns, e.from) }, { box: to, turn: turnIn(turns, e.to) }) });
   }
   return { ...elk, boxes, edges: laid };
 }

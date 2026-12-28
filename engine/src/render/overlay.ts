@@ -309,7 +309,7 @@ function tiesOf(shapes: readonly Shape[], svg: string): RouteContext | undefined
     if (other?.kind === 'arrow') return undefined;
     if (other) {
       const laid = lay(other);
-      const turn = turnOf(other, laid.box, BOXY_SHAPES.has(other.kind) ? undefined : laid);
+      const turn = turnOf(other, laid.box, BOXY_SHAPES.has(other.kind) && other.kind !== 'icon' ? undefined : laid);
       if (turn) turns[id] = turn;
       return laid.box;
     }

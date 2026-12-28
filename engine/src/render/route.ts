@@ -1,7 +1,8 @@
 import { rotatedCorners } from '../geometry-rotation.js';
+import { fanOf, FIGURE_END } from './figure-ends.js';
 import { center, grown, overlaps, type Box, type Point, type Size } from './geometry.js';
 import { BoxGrid, spanOf } from './grid.js';
-import { footprints, innerReach, landEnds, landing, straightLanding, turnIn, type Turn, type Turns } from './turn.js';
+import { footprints, innerReach, landEnds, landing, straightLanding, targetOf, turnIn, type Turn, type Turns } from './turn.js';
 import { clean, horizontalSide, LABEL_GAP, labelBoxAt, labelSides, manualPoints, NORMAL, pointAlong, r1, STUB } from './route-manual.js';
 
 /** Same values as `EdgeRoute` in the spec; kept local so the browser can import the router alone. */
@@ -91,6 +92,21 @@ interface End {
   fixed?: boolean;
 }
 
+/** What a side of a node offers to its lines: a box as long as the node, but along the side only as big as its figure, when its text goes under it. */
+interface Face extends Box {
+  /** What the lines leave free at each end of the side when they look for a straight way. */
+  free: number;
+}
+type Faces = (node: string, side: Side) => Face | undefined;
+
+const SIDE_END = 6;
+
+function faceOf(b: Box, side: Side, turn: Turn | undefined): Face {
+  if (!turn?.figure || side === 'bottom') return { ...b, free: SIDE_END };
+  const { x, y, width, height } = targetOf(b, turn);
+  return horizontalSide(side) ? { ...b, y, height, free: height * FIGURE_END } : { ...b, x, width, free: width * FIGURE_END };
+}
+
 function sidePoint(b: Box, side: Side, offset: number): Point {
   const c = center(b);
   if (side === 'left') return { x: b.x, y: c.y + offset };
@@ -99,17 +115,13 @@ function sidePoint(b: Box, side: Side, offset: number): Point {
   return { x: c.x + offset, y: b.y + b.height };
 }
 
-/** The most that two neighbours of a side are apart, and the most that all of them together take of the side. */
-const MOST_APART = 22;
-const MOST_OF_SIDE = 0.6;
-
 const byText = (a: string, b: string): number => Number(a > b) - Number(a < b);
 
 /**
  * Opens the ends of each side like a fan around its middle, in the order of what they go to, so that the lines do not cross
  * there. An end that is alone, or on a node of `centered`, stays in the middle.
  */
-function openFans(ends: End[], boxes: Map<string, Box>, centered: Set<string>): void {
+function openFans(ends: End[], faces: Faces, centered: Set<string>): void {
   const sorted = ends.filter(({ node }) => !centered.has(node)).sort((a, b) => byText(a.node, b.node) || byText(a.side, b.side) || a.order - b.order);
   let first = 0;
   sorted.forEach(({ node, side }, last) => {
@@ -117,14 +129,11 @@ function openFans(ends: End[], boxes: Map<string, Box>, centered: Set<string>): 
     if (next?.node === node && next.side === side) return;
     const fan = sorted.slice(first, last + 1);
     first = last + 1;
-    const gaps = fan.length - 1;
-    const box = boxes.get(node);
-    if (!box || gaps === 0) return;
-    const width = Math.min(gaps * MOST_APART, (horizontalSide(side) ? box.height : box.width) * MOST_OF_SIDE);
+    const box = faces(node, side);
+    if (!box || fan.length === 1) return;
+    const offsets = fanOf(fan.length, horizontalSide(side) ? box.height : box.width);
     fan.forEach((end, i) => {
-      // From -1/2 at one edge of the fan to 1/2 at the other.
-      const share = (i - gaps / 2) / gaps;
-      end.point = sidePoint(box, side, share * width);
+      end.point = sidePoint(box, side, offsets[i] ?? 0);
     });
   });
 }
@@ -340,7 +349,7 @@ const SIDES: Side[] = ['left', 'right', 'top', 'bottom'];
  * Orthogonal route; when its sides force it through a node, every other pair of sides is tried from the side centres.
  * A side the user fixed is kept. `others`: the lanes without the walls that hold one of the ends.
  */
-function orthoRoute(s: End, t: End, others: Lanes, sBox: Box, tBox: Box): Point[] {
+function orthoRoute(s: End, t: End, others: Lanes, sBox: Box, tBox: Box, faces: Faces): Point[] {
   const own = [sBox, tBox].map((b): Wall => {
     const box = grown(b, SELF_CLEARANCE);
     return { box, core: box, members: new Set() };
@@ -348,7 +357,7 @@ function orthoRoute(s: End, t: End, others: Lanes, sBox: Box, tBox: Box): Point[
   const lanes = remembered((axis, at) => [...others(axis, at), ...stopsOf(own, axis, at)]);
   let best = routeOne(s, t, lanes);
   if (best.cost < HIT_COST) return best.points;
-  const moved = (e: End, box: Box, side: Side): End => (e.fixed ? e : { ...e, side, point: sidePoint(box, side, 0) });
+  const moved = (e: End, box: Box, side: Side): End => (e.fixed ? e : { ...e, side, point: sidePoint(faces(e.node, side) ?? box, side, 0) });
   for (const ss of s.fixed ? [s.side] : SIDES) {
     for (const ts of t.fixed ? [t.side] : SIDES) {
       if (ss === s.side && ts === t.side) continue;
@@ -381,12 +390,12 @@ function curveRoute(s: End, t: End): Point[] {
   return out;
 }
 
-/** `reach`: how far from the centre of a turned box the loop may touch it. `loop`: as in `LayoutEdgeIn`. */
-function selfLoop(b: Box, reach?: number, loop = 0): Point[] {
+/** `target`: what the loop touches. `reach`: how far from the centre of a turned box the loop may touch it. `loop`: as in `LayoutEdgeIn`. */
+function selfLoop(b: Box, target: Box, reach?: number, loop = 0): Point[] {
   const right = b.x + b.width;
   const far = { x: right + Math.max(28, loop), y: b.y - Math.max(22, loop) };
-  const sx = reach === undefined ? b.x + b.width * 0.75 : Math.round(center(b).x + reach);
-  const sy = reach === undefined ? b.y + b.height / 2 : Math.round(center(b).y - reach);
+  const sx = reach === undefined ? target.x + target.width * 0.75 : Math.round(center(b).x + reach);
+  const sy = reach === undefined ? target.y + target.height / 2 : Math.round(center(b).y - reach);
   return [
     { x: right, y: sy },
     { x: far.x, y: sy },
@@ -399,10 +408,12 @@ function selfLoop(b: Box, reach?: number, loop = 0): Point[] {
 /** Both ends of a straight line, on the bodies instead of the footprints: they aim at the middle of the turned ones. */
 function straightEnds(s: End, t: End, via: Point[], bodies: { s: Body; t: Body }): [Point, Point] {
   const aimOf = (e: End, { box, turn }: Body): Point => {
-    if (!turn) return e.point;
+    // From below, a line goes to the text under a figure.
+    if (!turn || (turn.figure && e.side === 'bottom')) return e.point;
     if (e.fixed) return landing(e.point, inwardOf(e.side), box, turn);
-    const c = center(box);
-    const most = innerReach(box);
+    const target = targetOf(box, turn);
+    const c = center(target);
+    const most = innerReach(target);
     const near = (v: number, mid: number): number => Math.min(mid + most, Math.max(mid - most, v));
     return horizontalSide(e.side) ? { x: c.x, y: near(e.point.y, c.y) } : { x: near(e.point.x, c.x), y: c.y };
   };
@@ -534,23 +545,23 @@ export function clearOfLoops(edges: LayoutEdgeIn[], laid: Map<string, LaidEdge>,
   placeLabels([...crossed], laid, [...nodes, ...labelsOf(edges.filter((e) => !crossed.has(e)))], edges);
 }
 
-function alignPairs(pairs: Map<string, { s: End; t: End }>, all: End[], boxes: Map<string, Box>, centered: Set<string>): void {
+function alignPairs(pairs: Map<string, { s: End; t: End }>, all: End[], faces: Faces, centered: Set<string>): void {
   const crowd = new Map<string, number>();
   for (const e of all) crowd.set(`${e.node}:${e.side}`, centered.has(e.node) ? 99 : (crowd.get(`${e.node}:${e.side}`) ?? 0) + 1);
   for (const { s, t } of pairs.values()) {
     const sAlone = crowd.get(`${s.node}:${s.side}`) === 1;
     const tAlone = crowd.get(`${t.node}:${t.side}`) === 1;
-    const sb = boxes.get(s.node);
-    const tb = boxes.get(t.node);
+    const sb = faces(s.node, s.side);
+    const tb = faces(t.node, t.side);
     if ((!sAlone && !tAlone) || !sb || !tb) continue;
     const axis = horizontalSide(s.side) ? 'y' : 'x';
     const size = axis === 'y' ? 'height' : 'width';
     if (Math.abs(s.point[axis] - t.point[axis]) > ALIGN * 3) continue;
-    const within = (b: Box, v: number): boolean => v >= b[axis] + 6 && v <= b[axis] + b[size] - 6;
+    const within = (b: Face, v: number): boolean => v >= b[axis] + b.free && v <= b[axis] + b[size] - b.free;
     let v: number;
     if (sAlone && tAlone) {
-      const lo = Math.max(sb[axis], tb[axis]) + 6;
-      const hi = Math.min(sb[axis] + sb[size], tb[axis] + tb[size]) - 6;
+      const lo = Math.max(sb[axis] + sb.free, tb[axis] + tb.free);
+      const hi = Math.min(sb[axis] + sb[size] - sb.free, tb[axis] + tb[size] - tb.free);
       if (lo > hi) continue;
       v = Math.min(hi, Math.max(lo, (s.point[axis] + t.point[axis]) / 2));
     } else if (tAlone && within(tb, s.point[axis])) v = s.point[axis];
@@ -591,6 +602,10 @@ const dot = (p: Point): Box => ({ x: p.x, y: p.y, width: 0, height: 0 });
 /** `unturned`: the boxes as saved; the lines are laid around the room each one takes once turned, and end on its body. */
 export function routeEdges(edges: LayoutEdgeIn[], unturned: Map<string, Box>, extra: Obstacle[], centered = new Set<string>(), turns?: Turns): Map<string, LaidEdge> {
   const boxes = footprints(unturned, turns);
+  const faces: Faces = (node, side) => {
+    const box = boxes.get(node);
+    return box && faceOf(box, side, turnIn(turns, node));
+  };
   const ends = new Map<string, { s: End; t: End }>();
   const all: End[] = [];
   const used = new Set<string>();
@@ -623,14 +638,14 @@ export function routeEdges(edges: LayoutEdgeIn[], unturned: Map<string, Box>, ex
       side = outSide;
     }
     used.add(`${e.from}:${side}`).add(`${e.to}:${tSide}`);
-    const s: End = { node: e.from, side, order: horizontalSide(side) ? tc.y : tc.x, point: sidePoint(sb, side, 0), fixed: e.exit !== undefined };
-    const t: End = { node: e.to, side: tSide, order: horizontalSide(tSide) ? sc.y : sc.x, point: sidePoint(tb, tSide, 0), fixed: e.enter !== undefined };
+    const s: End = { node: e.from, side, order: horizontalSide(side) ? tc.y : tc.x, point: sidePoint(faces(e.from, side) ?? sb, side, 0), fixed: e.exit !== undefined };
+    const t: End = { node: e.to, side: tSide, order: horizontalSide(tSide) ? sc.y : sc.x, point: sidePoint(faces(e.to, tSide) ?? tb, tSide, 0), fixed: e.enter !== undefined };
     ends.set(e.id, { s, t });
     all.push(s, t);
   }
-  openFans(all, boxes, centered);
+  openFans(all, faces, centered);
   const automatic = new Set(edges.filter((e) => !shaped(e)).map((e) => e.id));
-  alignPairs(new Map([...ends].filter(([id]) => automatic.has(id))), all, boxes, centered);
+  alignPairs(new Map([...ends].filter(([id]) => automatic.has(id))), all, faces, centered);
 
   const blocking = new BoxGrid<Wall>(({ box }) => box);
   const block = ({ box, members }: Obstacle): void => blocking.add({ box, core: grown(box, HARD_MARGIN - CLEARANCE), members });
@@ -644,8 +659,10 @@ export function routeEdges(edges: LayoutEdgeIn[], unturned: Map<string, Box>, ex
     if (!sb || !tb) continue;
     const bodies = { s: { box: unturned.get(e.from) ?? sb, turn: turnIn(turns, e.from) }, t: { box: unturned.get(e.to) ?? tb, turn: turnIn(turns, e.to) } };
     let points: Point[];
-    if (e.from === e.to) points = landEnds(selfLoop(sb, bodies.s.turn && innerReach(bodies.s.box), e.loop), bodies.s, bodies.s);
-    else {
+    if (e.from === e.to) {
+      const { box, turn } = bodies.s;
+      points = landEnds(selfLoop(sb, targetOf(sb, turn), turn && !turn.figure ? innerReach(box) : undefined, e.loop), bodies.s, bodies.s);
+    } else {
       const pair = ends.get(e.id);
       if (!pair) continue;
       const via = e.via ?? [];
@@ -656,7 +673,7 @@ export function routeEdges(edges: LayoutEdgeIn[], unturned: Map<string, Box>, ex
       else if (e.route === 'curved') points = curveRoute(pair.s, pair.t);
       else {
         const others: Lanes = (axis, at) => lanes(axis, at).filter(({ wall }) => !wall.members.has(e.from) && !wall.members.has(e.to));
-        points = orthoRoute(pair.s, pair.t, others, sb, tb);
+        points = orthoRoute(pair.s, pair.t, others, sb, tb, faces);
       }
       if (e.route === 'curved') points = landEnds(points, { ...bodies.s, inward: inwardOf(pair.s.side) }, { ...bodies.t, inward: inwardOf(pair.t.side) });
       else if (!straight) points = landEnds(points, bodies.s, bodies.t);
