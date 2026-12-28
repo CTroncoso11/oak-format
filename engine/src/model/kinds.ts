@@ -135,7 +135,7 @@ export type EaseName = (typeof EASES)[number];
 /** A name, or the four numbers of a `cubic-bezier`. */
 export type Ease = EaseName | [number, number, number, number];
 
-export const ACTION_KINDS = ['send', 'play', 'set', 'show', 'hide', 'count', 'write', 'camera', 'insert', 'update', 'delete', 'select', 'data', 'value'] as const;
+export const ACTION_KINDS = ['send', 'play', 'set', 'show', 'hide', 'count', 'write', 'camera', 'insert', 'update', 'delete', 'select', 'data', 'value', 'run'] as const;
 /** The ones that `format 2` knows. */
 export const FORMAT_2_ACTIONS = ['send', 'play', 'set', 'show', 'hide'] as const satisfies readonly ActionKind[];
 export type ActionKind = (typeof ACTION_KINDS)[number];

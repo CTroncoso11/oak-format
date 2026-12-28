@@ -9,8 +9,10 @@ import { boxMotionProblem, isLookKey, isOwnMotion, selectorKeys, takesLook, valu
 export const FORMAT_STYLES = 2;
 /** The first format with data: datasets, bodies, scenarios and what draws them. */
 export const FORMAT_DATA = 3;
+/** The first format with values, templates, transitions, effects and packages. */
+export const FORMAT_FOUR = 4;
 /** The highest format this program reads. */
-export const FORMAT_MAX = 3;
+export const FORMAT_MAX = 4;
 /** Most colours, most styles, most animations and most packets in a file. */
 export const LOOK_LIMIT = 100;
 
