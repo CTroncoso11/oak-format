@@ -31,6 +31,7 @@ on tap api [hint: hand]
 
 - `hint` is the sign that says “touch me”: `ring` (the default), `hand` or `none`.
 - With the keyboard: Tab goes to the piece, and Enter or Space touches it.
+- A touch can also open another page: see [Go from one page to another](pages.md#go-from-one-page-to-another).
 - If something is playing, the touch waits for its end and then runs once.
 
 ## Scenarios
@@ -130,24 +131,44 @@ body order json [type: "application/json", title: "New order"] """
 
 ## Packets with fields
 
+A packet can show what it carries, and an action can change it on the way.
+
 ```oak animated
 architecture right format 3
+
 packet order "POST /orders" [open: arrive]
   product: "Shoes"
   total: 46
-  token: "abc" [private]
-client "Client"
-api "API"
-client -> api
+  token: "tok_9f2" [private]
+
+client "Web shop" [tech: react]
+api "Orders API" [tech: nestjs]
+bank "Bank" [icon: payment]
+client -> api : order
+api -> bank : charge
 
 animate scene
-  step : "The order arrives" hold 3s
+  step : "The order opens when it arrives" hold 2s
     send order client -> api
+  step : "data changes its title and its fields" hold 3s
+    data order "POST /charges" [total: 52, id: 1042, token: none]
+      send order api -> bank
 ```
 
-![A packet goes to the API and opens there: a small card with its product, its total and a covered token](../images/en/interaction-fields.svg)
+![An order travels to the API and opens as a small card; then its title and its fields change and it goes on to the bank](../images/en/interaction-fields.svg)
 
-The lines below `packet` are its fields. `open: arrive` opens the packet at the end of its way, and `open: always` keeps it open. `headers` shows its headers too.
+| I write | What it does |
+|---|---|
+| `total: 46`, below `packet` | a field of the packet |
+| `[private]`, in a field | the value is drawn `•••` |
+| `[open: arrive]`, in the packet | the card opens at the end of the way |
+| `[open: always]`, or `open` alone | the card stays open |
+| `[headers]`, in the packet | when the title starts with a method, as `POST /orders`, the card also shows `Content-Type`, and `Authorization` covered when a field is a token |
+| `[body: order]`, in the packet | it carries a [body](#bodies-what-a-message-carries) |
+| `data order "POST /charges" [total: 52]`, in a step | changes the title and the fields from then on; `none` takes a field away |
+
+- A packet has up to 12 fields.
+- `data` changes the packets that leave after it. Indent the `send` below it.
 
 ## Private values
 

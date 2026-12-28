@@ -1,22 +1,27 @@
 # Disposición
 
-El motor ubica todo. Estas son las formas de ayudarlo, de la menor a la mayor.
+El motor ubica todo. Estas son las formas de ayudarlo, de la menor a la mayor. Empieza sin ninguna y agrega una solo cuando no te guste el resultado.
 
 - [Dirección y proporción](#dirección-y-proporción)
+- [El orden de las líneas](#el-orden-de-las-líneas)
 - [Posiciones fijas](#posiciones-fijas)
+- [La forma de una línea](#la-forma-de-una-línea)
 - [Rutas a mano](#rutas-a-mano)
+- [Trampas](#trampas)
 
 ## Dirección y proporción
+
+`right` o `down` en la primera línea gira todo el dibujo. `aspect` es el ancho dividido por el alto que quieres: corta una fila larga en varias.
 
 ```oak
 flow right
 aspect 1.8
-a "Uno"
-b "Dos"
-c "Tres"
-d "Cuatro"
-e "Cinco"
-f "Seis"
+a "Carro"
+b "Dirección"
+c "Pago"
+d "Revisión"
+e "Armado"
+f "Envío"
 a -> b
 b -> c
 c -> d
@@ -26,11 +31,33 @@ e -> f
 
 ![Seis pasos en más de una fila](../images/es/layout-aspect.svg)
 
-- `flow right` o `flow down` gira todo el dibujo.
-- `aspect` es el ancho dividido por el alto que quieres. Corta una fila larga en varias. Funciona en flow, y en architecture sin zonas.
-- El orden de las líneas también cuenta. Si dos flechas se cruzan, cambia el orden de las piezas.
+`aspect` funciona en flow, state, er y class, y en architecture sin zonas.
+
+## El orden de las líneas
+
+El orden en que escribes las piezas y las conexiones cuenta. Aquí `sí` se escribe primero, por eso va a la izquierda. Si dos flechas se cruzan, cambia el orden de las líneas.
+
+```oak
+flow down
+start order "Pedido"
+pay "Cobrar la tarjeta"
+decision ok "¿Pagado?"
+pack "Armarlo" [icon: container]
+sorry "Avisar al cliente" [icon: mail]
+end done "Listo"
+order -> pay
+pay -> ok
+ok -> pack : sí
+ok -> sorry : no
+pack -> done
+sorry -> done
+```
+
+![Un flujo de arriba abajo con una decisión que se divide en dos caminos y vuelve a unirse](../images/es/layout-order.svg)
 
 ## Posiciones fijas
+
+`@ x,y` al final de una línea fija la esquina superior izquierda de una pieza. Una unidad es un píxel al 100 %. Las demás piezas las sigue ubicando el motor.
 
 ```oak
 architecture right
@@ -43,11 +70,10 @@ api -> db
 
 ![Tres cajas en los lugares que da el texto](../images/es/layout-positions.svg)
 
-`@ x,y` al final de la línea fija la esquina superior izquierda de una pieza. Una unidad es un píxel al 100 %. Las demás piezas las sigue ubicando el motor.
-
-- Funciona en flow, architecture, er, class y state.
+- Funciona en flow, architecture, er, class y state. Los demás tipos ubican todo solos.
 - `locked` le dice a un editor que no mueva la pieza. No cambia el dibujo.
-- También puedes poner todas las posiciones juntas al final:
+
+También puedes poner todas las posiciones juntas al final:
 
 ```oak
 architecture right
@@ -62,9 +88,45 @@ positions
 
 ![Dos cajas ubicadas por el bloque de posiciones](../images/es/layout-positions-block.svg)
 
-Empieza sin posiciones. Agrega una solo cuando no te guste el resultado.
+## La forma de una línea
+
+`route` dice cómo va una conexión de un lado al otro.
+
+```oak
+architecture right
+a "Tienda" [tech: react] @ 0,0
+b "ortho" @ 340,70
+a -> b : ortho [route: ortho]
+c "Tienda" [tech: react] @ 0,190
+d "curved" @ 340,260
+c -> d : curved [route: curved]
+e "Tienda" [tech: react] @ 0,380
+f "straight" @ 340,450
+e -> f : straight [route: straight]
+```
+
+![Tres conexiones: una con esquinas rectas, una curva y una derecha](../images/es/layout-route-kinds.svg)
+
+| `route` | La línea |
+|---|---|
+| `ortho` | va con esquinas rectas |
+| `curved` | es una curva suave |
+| `straight` | va directo de un extremo al otro |
 
 ## Rutas a mano
+
+`exit` y `enter` eligen los lados. `via` da los puntos por donde pasa la línea.
+
+```oak
+architecture right format 2
+orders "Pedidos" [tech: nestjs] @ 0,100
+pay "Pagos" [tech: nestjs] @ 340,100
+orders -> pay : arriba [exit: top, enter: top]
+orders -> pay : derecha a izquierda [exit: right, enter: left]
+orders -> pay : abajo, cerca del inicio [exit: bottom, enter: bottom, labelAt: 0.25]
+```
+
+![Tres conexiones entre dos cajas: una pasa por encima, una cruza derecho y una va por debajo](../images/es/layout-sides.svg)
 
 ```oak
 architecture right
@@ -83,8 +145,10 @@ a -> b : por abajo [via: [75 160], exit: bottom, enter: left, labelAt: 0.7]
 | `enter` | el lado por donde llega |
 | `labelAt` | dónde va la etiqueta en la línea, de `0` (inicio) a `1` (fin) |
 
-Funcionan en flow, architecture, state, er y class. Escribe la clave: `exit: right`, no `right` solo.
+Funcionan en flow, architecture, state, er y class.
 
-Usa `via` junto con posiciones fijas. Si el motor mueve las piezas, los puntos se quedan donde están.
+## Trampas
 
-Deja los puntos entre las piezas: el dibujo mide lo que miden sus piezas, así que una línea que sale de ahí queda cortada. Con [`format 2`](language.md#format-2) no se corta: el dibujo crece hasta que caben las líneas y sus etiquetas.
+- Escribe la clave: `exit: right`, no `right` solo.
+- Usa `via` junto con posiciones fijas. Si el motor mueve las piezas, los puntos se quedan donde están.
+- Un punto lejos de las piezas no queda cortado: el dibujo crece hasta que cabe. Entonces las piezas se ven chicas, así que deja los puntos cerca.

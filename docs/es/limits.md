@@ -280,9 +280,44 @@ checkout fix
 3:10 gitgraph: no se puede hacer checkout de "fix": la rama no existe. Créala antes con { "do": "branch" }.
 ```
 
+**Un nombre de format 4 que no existe.** Una plantilla, una transición, un efecto o un valor. Muchas veces solo sobra o falta una letra.
+
+```oak invalid
+architecture format 4
+api "API"
+transition caida 500ms
+  at 0% [y: -20]
+effect falla target
+  set target [stroke: red]
+animate scene
+  step
+    show api [with: caid]
+    run fala on api
+```
+
+```text
+9:21 no existe la transición "caid". ¿Quisiste decir «caida»?
+10:9 no existe el efecto "fala". ¿Quisiste decir «falla»?
+```
+
+**Estilos que se basan uno en otro.** Un círculo de estilos no tiene fin.
+
+```oak invalid
+flow format 4
+style .a [class: b]
+style .b [class: a]
+x "X" [class: a]
+```
+
+```text
+2:18 los estilos forman un ciclo: .a -> .b -> .a
+```
+
 ## Cosas que fallan sin error
 
-- Un `step` de `animate` con un id que no existe se ignora. También el id de una zona, de un carril, de un namespace, de un estado con otros estados dentro o de una forma libre. En las [acciones](scenes.md#las-acciones-de-un-paso) debajo de un paso no es así: pueden nombrar esas piezas, y un id que no existe es un problema.
+- Un `step` de `animate` que nombra una zona, un carril, un namespace, un estado con otros estados dentro o una forma libre no hace nada, y no hay mensaje. Las [acciones](scenes.md#las-acciones-de-un-paso) debajo de un paso sí pueden nombrar esas piezas. Un id que no existe es un problema en `validate`, pero el dibujo sigue.
+- En flow y architecture, un `dataset` sin [`format 3`](language.md#format-3) y un `template` sin [`format 4`](language.md#format-4) se leen como cajas. Si ves una caja con el texto “dataset” o “template”, agrega el formato a la primera línea.
+- En flow, una primera palabra que no es un [tipo](types/flow.md) se toma como el id, y el resto de la línea como su texto.
 - Los pasos de un `animate` sin preset no se usan, salvo que uno de ellos tenga acciones.
 - `rotate` en un estado con otros estados dentro se conserva en el texto, pero no se dibuja.
 - `shadow` no se dibuja con el tema `print`. Con `shadow: none`, los otros campos de la sombra no hacen nada.
@@ -320,12 +355,13 @@ Los nombres de las series y de las partes de un [gráfico](types/chart.md) está
 
 Cómo usarlos está en [escenas](scenes.md). Los límites de los aspectos están junto a cada campo, en [estilos](styles.md#esquinas-bordes-y-degradados).
 
-Si algo pasa un límite, siempre hay un mensaje. La mayoría son errores, y no se dibuja nada. En cuatro casos el dibujo sigue, y el mensaje está en los [`warnings`](api.md#render) de `render`:
+Si algo pasa un límite, siempre hay un mensaje. La mayoría son errores, y no se dibuja nada. En cinco casos el dibujo sigue, y el mensaje está en los [`warnings`](api.md#render) de `render`:
 
 - un ícono con demasiados elementos o niveles: queda fuera;
 - demasiados paquetes de `send` al mismo tiempo;
 - una vuelta de más de 60 segundos;
-- una vuelta que se repite demasiado: se dibujan solo sus primeras veces.
+- una vuelta que se repite demasiado: se dibujan solo sus primeras veces;
+- más de 20 cajas que se desenfocan o brillan a la vez.
 
 ### Datos, escenarios y cuerpos
 
@@ -343,6 +379,24 @@ Si algo pasa un límite, siempre hay un mensaje. La mayoría son errores, y no s
 | `zoom` de `camera` | de 1 a 4 |
 | un sankey | 60 etapas y 200 conexiones |
 | un topic | 12 particiones, 200 eventos y 6 grupos |
+
+### Format 4
+
+| Cosa | Límite |
+|---|---|
+| valores, plantillas, transiciones y efectos | 100 de cada uno en un archivo |
+| una transición | de `100ms` a `60s`, con 20 puntos |
+| las acciones de un efecto | 200, unas debajo de otras hasta 8 niveles |
+| estilos basados en estilos | 4 niveles |
+| paquetes | 5 en un archivo, y 256 KB entre todos |
+| la versión de un paquete | de 1 a 9999 |
+| `burst` | de 4 a 40 chispas |
+| `ripple` | de 1 a 5 anillos |
+| `blur` | de 0 a 12 |
+| `glow` | de 0 a 24 |
+| cajas que se desenfocan o brillan a la vez | 20; las demás no se ven así |
+
+Más en [Formato 4](format4.md), [Transiciones](transitions.md#límites-y-trampas), [Efectos](effects.md#límites-y-trampas) y [Paquetes](packages.md#límites-y-trampas).
 
 ### Lo demás
 
@@ -366,12 +420,12 @@ Lo que descarga una página, comprimido con gzip:
 
 | Archivo | Tamaño | Cuándo |
 |---|---|---|
-| `oak-format.js` | 66 kB | siempre |
-| `draw.js` | 350 kB | con el primer diagrama |
+| `oak-format.js` | 80 kB | siempre |
+| `draw.js` | 407 kB | con el primer diagrama |
 | `elk.js` y `elk.wasm` | 1854 kB | con el primer diagrama flow, architecture, er, class o state: buscan los lugares |
 | `play.js` | 9 kB | con el primer diagrama que tiene un toque, un escenario o un mapa de calor con momentos |
-| `body.js` | 12 kB | con el primer diagrama que tiene un cuerpo |
-| un archivo de `icons` | 66 kB como máximo | cuando un diagrama usa un ícono de ese archivo |
+| `body.js` | 13 kB | con el primer diagrama que tiene un cuerpo |
+| un archivo de `icons` | 67 kB como máximo | cuando un diagrama usa un ícono de ese archivo |
 
 Tu servidor también debe comprimir los archivos `.wasm`: sin eso, `elk.wasm` pesa 5,8 MB. `elk-node.js` es para Node, y ninguna página lo descarga.
 
@@ -379,8 +433,8 @@ Cuánto tarda un dibujo:
 
 | Dibujo | Tiempo |
 |---|---|
-| el primero, con los archivos ya en el computador | 0,1 segundos |
-| los siguientes, de un tamaño normal | 2 a 12 ms |
-| un flow de 200 cajas | 20 a 33 ms |
+| el primero, con los archivos ya en el computador | 0,2 segundos |
+| los siguientes, de un tamaño normal | 2 a 14 ms |
+| un flow de 200 cajas | 33 a 51 ms |
 
-Son los números de una medición de esta versión en Chrome 159 y Node 24, el 26 de diciembre de 2026, en un computador con un AMD Ryzen 9 5900X que estaba ocupado con otro trabajo. El tuyo dará otros números. Están en [measurements.json](../../docs-data/measurements.json).
+Son los números de una medición de esta versión en Chrome 159 y Node 24, el 28 de diciembre de 2026, en un computador con un AMD Ryzen 9 5900X que estaba ocupado con otro trabajo. El tuyo dará otros números. Están en [measurements.json](../../docs-data/measurements.json).

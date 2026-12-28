@@ -101,6 +101,70 @@ They need `format 3` on the first line.
 
 More in [Data](data.md) and in [Touch, scenarios and bodies](interaction.md).
 
+## The actions of a step
+
+Each one is a line below a `step`. The format is in brackets.
+
+| I write | What it does |
+|---|---|
+| `send order a -> b` (2) | a packet travels |
+| `play beat on a` (2) | an animation |
+| `set a [fill: green]` (2) | changes the look |
+| `show a [with: fade]`, `hide a` (2) | makes it appear or go |
+| `count a 0 -> 100` (3) | counts a number |
+| `write a "Paid" [with: type]` (3) | changes a text |
+| `camera a [zoom: 1.8]`, `camera all` (3) | moves the view |
+| `insert`, `update`, `delete`, `select` (3) | change the rows of a [table](data.md#actions-that-change-data) |
+| `data order "Title" [id: 7]` (3) | changes a packet |
+| `value stock 2` (3) | changes a datum of a case |
+| `run ok on a` (4) | an [effect](effects.md) |
+
+The options are `delay`, `over`, `ease` (`linear`, `in`, `out`, `smooth`, `back` or four numbers), `count`, `every` and `times`. The ready ways to show and hide are `fade`, `grow`, `draw`, `slide-left`, `slide-right`, `slide-up` and `slide-down`.
+
+## Format 4
+
+```oak animated
+architecture right format 4                 # format 4 has all of 2 and 3
+value version "2.1"                         # a text, used as {{version}}
+template service [tech: nestjs, class: card]   # fields that repeat
+style .card [radius: 12, shadow: soft]
+transition drop 600ms                       # how a piece comes in
+  at 0% [y: -30, opacity: 0]
+effect ok target                            # actions with a name
+  set target [stroke: green, weight: 3]
+
+web "Web {{version}}" [tech: react, class: card]
+api "Orders" [as: service]
+db "Data" [tech: postgres, class: card]
+web -> api -> db                            # a chain
+
+animate scene
+  step : "The pieces come in" hold 2s
+    show api [with: drop]
+    show web -> api [with: draw]
+      show db [with: drop]
+      show api -> db [with: draw]
+  step : "One effect marks the service" hold 3s
+    run ok on api
+```
+
+![A web app is there; an orders service and its database drop in with their arrows, and the service gets a thick green border](../images/en/cheat-sheet-four.svg)
+
+| I want | I write |
+|---|---|
+| a text that repeats | `value version "2.1"`, then `"API {{version}}"` |
+| fields that repeat | `template svc [tech: nestjs]`, then `[as: svc]` |
+| a path in one line | `a -> b -> c` |
+| a style based on another | `style .hot [class: card, stroke: red]` |
+| my own transition | `transition drop 600ms`, points `at 0% [y: -30]`, then `[with: drop]` |
+| an effect | `effect ok target`, actions below, then `run ok on api` |
+| sparks, rings, light | `motion win 1s [burst: 10, burstColor: amber, burstFigure: star, ripple: 2, shine]` |
+| out of focus, or lit | `[blur: 6]`, `[glow: 12]` in `set`, `motion` and `transition` |
+| a soft change of page | `transition pages slide`, or `fade`, `zoom`, before the first `page` |
+| the same look in many files | `package acme/brand 1`, with its lines below |
+
+More in [Format 4](format4.md), [Transitions](transitions.md), [Effects](effects.md), [Packages](packages.md) and [Looks to copy](looks.md). All that Oak can do, with links, is in [Everything you can do](everything.md).
+
 ## Each type
 
 | Type | Main lines |

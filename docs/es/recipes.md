@@ -10,6 +10,8 @@ Código listo para tareas comunes: un sitio Markdown, tu CI, tus propios datos, 
 - [Mostrar el camino de un pedido, paso a paso](#mostrar-el-camino-de-un-pedido-paso-a-paso)
 - [Enviar un pedido como paquete](#enviar-un-pedido-como-paquete)
 - [Mostrar una alarma que late](#mostrar-una-alarma-que-late)
+- [Cambiar de versión sin corte](#cambiar-de-versión-sin-corte)
+- [Contar un incidente con un aspecto oscuro](#contar-un-incidente-con-un-aspecto-oscuro)
 - [Poner Oak dentro de un plugin de un solo archivo](#poner-oak-dentro-de-un-plugin-de-un-solo-archivo)
 - [Dejar que un agente de IA escriba .oak](#dejar-que-un-agente-de-ia-escriba-oak)
 
@@ -296,6 +298,119 @@ Para una alarma que nunca para, escríbela en la pieza: `db "Pedidos" [tech: pos
 
 Una persona que pide menos movimiento no ve la alarma. Si el peligro es parte del diagrama y no solo de la historia, escribe también `[status: risk]` en la caja.
 
+## Cambiar de versión sin corte
+
+Una entrega, contada en cuatro pasos. La versión nueva entra con [una transición tuya](transitions.md#tu-propia-transición), un [efecto](effects.md) dice que está bien, y la vieja se va con la misma transición al revés. El aspecto está en tres líneas `style`.
+
+```oak animated
+architecture right format 4
+iconColor brand
+
+style .card [radius: 14, shadow: soft, weight: 1.8]
+style .old [class: card, fill: "#f0eee9", stroke: "#8a8f94"]
+style .new [class: card, fill: "#e4f3e9", stroke: "#2f7d46"]
+style edge [weight: 2, color: teal]
+
+transition rise 700ms
+  at 0% [y: 44, scale: 0.9, opacity: 0, blur: 8]
+motion cheer 1200ms [burst: 12, burstFigure: star, burstColor: amber, ripple: 2]
+  at 35% [scale: 1.08, ease: out]
+effect healthy target
+  set target [glow: 14, weight: 3]
+  play cheer on target
+
+packet visit [color: amber, size: 14, trail]
+
+users "Clientes" [icon: user, stereotype: "en la web", class: card]
+lb "Entrada" [tech: nginx, class: card]
+v1 "Tienda 1.8" [tech: docker, class: old]
+v2 "Tienda 2.0" [tech: docker, class: new]
+db "Pedidos" [tech: postgres, class: card]
+
+users -> lb -> v1 -> db
+lb -> v2 -> db
+
+animate scene
+  step : "Hoy todos usan la versión 1.8" hold 2500ms
+    send visit users -> lb -> v1 -> db [count: 3, every: 300ms, over: 1600ms]
+  step : "La versión 2.0 sube a su lado" hold 2200ms
+    show v2 [with: rise]
+      show lb -> v2 [with: draw]
+      show v2 -> db [with: draw]
+  step : "La primera visita sale bien" hold 2500ms
+    send visit users -> lb -> v2 -> db [over: 1600ms]
+      run healthy on v2
+  step : "La versión 1.8 se va" hold 5s
+    hide lb -> v1, v1 -> db [with: draw]
+    hide v1 [with: rise, delay: 300ms]
+      send visit users -> lb -> v2 -> db [count: 3, every: 300ms, over: 1600ms]
+```
+
+![Las visitas van a la versión 1.8 de una tienda; la versión 2.0 sube a su lado, lanza estrellas y anillos cuando llega la primera visita, y después la 1.8 se va](../images/es/recipes-release.svg)
+
+- La caja nueva y sus flechas están ocultas al inicio, porque su primera acción es `show`.
+- Para usarlo otra vez, cambia los nombres de las cajas. La transición y el efecto quedan igual.
+
+## Contar un incidente con un aspecto oscuro
+
+Algo falla, alguien recibe el aviso y una réplica toma su lugar. Un efecto dice “roto” y otro dice “arreglado”.
+
+```oak animated
+architecture right format 4
+iconColor brand
+
+style node [radius: 14, shadow: soft, weight: 1.8, fill: "#1b2a41", stroke: "#5b7aa8", textColor: "#eef4ff"]
+style edge [weight: 2, color: blue]
+
+transition pop 600ms
+  at 0% [scale: 0.5, opacity: 0]
+  at 70% [scale: 1.08, opacity: 1]
+motion shake 500ms
+  at 20% [x: -8]
+  at 40% [x: 8]
+  at 60% [x: -5]
+  at 80% [x: 5]
+motion calm 1400ms [ripple: 3, shine]
+effect fail target
+  set target [stroke: red, fill: "#4a1f2b", weight: 3]
+  play shake on target
+effect recover target
+  set target [stroke: green, fill: "#163b2c", weight: 3]
+  play calm on target
+
+packet pay "Pago" [shape: pill, color: amber, size: 20]
+packet warn [icon: bell, color: red, size: 26]
+
+web "Web" [tech: react]
+api "Pagos" [tech: nestjs]
+db "Base principal" [tech: postgres]
+copy "Réplica" [tech: postgres]
+ana "Ana" [icon: user, stereotype: "de turno"]
+
+web -> api -> db
+api -> copy
+db -> ana
+
+animate scene
+  step : "Un día normal" hold 2500ms
+    send pay web -> api -> db [over: 1600ms]
+  step : "La base falla, y Ana lo sabe" hold 2800ms
+    run fail on db
+      send warn db -> ana [over: 1200ms]
+  step : "La réplica toma su lugar" hold 2500ms
+    hide api -> db [with: draw]
+    show copy [with: pop]
+      show api -> copy [with: draw]
+        run recover on copy
+  step : "Los pagos siguen" hold 5s
+    send pay web -> api -> copy [count: 3, every: 400ms, over: 1600ms]
+```
+
+![Cajas oscuras: los pagos van a la base principal, ella se sacude y queda roja, una campana viaja hasta Ana, entra una réplica que queda verde, y los pagos van a ella](../images/es/recipes-incident.svg)
+
+- El aspecto oscuro es una línea, `style node`. Hay más en [Aspectos para copiar](looks.md).
+- `set` dura hasta que termina la vuelta, así que la base rota sigue roja en el último paso.
+
 ## Poner Oak dentro de un plugin de un solo archivo
 
 Algunas aplicaciones reciben un plugin como un único script: Obsidian, por ejemplo. `oak-format/embedded` lleva dentro las partes y el motor de orden. Solo los íconos van aparte:
@@ -310,7 +425,7 @@ export const switchOff = (): void => close();
 
 - Tiene `parse`, `validate`, `stringify`, `render`, `mount` y `paint`. No tiene `run` ni `<oak-diagram>`.
 - `close()` detiene los workers. Llámala cuando la aplicación apague tu plugin.
-- Pesa 3 MB, así que no la uses en una página web: `oak-format` solo descarga lo que cada diagrama necesita.
+- Pesa 3,4 MB, así que no la uses en una página web: `oak-format` solo descarga lo que cada diagrama necesita.
 - Los íconos llegan desde jsDelivr cuando un diagrama los necesita. Cada archivo se revisa con su SHA-256 y se lee como datos. Si uno no llega, el dibujo tiene un ícono genérico y lo dice en `warnings`.
 - `loadIconsWith` cambia de dónde vienen los íconos, e `iconFiles` los lista todos. Con las dos, tu aplicación puede guardarlos y funcionar sin conexión.
 

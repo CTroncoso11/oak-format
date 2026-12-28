@@ -101,6 +101,70 @@ Necesitan `format 3` en la primera línea.
 
 Más en [Datos](data.md) y en [Toques, escenarios y cuerpos](interaction.md).
 
+## Las acciones de un paso
+
+Cada una es una línea debajo de un `step`. El format va entre paréntesis.
+
+| Escribo | Qué hace |
+|---|---|
+| `send pedido a -> b` (2) | viaja un paquete |
+| `play latido on a` (2) | una animación |
+| `set a [fill: green]` (2) | cambia el aspecto |
+| `show a [with: fade]`, `hide a` (2) | hace que aparezca o se vaya |
+| `count a 0 -> 100` (3) | cuenta un número |
+| `write a "Pagado" [with: type]` (3) | cambia un texto |
+| `camera a [zoom: 1.8]`, `camera all` (3) | mueve la vista |
+| `insert`, `update`, `delete`, `select` (3) | cambian las filas de una [tabla](data.md#acciones-que-cambian-los-datos) |
+| `data pedido "Título" [id: 7]` (3) | cambia un paquete |
+| `value stock 2` (3) | cambia un dato de un caso |
+| `run listo on a` (4) | un [efecto](effects.md) |
+
+Las opciones son `delay`, `over`, `ease` (`linear`, `in`, `out`, `smooth`, `back` o cuatro números), `count`, `every` y `times`. Las formas listas de mostrar y ocultar son `fade`, `grow`, `draw`, `slide-left`, `slide-right`, `slide-up` y `slide-down`.
+
+## Formato 4
+
+```oak animated
+architecture right format 4                 # format 4 tiene todo lo del 2 y el 3
+value version "2.1"                         # un texto, se usa como {{version}}
+template servicio [tech: nestjs, class: tarjeta]   # campos que se repiten
+style .tarjeta [radius: 12, shadow: soft]
+transition caida 600ms                       # cómo entra una pieza
+  at 0% [y: -30, opacity: 0]
+effect listo target                            # acciones con nombre
+  set target [stroke: green, weight: 3]
+
+web "Web {{version}}" [tech: react, class: tarjeta]
+api "Pedidos" [as: servicio]
+db "Datos" [tech: postgres, class: tarjeta]
+web -> api -> db                            # una cadena
+
+animate scene
+  step : "Entran las piezas" hold 2s
+    show api [with: caida]
+    show web -> api [with: draw]
+      show db [with: caida]
+      show api -> db [with: draw]
+  step : "Un efecto marca el servicio" hold 3s
+    run listo on api
+```
+
+![Hay una web; un servicio de pedidos y su base de datos caen con sus flechas, y el servicio queda con un borde verde grueso](../images/es/cheat-sheet-four.svg)
+
+| Quiero | Escribo |
+|---|---|
+| un texto que se repite | `value version "2.1"`, y luego `"API {{version}}"` |
+| campos que se repiten | `template svc [tech: nestjs]`, y luego `[as: svc]` |
+| un camino en una línea | `a -> b -> c` |
+| un estilo basado en otro | `style .urgente [class: tarjeta, stroke: red]` |
+| una transición mía | `transition caida 600ms`, puntos `at 0% [y: -30]`, y luego `[with: caida]` |
+| un efecto | `effect listo target`, acciones debajo, y luego `run listo on api` |
+| chispas, anillos, luz | `motion gana 1s [burst: 10, burstColor: amber, burstFigure: star, ripple: 2, shine]` |
+| desenfocado, o con luz | `[blur: 6]`, `[glow: 12]` en `set`, `motion` y `transition` |
+| un cambio suave de página | `transition pages slide`, o `fade`, `zoom`, antes de la primera `page` |
+| el mismo aspecto en muchos archivos | `package acme/marca 1`, con sus líneas debajo |
+
+Más en [Formato 4](format4.md), [Transiciones](transitions.md), [Efectos](effects.md), [Paquetes](packages.md) y [Aspectos para copiar](looks.md). Todo lo que Oak puede hacer, con enlaces, está en [Todo lo que puedes hacer](everything.md).
+
 ## Cada tipo
 
 | Tipo | Líneas principales |

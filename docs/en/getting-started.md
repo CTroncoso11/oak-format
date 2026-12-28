@@ -87,7 +87,7 @@ Or keep it in a file:
 
 It draws again when the text, the `src` or an option changes. Here the options go without `data-`.
 
-> In HTML, write `<` as `&lt;` and `&` as `&amp;`. For example, `A &lt;|-- B` in a class diagram.
+In HTML, write `<` as `&lt;` and `&` as `&amp;`. For example, `A &lt;|-- B` in a class diagram.
 
 ## With npm and a bundler
 
@@ -160,4 +160,4 @@ Write `lang: 'en'` in Node: without a page, the default is Spanish. You need Nod
 | a picture on a `<canvas>` | `paint` |
 | to know if a text is right | `validate` |
 
-Next: [the .oak language](language.md).
+Next: [the .oak language](language.md). To see all that you can do, read [Everything you can do](everything.md).

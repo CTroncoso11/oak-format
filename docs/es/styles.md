@@ -1,18 +1,36 @@
 # Estilos y colores
 
-Un diagrama se ve bien sin ningún estilo. Usa los estilos para decir algo, no para adornar.
+Un diagrama se ve bien sin ningún estilo. Usa los estilos para decir algo, no para adornar. Si quieres un aspecto terminado para copiar, ve a [Aspectos para copiar](looks.md).
 
+- [Dónde escribir un aspecto](#dónde-escribir-un-aspecto)
 - [Estado](#estado)
 - [Colores de una pieza](#colores-de-una-pieza)
+- [Colores para claro y oscuro](#colores-para-claro-y-oscuro)
 - [Texto de una pieza](#texto-de-una-pieza)
 - [Sombra y giro](#sombra-y-giro)
 - [Conexiones](#conexiones)
+- [Zonas](#zonas)
 - [Tus propios colores y estilos](#tus-propios-colores-y-estilos)
+- [Varios estilos, y estilos basados en otros](#varios-estilos-y-estilos-basados-en-otros)
 - [Esquinas, bordes y degradados](#esquinas-bordes-y-degradados)
 - [Tu propia sombra](#tu-propia-sombra)
 - [Líneas gruesas, guiones y puntas](#líneas-gruesas-guiones-y-puntas)
+- [Desenfoque y brillo](#desenfoque-y-brillo)
+- [Una paleta con dos tonos](#una-paleta-con-dos-tonos)
 - [Quién acepta qué](#quién-acepta-qué)
 - [Tema y fondo](#tema-y-fondo)
+
+## Dónde escribir un aspecto
+
+El mismo borde naranja se puede escribir en cinco lugares. Usa el primero que alcance:
+
+| Quiero | Escribo | Pide |
+|---|---|---|
+| decir en qué estado está algo | [`status`](#estado), o el `kind` de una [conexión](#conexiones) | nada |
+| cambiar una sola pieza | el campo en la pieza: `[stroke: red]` | nada |
+| el mismo aspecto en muchas piezas | [`style .critico […]`](#tus-propios-colores-y-estilos) y `[class: critico]` | `format 2` |
+| la misma tecnología, tamaño y aspecto en muchas cajas | una [`template`](format4.md#plantillas) y `[as: servicio]` | `format 4` |
+| el mismo aspecto en muchos archivos | un [paquete](packages.md) | `format 4` |
 
 ## Estado
 
@@ -52,7 +70,7 @@ b -> c
 ![Tres cajas con sus propios colores; el texto de la oscura es blanco](../images/es/styles-colours.svg)
 
 - `fill` es el interior y `stroke` es el borde. Los dos aceptan `#rrggbb`, o `#rgb` en corto, con comillas o sin ellas. Con [`format 2`](#tus-propios-colores-y-estilos) aceptan también nombres.
-- Sobre un `fill` oscuro el texto pasa a blanco solo.
+- El texto es oscuro o blanco por sí solo: el que se puede leer sobre ese `fill`.
 - Un `fill` y un `stroke` pueden dejar ver lo que hay detrás. Lee [Colores transparentes](#colores-transparentes).
 - `z` es un número entero. Si dos piezas se tapan, la mayor queda delante. Por defecto es 0.
 
@@ -66,6 +84,71 @@ Dos dígitos más al final de un color dicen cuánto tapa: `00` es nada y `ff` e
 - El texto, las conexiones, las formas libres, los paquetes y las sombras llevan solo colores sólidos. Con transparencia dan un [problema](limits.md#errores-comunes). El nombre de un color transparente se dibuja sólido ahí, con un aviso.
 - El texto de una caja transparente es oscuro o blanco según el color que se ve: el de la caja sobre el papel del tema. Si la caja está sobre otra cosa, como una zona oscura, escribe `textColor`.
 - `opacity` es otra cosa: vuelve pálida toda la pieza, con su texto. Los dos pueden ir juntos.
+
+## Colores para claro y oscuro
+
+Un mismo texto se puede dibujar en una página clara y en una oscura. Aquí está el mismo diagrama en las dos:
+
+```oak
+architecture right format 2
+web "Web" [tech: react]
+edge "Solo el borde" [stroke: "#1f8a80", stereotype: "bien: sigue a la página"]
+both "Interior y borde" [fill: "#e4f1ef", stroke: "#1f8a80", stereotype: "bien: elige su texto"]
+text "Solo el texto" [textColor: "#1c4a29", stereotype: "mal: se pierde en lo oscuro"]
+web -> edge
+edge -> both : tono medio [color: "#c65a1e", weight: 2.4]
+edge -> text : tono oscuro [color: "#16324f", weight: 2.4]
+```
+
+![En una página clara se leen las cuatro cajas y las tres flechas](../images/es/styles-on-light.svg)
+
+```oak theme=dark
+architecture right format 2
+web "Web" [tech: react]
+edge "Solo el borde" [stroke: "#1f8a80", stereotype: "bien: sigue a la página"]
+both "Interior y borde" [fill: "#e4f1ef", stroke: "#1f8a80", stereotype: "bien: elige su texto"]
+text "Solo el texto" [textColor: "#1c4a29", stereotype: "mal: se pierde en lo oscuro"]
+web -> edge
+edge -> both : tono medio [color: "#c65a1e", weight: 2.4]
+edge -> text : tono oscuro [color: "#16324f", weight: 2.4]
+```
+
+![En una página oscura casi se pierden la caja que solo tiene un texto verde oscuro y la flecha azul oscura](../images/es/styles-on-dark.svg)
+
+Bastan cuatro reglas:
+
+1. **Lo que no escribes sigue a la página.** Una caja sin `fill` es blanca en una página clara y oscura en una oscura, y su texto cambia con ella.
+2. **Escribe `fill` y `stroke` juntos**, y ningún `textColor`. Así la caja es igual en las dos páginas, y elige un texto que se lee.
+3. **Escribe `textColor` solo con un `fill`.** Sin él, la caja cambia con la página y tu texto no.
+4. **Para bordes y flechas, usa un tono medio.** Uno oscuro se pierde en una página oscura, y uno pálido se pierde en una blanca.
+
+Estos tonos medios se ven en las dos. El número es el contraste con la página: 3 alcanza para una línea, y 4.5 para un texto pequeño.
+
+| Color | En una página clara | En una página oscura |
+|---|---|---|
+| `#3b78c9` azul | 4.5 | 4.2 |
+| `#1f8a80` verde azulado | 4.2 | 4.4 |
+| `#3f8f3a` verde | 4.0 | 4.6 |
+| `#a87200` ámbar | 4.1 | 4.5 |
+| `#c65a1e` naranja | 4.3 | 4.3 |
+| `#c9485a` rojo | 4.6 | 4.1 |
+| `#8a63c9` morado | 4.5 | 4.2 |
+| `#6b7785` gris | 4.6 | 4.1 |
+
+Y estos son los seis nombres de la paleta. En una pieza y en una conexión son iguales en las dos páginas:
+
+| Nombre | Color | En una página clara | En una página oscura |
+|---|---|---|---|
+| `teal` | `#0b4f59` | 9.2 | 2.0, cuesta verlo como línea |
+| `green` | `#3e8a2c` | 4.3 | 4.3 |
+| `amber` | `#b07d00` | 3.6 | 5.1 |
+| `red` | `#b23a48` | 5.8 | 3.2 |
+| `gray` | `#576b6e` | 5.6 | 3.3 |
+| `blue` | `#2f6db5` | 5.3 | 3.5 |
+
+- En una [forma libre](shapes-and-comments.md#formas-libres) los seis nombres sí cambian con la página, y un `"#rrggbb"` no.
+- Para una caja que sea pálida en una página clara y oscura en una oscura, haz [una paleta con dos tonos](#una-paleta-con-dos-tonos).
+- No digas algo solo con un color. Mucha gente no distingue el rojo del verde, y una impresión en papel no tiene colores. Agrega una palabra, una línea de guiones o un borde más grueso, como en [estado por color](looks.md#estado-por-color).
 
 ## Texto de una pieza
 
@@ -119,7 +202,7 @@ Para elegir su color y su lugar, haz [tu propia sombra](#tu-propia-sombra).
 `rotate` gira una pieza sobre su centro, con su texto:
 
 ```oak
-architecture right
+flow right
 idea "Primera idea" [rotate: -8, shadow: hard]
 plan "Plan"
 ship "Publicar" [rotate: 8, shadow: deep]
@@ -150,7 +233,7 @@ No todos los elementos los aceptan:
 ## Conexiones
 
 ```oak
-architecture right
+flow right
 a "Tienda"
 b "API"
 c "Banco"
@@ -166,6 +249,29 @@ d -> e : recta [route: straight, line: dotted, weight: thin]
 
 Primero elige el `kind`. Da un aspecto completo:
 
+```oak
+architecture right
+web "Web" [tech: react]
+partner "Socio" [icon: sync, stereotype: "afuera"]
+manual "Manual" [icon: file, stereotype: "un documento"]
+api "Pedidos" [tech: nestjs]
+db "Datos" [tech: postgres]
+mail "Correo" [icon: mail, stereotype: "servicio"]
+bank "Banco" [icon: payment, stereotype: "afuera"]
+ai "Consejos" [tech: ai]
+log "Informe" [icon: analytics, stereotype: "de noche"]
+web -> api : sync [sync]
+partner <-> api : both
+manual -> api : plain [plain]
+api -> db : flow
+api -> mail : async [async]
+api -> bank : risk [risk]
+api -> ai : prop [prop]
+api -> log : ret [ret]
+```
+
+![Un servicio con flechas alrededor, una de cada tipo: continua, con dos puntas, sin punta, roja, ámbar de guiones y gris de guiones](../images/es/styles-kinds.svg)
+
 | `kind` | Aspecto | Úsalo para |
 |---|---|---|
 | `flow` (por defecto) | línea continua | datos en un sentido |
@@ -176,6 +282,8 @@ Primero elige el `kind`. Da un aspecto completo:
 | `sync` | punta llena | una llamada que espera |
 | `async` | punta abierta | un mensaje que no espera |
 | `plain` | sin punta | una relación simple |
+| `message` | de guiones, con un círculo y una punta abierta | un mensaje entre dos carriles de [BPMN](types/flow.md) |
+| `association` | de puntos, sin punta | una nota o un documento de BPMN |
 
 Después cambia solo lo que necesitas:
 
@@ -185,12 +293,71 @@ Después cambia solo lo que necesitas:
 | `line` | `solid`, `dashed`, `dotted` |
 | `weight` | `thin`, `normal`, `thick` |
 | `color` | `teal`, `green`, `amber`, `red`, `gray`, `blue` o `"#rrggbb"` |
-| `start`, `end` | el extremo de la línea: `none`, `arrow`, `open`, `triangle`, `diamond`, `circle`, `cross`, `slash`, y también `triangle-filled`, `diamond-filled` y `circle-filled` |
+| `start`, `end` | [los dos extremos de la línea](#los-extremos-de-una-línea) |
 | `motion`, `speed` | la flecha [se mueve](animation.md#una-flecha-que-se-mueve) |
 
 Puedes escribir las palabras solas: `a -> b [curved, dashed, red]`.
 
 Estos campos funcionan en flow, architecture y state. `route`, `motion` y `speed` funcionan también en las relaciones de er y class. Para un grosor con número, tus propios guiones o una punta más grande, mira [líneas gruesas, guiones y puntas](#líneas-gruesas-guiones-y-puntas).
+
+### Los extremos de una línea
+
+`start` es el extremo de donde sale la línea, y `end` es adonde llega.
+
+```oak
+flow right
+a "start" [w: 90, h: 560, fill: "#ffffff00"]
+b "end" [w: 90, h: 560, fill: "#ffffff00"]
+a -> b : none [end: none]
+a -> b : arrow [start: arrow, end: arrow]
+a -> b : open [start: open, end: open]
+a -> b : triangle [start: triangle, end: triangle]
+a -> b : triangle-filled [start: triangle-filled, end: triangle-filled]
+a -> b : diamond [start: diamond, end: diamond]
+a -> b : diamond-filled [start: diamond-filled, end: diamond-filled]
+a -> b : circle [start: circle, end: circle]
+a -> b : circle-filled [start: circle-filled, end: circle-filled]
+a -> b : cross [start: cross, end: cross]
+a -> b : slash [start: slash, end: slash]
+a -> b : cf-one [start: cf-one, end: cf-one]
+a -> b : cf-zero-one [start: cf-zero-one, end: cf-zero-one]
+a -> b : cf-many [start: cf-many, end: cf-many]
+a -> b : cf-zero-many [start: cf-zero-many, end: cf-zero-many]
+```
+
+![Quince líneas entre dos cajas altas, cada una con su nombre y su figura en los dos extremos](../images/es/styles-ends.svg)
+
+- Los cuatro `cf-` son las marcas de una tabla: exactamente uno, ninguno o uno, uno o más, ninguno o más. En [er](types/er.md) los escribes con la flecha.
+- `circle`, `circle-filled`, `cross` y `slash` van sobre el propio borde, así que una caja les tapa la mitad. Las dos cajas de este dibujo dejan ver lo que hay detrás.
+
+## Zonas
+
+Una zona es el lugar donde están las piezas. No tiene colores propios para escribir: eliges su `kind`, y los colores vienen con él.
+
+```oak
+architecture right
+zone office "plain"
+  user "Cliente" [icon: user, stereotype: "una persona"]
+zone cloud "gcp" [kind: gcp]
+  api "Pedidos" [tech: gcp.cloudrun]
+zone chile "country" [kind: country]
+  tax "Impuestos" [icon: cert, stereotype: "público"]
+zone shop "store" [kind: store]
+  till "Caja 4" [icon: payment, stereotype: "en la puerta"]
+zone partner "boundary" [kind: boundary]
+  ship "Despacho" [icon: scale, stereotype: "afuera"]
+user -> api
+api -> tax
+api -> till
+api -> ship
+```
+
+![Cinco zonas, una de cada tipo: una sin color, una naranja, una arena, una verde y una con borde gris de guiones](../images/es/styles-zones.svg)
+
+- `fill`, `stroke`, `class` y los demás campos de esta página son un error en una zona, en un carril y en un namespace. Para dar a un área un color tuyo, pon detrás una [forma libre](shapes-and-comments.md#formas-libres) o [una caja con `z: -1`](looks.md#vidrio).
+- Los colores de una zona cambian con el tema, así que su título siempre se lee.
+- Una zona de architecture acepta `kind` y `note`, un texto pequeño debajo de su título. Todos los tipos están en [Architecture](types/architecture.md#zonas).
+- En una escena, una zona acepta `opacity` con [`set`](scenes.md#las-acciones-de-un-paso), para dejar pálida una parte del diagrama.
 
 ## Tus propios colores y estilos
 
@@ -227,11 +394,11 @@ checkout -> reports : copia nocturna [class: viejo]
 | `style shape […]` | el aspecto de todas las [formas libres](shapes-and-comments.md#formas-libres) |
 
 - Un nombre empieza con una minúscula. Lleva solo minúsculas sin tilde, números y `-`, hasta 40 caracteres.
-- `fill`, `fillTo`, `stroke`, `color`, `textColor` y `shadowColor` aceptan tus nombres y la paleta: `teal`, `green`, `amber`, `red`, `gray`, `blue`. La paleta no se puede cambiar.
-- Un elemento puede tener varios estilos: `[class: [critico, viejo]]`.
+- `fill`, `fillTo`, `stroke`, `color`, `textColor` y `shadowColor` aceptan tus nombres y la paleta: `teal`, `green`, `amber`, `red`, `gray`, `blue`. Solo un [paquete](#una-paleta-con-dos-tonos) cambia la paleta.
+- Un elemento puede tener varios estilos: `[class: [critico, viejo]]`. Más en [la sección siguiente](#varios-estilos-y-estilos-basados-en-otros).
 - Estas líneas van sin indentar, antes o después de las piezas que las usan.
 
-**Quién gana**, de menos a más: el tema, el `kind` y el `status`; después `style node`, `style edge` o `style shape`; después los estilos de `class`, en el orden de sus líneas en el archivo; y al final lo que dice el propio elemento. En el ejemplo, `payments` es blanca aunque su estilo no lo es.
+**Quién gana**, de menos a más: el tema, el `kind` y el `status`; después `style node`, `style edge` o `style shape`; después los estilos de `class`, en el orden de sus líneas en el archivo; después los campos de su [plantilla](format4.md#plantillas); y al final lo que dice el propio elemento. En el ejemplo, `payments` es blanca aunque su estilo no lo es.
 
 **Qué va en un estilo.** Todos los campos de la tabla [quién acepta qué](#quién-acepta-qué). Cada elemento toma solo lo que conoce, así que un estilo puede vestir una caja y una flecha. `rotate`, `z`, las posiciones, los tamaños, los íconos y los textos no van en un estilo.
 
@@ -241,6 +408,78 @@ checkout -> reports : copia nocturna [class: viejo]
 - Varias [páginas](pages.md#estilos-para-todas-las-páginas) pueden compartir sus estilos.
 
 `format 2` también abre los aspectos de las tres secciones que siguen. Escríbelos en un estilo o en un solo elemento.
+
+## Varios estilos, y estilos basados en otros
+
+Hay dos formas de armar un aspecto con otros más pequeños.
+
+**Varios en una pieza** (`format 2`). Cada estilo dice una cosa, y una pieza junta los que necesita:
+
+```oak
+architecture right format 2
+
+style .equipo-a [fill: "#e8f1fc", stroke: "#3b78c9"]
+style .equipo-b [fill: "#efe7fb", stroke: "#8a63c9"]
+style .grande [weight: 4, radius: 16]
+style .tarde [stroke: "#c9485a", line: dashed]
+
+web "Web" [tech: react, class: equipo-a]
+api "Pedidos" [tech: nestjs, class: [equipo-a, grande]]
+mail "Correo" [icon: mail, stereotype: "equipo B, tarde", class: [equipo-b, tarde]]
+bank "Pagos" [tech: go, class: [tarde, grande, equipo-b]]
+
+web -> api
+api -> mail
+api -> bank
+```
+
+![Una caja azul, una azul con borde grueso, una morada con borde rojo de guiones, y una con los tres aspectos juntos](../images/es/styles-several.svg)
+
+Si dos de ellos dan el mismo campo, gana el que está **más abajo en el archivo**. El orden dentro de `class` no cuenta: `[tarde, grande, equipo-b]` y `[equipo-b, grande, tarde]` son lo mismo. Por eso, pon primero los estilos generales y al final los especiales.
+
+**Uno basado en otro** (`format 4`). Un estilo toma todo lo que dice el otro, y cambia solo lo que escribe:
+
+```oak
+architecture right format 4
+
+style .tarjeta [radius: 12, weight: 1.6, shadow: soft]
+style .servicio [class: tarjeta, fill: "#e8f1fc", stroke: "#3b78c9"]
+style .principal [class: servicio, weight: 3]
+style .alerta [class: principal, fill: "#fbe0e3", stroke: "#c9485a"]
+
+catalog "Catálogo" [tech: go, class: servicio]
+orders "Pedidos" [tech: nestjs, class: principal]
+bank "Pagos" [tech: java, class: alerta]
+
+catalog -> orders -> bank
+```
+
+![Tres cajas con las mismas esquinas redondas y la misma sombra: una azul, una azul con borde grueso y una roja con el mismo borde grueso](../images/es/styles-based.svg)
+
+Cambia `radius` en `.tarjeta` y cambian las tres cajas. El límite son cuatro niveles, como los de aquí. Uno más es un error, y un círculo también:
+
+```oak invalid
+architecture right format 4
+style .tarjeta [radius: 12]
+style .servicio [class: tarjeta]
+style .principal [class: servicio]
+style .alerta [class: principal]
+style .peor [class: alerta]
+style .dia [class: noche]
+style .noche [class: dia]
+api "API" [class: peor]
+db "Datos" [class: dia]
+api -> db
+```
+
+```text
+6:21 un estilo admite hasta 4 niveles: .peor -> .alerta -> .principal -> .servicio -> .tarjeta
+7:20 los estilos forman un ciclo: .dia -> .noche -> .dia
+```
+
+- Un estilo puede basarse en varios: `[class: [tarjeta, azul]]`.
+- `style node`, `style edge` y `style shape` no pueden basarse en otro, y nada puede basarse en ellos.
+- `[class: critco]`, con una letra de menos, no detiene el dibujo. El [aviso](api.md#render) dice qué nombre querías.
 
 ## Esquinas, bordes y degradados
 
@@ -276,7 +515,7 @@ d -> e
 ## Tu propia sombra
 
 ```oak
-architecture right format 2
+flow right format 2
 a "Abajo" [shadowColor: blue, shadowY: 12, shadowBlur: 20, shadowOpacity: 0.5]
 b "A un lado" [shadow: hard, shadowColor: amber, shadowX: 10, shadowY: 10]
 c "Alrededor" [shadowColor: green, shadowX: 0, shadowY: 0, shadowBlur: 28, shadowOpacity: 0.7]
@@ -308,7 +547,7 @@ Lo que no escribes sale del `shadow` de la pieza. Sin `shadow`, sale de `soft`:
 ## Líneas gruesas, guiones y puntas
 
 ```oak
-architecture right format 2
+flow right format 2
 a "Tienda"
 b "Pedidos"
 c "Banco"
@@ -337,6 +576,91 @@ Los nombres de `weight` en píxeles:
 | `normal` | 1.4 | 1.25 | 1.5 |
 | `thick` | 2.4 | 2.4 | 2.5 |
 
+## Desenfoque y brillo
+
+`blur` desenfoca una pieza y `glow` le pone luz alrededor, del color de su borde. Son solo para lo que se mueve: se escriben en un `set`, en un [`motion`](scenes.md#tus-propias-animaciones) o en una [`transition`](transitions.md), y piden `format 4`.
+
+```oak animated
+architecture right format 4
+
+style .principal [fill: "#fff1e8", stroke: "#c65a1e", radius: 12]
+
+web "Web" [tech: react]
+api "Pedidos" [tech: nestjs, class: principal]
+db "Datos" [tech: postgres]
+web -> api -> db
+
+animate scene
+  step : "Todo enfocado" hold 1s
+  step : "Mira el servicio" hold 3s
+    set api [glow: 16, scale: 1.06, over: 500ms]
+    set web [blur: 3, opacity: 0.6, over: 500ms]
+    set db [blur: 3, opacity: 0.6, over: 500ms]
+```
+
+![La caja del medio crece un poco y recibe una luz naranja alrededor, mientras las otras dos se desenfocan](../images/es/styles-focus.svg)
+
+| Campo | Valores |
+|---|---|
+| `blur` | de 0 a 12 píxeles |
+| `glow` | de 0 a 24 píxeles |
+
+- En `style` y en una pieza son un error. Para una luz que esté siempre, usa [tu propia sombra](#tu-propia-sombra) con `shadowX: 0` y `shadowY: 0`.
+- Funcionan en las piezas y en las formas libres, y no en las conexiones. Hasta 20 piezas pueden desenfocarse o brillar a la vez.
+
+## Una paleta con dos tonos
+
+Dentro de un [paquete](packages.md) puedes decir qué es cada nombre de la paleta en una página clara y en una oscura. Pide `format 4`. Así `fill: teal` es pálido de día y oscuro de noche, y el texto también cambia:
+
+```oak
+architecture right format 4
+
+package acme/tonos 1 [title: "Tonos de Acme"]
+  palette teal "#d7eef2" "#0e3b45"
+  palette amber "#f9ecd0" "#4a3500"
+  palette gray "#f3f2f0" "#24211d"
+  color linea "#1f8a80"
+  style node [fill: gray, stroke: linea, radius: 10]
+  style .datos [fill: teal]
+  style .dinero [fill: amber, stroke: "#a87200"]
+  style edge [color: linea, weight: 2]
+
+web "Web" [tech: react]
+api "Pedidos" [tech: nestjs, class: datos]
+bank "Pagos" [icon: payment, stereotype: "con tarjeta", class: dinero]
+web -> api -> bank
+```
+
+![Una caja gris, una verde azulada pálida y una ámbar pálida, con texto oscuro](../images/es/styles-palette-light.svg)
+
+```oak theme=dark
+architecture right format 4
+
+package acme/tonos 1 [title: "Tonos de Acme"]
+  palette teal "#d7eef2" "#0e3b45"
+  palette amber "#f9ecd0" "#4a3500"
+  palette gray "#f3f2f0" "#24211d"
+  color linea "#1f8a80"
+  style node [fill: gray, stroke: linea, radius: 10]
+  style .datos [fill: teal]
+  style .dinero [fill: amber, stroke: "#a87200"]
+  style edge [color: linea, weight: 2]
+
+web "Web" [tech: react]
+api "Pedidos" [tech: nestjs, class: datos]
+bank "Pagos" [icon: payment, stereotype: "con tarjeta", class: dinero]
+web -> api -> bank
+```
+
+![Las mismas tres cajas en una página oscura: gris oscuro, verde azulado oscuro y ámbar oscuro, con texto blanco](../images/es/styles-palette-dark.svg)
+
+`palette nombre "#claro" "#oscuro"`. El nombre es uno de los seis: `teal`, `green`, `amber`, `red`, `gray`, `blue`. Los dos colores son sólidos.
+
+- El nombre cambia en todo el archivo, también en las líneas. Un tono pálido sirve para el interior de una caja y no para una flecha, así que da a las líneas un `color` con un tono medio, como aquí.
+- Si el texto sobre un tono tiene un contraste menor que 4.5, hay un aviso con el número.
+- `palette` va solo dentro de un `package`. Afuera, esa línea se lee como una caja con el nombre `palette`.
+- Un `color` tiene un solo tono. Es igual en las dos páginas.
+
 ## Quién acepta qué
 
 Aquí, «una pieza» es una pieza de flow, architecture o state, una tabla de er o una clase de class.
@@ -361,7 +685,8 @@ Aquí, «una pieza» es una pieza de flow, architecture o state, una tabla de er
 - En er y class, la línea y sus extremos dicen el tipo de la relación. Por eso `line`, `dash`, `start` y `end` son un error en una relación y en `style edge`. Si vienen de un `class`, no hacen nada.
 - En una forma libre, `fill` solo enciende o apaga el relleno. El color va en `color`. En la forma y en `style shape` también puedes escribir `fill` solo, `on` u `off`. En un estilo con nombre escribe `true` o `false`: ahí, `on` es el nombre de un color.
 - En un estilo con nombre, un campo que un elemento no acepta no hace nada. En `style node`, `style edge` y `style shape` es un error.
-- Las zonas, los carriles y los namespaces no aceptan ninguno de estos campos.
+- `status`, `z`, `rotate`, los tamaños y los íconos se escriben en cada pieza. Una [plantilla](format4.md#plantillas) los puede llevar, y un estilo no.
+- Las zonas, los carriles y los namespaces no aceptan [ninguno de estos campos](#zonas).
 
 ## Tema y fondo
 
@@ -389,6 +714,12 @@ a -> b`;
 const { svg } = await render(text, { theme: 'dark', background: 'solid' });
 ```
 
-`theme` es `light`, `dark` o `print` (grises, para papel). `background` es `solid` o `transparent`.
+| `theme` | Qué cambia |
+|---|---|
+| `light` | papel blanco y texto oscuro; es el normal |
+| `dark` | papel oscuro. Lo que no tiene un color propio cambia; [tus colores](#colores-para-claro-y-oscuro) se quedan |
+| `print` | solo grises, líneas finas y ninguna sombra, para una impresora en blanco y negro |
+
+`background` es `solid` o `transparent`.
 
 Un diagrama en tu página es sólido, así que se lee sobre cualquier color. Un SVG o un canvas con el tema light es transparente: en una página oscura sus letras oscuras no se leen, así que escribe `theme: 'dark'` o `background: 'solid'`. Mira la [API](api.md#opciones).

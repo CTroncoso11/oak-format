@@ -87,21 +87,45 @@ The fields after `data` are the ones of the [query](types/chart.md#a-chart-from-
 
 ## Meters
 
+A meter shows how much one measure has, and whether that is good.
+
 ```oak animated
 architecture right format 3
-api "API" [meter: cpu, meterAs: dial, value: 40, warn: 70, crit: 85, max: 100, unit: "%"]
-db "Orders" [meter: cpu, meterAs: bar, value: 62, warn: 70, crit: 85, max: 100, unit: "%"]
-api -> db
+
+dial "Kitchen" [meter: orders, meterAs: dial, value: 12, warn: 30, crit: 45, max: 50]
+bar "Oven" [meter: heat, meterAs: bar, value: 90, warn: 220, crit: 260, max: 300, unit: "°C"]
+line "Riders" [meter: busy, meterAs: line, value: 20, warn: 70, crit: 90, max: 100, unit: "%"]
+num "Waiting" [meter: minutes, meterAs: number, value: 8, warn: 20, crit: 30, max: 60, unit: " min"]
+dial -> bar
+bar -> line
+line -> num
 
 animate scene
-  step : "More people come in" hold 2s
-    set api [cpu: 80, over: 2s]
-    set db [cpu: 92, over: 2s]
+  step : "Lunch time starts" hold 1500ms
+    set dial [orders: 34, over: 1200ms]
+    set bar [heat: 230, over: 1200ms]
+    set line [busy: 55, over: 600ms]
+    set num [minutes: 14, over: 1200ms]
+  step : "Everything at once" hold 2500ms
+    set dial [orders: 48, over: 1200ms]
+    set bar [heat: 265, over: 1200ms]
+    set line [busy: 93, over: 600ms]
+    set num [minutes: 34, over: 1200ms]
 ```
 
-![Two boxes with a dial and a bar that go up until they say that something is wrong](../images/en/data-meters.svg)
+![A dial, a bar, a line and a number that go up together until each one says that something is wrong](../images/en/data-meters.svg)
 
-`meter` is the name of what you measure, and `set api [cpu: 80]` moves it. `meterAs` is `bar`, `dial`, `line` or `number`. From `warn` and from `crit` on, the colour and a word change.
+| Field | What it says | Without it |
+|---|---|---|
+| `meter` | the name of what you measure; `set api [cpu: 80]` moves the meter `cpu` | required |
+| `meterAs` | `bar`, `dial`, `line` or `number` | `bar` |
+| `value` | the value at the start | none |
+| `warn`, `crit` | from these values on, the colour and a word change | no states |
+| `max` | the end of the scale | a round number over the limits; 100 for `%` |
+| `unit` | the text after the number: `"%"`, `" min"` | nothing |
+
+- If low is bad, write `crit` below `warn`: `warn: 20, crit: 5`.
+- A `line` keeps the last values, so it needs some changes to have a shape.
 
 ## A heat map
 
@@ -166,7 +190,34 @@ trace "GET /home" [limit: 250ms]
 
 ## Actions that change data
 
-They go in the steps of a [scene](scenes.md#the-actions-of-a-step), like `send` and `play`. They also go below [`on tap`](interaction.md#touch-a-piece) and in a [scenario](interaction.md#scenarios).
+They go in the steps of a [scene](scenes.md#the-actions-of-a-step), like `send` and `play`. They also go below [`on tap`](interaction.md#touch-a-piece) and in a [scenario](interaction.md#scenarios). The table and the chart change together.
+
+```oak animated
+architecture right format 3
+
+dataset orders "Orders"
+  columns id number, product text, total number, state text
+  row 1001, Shoes, 46, paid
+  row 1002, Shirt, 13, pending
+  row 1003, Bag, 30, refused
+  row 1004, Hat, 20, paid
+
+api "Orders API" [tech: nestjs]
+db "Orders" [tech: postgres, table: orders, show: [id, product, total, state], rows: 6]
+api -> db
+shape sales chart "Sales" [chart: bar, data: orders, by: product, sum: total, width: 460, height: 230] @ 0,260
+
+animate scene
+  step : "select marks some rows" hold 2s
+    select orders [state: paid]
+  step : "delete takes one away" hold 2s
+    delete orders 1003
+  step : "insert adds one, and update changes it" hold 3s
+    insert orders 1005, Scarf, 25, pending
+      update orders 1005 [state: paid, total: 40, delay: 600ms]
+```
+
+![Some rows of a table are marked, one goes away and a new one comes in and changes; the bars of the chart follow](../images/en/data-actions.svg)
 
 | Action | What it does |
 |---|---|
@@ -175,11 +226,15 @@ They go in the steps of a [scene](scenes.md#the-actions-of-a-step), like `send` 
 | `delete orders 1002` | takes the row away |
 | `select orders [state: paid]` | marks the rows that are like this and dims the others |
 | `set api [cpu: 80, over: 2s]` | moves a meter |
-| `count sales 0 -> 1000 [before: "$"]` | counts in the title of a box or in a free text; `with` is `up`, `wheel` or `jump` |
-| `write api "Paid" [with: type]` | changes the small text of a box, or its title with `on: title`; `with` is `fade`, `type` or `flip` |
-| `camera api [zoom: 1.6]` | comes near to a piece; `camera all` goes back, `camera follow order` goes with a packet, and `cut` changes at once |
+| `count sales 0 -> 1000 [before: "$"]` | [counts](scenes.md#count-a-number) in the title of a box or in a free text; `with` is `up`, `wheel` or `jump` |
+| `write api "Paid" [with: type]` | [changes](scenes.md#write-a-text) the small text of a box, or its title with `on: title`; `with` is `fade`, `type` or `flip` |
+| `camera api [zoom: 1.6]` | [comes near](scenes.md#move-the-view) to a piece; `camera all` goes back, `camera follow order` goes with a packet, and `cut` changes at once |
 | `data order "POST /charges" [id: 7]` | changes the title and the [fields](interaction.md#packets-with-fields) of a packet |
 | `value stock 2` | changes a [datum of the scenario](interaction.md#data-that-live-in-the-drawing) and its tag |
+
+- `insert`, `update`, `delete`, `select` and `value` take 400 ms, and `data` takes 250 ms. `over` changes that, and `delay` makes them wait.
+- The changes of the rows stay until the round ends. `select` ends with its step.
+- A row with a key that is already there, or a key that does not exist, gives a notice and changes nothing.
 
 ## What a still image shows
 

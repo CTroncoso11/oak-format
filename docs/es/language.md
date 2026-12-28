@@ -12,6 +12,7 @@ Escribes texto plano. Una línea es una cosa. Esta página empieza con tres lín
 - [Líneas sobre todo el diagrama](#líneas-sobre-todo-el-diagrama)
 - [Format 2](#format-2)
 - [Format 3](#format-3)
+- [Format 4](#format-4)
 - [Ids y palabras reservadas](#ids-y-palabras-reservadas)
 
 ## Tu primer diagrama
@@ -74,7 +75,7 @@ api -> bank : cobros [risk]
 - `a -> b` va en un sentido. `a <-> b` va en los dos.
 - El texto después de `:` es la etiqueta. No necesita comillas.
 - Pon **espacios alrededor de la flecha**: `a -> b`, nunca `a->b`.
-- Escribe **una conexión por línea**: `a -> b -> c` es un error.
+- Escribe **una conexión por línea**. Una cadena como `a -> b -> c` es un error, salvo que el archivo tenga [`format 4`](#format-4).
 
 Los diagramas de secuencia, de clases y entidad–relación tienen más flechas. Mira sus páginas.
 
@@ -221,7 +222,7 @@ Lo necesitas para estas cinco líneas, y también para:
 
 Si lo olvidas, el error dice: «esto necesita el formato 2». Todo lo demás funciona sin él, y un archivo que no lo tiene sigue igual que siempre.
 
-- Después de `2` viene [`3`](#format-3), que agrega datos y toques, y después [`4`](format4.md), que agrega valores, plantillas, cadenas y paquetes. Un archivo para una versión más nueva da un [error](limits.md#errores-comunes).
+- Después de `2` viene [`3`](#format-3), que agrega datos y toques, y después [`4`](#format-4), que agrega valores, plantillas, cadenas y paquetes. Un archivo para una versión más nueva da un [error](limits.md#errores-comunes).
 - En un archivo con varias [páginas](pages.md), va una sola vez, en la línea `pages`: `pages "Tienda" [format: 2]`.
 - Un nombre lleva minúsculas sin tilde, números y `-`, y empieza con una letra. Un color y un paquete pueden llamarse igual.
 
@@ -251,11 +252,41 @@ on tap api
 
 También abre los tipos [sankey](types/sankey.md) y [topic](types/topic.md), y [cinco tipos de gráfico](types/chart.md#los-tipos-de-format-3).
 
+## Format 4
+
+```oak
+architecture right format 4
+
+value region "Chile"
+template servicio [tech: nestjs, fill: "#e0f2fe", stroke: blue, radius: 12]
+
+web "Web" [tech: react]
+orders "Pedidos de {{region}}" [as: servicio]
+prices "Precios de {{region}}" [as: servicio]
+web -> orders -> prices
+```
+
+![Una web y dos servicios celestes de Chile, unidos por una sola cadena de flechas](../images/es/language-four.svg)
+
+`format 4` tiene todo lo de `format 3`. Sirve para diagramas que repiten cosas, y para movimientos con nombre:
+
+| Línea | Qué es | Lee |
+|---|---|---|
+| `value version "2.1"`, y luego `{{version}}` | un texto que escribes una vez | [constantes](format4.md#constantes) |
+| `template servicio [tech: nestjs]`, y luego `[as: servicio]` | los campos de una caja, una vez | [plantillas](format4.md#plantillas) |
+| `a -> b -> c` | varias conexiones en una línea | [cadenas](format4.md#cadenas) |
+| `style .urgente [class: tarjeta]` | un estilo basado en otro | [estilos](styles.md#varios-estilos-y-estilos-basados-en-otros) |
+| `transition caida 600ms`, y luego `[with: caida]` | cómo entra y sale una pieza | [transiciones](transitions.md#tu-propia-transición) |
+| `effect falla target`, y luego `run falla on api` | acciones con nombre | [efectos](effects.md) |
+| `package acme/marca 1`, con líneas debajo | un aspecto y nombres para muchos archivos | [paquetes](packages.md) |
+
+También agrega `blur`, `glow`, `ripple`, `shine` y el color y la figura de las chispas. Todo lo que abre cada format está en [Todo lo que puedes hacer](everything.md).
+
 ## Ids y palabras reservadas
 
 - Un id lleva letras, números, `_`, `.` y `-`. Sin espacios ni tildes.
 - Cada id es único en su diagrama.
 - Para usar una palabra reservada como id, escribe `node` antes: `node title "Título"`.
-- Con `format 2`, `color`, `style`, `motion`, `packet` e `icon` quedan reservadas al principio de una línea. En flow y architecture, escribe `node color "Color"`. Con `format 3`, también `dataset`, `body`, `scenario`, `on`, `trace` y `heat`.
+- Con `format 2`, `color`, `style`, `motion`, `packet` e `icon` quedan reservadas al principio de una línea. En flow y architecture, escribe `node color "Color"`. Con `format 3`, también `dataset`, `body`, `scenario`, `on`, `trace` y `heat`. Con `format 4`, también `value`, `template`, `transition`, `effect` y `package`.
 
-Ahora elige un [tipo de diagrama](README.md#los-trece-tipos), o ten abierta la [hoja de referencia](cheat-sheet.md).
+Ahora elige un [tipo de diagrama](README.md#los-trece-tipos), o ten abierta la [hoja de referencia](cheat-sheet.md). El mapa completo está en [Todo lo que puedes hacer](everything.md).

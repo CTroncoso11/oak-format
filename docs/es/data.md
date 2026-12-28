@@ -87,21 +87,45 @@ Los campos después de `data` son los de la [consulta](types/chart.md#un-gráfic
 
 ## Medidores
 
+Un medidor muestra cuánto tiene una medida, y si eso está bien.
+
 ```oak animated
 architecture right format 3
-api "API" [meter: cpu, meterAs: dial, value: 40, warn: 70, crit: 85, max: 100, unit: "%"]
-base "Pedidos" [meter: cpu, meterAs: bar, value: 62, warn: 70, crit: 85, max: 100, unit: "%"]
-api -> base
+
+dial "Cocina" [meter: pedidos, meterAs: dial, value: 12, warn: 30, crit: 45, max: 50]
+bar "Horno" [meter: calor, meterAs: bar, value: 90, warn: 220, crit: 260, max: 300, unit: "°C"]
+line "Repartidores" [meter: ocupados, meterAs: line, value: 20, warn: 70, crit: 90, max: 100, unit: "%"]
+num "Espera" [meter: minutos, meterAs: number, value: 8, warn: 20, crit: 30, max: 60, unit: " min"]
+dial -> bar
+bar -> line
+line -> num
 
 animate scene
-  step : "Entra más gente" hold 2s
-    set api [cpu: 80, over: 2s]
-    set base [cpu: 92, over: 2s]
+  step : "Empieza el almuerzo" hold 1500ms
+    set dial [pedidos: 34, over: 1200ms]
+    set bar [calor: 230, over: 1200ms]
+    set line [ocupados: 55, over: 600ms]
+    set num [minutos: 14, over: 1200ms]
+  step : "Todo a la vez" hold 2500ms
+    set dial [pedidos: 48, over: 1200ms]
+    set bar [calor: 265, over: 1200ms]
+    set line [ocupados: 93, over: 600ms]
+    set num [minutos: 34, over: 1200ms]
 ```
 
-![Dos cajas con un dial y una barra que suben hasta decir que algo anda mal](../images/es/data-meters.svg)
+![Un dial, una barra, una línea y un número que suben juntos hasta que cada uno dice que algo anda mal](../images/es/data-meters.svg)
 
-`meter` es el nombre de lo que mides, y `set api [cpu: 80]` lo mueve. `meterAs` es `bar`, `dial`, `line` o `number`. Desde `warn` y desde `crit` cambian el color y una palabra.
+| Campo | Qué dice | Sin él |
+|---|---|---|
+| `meter` | el nombre de lo que mides; `set api [cpu: 80]` mueve el medidor `cpu` | obligatorio |
+| `meterAs` | `bar`, `dial`, `line` o `number` | `bar` |
+| `value` | el valor al empezar | ninguno |
+| `warn`, `crit` | desde estos valores cambian el color y una palabra | sin estados |
+| `max` | el final de la escala | un número redondo sobre los límites; 100 para `%` |
+| `unit` | el texto después del número: `"%"`, `" min"` | nada |
+
+- Si lo malo es lo bajo, escribe `crit` por debajo de `warn`: `warn: 20, crit: 5`.
+- Una `line` guarda los últimos valores, así que necesita algunos cambios para tener forma.
 
 ## Un mapa de calor
 
@@ -166,7 +190,34 @@ trace "GET /inicio" [limit: 250ms]
 
 ## Acciones que cambian los datos
 
-Van en los pasos de una [escena](scenes.md#las-acciones-de-un-paso), como `send` y `play`. También van bajo [`on tap`](interaction.md#toca-una-pieza) y en un [escenario](interaction.md#escenarios).
+Van en los pasos de una [escena](scenes.md#las-acciones-de-un-paso), como `send` y `play`. También van bajo [`on tap`](interaction.md#toca-una-pieza) y en un [escenario](interaction.md#escenarios). La tabla y el gráfico cambian juntos.
+
+```oak animated
+architecture right format 3
+
+dataset pedidos "Pedidos"
+  columns id number, producto text, total number, estado text
+  row 1001, Zapatillas, 46, pagado
+  row 1002, Polera, 13, pendiente
+  row 1003, Bolso, 30, rechazado
+  row 1004, Gorro, 20, pagado
+
+api "API de pedidos" [tech: nestjs]
+db "Pedidos" [tech: postgres, table: pedidos, show: [id, producto, total, estado], rows: 6]
+api -> db
+shape sales chart "Ventas" [chart: bar, data: pedidos, by: producto, sum: total, width: 460, height: 230] @ 0,260
+
+animate scene
+  step : "select marca algunas filas" hold 2s
+    select pedidos [estado: pagado]
+  step : "delete quita una" hold 2s
+    delete pedidos 1003
+  step : "insert agrega una y update la cambia" hold 3s
+    insert pedidos 1005, Bufanda, 25, pendiente
+      update pedidos 1005 [estado: pagado, total: 40, delay: 600ms]
+```
+
+![Se marcan algunas filas de una tabla, una se va y entra una nueva que después cambia; las barras del gráfico la siguen](../images/es/data-actions.svg)
 
 | Acción | Qué hace |
 |---|---|
@@ -175,11 +226,15 @@ Van en los pasos de una [escena](scenes.md#las-acciones-de-un-paso), como `send`
 | `delete pedidos 1002` | quita la fila |
 | `select pedidos [estado: pagado]` | marca las filas que son así y atenúa las demás |
 | `set api [cpu: 80, over: 2s]` | mueve un medidor |
-| `count ventas 0 -> 1000 [before: "$"]` | cuenta en el título de una caja o en un texto libre; `with` es `up`, `wheel` o `jump` |
-| `write api "Pagado" [with: type]` | cambia el texto chico de una caja, o su título con `on: title`; `with` es `fade`, `type` o `flip` |
-| `camera api [zoom: 1.6]` | se acerca a una pieza; `camera all` vuelve, `camera follow pedido` va con un paquete y `cut` cambia de una vez |
+| `count ventas 0 -> 1000 [before: "$"]` | [cuenta](scenes.md#cuenta-un-número) en el título de una caja o en un texto libre; `with` es `up`, `wheel` o `jump` |
+| `write api "Pagado" [with: type]` | [cambia](scenes.md#escribe-un-texto) el texto chico de una caja, o su título con `on: title`; `with` es `fade`, `type` o `flip` |
+| `camera api [zoom: 1.6]` | [se acerca](scenes.md#mueve-la-vista) a una pieza; `camera all` vuelve, `camera follow pedido` va con un paquete y `cut` cambia de una vez |
 | `data pedido "POST /cobros" [id: 7]` | cambia el título y los [campos](interaction.md#paquetes-con-campos) de un paquete |
 | `value stock 2` | cambia un [dato del escenario](interaction.md#datos-que-viven-en-el-dibujo) y su etiqueta |
+
+- `insert`, `update`, `delete`, `select` y `value` tardan 400 ms, y `data` tarda 250 ms. `over` cambia eso, y `delay` las hace esperar.
+- Los cambios de las filas se quedan hasta el fin de la vuelta. `select` termina con su paso.
+- Una fila con una clave que ya está, o una clave que no existe, da un aviso y no cambia nada.
 
 ## Qué muestra una imagen quieta
 

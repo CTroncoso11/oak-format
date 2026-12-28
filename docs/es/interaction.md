@@ -31,6 +31,7 @@ on tap api [hint: hand]
 
 - `hint` es la señal que dice «tócame»: `ring` (la de siempre), `hand` o `none`.
 - Con el teclado: Tab llega a la pieza, y Enter o Espacio la toca.
+- Un toque también puede abrir otra página: mira [Pasa de una página a otra](pages.md#pasa-de-una-página-a-otra).
 - Si algo se está reproduciendo, el toque espera a que termine y corre una vez.
 
 ## Escenarios
@@ -130,24 +131,44 @@ body pedido json [type: "application/json", title: "Pedido nuevo"] """
 
 ## Paquetes con campos
 
+Un paquete puede mostrar lo que lleva, y una acción puede cambiarlo en el camino.
+
 ```oak animated
 architecture right format 3
+
 packet pedido "POST /pedidos" [open: arrive]
   producto: "Zapatillas"
   total: 46
-  token: "abc" [private]
-cliente "Cliente"
-api "API"
-cliente -> api
+  token: "tok_9f2" [private]
+
+client "Tienda web" [tech: react]
+api "API de pedidos" [tech: nestjs]
+bank "Banco" [icon: payment]
+client -> api : pedido
+api -> bank : cobro
 
 animate scene
-  step : "Llega el pedido" hold 3s
-    send pedido cliente -> api
+  step : "El pedido se abre al llegar" hold 2s
+    send pedido client -> api
+  step : "data cambia su título y sus campos" hold 3s
+    data pedido "POST /cobros" [total: 52, id: 1042, token: none]
+      send pedido api -> bank
 ```
 
-![Un paquete va a la API y se abre ahí: una tarjeta chica con su producto, su total y un token tapado](../images/es/interaction-fields.svg)
+![Un pedido viaja a la API y se abre como una tarjeta chica; después cambian su título y sus campos y sigue hasta el banco](../images/es/interaction-fields.svg)
 
-Las líneas bajo `packet` son sus campos. `open: arrive` abre el paquete al final de su camino, y `open: always` lo deja abierto. `headers` muestra también sus cabeceras.
+| Escribo | Qué hace |
+|---|---|
+| `total: 46`, bajo `packet` | un campo del paquete |
+| `[private]`, en un campo | el valor se dibuja `•••` |
+| `[open: arrive]`, en el paquete | la tarjeta se abre al final del camino |
+| `[open: always]`, u `open` solo | la tarjeta queda abierta |
+| `[headers]`, en el paquete | cuando el título empieza con un método, como `POST /pedidos`, la tarjeta muestra además `Content-Type`, y `Authorization` tapado cuando un campo es un token |
+| `[body: pedido]`, en el paquete | lleva un [cuerpo](#cuerpos-lo-que-lleva-un-mensaje) |
+| `data pedido "POST /cobros" [total: 52]`, en un paso | cambia el título y los campos desde ahí; `none` quita un campo |
+
+- Un paquete tiene hasta 12 campos.
+- `data` cambia los paquetes que salen después. Indenta el `send` debajo.
 
 ## Valores privados
 

@@ -10,6 +10,8 @@ Ready code for common jobs: a Markdown site, your CI, your own data, a live edit
 - [Show the path of an order, step by step](#show-the-path-of-an-order-step-by-step)
 - [Send an order as a packet](#send-an-order-as-a-packet)
 - [Show an alarm that pulses](#show-an-alarm-that-pulses)
+- [Change a version without a cut](#change-a-version-without-a-cut)
+- [Tell an incident on a dark look](#tell-an-incident-on-a-dark-look)
 - [Put Oak inside a plugin of one file](#put-oak-inside-a-plugin-of-one-file)
 - [Let an AI agent write .oak](#let-an-ai-agent-write-oak)
 
@@ -296,6 +298,119 @@ For an alarm that never stops, write it in the piece: `db "Orders" [tech: postgr
 
 A person who asks for less motion does not see the alarm. If the danger is in the diagram and not only in the story, write `[status: risk]` in the box too.
 
+## Change a version without a cut
+
+A release, told in four steps. The new version comes in with [your own transition](transitions.md#your-own-transition), an [effect](effects.md) says that it is well, and the old one goes away with the same transition backwards. The look is in three `style` lines.
+
+```oak animated
+architecture right format 4
+iconColor brand
+
+style .card [radius: 14, shadow: soft, weight: 1.8]
+style .old [class: card, fill: "#f0eee9", stroke: "#8a8f94"]
+style .new [class: card, fill: "#e4f3e9", stroke: "#2f7d46"]
+style edge [weight: 2, color: teal]
+
+transition rise 700ms
+  at 0% [y: 44, scale: 0.9, opacity: 0, blur: 8]
+motion cheer 1200ms [burst: 12, burstFigure: star, burstColor: amber, ripple: 2]
+  at 35% [scale: 1.08, ease: out]
+effect healthy target
+  set target [glow: 14, weight: 3]
+  play cheer on target
+
+packet visit [color: amber, size: 14, trail]
+
+users "Customers" [icon: user, stereotype: "on the web", class: card]
+lb "Entry" [tech: nginx, class: card]
+v1 "Shop 1.8" [tech: docker, class: old]
+v2 "Shop 2.0" [tech: docker, class: new]
+db "Orders" [tech: postgres, class: card]
+
+users -> lb -> v1 -> db
+lb -> v2 -> db
+
+animate scene
+  step : "Today everybody uses version 1.8" hold 2500ms
+    send visit users -> lb -> v1 -> db [count: 3, every: 300ms, over: 1600ms]
+  step : "Version 2.0 comes up beside it" hold 2200ms
+    show v2 [with: rise]
+      show lb -> v2 [with: draw]
+      show v2 -> db [with: draw]
+  step : "The first visit goes well" hold 2500ms
+    send visit users -> lb -> v2 -> db [over: 1600ms]
+      run healthy on v2
+  step : "Version 1.8 leaves" hold 5s
+    hide lb -> v1, v1 -> db [with: draw]
+    hide v1 [with: rise, delay: 300ms]
+      send visit users -> lb -> v2 -> db [count: 3, every: 300ms, over: 1600ms]
+```
+
+![Visits go to version 1.8 of a shop; version 2.0 rises beside it, throws stars and rings when the first visit arrives, and then version 1.8 goes away](../images/en/recipes-release.svg)
+
+- The new box and its arrows are hidden at the start, because their first action is `show`.
+- To use it again, change the names of the boxes. The transition and the effect stay the same.
+
+## Tell an incident on a dark look
+
+Something fails, somebody gets the warning and a replica takes its place. One effect says “broken” and another one says “fixed”.
+
+```oak animated
+architecture right format 4
+iconColor brand
+
+style node [radius: 14, shadow: soft, weight: 1.8, fill: "#1b2a41", stroke: "#5b7aa8", textColor: "#eef4ff"]
+style edge [weight: 2, color: blue]
+
+transition pop 600ms
+  at 0% [scale: 0.5, opacity: 0]
+  at 70% [scale: 1.08, opacity: 1]
+motion shake 500ms
+  at 20% [x: -8]
+  at 40% [x: 8]
+  at 60% [x: -5]
+  at 80% [x: 5]
+motion calm 1400ms [ripple: 3, shine]
+effect fail target
+  set target [stroke: red, fill: "#4a1f2b", weight: 3]
+  play shake on target
+effect recover target
+  set target [stroke: green, fill: "#163b2c", weight: 3]
+  play calm on target
+
+packet pay "Payment" [shape: pill, color: amber, size: 20]
+packet warn [icon: bell, color: red, size: 26]
+
+web "Web" [tech: react]
+api "Payments" [tech: nestjs]
+db "Main DB" [tech: postgres]
+copy "Replica" [tech: postgres]
+ana "Ana" [icon: user, stereotype: "on call"]
+
+web -> api -> db
+api -> copy
+db -> ana
+
+animate scene
+  step : "A normal day" hold 2500ms
+    send pay web -> api -> db [over: 1600ms]
+  step : "The database fails, and Ana knows it" hold 2800ms
+    run fail on db
+      send warn db -> ana [over: 1200ms]
+  step : "The replica takes its place" hold 2500ms
+    hide api -> db [with: draw]
+    show copy [with: pop]
+      show api -> copy [with: draw]
+        run recover on copy
+  step : "The payments go on" hold 5s
+    send pay web -> api -> copy [count: 3, every: 400ms, over: 1600ms]
+```
+
+![Dark boxes: payments go to the main database, it shakes and turns red, a bell travels to Ana, a replica pops in and turns green, and the payments go to it](../images/en/recipes-incident.svg)
+
+- The dark look is one line, `style node`. More looks are in [Looks to copy](looks.md).
+- `set` stays until the round ends, so the broken database is still red in the last step.
+
 ## Put Oak inside a plugin of one file
 
 Some apps take a plugin as only one script: Obsidian, for example. `oak-format/embedded` has the parts and the layout engine inside. Only the icons are apart:
@@ -310,7 +425,7 @@ export const switchOff = (): void => close();
 
 - It has `parse`, `validate`, `stringify`, `render`, `mount` and `paint`. It has no `run` and no `<oak-diagram>`.
 - `close()` stops the workers. Call it when the app switches your plugin off.
-- It is 3 MB, so do not use it in a web page: `oak-format` only downloads what each diagram needs.
+- It is 3.4 MB, so do not use it in a web page: `oak-format` only downloads what each diagram needs.
 - The icons come from jsDelivr when a diagram needs them. Each file is checked with its SHA-256 and is read as data. If one does not come, the drawing has a generic icon and says so in `warnings`.
 - `loadIconsWith` changes where the icons come from, and `iconFiles` lists them all. With both, your app can keep them and work without a connection.
 

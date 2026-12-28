@@ -12,6 +12,7 @@ You write plain text. One line is one thing. This page starts with three lines a
 - [Lines about the whole diagram](#lines-about-the-whole-diagram)
 - [Format 2](#format-2)
 - [Format 3](#format-3)
+- [Format 4](#format-4)
 - [Ids and reserved words](#ids-and-reserved-words)
 
 ## Your first diagram
@@ -74,7 +75,7 @@ api -> bank : charges [risk]
 - `a -> b` goes one way. `a <-> b` goes both ways.
 - The text after `:` is the label. It needs no quotes.
 - Put **spaces around the arrow**: `a -> b`, never `a->b`.
-- Write **one connection per line**: `a -> b -> c` is an error.
+- Write **one connection per line**. A chain like `a -> b -> c` is an error, unless the file has [`format 4`](#format-4).
 
 Sequence, class and entity–relationship diagrams have more arrows. See their pages.
 
@@ -221,7 +222,7 @@ You need it for these five lines, and also for:
 
 If you forget it, the error says: “this needs format 2”. Everything else works without it, and a file that does not have it stays as it always was.
 
-- After `2` comes [`3`](#format-3), which adds data and touches, and then [`4`](format4.md), which adds values, templates, chains and packages. A file for a newer version gives an [error](limits.md#common-errors).
+- After `2` comes [`3`](#format-3), which adds data and touches, and then [`4`](#format-4), which adds values, templates, chains and packages. A file for a newer version gives an [error](limits.md#common-errors).
 - In a file with several [pages](pages.md), it goes once, on the line `pages`: `pages "Shop" [format: 2]`.
 - A name has small letters without accents, numbers and `-`, and it starts with a letter. A colour and a packet can have the same name.
 
@@ -251,11 +252,41 @@ on tap api
 
 It also opens the types [sankey](types/sankey.md) and [topic](types/topic.md), and [five kinds of chart](types/chart.md#the-kinds-of-format-3).
 
+## Format 4
+
+```oak
+architecture right format 4
+
+value region "Chile"
+template service [tech: nestjs, fill: "#e0f2fe", stroke: blue, radius: 12]
+
+web "Web" [tech: react]
+orders "Orders of {{region}}" [as: service]
+prices "Prices of {{region}}" [as: service]
+web -> orders -> prices
+```
+
+![A web app and two pale blue services of Chile, joined by one chain of arrows](../images/en/language-four.svg)
+
+`format 4` has all of `format 3`. It is for diagrams that repeat things, and for movements with a name:
+
+| Line | What it is | Read |
+|---|---|---|
+| `value version "2.1"`, then `{{version}}` | a text that you write once | [constants](format4.md#constants) |
+| `template service [tech: nestjs]`, then `[as: service]` | the fields of a box, once | [templates](format4.md#templates) |
+| `a -> b -> c` | several connections in one line | [chains](format4.md#chains) |
+| `style .hot [class: card]` | a style based on another | [styles](styles.md#several-styles-and-styles-based-on-others) |
+| `transition drop 600ms`, then `[with: drop]` | how a piece comes in and goes out | [transitions](transitions.md#your-own-transition) |
+| `effect fail target`, then `run fail on api` | actions with a name | [effects](effects.md) |
+| `package acme/brand 1`, with lines below | a look and names for many files | [packages](packages.md) |
+
+It also adds `blur`, `glow`, `ripple`, `shine` and the colour and figure of the sparks. All that each format opens is in [Everything you can do](everything.md).
+
 ## Ids and reserved words
 
 - An id has letters, numbers, `_`, `.` and `-`. No spaces, no accents.
 - Each id is unique in its diagram.
 - To use a reserved word as an id, write `node` before it: `node title "Title"`.
-- With `format 2`, `color`, `style`, `motion`, `packet` and `icon` are reserved at the start of a line. In flow and architecture, write `node color "Color"`. With `format 3`, `dataset`, `body`, `scenario`, `on`, `trace` and `heat` are too.
+- With `format 2`, `color`, `style`, `motion`, `packet` and `icon` are reserved at the start of a line. In flow and architecture, write `node color "Color"`. With `format 3`, `dataset`, `body`, `scenario`, `on`, `trace` and `heat` are too. With `format 4`, `value`, `template`, `transition`, `effect` and `package` are too.
 
-Next: pick a [type of diagram](README.md#the-thirteen-types), or keep the [cheat sheet](cheat-sheet.md) open.
+Next: pick a [type of diagram](README.md#the-thirteen-types), or keep the [cheat sheet](cheat-sheet.md) open. The whole map is in [Everything you can do](everything.md).

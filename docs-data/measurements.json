@@ -1,116 +1,124 @@
 {
   "measuredOn": {
-    "date": "2026-12-26",
+    "date": "2026-12-28",
     "cpu": "AMD Ryzen 9 5900X 12-Core Processor",
     "system": "win32"
   },
   "sizes": {
     "files": {
       "body.js": {
-        "bytes": 28647,
-        "gzip": 11549
+        "bytes": 32038,
+        "gzip": 12848
       },
       "draw.js": {
-        "bytes": 1094793,
-        "gzip": 350452
+        "bytes": 1258006,
+        "gzip": 407413
       },
       "elk-node.js": {
         "bytes": 1878528,
         "gzip": 1414653
       },
       "elk.js": {
-        "bytes": 10158,
-        "gzip": 3812
+        "bytes": 10182,
+        "gzip": 3828
       },
       "elk.wasm": {
         "bytes": 5824013,
         "gzip": 1850432
+      },
+      "embedded.js": {
+        "bytes": 3363338,
+        "gzip": 2394963
       },
       "icons.js": {
         "bytes": 8108,
         "gzip": 700
       },
       "index.js": {
-        "bytes": 176607,
-        "gzip": 57173
+        "bytes": 220136,
+        "gzip": 71223
       },
       "mount.js": {
-        "bytes": 22359,
-        "gzip": 8633
+        "bytes": 23832,
+        "gzip": 9152
       },
       "oak-format.js": {
-        "bytes": 201602,
-        "gzip": 65838
+        "bytes": 246961,
+        "gzip": 80355
       },
       "play.js": {
-        "bytes": 23623,
-        "gzip": 9012
+        "bytes": 23506,
+        "gzip": 9032
+      },
+      "private.js": {
+        "bytes": 594,
+        "gzip": 449
       },
       "react.js": {
-        "bytes": 995,
-        "gzip": 572
+        "bytes": 1064,
+        "gzip": 596
       }
     },
     "icons": {
       "files": 256,
       "all": {
-        "bytes": 18812525,
-        "gzip": 4996009
+        "bytes": 19091093,
+        "gzip": 5143950
       },
       "largest": {
-        "bytes": 207550,
-        "gzip": 66491
+        "bytes": 208365,
+        "gzip": 66650
       }
     }
   },
   "node": {
     "version": "v24.24.0",
-    "firstMs": 117.84,
-    "repeatedMs": 0.67,
+    "firstMs": 146.1,
+    "repeatedMs": 0.74,
     "renderMs": {
-      "arch": 5.7,
-      "aws": 4.71,
-      "chart": 1.91,
-      "class": 4.64,
-      "er": 3.64,
-      "flow": 7.42,
-      "gantt": 3.81,
-      "gitgraph": 2.48,
-      "mindmap": 3.76,
-      "repository-map": 10.3,
-      "rgg": 2.89,
-      "sequence": 5.2,
-      "shapes": 7.28,
-      "state": 4.89,
-      "wireframe": 6.92,
-      "flow of 200 nodes": 26.6
+      "arch": 6.9,
+      "aws": 5.46,
+      "chart": 2.29,
+      "class": 6.59,
+      "er": 7.46,
+      "flow": 11.96,
+      "gantt": 7,
+      "gitgraph": 4.52,
+      "mindmap": 7.49,
+      "repository-map": 16.4,
+      "rgg": 5.38,
+      "sequence": 8.42,
+      "shapes": 13.29,
+      "state": 8.69,
+      "wireframe": 12.49,
+      "flow of 200 nodes": 51.02
     },
-    "parseLargestMs": 1.36,
-    "allTogetherMs": 108.05
+    "parseLargestMs": 2.57,
+    "allTogetherMs": 182.18
   },
   "chrome": {
     "version": "159.0.8154.113",
-    "firstMs": 136.3,
+    "firstMs": 157.6,
     "repeatedMs": 0.7,
     "renderMs": {
-      "arch": 4.6,
-      "aws": 4.7,
-      "chart": 1.9,
-      "class": 4.3,
-      "er": 3.4,
-      "flow": 5.1,
-      "gantt": 2.9,
-      "gitgraph": 2.2,
-      "mindmap": 3.2,
-      "repository-map": 9.1,
-      "rgg": 2.3,
-      "sequence": 3.9,
-      "shapes": 6.5,
-      "state": 5.2,
-      "wireframe": 5.8,
-      "flow of 200 nodes": 23.5
+      "arch": 6.2,
+      "aws": 5.4,
+      "chart": 2.2,
+      "class": 5.5,
+      "er": 4.2,
+      "flow": 6.3,
+      "gantt": 4.8,
+      "gitgraph": 3.9,
+      "mindmap": 4.9,
+      "repository-map": 14.1,
+      "rgg": 2.8,
+      "sequence": 7,
+      "shapes": 7.9,
+      "state": 8.4,
+      "wireframe": 9,
+      "flow of 200 nodes": 32.6
     },
-    "parseLargestMs": 1.1,
-    "allTogetherMs": 81.3
+    "parseLargestMs": 1.2,
+    "allTogetherMs": 133.4
   }
 }

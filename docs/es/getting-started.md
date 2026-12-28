@@ -87,7 +87,7 @@ O déjalo en un archivo:
 
 Se dibuja otra vez cuando cambia el texto, el `src` o una opción. Aquí las opciones van sin `data-`.
 
-> En HTML, escribe `<` como `&lt;` y `&` como `&amp;`. Por ejemplo, `A &lt;|-- B` en un diagrama de clases.
+En HTML, escribe `<` como `&lt;` y `&` como `&amp;`. Por ejemplo, `A &lt;|-- B` en un diagrama de clases.
 
 ## Con npm y un empaquetador
 
@@ -160,4 +160,4 @@ En Node los mensajes están en español. Con `lang: 'en'` están en inglés. Nec
 | una imagen en un `<canvas>` | `paint` |
 | saber si un texto está bien | `validate` |
 
-Sigue con [el lenguaje .oak](language.md).
+Sigue con [el lenguaje .oak](language.md). Para ver todo lo que puedes hacer, lee [Todo lo que puedes hacer](everything.md).

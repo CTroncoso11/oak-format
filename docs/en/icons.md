@@ -2,6 +2,18 @@
 
 Put the icon of a technology, a brand, a cloud service or your own `.svg` in your diagrams.
 
+- [Icons in a diagram](#icons-in-a-diagram)
+- [Technologies](#technologies)
+- [Icons](#icons)
+- [The built-in icons](#the-built-in-icons)
+- [Find a name](#find-a-name)
+- [Your own icons](#your-own-icons)
+- [Colour of the icons](#colour-of-the-icons)
+
+## Icons in a diagram
+
+`tech` names a technology. `icon` names a picture.
+
 ```oak
 architecture right
 iconColor brand
@@ -26,7 +38,7 @@ It works in architecture, flow, sequence and mind map.
 
 | Group | Keys |
 |---|---|
-| Google Cloud | `gcp.cloudrun`, `gcp.functions`, `gcp.gke`, `gcp.compute`, `gcp.cloudsql`, `gcp.alloydb`, `gcp.spanner`, `gcp.bigtable`, `gcp.firestore`, `gcp.memorystore`, `gcp.bigquery`, `gcp.gcs`, `gcp.pubsub`, `gcp.tasks`, `gcp.scheduler`, `gcp.workflows`, `gcp.dataflow`, `gcp.dataproc`, `gcp.composer`, `gcp.looker`, `gcp.vertexai`, `gcp.apigateway`, `gcp.apigee`, `gcp.lb`, `gcp.cdn`, `gcp.armor`, `gcp.dns`, `gcp.vpc`, `gcp.vpn`, `gcp.interconnect`, `gcp.secretmanager`, `gcp.kms`, `gcp.iam`, `gcp.logging`, `gcp.monitoring`, `gcp.artifactregistry`, `gcp.cloudbuild` |
+| Google Cloud | `gcp`, `gcp.cloudrun`, `gcp.functions`, `gcp.gke`, `gcp.compute`, `gcp.appengine`, `gcp.cloudsql`, `gcp.alloydb`, `gcp.spanner`, `gcp.bigtable`, `gcp.firestore`, `gcp.memorystore`, `gcp.bigquery`, `gcp.gcs`, `gcp.pubsub`, `gcp.tasks`, `gcp.scheduler`, `gcp.workflows`, `gcp.dataflow`, `gcp.dataproc`, `gcp.composer`, `gcp.looker`, `gcp.vertexai`, `gcp.apigateway`, `gcp.apigee`, `gcp.lb`, `gcp.cdn`, `gcp.armor`, `gcp.dns`, `gcp.vpc`, `gcp.vpn`, `gcp.interconnect`, `gcp.secretmanager`, `gcp.kms`, `gcp.iam`, `gcp.logging`, `gcp.monitoring`, `gcp.artifactregistry`, `gcp.cloudbuild` |
 | AWS | `aws.ec2`, `aws.lambda`, `aws.ecs`, `aws.fargate`, `aws.eks`, `aws.rds`, `aws.aurora`, `aws.dynamodb`, `aws.elasticache`, `aws.s3`, `aws.sqs`, `aws.sns`, `aws.eventbridge`, `aws.kinesis`, `aws.msk`, `aws.stepfunctions`, `aws.redshift`, `aws.athena`, `aws.glue`, `aws.opensearch`, `aws.bedrock`, `aws.apigateway`, `aws.alb`, `aws.cloudfront`, `aws.route53`, `aws.waf`, `aws.vpc`, `aws.directconnect`, `aws.cognito`, `aws.iam`, `aws.secretsmanager`, `aws.kms`, `aws.cloudwatch`, `aws.ecr` |
 | Azure | `azure.appservice`, `azure.functions`, `azure.aks`, `azure.vm`, `azure.sql`, `azure.cosmosdb`, `azure.redis`, `azure.blob`, `azure.servicebus`, `azure.eventhubs`, `azure.apim`, `azure.frontdoor`, `azure.keyvault`, `azure.entra`, `azure.monitor` |
 | Databases | `postgres`, `mysql`, `mariadb`, `sqlserver`, `oracle`, `sqlite`, `mongodb`, `redis`, `memcached`, `cassandra`, `elasticsearch`, `clickhouse`, `neo4j`, `influxdb`, `timescale`, `cockroachdb`, `snowflake`, `databricks`, `supabase`, `minio` |
@@ -62,7 +74,115 @@ The libraries are `aws4`, `azure`, `gcp`, `ibm`, `salesforce`, `cisco19`, `andro
 
 A name that does not exist is an error, with its line. The message shows how to write each family.
 
+One box of several families:
+
+```oak
+architecture right
+iconColor brand
+app "App" [icon: mobile]
+router "Router" [icon: "network:router"]
+fn "Function" [icon: "aws4:lambda"]
+run "Cloud Run" [icon: "cloud:gcp-cloudrun"]
+repo "Code" [icon: "si:github"]
+app -> router
+router -> fn
+router -> run
+repo -> run : deploys
+```
+
+![Five boxes with a built-in phone, a router, AWS Lambda, Cloud Run and the GitHub mark](../images/en/icons-families.svg)
+
 The icons of brands and products belong to their owners, who have their own terms. `dist/THIRD_PARTY.md` in the package says where to read them. Some logos have a licence that does not allow every use, or that does not fit with the one of Oak, so oak-format does not have them. It draws an icon of Oak in its place: `[tech: vue]` is one of these.
+
+## The built-in icons
+
+All of them, to choose by eye. The name under each one is what you write after `icon:`.
+
+```oak
+mindmap
+root Built-in icons
+  Computing
+    server [icon: server]
+    vm [icon: vm]
+    run [icon: run]
+    function [icon: function]
+    container [icon: container]
+    cluster [icon: cluster]
+    chip [icon: chip]
+    cloud [icon: cloud]
+  Data
+    db [icon: db]
+    cache [icon: cache]
+    queue [icon: queue]
+    pubsub [icon: pubsub]
+    stream [icon: stream]
+    bucket [icon: bucket]
+    warehouse [icon: warehouse]
+    registry [icon: registry]
+    layers [icon: layers]
+    file [icon: file]
+    history [icon: history]
+  Network
+    network [icon: network]
+    lb [icon: lb]
+    cdn [icon: cdn]
+    gateway [icon: gateway]
+    firewall [icon: firewall]
+    api [icon: api]
+    sync [icon: sync]
+  Safety
+    shield [icon: shield]
+    lock [icon: lock]
+    key [icon: key]
+    cert [icon: cert]
+    alert [icon: alert]
+    check [icon: check]
+    bell [icon: bell]
+  People and screens
+    user [icon: user]
+    browser [icon: browser]
+    mobile [icon: mobile]
+    monitor [icon: monitor]
+    dashboard [icon: dashboard]
+    mail [icon: mail]
+    store [icon: store]
+    payment [icon: payment]
+    erp [icon: erp]
+    scale [icon: scale]
+  Tools
+    search [icon: search]
+    filter [icon: filter]
+    trash [icon: trash]
+    gear [icon: gear]
+    clock [icon: clock]
+    scheduler [icon: scheduler]
+    analytics [icon: analytics]
+    ai [icon: ai]
+    git [icon: git]
+```
+
+![A mind map with the 52 built-in icons, in groups, each one with its name](../images/en/icons-built-in.svg)
+
+## Find a name
+
+| Family | Where the names are |
+|---|---|
+| Built in | the [picture above](#the-built-in-icons) |
+| `si:` | [simpleicons.org](https://simpleicons.org): the name of the brand in small letters, without spaces |
+| `cloud:` | the keys of the file `lib/assets/vendor-icons.json` of the package. They are the [`tech`](#technologies) keys of Google Cloud, AWS and Azure with `-` in the place of the dot |
+| A library | the file `lib/assets/icons/`, the library, `/index.json` of the package. Each row starts with the name of a piece and its title |
+
+This script prints the pieces of a library that have a word in their name:
+
+```js
+import { readFileSync } from 'node:fs';
+
+const [library, word] = ['aws4', 'lambda'];
+const file = `node_modules/oak-format/lib/assets/icons/${library}/index.json`;
+for (const [name, title] of JSON.parse(readFileSync(file, 'utf8')).rows) {
+  if (name.includes(word)) console.log(`${library}:${name}`, title);
+}
+```
 
 ## Your own icons
 

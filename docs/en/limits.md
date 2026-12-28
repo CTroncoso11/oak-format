@@ -280,9 +280,44 @@ checkout fix
 3:10 gitgraph: cannot checkout "fix": the branch does not exist. Create it first with { "do": "branch" }.
 ```
 
+**A name of format 4 that does not exist.** A template, a transition, an effect or a value. A letter is often all that is wrong.
+
+```oak invalid
+architecture format 4
+api "API"
+transition drop 500ms
+  at 0% [y: -20]
+effect fail target
+  set target [stroke: red]
+animate scene
+  step
+    show api [with: drp]
+    run fial on api
+```
+
+```text
+9:21 transition "drp" does not exist. Did you mean “drop”?
+10:9 effect "fial" does not exist. Did you mean “fail”?
+```
+
+**Styles that are based on each other.** A circle of styles has no end.
+
+```oak invalid
+flow format 4
+style .a [class: b]
+style .b [class: a]
+x "X" [class: a]
+```
+
+```text
+2:18 the styles form a cycle: .a -> .b -> .a
+```
+
 ## Things that fail without an error
 
-- A `step` of `animate` with an id that does not exist is ignored. So is the id of a zone, a lane, a namespace, a state with other states inside or a free shape. In the [actions](scenes.md#the-actions-of-a-step) below a step it is not so: they can name those pieces, and an id that does not exist is a problem.
+- A `step` of `animate` that names a zone, a lane, a namespace, a state with other states inside or a free shape does nothing, and there is no message. The [actions](scenes.md#the-actions-of-a-step) below a step can name those pieces. An id that does not exist is a problem in `validate`, but the drawing goes on.
+- In flow and architecture, a `dataset` without [`format 3`](language.md#format-3) and a `template` without [`format 4`](language.md#format-4) are read as boxes. If you see a box with the text “dataset” or “template”, add the format to the first line.
+- In flow, a first word that is not a [kind](types/flow.md) is taken as the id, and the rest of the line as its text.
 - The steps of an `animate` without a preset are not used, unless one of them has actions.
 - `rotate` in a state with other states inside is kept in the text, but it is not drawn.
 - `shadow` is not drawn with the `print` theme. With `shadow: none`, the other fields of the shadow do nothing.
@@ -320,12 +355,13 @@ The names of the series and of the slices of a [chart](types/chart.md) are in th
 
 How to use them is in [scenes](scenes.md). The limits of the looks are beside each field, in [styles](styles.md#corners-borders-and-gradients).
 
-Over a limit there is always a message. Most of them are errors, and nothing is drawn. In four cases the drawing goes on, and the message is in the [`warnings`](api.md#render) of `render`:
+Over a limit there is always a message. Most of them are errors, and nothing is drawn. In five cases the drawing goes on, and the message is in the [`warnings`](api.md#render) of `render`:
 
 - an icon with too many elements or levels: it is left out;
 - too many packets of `send` at the same time;
 - a round of more than 60 seconds;
-- a round that repeats too much: only its first times are drawn.
+- a round that repeats too much: only its first times are drawn;
+- more than 20 boxes that blur or glow at the same time.
 
 ### Data, scenarios and bodies
 
@@ -343,6 +379,24 @@ Over a limit there is always a message. Most of them are errors, and nothing is 
 | `zoom` of `camera` | from 1 to 4 |
 | a sankey | 60 stages and 200 connections |
 | a topic | 12 partitions, 200 events and 6 groups |
+
+### Format 4
+
+| Thing | Limit |
+|---|---|
+| values, templates, transitions and effects | 100 of each one in a file |
+| one transition | from `100ms` to `60s`, with 20 points |
+| the actions of one effect | 200, one below another up to 8 levels |
+| styles based on styles | 4 levels |
+| packages | 5 in a file, and 256 KB together |
+| the version of a package | from 1 to 9999 |
+| `burst` | from 4 to 40 sparks |
+| `ripple` | from 1 to 5 rings |
+| `blur` | from 0 to 12 |
+| `glow` | from 0 to 24 |
+| boxes that blur or glow at the same time | 20; the others are not shown that way |
+
+More in [Format 4](format4.md), [Transitions](transitions.md#limits-and-traps), [Effects](effects.md#limits-and-traps) and [Packages](packages.md#limits-and-traps).
 
 ### The rest
 
@@ -366,12 +420,12 @@ What a page downloads, compressed with gzip:
 
 | File | Size | When |
 |---|---|---|
-| `oak-format.js` | 66 kB | always |
-| `draw.js` | 350 kB | with the first diagram |
+| `oak-format.js` | 80 kB | always |
+| `draw.js` | 407 kB | with the first diagram |
 | `elk.js` and `elk.wasm` | 1854 kB | with the first flow, architecture, ER, class or state diagram: they find the places |
 | `play.js` | 9 kB | with the first diagram that has a touch, a scenario or a heat map with moments |
-| `body.js` | 12 kB | with the first diagram that has a body |
-| one file of `icons` | 66 kB at most | when a diagram uses an icon of that file |
+| `body.js` | 13 kB | with the first diagram that has a body |
+| one file of `icons` | 67 kB at most | when a diagram uses an icon of that file |
 
 Your server must compress `.wasm` files too: without it, `elk.wasm` is 5.8 MB. `elk-node.js` is for Node, and no page downloads it.
 
@@ -379,8 +433,8 @@ How long a drawing takes:
 
 | Drawing | Time |
 |---|---|
-| the first one, with the files already on the computer | 0.1 seconds |
-| the next ones, of a usual size | 2 to 12 ms |
-| a flow of 200 boxes | 20 to 33 ms |
+| the first one, with the files already on the computer | 0.2 seconds |
+| the next ones, of a usual size | 2 to 14 ms |
+| a flow of 200 boxes | 33 to 51 ms |
 
-These are the numbers of one measurement of this version in Chrome 159 and Node 24, on 26 December 2026, on a computer with an AMD Ryzen 9 5900X that was busy with other work. Yours will give other numbers. They are in [measurements.json](../../docs-data/measurements.json).
+These are the numbers of one measurement of this version in Chrome 159 and Node 24, on 28 December 2026, on a computer with an AMD Ryzen 9 5900X that was busy with other work. Yours will give other numbers. They are in [measurements.json](../../docs-data/measurements.json).
