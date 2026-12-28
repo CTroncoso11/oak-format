@@ -69,6 +69,9 @@ animate
 
 ## Sigue
 
+- [Formato 4](format4.md): valores, plantillas, cadenas y estilos basados en estilos y paquetes
+- [Efectos, transiciones y estallidos](effects.md)
+- [Paquetes, `.oakpack` y quién gana](packages.md)
 - [Estilos y colores](styles.md)
 - [Íconos y tecnologías](icons.md)
 - [Disposición: posiciones y rutas a mano](layout.md)

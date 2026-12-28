@@ -51,7 +51,7 @@ a->b
 4:1 id: only letters, numbers, _ . -
 ```
 
-**Two connections in one line.** Write two lines.
+**Two connections in one line.** Write `format 4` on the first line, or two lines.
 
 ```oak invalid
 flow
@@ -62,7 +62,7 @@ a -> b -> c
 ```
 
 ```text
-5:8 One connection per line: split a -> b -> c into two lines.
+5:8 this needs format 4: write format 4 on the first line of the .oak ([format: 4] on a pages line), or "format": 4 at the root of the JSON
 ```
 
 **A colour with a digit too few or too many.** After the `#` there are 6 digits, or 3 in the short form. A [transparent colour](styles.md#transparent-colours) has 8, or 4.
@@ -146,7 +146,7 @@ a "Order"
 ```
 
 ```text
-1:13 This file uses format 9 and this program understands up to 3.
+1:13 This file uses format 9 and this program understands up to 4.
 ```
 
 **A label without the colon.** Write `a -> b : pays`.

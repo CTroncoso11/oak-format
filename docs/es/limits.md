@@ -51,7 +51,7 @@ a->b
 4:1 id: solo letras, números, _ . -
 ```
 
-**Dos conexiones en una línea.** Escribe dos líneas.
+**Dos conexiones en una línea.** Escribe `format 4` en la primera línea, o dos líneas.
 
 ```oak invalid
 flow
@@ -62,7 +62,7 @@ a -> b -> c
 ```
 
 ```text
-5:8 Una conexión por línea: separa a -> b -> c en dos líneas.
+5:8 esto necesita el formato 4: escribe format 4 en la primera línea del .oak ([format: 4] en una línea pages), o "format": 4 en la raíz del JSON
 ```
 
 **Un color con un dígito de más o de menos.** Después del `#` van 6 dígitos, o 3 en la forma corta. Un [color transparente](styles.md#colores-transparentes) lleva 8, o 4.
@@ -146,7 +146,7 @@ a "Pedido"
 ```
 
 ```text
-1:13 Este archivo usa el formato 9 y este programa entiende hasta el 3.
+1:13 Este archivo usa el formato 9 y este programa entiende hasta el 4.
 ```
 
 **Una etiqueta sin los dos puntos.** Escribe `a -> b : paga`.

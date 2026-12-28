@@ -183,6 +183,9 @@ npm run check
 
 - [Getting started](https://openarchkit.dev/docs/getting-started/)
 - [The .oak language](https://openarchkit.dev/docs/language/), step by step
+- [Format 4](https://openarchkit.dev/docs/format4/): values, templates, chains and packages
+- [Effects, transitions and burst](https://openarchkit.dev/docs/effects/)
+- [Packages, `.oakpack` and who wins](https://openarchkit.dev/docs/packages/)
 - [Data](https://openarchkit.dev/docs/data/), and [touch, scenarios and bodies](https://openarchkit.dev/docs/interaction/)
 - [Cheat sheet](https://openarchkit.dev/docs/cheat-sheet/): the language on one page
 - [Recipes](https://openarchkit.dev/docs/recipes/): Markdown sites, CI, your own data, SVG files, a path step by step, AI agents

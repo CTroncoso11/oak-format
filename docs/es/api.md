@@ -169,6 +169,7 @@ Recibes el visor de inmediato, antes de que el dibujo esté listo:
 | Método | Qué hace |
 |---|---|
 | `update(text)` | muestra otro texto; la promesa termina cuando está dibujado, o rechaza con un `OakError` |
+| `showPage(id?)` | muestra otra [página](pages.md) del texto; sin id, la primera |
 | `fit()` | muestra el diagrama entero, nunca más grande que su propio tamaño |
 | `zoomTo(scale)` | hace zoom en el centro; `1` es el tamaño propio, `8` es el máximo |
 | `play(preset?)` | empieza la animación: `'build'`, `'walkthrough'`, `'pulse'`, `'scene'`, o la del diagrama |
@@ -370,6 +371,7 @@ interface RenderResult extends PaintResult {
 
 interface OakViewer {
   update(text: string): Promise<void>;
+  showPage(page?: string): Promise<void>;
   fit(): void;
   zoomTo(scale: number): void;
   play(preset?: OakMotion): void;

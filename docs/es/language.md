@@ -221,7 +221,7 @@ Lo necesitas para estas cinco líneas, y también para:
 
 Si lo olvidas, el error dice: «esto necesita el formato 2». Todo lo demás funciona sin él, y un archivo que no lo tiene sigue igual que siempre.
 
-- Después de `2` solo está [`3`](#format-3), que agrega datos y toques. Un archivo para una versión más nueva da un [error](limits.md#errores-comunes).
+- Después de `2` viene [`3`](#format-3), que agrega datos y toques, y después [`4`](format4.md), que agrega valores, plantillas, cadenas y paquetes. Un archivo para una versión más nueva da un [error](limits.md#errores-comunes).
 - En un archivo con varias [páginas](pages.md), va una sola vez, en la línea `pages`: `pages "Tienda" [format: 2]`.
 - Un nombre lleva minúsculas sin tilde, números y `-`, y empieza con una letra. Un color y un paquete pueden llamarse igual.
 

@@ -69,6 +69,9 @@ animate
 
 ## Go further
 
+- [Format 4](format4.md): values, templates, chains, styles based on styles and packages
+- [Effects, transitions and burst](effects.md)
+- [Packages, `.oakpack` and who wins](packages.md)
 - [Styles and colours](styles.md)
 - [Icons and technologies](icons.md)
 - [Layout: positions and routes by hand](layout.md)

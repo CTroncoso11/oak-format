@@ -169,6 +169,7 @@ You get the viewer at once, before the drawing is ready:
 | Method | What it does |
 |---|---|
 | `update(text)` | shows another text; the promise ends when it is drawn, or rejects with an `OakError` |
+| `showPage(id?)` | shows another [page](pages.md) of the text; without an id, the first one |
 | `fit()` | shows the whole diagram, never larger than its own size |
 | `zoomTo(scale)` | zooms at the centre; `1` is the own size, `8` is the most |
 | `play(preset?)` | starts the animation: `'build'`, `'walkthrough'`, `'pulse'`, `'scene'`, or the one of the diagram |
@@ -370,6 +371,7 @@ interface RenderResult extends PaintResult {
 
 interface OakViewer {
   update(text: string): Promise<void>;
+  showPage(page?: string): Promise<void>;
   fit(): void;
   zoomTo(scale: number): void;
   play(preset?: OakMotion): void;

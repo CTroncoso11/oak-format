@@ -221,7 +221,7 @@ You need it for these five lines, and also for:
 
 If you forget it, the error says: “this needs format 2”. Everything else works without it, and a file that does not have it stays as it always was.
 
-- After `2` there is only [`3`](#format-3), which adds data and touches. A file for a newer version gives an [error](limits.md#common-errors).
+- After `2` comes [`3`](#format-3), which adds data and touches, and then [`4`](format4.md), which adds values, templates, chains and packages. A file for a newer version gives an [error](limits.md#common-errors).
 - In a file with several [pages](pages.md), it goes once, on the line `pages`: `pages "Shop" [format: 2]`.
 - A name has small letters without accents, numbers and `-`, and it starts with a letter. A colour and a packet can have the same name.
 
