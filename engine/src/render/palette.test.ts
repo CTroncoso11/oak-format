@@ -15,6 +15,13 @@ describe('the palette of a package', () => {
     expect(svg).toContain('data-ink="light-dark"');
   });
 
+  it('leaves alone a colour written by hand that is the same as one of the palette', async () => {
+    const svg = await svgOf('flow', { nodes: [{ id: 'a', label: 'A', fill: '#4a4a4a', textColor: '#ffffff' }, { id: 'b', label: 'B', fill: 'gray' }, { id: 'c', label: 'C', fill: '#0B4F59' }], edges: [] }, { gray: ['#ffffff', '#1e1e1e'], teal: ['#0b4f59', '#7fd1de'] });
+    expect(svg).toContain('color-mix(in srgb, #1e1e1e var(--oak-dark, 0%), #fffffe)');
+    expect(svg).not.toMatch(/#ffffff\)/i);
+    expect(svg).toMatch(/--nf:#0b4f59[;"]/i);
+  });
+
   it('gives the names of the theme their new colours in a free shape', async () => {
     const svg = await svgOf('flow', { nodes: [], edges: [], shapes: [{ id: 's', kind: 'rect', x: 0, y: 0, w: 80, h: 40, color: 'teal' }] });
     expect(svg).toMatch(/^<svg style="--c-teal:color-mix\([^"]+;--c-teal-soft:color-mix\(/);

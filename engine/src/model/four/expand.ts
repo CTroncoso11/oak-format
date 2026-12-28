@@ -132,6 +132,21 @@ const isUsed = (diagram: JsonObject, seen: Definitions): boolean =>
   boxesIn(diagram).some(({ element }) => element.as !== undefined) ||
   diagramRefs(diagram).some(({ kind, value }) => kind === 'effects' || (kind !== 'text' && isPackageRef(value)));
 
+const HEX = /#[\da-f]{3,8}\b/gi;
+/** The one next to it, which no eye tells apart. */
+const nextTo = (hex: string): string => `#${(Number.parseInt(hex.slice(1), 16) ^ 1).toString(16).padStart(hex.length - 1, '0')}`;
+
+/**
+ * The drawing finds a colour of the palette by its value, to give it the one of a dark page (render/palette.ts). One
+ * that is also written by hand, or that the theme uses for its letters, would take the other one with it: it moves aside.
+ */
+function apartFrom(doc: JsonObject, palette: PackagePalette): PackagePalette {
+  const entries = Object.entries(palette);
+  if (entries.length === 0) return palette;
+  const written = new Set(['#ffffff', '#000000', ...[...JSON.stringify(doc).matchAll(HEX)].map(([hex]) => longHex(hex.toLowerCase()))]);
+  return Object.fromEntries(entries.map(([name, [light, dark]]): [string, [string, string]] => [name, [light !== dark && written.has(light) ? nextTo(light) : light, dark]]));
+}
+
 function expand(diagram: JsonObject, shared: Definitions): JsonObject {
   const written = definitionsIn(diagram);
   const seen = joinDefinitions(shared, written);
@@ -183,7 +198,7 @@ function expand(diagram: JsonObject, shared: Definitions): JsonObject {
     else delete doc[place];
   }
 
-  const paints = palette.opened(([light, dark]) => [longHex(light.toLowerCase()), longHex(dark.toLowerCase())]);
+  const paints = apartFrom(doc, palette.opened(([light, dark]) => [longHex(light.toLowerCase()), longHex(dark.toLowerCase())]));
   const { datasets, bodies } = shared;
   const own: JsonObject = { ...(typeof diagram.type === 'string' ? { type: diagram.type } : {}), styles: ownStyles };
   for (const key of ['motions', 'packets', 'transitions'] as const) own[key] = Object.fromEntries(Object.keys(written[key] ?? {}).flatMap((name): [string, Json][] => (opened[key][name] === undefined ? [] : [[name, opened[key][name]]])));
