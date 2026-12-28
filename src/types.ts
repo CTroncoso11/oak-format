@@ -96,6 +96,8 @@ export interface RenderResult extends PaintResult {
 export interface OakViewer {
   /** Shows another text. Resolves when it is drawn; rejects with OakError if it cannot be, and the element shows why. */
   update(text: string): Promise<void>;
+  /** Shows another page of the text, by its id, with the transition that the file asks for; without one, the first page. */
+  showPage(page?: string): Promise<void>;
   /** Shows the whole drawing, never larger than its own size. */
   fit(): void;
   /** Zooms on the centre; 1 is the drawing's own size. */

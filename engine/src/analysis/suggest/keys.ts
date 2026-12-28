@@ -17,6 +17,7 @@ export interface Line {
   area: string;
   head: readonly Token[];
   used: ReadonlyMap<string, string>;
+  pack?: string | undefined;
 }
 
 /** What each kind of line is asked for the most. The first ones are offered after its title too. */

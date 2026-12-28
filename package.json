@@ -67,6 +67,7 @@
     "docs": "tsx docs/images.ts",
     "engine:watch": "tsx scripts/engine-watch.ts",
     "examples": "tsx scripts/serve.ts",
+    "golden": "tsx scripts/golden.ts",
     "measure": "tsx scripts/measure.ts",
     "typecheck": "tsx scripts/typecheck.ts",
     "pretest": "npm run build",

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { Base, IconSchema, Id, StatusSchema, TECH, TechKeySchema } from './common.js';
 import { MessageDataShape } from './data.js';
+import { AsShape, TransitionsShape } from './four.js';
 
 /* ---------- Sequence ---------- */
 
@@ -15,6 +16,7 @@ export const ParticipantSchema = z
     tech: TechKeySchema.optional(),
     icon: IconSchema.optional(),
     status: StatusSchema.optional(),
+    ...AsShape,
   })
   .transform(({ tech, ...p }) => {
     const t = tech ? TECH.get(tech) : undefined;
@@ -87,6 +89,7 @@ export const SeqStepSchema: z.ZodType<SeqStep, SeqStepInput> = z.lazy(() =>
 
 export const SequenceSpecSchema = Base.extend({
   type: z.literal('sequence'),
+  ...TransitionsShape,
   participants: z.array(ParticipantSchema),
   steps: z.array(SeqStepSchema),
   autonumber: z.boolean().default(false),

@@ -1,13 +1,12 @@
-import { BLUR_STEPS } from '../model/limits.js';
-import { addStyle, attributeOf, elementsIn, groupOf, hasClass, isElement, readMarkup, setAttribute, writeMarkup, type MarkupElement } from '../motion/markup.js';
-import { center, r } from '../render/geometry.js';
-import { bodyCast, shadeOf } from '../render/shadow.js';
-import type { Move, Moves } from './moves.js';
+import { addStyle, attributeOf, elementsIn, elementsOf, groupOf, hasClass, isElement, setAttribute, writeMarkup, type MarkupElement } from '../motion/markup.js';
+import { r } from '../render/geometry.js';
+import { shadeOf } from '../render/shadow.js';
+import { filterSteps, mostOf, numberOf, roomOf, steppedMove } from './filter-steps.js';
+import type { Moves } from './moves.js';
+import { outlineOf } from './outline.js';
 import { childWith } from './parts.js';
 import type { Sheet } from './sheet.js';
 import type { ScenePiece } from './types.js';
-import { easeAt } from './easing.js';
-import { mix } from './values.js';
 
 /*
  * A shadow that moves. The one of the theme is a filter with its numbers inside, which CSS cannot change little by little, and WebKit
@@ -18,79 +17,37 @@ import { mix } from './values.js';
 const NUMBERS = ['shadowX', 'shadowY', 'shadowBlur', 'shadowOpacity'] as const;
 export const SHADOW_PROPERTIES = ['shadowColor', ...NUMBERS] as const;
 
-/** The fewest pixels between two steps of a blur. */
-const BLUR_STEP = 0.5;
-/** How many times a stretch is looked at to find where its blur changes. */
-const LOOKS = 48;
-const REACH = 1.5;
-const EDGE = 8;
-
-const numberOf = (value: unknown): number => (typeof value === 'number' ? value : 0);
-const mostOf = (move: Move | undefined, still: unknown): number =>
-  Math.max(Math.abs(numberOf(still)), ...(move?.points ?? []).map(({ value }) => Math.abs(numberOf(value))));
-
-/** The place where a filter or a mask of a piece works, with its turn, what a blur adds and how far the shadow goes. */
-function roomOf({ box }: ScenePiece, blur: number, away = 0): string {
-  const c = center(box);
-  const half = Math.hypot(box.width, box.height) / 2 + blur * REACH + away + EDGE;
-  return `x="${r(c.x - half)}" y="${r(c.y - half)}" width="${r(half * 2)}" height="${r(half * 2)}"`;
-}
-
 /** The opacity of a shadow by name is the one of the theme, unless the file writes a number for this piece. */
 const opacityIn =
   ({ look }: ScenePiece) =>
   (value: unknown): string =>
     (look.shadowOpacity === undefined ? shadeOf(value) : undefined) ?? String(value);
 
-const element = (markup: string): MarkupElement[] => readMarkup(markup).children.filter(isElement);
-
 /** What casts it, without its paint: the copy that the drawing has, or a new one. */
 function copiesOf(within: MarkupElement, cast: MarkupElement | undefined): MarkupElement[] {
   const known = cast?.children.filter((child): child is MarkupElement => isElement(child) && child.name !== 'defs' && !hasClass(child, 'oak-cast-room'));
   if (known && known.length > 0) return known;
   const turned = childWith(within, 'oak-rot');
-  const drawing = (turned ?? within).children.filter((child) => !isElement(child) || (child.name !== 'title' && child.name !== 'defs'));
-  return element(bodyCast(drawing.map(writeMarkup).join(''), (turned && attributeOf(turned, 'transform')) ?? ''));
+  return outlineOf(turned ?? within, turned && attributeOf(turned, 'transform'));
 }
 
+/** The filters of the blurs of a shadow, which are of the place of its piece. */
 function blurFilters(sheet: Sheet, piece: ScenePiece, most: number): (blur: number) => string {
-  const step = Math.max(BLUR_STEP, most / BLUR_STEPS);
-  const known = new Map<number, string>();
   const room = roomOf(piece, most);
-  return (blur) => {
-    const level = Math.round(Math.max(0, blur) / step);
-    if (level === 0) return 'filter:none';
-    const id = known.get(level) ?? sheet.newId();
-    if (!known.has(level)) sheet.defs.push(...element(`<filter id="${id}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB" ${room}><feGaussianBlur stdDeviation="${r((level * step) / 2)}"/></filter>`));
-    known.set(level, id);
-    return `filter:url(#${id})`;
-  };
-}
-
-/** A blur as changes at once, one for each step that it goes through. */
-function steps({ points, totalMs, always }: Move, filterOf: (blur: number) => string): { points: { atMs: number; value: string; ease: 'jump' }[]; totalMs: number; always: boolean } {
-  const out: { atMs: number; value: string; ease: 'jump' }[] = [];
-  const add = (atMs: number, blur: number): void => {
-    const value = filterOf(blur);
-    if (out.at(-1)?.value !== value) out.push({ atMs, value, ease: 'jump' });
-  };
-  points.forEach(({ atMs, value, ease = 'smooth' }, i) => {
-    const before = points[i - 1];
-    if (before && ease !== 'jump' && before.value !== value) {
-      for (let k = 1; k < LOOKS; k++) add(before.atMs + ((atMs - before.atMs) * k) / LOOKS, numberOf(mix(before.value, value, easeAt(ease, k / LOOKS))));
-    }
-    add(atMs, numberOf(value));
+  return filterSteps(most, (blur) => {
+    const id = sheet.newId();
+    sheet.defs.push(...elementsOf(`<filter id="${id}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB" ${room}><feGaussianBlur stdDeviation="${r(blur / 2)}"/></filter>`));
+    return id;
   });
-  return { points: out, totalMs, always };
 }
 
 /** A body that lets see what is under it does not show its shadow inside. */
 function cutInside(sheet: Sheet, room: string, copies: MarkupElement, holder: MarkupElement): MarkupElement {
   const id = sheet.newId();
-  const [mask] = element(`<mask id="${id}" maskUnits="userSpaceOnUse" ${room}><rect ${room} fill="#fff"/></mask>`);
-  const [hole] = element(writeMarkup(copies));
+  const [mask] = elementsOf(`<mask id="${id}" maskUnits="userSpaceOnUse" ${room}><rect ${room} fill="#fff"/></mask>`);
+  const [hole] = elementsOf(writeMarkup(copies));
   // WebKit cuts what a mask holds at the box of its children, which does not count their blur.
-  holder.children.unshift(...element(`<rect class="oak-cast-room" fill="none" ${room}/>`));
+  holder.children.unshift(...elementsOf(`<rect class="oak-cast-room" fill="none" ${room}/>`));
   if (mask && hole) {
     addStyle(hole, 'fill:#000;stroke:none');
     mask.children.push(hole);
@@ -124,10 +81,7 @@ export function castMoving(sheet: Sheet, piece: ScenePiece, moves: Moves, within
   sheet.show([cast], rest.shadowOpacity, opacity, (value) => `opacity:${seenOpacity(value)}`);
   sheet.show([cast], rest.shadowColor, moves.get('shadowColor'), (value) => `fill:${String(value)};stroke:${String(value)}`);
   const blurring = moves.get('shadowBlur');
-  if (blurring) {
-    const { points, totalMs, always } = steps(blurring, filterOf);
-    sheet.run([inner], { points, totalMs }, always);
-  }
+  if (blurring) sheet.run([inner], steppedMove(blurring, filterOf), blurring.always);
   const outside = within.children.filter((child) => isElement(child) && child.name === 'title');
   const holder = isOpaque ? cast : groupOf('oak-cast-out', [cast]);
   within.children = [...outside, holder, ...within.children.filter((child) => child !== old && !outside.includes(child))];

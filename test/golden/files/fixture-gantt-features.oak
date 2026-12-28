@@ -1,0 +1,20 @@
+gantt
+title "Plan con marcas"
+workdays
+holidays 2026-12-25, 2027-01-01
+summaries
+critical
+barText owner
+workload
+
+marker "Cierre Discovery" [date: 2026-12-31]
+marker "Límite rollout" [date: 2027-02-26, color: amber]
+section "Discovery" [color: blue]
+  a "Relevamiento" [start: 2026-12-14, duration: 2w, owner: Comercial, label: "Fase 1"]
+  b "Laboratorio" [after: a, lag: 2d, duration: 1w, color: teal, label: "Prueba, lote 2"]
+section "Preparación" [collapsed]
+  env "Ambientes" [start: 2026-12-14, duration: 1w]
+section "Piloto"
+  m "Piloto listo" [after: [b, env], milestone, color: green]
+baseline a [start: 2026-12-14, end: 2026-12-23]
+baseline m [start: 2027-01-08, end: 2027-01-08]

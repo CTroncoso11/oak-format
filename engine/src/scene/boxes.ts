@@ -10,6 +10,7 @@ import { HEX_COLOR, PALETTE, cssColor, isSeeThrough, tint } from '../specs/color
 import { SHADOW_PROPERTIES, castMoving } from './cast.js';
 import { roundestCorner } from './corners.js';
 import { dashMove } from './dashes.js';
+import { addFilters } from './filters.js';
 import { Ground } from './ground.js';
 import { pointsBetween } from './join.js';
 import type { Move, Moves } from './moves.js';
@@ -145,8 +146,11 @@ function moveGround(sheet: Sheet, group: MarkupElement, move: Move | undefined):
 /** The path of an endpoint: the ink of the theme until its row has another colour. */
 function rowInk({ rest }: ScenePiece, ground: Ground, [ink, fill, fillTo]: readonly (SceneValue | undefined)[]): string {
   if (ink !== undefined && ink !== rest.textColor) return String(ink);
-  return inkColor(ground.ink(fill, fillTo));
+  return ground.inPages(fill, fillTo, (...seen) => inkColor(ground.ink(...seen)));
 }
+
+/** Seen or hidden, when it is not the same in a light page and in a dark one. */
+const seenInTheme = (light: string): string => (light === '1' ? 'calc(100% - var(--oak-dark, 0%))' : 'var(--oak-dark, 0%)');
 
 /** The texts, the icons and the rest of what has to be read over the background. */
 function paintOver(sheet: Sheet, piece: ScenePiece, moves: Moves, group: MarkupElement, ground: Ground): boolean {
@@ -165,14 +169,14 @@ function paintOver(sheet: Sheet, piece: ScenePiece, moves: Moves, group: MarkupE
   }
   const panels = [...drawnIn(group)].filter((el) => hasClass(el, CONTENT_PANEL));
   const isPanelSeen = attributeOf(panels[0] ?? group, 'opacity') !== '0';
-  sheet.play(panels, over((fill, fillTo) => String(Number(fill === rest.fill && fillTo === rest.fillTo ? isPanelSeen : Boolean(fillTo) || ground.ink(fill, fillTo) === 'light'))), declares('opacity'));
+  sheet.play(panels, over((fill, fillTo) => (fill === rest.fill && fillTo === rest.fillTo ? String(Number(isPanelSeen)) : ground.inPages(fill, fillTo, (from, to) => String(Number(Boolean(to) || ground.ink(from, to) === 'light')), seenInTheme))), declares('opacity'));
   for (const el of drawnIn(group)) {
     const [, look] = Object.entries(OVER_DARK).find(([name]) => hasClass(el, name)) ?? [];
     if (!look || attributeOf(el, 'style')) continue;
     const [property, overDark, usual] = look;
-    sheet.play([el], over((fill, fillTo) => (ground.ink(fill, fillTo) === 'light' ? overDark : usual)), declares(property));
+    sheet.play([el], over((fill, fillTo) => ground.inPages(fill, fillTo, (...seen) => (ground.ink(...seen) === 'light' ? overDark : usual))), declares(property));
   }
-  return moveGround(sheet, group, over((fill, fillTo) => groundColors(ground.ink(fill, fillTo) === 'dark')));
+  return moveGround(sheet, group, over((fill, fillTo) => groundColors(ground.inkInDark(fill, fillTo) === 'dark')));
 }
 
 /** The soft colour under a free shape of this colour. */
@@ -187,18 +191,20 @@ function softOf(color: string): string {
 const NAMED_COLORS: ReadonlyMap<string, string> = new Map(Object.entries(PALETTE).map(([name, hex]) => [hex, `var(--c-${name})`]));
 
 /** The colour that a free shape shows for a value of its `color`. */
-export const shapeColor = ({ rest }: ScenePiece, value: SceneValue | undefined): string => (value === rest.color ? undefined : NAMED_COLORS.get(String(value))) ?? String(value);
+export const shapeColor = ({ tones }: Sheet, { rest }: ScenePiece, value: SceneValue | undefined): string =>
+  (value === rest.color ? undefined : tones.has(String(value)) ? tones.inRules(String(value)) : NAMED_COLORS.get(String(value))) ?? String(value);
 
 /** All that a free shape paints comes from its `--sh`: it takes the colour of its group, which does change little by little. Gives whether something of its ground moves. */
 export function paintShape(sheet: Sheet, piece: ScenePiece, moves: Moves, group: MarkupElement): boolean {
   const { rest } = piece;
   const color = moves.get('color');
   if (!color) return false;
-  const seen = (value: SceneValue | undefined): string => shapeColor(piece, value);
+  const seen = (value: SceneValue | undefined): string => shapeColor(sheet, piece, value);
+  const soft = (value: SceneValue): string => (value !== rest.color && sheet.tones.has(String(value)) ? sheet.tones.softOf(String(value)) : softOf(seen(value)));
   addStyle(group, `--sh:currentColor;color:${String(rest.color)}`);
   sheet.play([group], color, (value) => `color:${seen(value)}`);
   const isFilled = hasClass(group, 'sh-fill');
-  sheet.play([...drawnIn(group)].filter((el) => hasClass(el, 'sh-shade') || (isFilled && hasClass(el, 'sh-body'))), color, (value) => `fill:${softOf(seen(value))}`);
+  sheet.play([...drawnIn(group)].filter((el) => hasClass(el, 'sh-shade') || (isFilled && hasClass(el, 'sh-body'))), color, (value) => `fill:${soft(value)}`);
   // The soft colour of one that is not of the theme is light in every theme.
   return isFilled && moveGround(sheet, group, pointsBetween([color], [rest.color], ([value]) => groundColors(HEX_COLOR.test(seen(value)))));
 }
@@ -243,7 +249,7 @@ export function moveBox(sheet: Sheet, piece: ScenePiece, moves: Moves, group: Ma
   const own = moveOwn(sheet, piece, moves, group);
   if (piece.role === 'zone') return false;
   const body = bodyParts(group);
-  const ground = new Ground(piece, group, body, type);
+  const ground = new Ground(piece, group, body, type, sheet.tones);
   const shadow = own.children.filter(isElement).find((child) => classesOf(child).some((name) => name.startsWith('oak-shadow-'))) ?? own;
   const still = childWith(shadow, 'oak-cast');
   const casts = uses(moves, SHADOW_PROPERTIES) ? castMoving(sheet, piece, moves, shadow, isOpaque(piece, moves, group, body)) : [];
@@ -259,5 +265,7 @@ export function moveBox(sheet: Sheet, piece: ScenePiece, moves: Moves, group: Ma
   drawBorder(sheet, piece, moves, bodies.stroke, casts);
   roundCorners(sheet, piece, moves, bodies, casts.length > 0 || !still ? casts : [still], group);
   // The last one, so all that is drawn goes in its ground.
-  return piece.role === 'node' ? paintOver(sheet, piece, moves, group, ground) : paintShape(sheet, piece, moves, group);
+  const groundMoves = piece.role === 'node' ? paintOver(sheet, piece, moves, group, ground) : paintShape(sheet, piece, moves, group);
+  addFilters(sheet, piece, moves, own);
+  return groundMoves;
 }

@@ -1,0 +1,12 @@
+architecture right
+iconColor brand
+
+zone shop "Online shop"
+  web "Web" [tech: react]
+  api "Orders" [tech: nestjs]
+db "Data" [tech: postgres]
+bank "Bank" [variant: ext, icon: payment]
+
+web -> api : new order
+api -> db : saves
+api -> bank : charges [async]

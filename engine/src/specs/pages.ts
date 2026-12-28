@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { DiagramSpecSchema, type DiagramRefValue } from '../types.js';
 import { Id, uniqueIds } from './common.js';
+import { FourDefinitionsShape } from './four.js';
 
 /* ---------- Multi-page document ---------- */
 
@@ -27,6 +28,7 @@ export type Page = z.infer<typeof PageSchema>;
 export const PagesSpecSchema = z.object({
   type: z.literal('pages'),
   title: z.string().optional(),
+  ...FourDefinitionsShape,
   pages: z.array(PageSchema).min(1).superRefine(uniqueIds('repeatedPage')),
 });
 export type PagesSpec = z.infer<typeof PagesSpecSchema>;

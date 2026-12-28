@@ -88,8 +88,8 @@ export function readScenario(doc: DocParser, line: SourceLine): void {
   if (doc.errors.length === before) report(doc, line, path, scenarioProblems(scenario));
 }
 
-export const areWritableScenarios = (v: unknown): v is Scenario[] =>
-  Array.isArray(v) && v.length > 0 && v.every((scenario) => scenarioProblems(scenario).length === 0 && (scenario as Scenario).steps.every((step) => isWritableStep(step)) && hasOnlyItsData(scenario as Scenario));
+export const areWritableScenarios = (v: unknown, format: number): v is Scenario[] =>
+  Array.isArray(v) && v.length > 0 && v.every((scenario) => scenarioProblems(scenario).length === 0 && (scenario as Scenario).steps.every((step) => isWritableStep(step, format)) && hasOnlyItsData(scenario as Scenario));
 
 /** The place of a datum that the scenario does not have has no line to go in. */
 const hasOnlyItsData = ({ data = {}, seen = {} }: Scenario): boolean => Object.keys(seen).every((name) => Object.hasOwn(data, name));

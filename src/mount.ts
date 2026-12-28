@@ -10,6 +10,7 @@ export function mount(element: Element, text: string, options: MountOptions = {}
   void viewer.update(text);
   return {
     update: (next) => viewer.update(next),
+    showPage: (page) => viewer.showPage(page),
     fit: () => viewer.fit(),
     zoomTo: (scale) => viewer.zoomTo(scale),
     play: (preset) => viewer.play(preset),

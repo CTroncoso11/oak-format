@@ -4,6 +4,7 @@ import type { SceneValue } from './types.js';
 /* What is seen between two values of a property. */
 
 const round = (v: number): number => Math.round(v * 1e4) / 1e4 || 0;
+export const hundredths = (v: number): number => Math.round(v * 100) / 100 || 0;
 
 const between = (from: number, to: number, part: number): number => from + (to - from) * part;
 

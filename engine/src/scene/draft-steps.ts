@@ -48,7 +48,15 @@ interface Draft extends Pick<TimelineStep, 'nodes' | 'edges' | 'label'> {
 }
 
 /** What each step shows and how long it lasts by itself. The check of a round and its drawing count with this same function. */
-export function draftSteps(written: readonly AnimateStep[], motions: SceneInput['definitions']['motions'], preset: MotionPreset, graph: MotionGraph, edgesOf: EdgesOf, packets?: SceneInput['definitions']['packets']): Draft[] {
+export function draftSteps(
+  written: readonly AnimateStep[],
+  motions: SceneInput['definitions']['motions'],
+  preset: MotionPreset,
+  graph: MotionGraph,
+  edgesOf: EdgesOf,
+  packets?: SceneInput['definitions']['packets'],
+  transitions?: SceneInput['definitions']['transitions'],
+): Draft[] {
   const sent = new Map<string, number>();
   const used = written.map(({ actions }) => named(actions, edgesOf, sent));
   /* A message of a sequence is drawn as a part of its own, which has to be seen with its line. */
@@ -63,6 +71,6 @@ export function draftSteps(written: readonly AnimateStep[], motions: SceneInput[
     for (const thing of things) shown.add(thing);
     const actions = step?.actions ?? [];
     const waitMs = preset === 'build' && appears && actions.length > 0 ? MOTION_TIMING.drawMs : 0;
-    return { nodes, edges, ...(label === undefined ? {} : { label }), actions, waitMs, naturalMs: step ? Math.max(stepMs(step, motions), cardsMs(actions, motions, packets)) + waitMs : holdMs };
+    return { nodes, edges, ...(label === undefined ? {} : { label }), actions, waitMs, naturalMs: step ? Math.max(stepMs(step, motions, transitions), cardsMs(actions, motions, packets, transitions)) + waitMs : holdMs };
   });
 }

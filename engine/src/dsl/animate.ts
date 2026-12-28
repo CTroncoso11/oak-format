@@ -191,13 +191,13 @@ function stepItems(step: Record<string, unknown>): StepItem[] | undefined {
   return items;
 }
 
-export function isWritableStep(raw: unknown, hasData = true): raw is Record<string, unknown> {
+export function isWritableStep(raw: unknown, format: number): raw is Record<string, unknown> {
   if (!isObject(raw)) return false;
   if (Object.keys(raw).some((k) => !STEP_KEYS.includes(k))) return false;
   if (raw.label !== undefined && typeof raw.label !== 'string') return false;
   if (raw.holdMs !== undefined && !isMs(raw.holdMs)) return false;
   if (Array.isArray(raw.edges) && raw.edges.length === 0) return false;
-  if (raw.actions !== undefined && !areWritableActions(raw.actions, hasData)) return false;
+  if (raw.actions !== undefined && !areWritableActions(raw.actions, format)) return false;
   if (raw.ids === undefined && raw.label === undefined && raw.actions === undefined) return false;
   return stepItems(raw) !== undefined;
 }
@@ -209,7 +209,7 @@ export function animateKeys(data: Record<string, unknown>, format: number): stri
   if (a.preset !== undefined && !includes(MOTION_PRESETS, a.preset)) return [];
   if (a.durationMs !== undefined && !isMs(a.durationMs)) return [];
   if (a.loop !== undefined && typeof a.loop !== 'boolean') return [];
-  if (a.steps !== undefined && !(Array.isArray(a.steps) && a.steps.length > 0 && a.steps.every((step) => isWritableStep(step, format >= FORMAT_DATA)))) return [];
+  if (a.steps !== undefined && !(Array.isArray(a.steps) && a.steps.length > 0 && a.steps.every((step) => isWritableStep(step, format)))) return [];
   return [ANIMATE_KEYWORD];
 }
 
@@ -233,5 +233,5 @@ export function writeStep(out: Out, raw: unknown): void {
   const label = typeof raw.label === 'string' ? `: ${stepLabel(raw.label)}` : undefined;
   const hold = isMs(raw.holdMs) ? `hold ${formatDuration(raw.holdMs)}` : undefined;
   out.line(1, 'step', parts.join(', '), label, hold);
-  if (areWritableActions(raw.actions)) writeActions(out, raw.actions, 2);
+  if (areWritableActions(raw.actions, out.format)) writeActions(out, raw.actions, 2);
 }

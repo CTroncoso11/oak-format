@@ -1,0 +1,45 @@
+state right
+title "Life of an online order"
+kicker "06 · Orders"
+lead "Payment is a composite state: when the bank asks for 3-D Secure the order waits and, once back, it goes on from the substate where it was (history)."
+lang en
+
+start begin
+state created "Created" [entry: "reserve stock", exit: "release if it expires"]
+state payment "Payment" [entry: "open payment intent"]
+  start pay_begin
+  state authorizing "Authorizing" [do: "ask the gateway"]
+  choice approved
+  state captured "Captured" [entry: "send the receipt", status: exist]
+  history pay_hist
+  end pay_end
+state waiting "Waiting for 3-D Secure" [note: "Expires after 10 min and cancels the order.", status: risk]
+fork
+state picking "Picking in store" [do: "pack the boxes"]
+state invoice "Issue invoice" [entry: "send to the tax office"]
+join
+state delivered "Delivered" [exit: "satisfaction survey"]
+state return "Return" [status: prop]
+state cancelled "Cancelled" [entry: "refund and release stock"]
+end finish
+
+begin -> created : create order
+created -> payment : confirm
+created -> cancelled : timeout 30 min [kind: risk]
+pay_begin -> authorizing
+pay_hist -> authorizing
+authorizing -> approved : answer
+approved -> captured : "[approved]"
+approved -> waiting : "[3-D Secure]"
+approved -> cancelled : "[rejected]"
+waiting -> pay_hist : customer confirms
+captured -> pay_end
+payment -> fork : payment done
+fork -> picking
+fork -> invoice
+picking -> join
+invoice -> join
+join -> delivered : ship · delivery confirmed
+delivered -> finish
+delivered -> return : return request [kind: prop]
+cancelled -> finish

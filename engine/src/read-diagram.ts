@@ -1,14 +1,22 @@
 import { ZodError, type z } from 'zod';
 import { dslTexts } from './i18n/dsl.js';
+import { lookTexts } from './i18n/look.js';
 import { isObject, type Json, type JsonObject } from './model/model.js';
-import { ALL_DEFINITION_KEYS, DEFINITION_KEYS, SCENE_KEYS, definitionsIn, definitionsOf, formatOf, readsLook, type DefinitionKey } from './model/look/definitions.js';
-import { inlinePages } from './model/look/elements.js';
+import { ALL_DEFINITION_KEYS, DATA_KEYS, DEFINITION_KEYS, SCENE_KEYS, definitionsIn, definitionsOf, formatOf, readsLook, type DefinitionKey } from './model/look/definitions.js';
+import { expandFour, fourNotices } from './model/four/expand.js';
+import { writtenPath } from './model/four/places.js';
+import { STATE_TRANSITIONS } from './model/four/types.js';
+import { boxesIn, inlinePages } from './model/look/elements.js';
 import { DEFINITION_LIMITS } from './model/look/limits.js';
 import { formatIssue, lookIssues, type LookIssue } from './model/look/names.js';
 import { withoutData } from './model/look/newer.js';
 import { resolveLook } from './model/look/resolve.js';
+import { FORMAT_FOUR } from './model/look/rules.js';
+import { isNameRef } from './model/look/table.js';
+import { pageTransitionProblem } from './model/scene/rules.js';
 import { pathText } from './path-text.js';
 import { BodiesSchema, DatasetsSchema } from './specs/data.js';
+import { EffectsSchema, PackagesSchema, TemplatesSchema, TransitionsSchema, ValuesSchema } from './specs/four.js';
 import { ColorsSchema, FORMAT_DATA, IconsSchema, MotionsSchema, PacketsSchema, StylesSchema, type Definitions } from './specs/look.js';
 import { DiagramSpecSchema, IconSchema, PagesSpecSchema, isPagesInput, type DiagramSpec, type PagesSpec } from './types.js';
 
@@ -43,13 +51,41 @@ function readingOf<T>(parsed: { success: true; data: T } | { success: false; err
   return parsed.success ? { value: parsed.data, issues: before, notices } : { issues: [...before, ...parsed.error.issues], notices };
 }
 
-const DEFINITIONS = { colors: ColorsSchema, styles: StylesSchema, motions: MotionsSchema, packets: PacketsSchema, icons: IconsSchema, datasets: DatasetsSchema, bodies: BodiesSchema } satisfies Record<DefinitionKey, z.ZodType>;
+const DEFINITIONS = {
+  colors: ColorsSchema,
+  styles: StylesSchema,
+  motions: MotionsSchema,
+  packets: PacketsSchema,
+  icons: IconsSchema,
+  datasets: DatasetsSchema,
+  bodies: BodiesSchema,
+  values: ValuesSchema,
+  templates: TemplatesSchema,
+  transitions: TransitionsSchema,
+  effects: EffectsSchema,
+  packages: PackagesSchema,
+} satisfies Record<DefinitionKey, z.ZodType>;
 
-const keysOf = (format: number): readonly DefinitionKey[] => (format >= FORMAT_DATA ? ALL_DEFINITION_KEYS : DEFINITION_KEYS);
+const keysOf = (format: number): readonly DefinitionKey[] => (format >= FORMAT_FOUR ? ALL_DEFINITION_KEYS : format >= FORMAT_DATA ? [...DEFINITION_KEYS, ...DATA_KEYS] : DEFINITION_KEYS);
 
 const issuesAt = (at: LookIssue['path'], schema: z.ZodType, value: unknown): Issue[] => schema.optional().safeParse(value).error?.issues.map((issue) => ({ ...issue, path: [...at, ...issue.path] })) ?? [];
 
-const definitionIssues = (owner: JsonObject, format: number, at: LookIssue['path'] = []): Issue[] => keysOf(format).flatMap((key) => issuesAt([...at, key], DEFINITIONS[key], owner[key]));
+/** The `transitions` of a state are its connections. */
+const isDefinition = (owner: JsonObject, key: DefinitionKey): boolean => key !== 'transitions' || !(owner.type === 'state' || Array.isArray(owner[key]));
+
+function definitionIssues(owner: JsonObject, format: number, at: LookIssue['path'] = []): Issue[] {
+  const found = keysOf(format).flatMap((key) => (isDefinition(owner, key) ? issuesAt([...at, key], DEFINITIONS[key], owner[key]) : []));
+  return format < FORMAT_FOUR ? found : [...found, ...fourFieldIssues(owner).map((issue) => asIssue({ ...issue, path: [...at, ...issue.path] }))];
+}
+
+/** The fields of `format 4` that are not definitions. A file of before can say something else with these words. */
+function fourFieldIssues(owner: JsonObject): LookIssue[] {
+  const turn = pageTransitionProblem(owner.pageTransition);
+  return [
+    ...(turn === undefined ? [] : [{ path: ['pageTransition'], message: turn }]),
+    ...boxesIn(owner).flatMap(({ element: { as }, path }) => (as === undefined || isNameRef(as) ? [] : [{ path: [...path, 'as'], message: lookTexts().badName(typeof as === 'string' ? as : '') }])),
+  ];
+}
 
 /** A packet is drawn without an icon that nobody has. `lookIssues` does not know the catalogue, which loads packages. */
 const packetIconNotices = (owner: JsonObject, at: LookIssue['path'] = []): LookIssue[] =>
@@ -64,11 +100,26 @@ function looked(diagram: JsonObject, shared?: Definitions): JsonObject {
 /** A diagram that does not read a look: what it calls `motions`, `packets` or `icons` does nothing, as before they existed. */
 function plain(raw: JsonObject): JsonObject {
   const diagram = withoutData(raw);
-  if (SCENE_KEYS.every((key) => diagram[key] === undefined)) return diagram;
+  const idle = [...SCENE_KEYS, 'palette', STATE_TRANSITIONS] as const;
+  if (idle.every((key) => diagram[key] === undefined)) return diagram;
   const out = { ...diagram };
-  for (const key of SCENE_KEYS) delete out[key];
+  for (const key of idle) delete out[key];
   return out;
 }
+
+const placeOf = (path: readonly PropertyKey[]): string => path.map(String).join('\0');
+
+/** Both, each thing once: `lookIssues` tells the names of `format 4` too. */
+function noticesOf(raw: JsonObject, shared?: Definitions): LookIssue[] {
+  const found = lookIssues(raw, shared);
+  const idOf = ({ path, message }: LookIssue): string => `${placeOf(path)}\n${message}`;
+  const told = new Set(found.map(idOf));
+  return [...found, ...fourNotices(raw, shared).filter((notice) => !told.has(idOf(notice)))];
+}
+
+/** What the schema says of the document that it reads, in the place where the person wrote it. */
+const inWritten = (issues: readonly Issue[], raw: JsonObject, shared?: Definitions): Issue[] =>
+  issues.map((issue) => ({ ...issue, path: writtenPath(raw, expandFour(raw, shared), issue.path.filter((key) => typeof key !== 'symbol')) }));
 
 function inspectDiagram(raw: unknown, shared?: Definitions, hasNotices = true): Reading<DiagramSpec> {
   const deep = tooDeep(raw);
@@ -80,7 +131,8 @@ function inspectDiagram(raw: unknown, shared?: Definitions, hasNotices = true): 
   const format = formatOf(raw, shared);
   const wrongs = definitionIssues(raw, format);
   const broken = wrongs.length > 0 ? wrongs : limitIssues([{ owner: raw, path: [] }], format);
-  return readingOf(DiagramSpecSchema.safeParse(looked(raw, shared)), broken, broken.length > 0 || !hasNotices ? [] : [...lookIssues(raw, shared), ...packetIconNotices(raw)]);
+  const reading = readingOf(DiagramSpecSchema.safeParse(looked(raw, shared)), broken, broken.length > 0 || !hasNotices ? [] : [...noticesOf(raw, shared), ...packetIconNotices(raw)]);
+  return format < FORMAT_FOUR ? reading : { ...reading, issues: inWritten(reading.issues, raw, shared) };
 }
 
 /** The limit is for the whole file, and the issue goes on the definition that passes it; each level already checked its own. */
@@ -103,17 +155,26 @@ function inspectPages(raw: unknown, hasNotices = true): Reading<PagesSpec> {
   const shared = definitionsOf(raw);
   const levels = [{ owner: raw, path: [] }, ...inlinePages(raw).map(({ diagram, path }) => ({ owner: diagram, path }))].filter(({ owner }) => readsLook(owner, shared));
   const resolvePage = (page: Json): Json => (isObject(page) && isObject(page.diagram) ? { ...page, diagram: readsLook(page.diagram, shared) ? looked(page.diagram, shared) : plain(page.diagram) } : page);
-  const resolved = Array.isArray(raw.pages) ? { ...raw, pages: raw.pages.map(resolvePage) } : raw;
+  // The title of the file can have values too.
+  const { title } = expandFour(raw);
+  const resolved = Array.isArray(raw.pages) ? { ...raw, ...(title === undefined ? {} : { title }), pages: raw.pages.map(resolvePage) } : raw;
   if (levels.length === 0) return readingOf(PagesSpecSchema.safeParse(resolved), [], hasNotices ? lookIssues(raw) : []);
   const format = formatOf(raw);
   const wrongs = levels.flatMap(({ owner, path }) => definitionIssues(owner, format, path));
   const broken = wrongs.length > 0 ? wrongs : limitIssues(levels, format);
-  return readingOf(PagesSpecSchema.safeParse(resolved), broken, broken.length > 0 || !hasNotices ? [] : [...lookIssues(raw), ...levels.flatMap(({ owner, path }) => packetIconNotices(owner, path))]);
+  const reading = readingOf(PagesSpecSchema.safeParse(resolved), broken, broken.length > 0 || !hasNotices ? [] : [...noticesOf(raw), ...levels.flatMap(({ owner, path }) => packetIconNotices(owner, path))]);
+  return format < FORMAT_FOUR ? reading : { ...reading, issues: reading.issues.map((issue) => inPage(issue, raw, shared)) };
+}
+
+function inPage(issue: Issue, raw: JsonObject, shared: Definitions): Issue {
+  const page = inlinePages(raw).find(({ path }) => path.every((key, i) => issue.path[i] === key));
+  if (!page) return issue;
+  const [found = issue] = inWritten([{ ...issue, path: issue.path.slice(page.path.length) }], page.diagram, shared);
+  return { ...found, path: [...page.path, ...found.path] };
 }
 
 /** All that is wrong with the document, each field once: the notice of a field says more than the schema. */
 function failure({ issues, notices }: Reading<unknown>): ZodError {
-  const placeOf = (path: readonly PropertyKey[]): string => path.map(String).join('\0');
   const said = new Set(notices.map(({ path }) => placeOf(path)));
   return new ZodError([...notices.map(asIssue), ...issues.filter(({ path }) => !said.has(placeOf(path)))]);
 }

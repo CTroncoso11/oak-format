@@ -13,7 +13,15 @@ const CURVES: Readonly<Record<EaseName, Curve4>> = {
   back: [0.34, 1.56, 0.64, 1],
 };
 
+const round = (v: number): number => Math.round(v * 1e6) / 1e6 || 0;
+
 export const curveOf = (ease: Ease): Curve4 => (typeof ease === 'string' ? CURVES[ease] : ease);
+
+/** The same curve seen from its end: what is shown with one goes away backwards with the other. */
+export function turned(ease: Ease): Ease {
+  const [x1, y1, x2, y2] = curveOf(ease);
+  return ease === 'linear' ? ease : [round(1 - x2), round(1 - y2), round(1 - x1), round(1 - y1)];
+}
 
 const EPSILON = 1e-9;
 const HALVINGS = 48;
@@ -55,7 +63,6 @@ export interface EasePart {
   ease: Ease;
 }
 
-const round = (v: number): number => Math.round(v * 1e6) / 1e6 || 0;
 const LINEAR_PARTS = 8;
 
 /** The part of a change between two instants of it. A piece of a curve is another curve; only one that ends as high as it starts goes in straight lines. */

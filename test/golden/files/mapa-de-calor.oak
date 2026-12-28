@@ -1,0 +1,30 @@
+architecture right format 3
+title "Dónde se siente lento"
+
+tienda "Tienda" [tech: react]
+api "API" [tech: nestjs]
+pagos "Pagos" [icon: lock]
+pedidos "Pedidos" [tech: postgres]
+correo "Correo"
+
+tienda -> api
+api -> pagos
+api -> pedidos
+pedidos -> correo
+
+dataset dia "Un día"
+  columns id number, servicio text, hora number, latency number
+  row 1, tienda, 9, 240
+  row 2, api, 9, 180
+  row 3, pagos, 9, 110
+  row 4, pedidos, 9, 30
+  row 5, tienda, 13, 780
+  row 6, api, 13, 720
+  row 7, pagos, 13, 650
+  row 8, pedidos, 13, 70
+  row 9, tienda, 18, 420
+  row 10, api, 18, 365
+  row 11, pagos, 18, 250
+  row 12, pedidos, 18, 48
+
+heat latency [data: dia, on: servicio, time: hora, max: 900]

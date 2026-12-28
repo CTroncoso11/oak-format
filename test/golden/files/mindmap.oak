@@ -1,0 +1,37 @@
+mindmap
+title "Price platform: capability map"
+kicker "02 · Scope"
+lead "Five work streams. Each branch keeps its color; what is proposed goes in amber and what is at risk in red."
+lang en
+layout both
+
+root Price platform [icon: payment, note: "Acme Market · 3 regions"]
+  Ingest [icon: stream]
+    [tech: gcp.pubsub, note: "topics per region"]
+      DLQ with retries
+      Order by SKU
+    Message validation [note: "zod · traceable rejects", status: exist]
+    SFTP files from the ERP [icon: file]
+      Nightly load
+  Price engine [icon: gear]
+    Core API [tech: nestjs]
+      Rules per store format
+      Combined promotions
+    [tech: postgres, note: "current price + history"]
+    Dynamic price with AI [icon: ai, note: "pilot in one city", status: prop]
+  Stores [icon: store]
+    Shop scales [icon: scale]
+      Offline buffer
+      Sync per region [status: risk]
+    POS tills [icon: payment]
+    Electronic labels [status: prop]
+  Analytics [icon: analytics]
+    [tech: gcp.bigquery]
+      Margin per category
+      Elasticity
+    [tech: gcp.looker, note: "sales dashboards"]
+  Operations [icon: monitor]
+    [tech: grafana]
+      Latency SLO
+    Alerts of price drift [icon: bell, status: open]
+    Runbooks and on-call [icon: file]

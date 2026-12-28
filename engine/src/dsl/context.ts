@@ -40,8 +40,18 @@ const NEED_VALUES = new Set(['set', 'update', 'select']);
 const pathKey = (path: Path): string => path.map(String).join('\u0000');
 
 export class ParseContext {
-  readonly errors: ReadError[] = [];
-  private readonly spans = new Map<string, Span>();
+  readonly errors: ReadError[];
+  private readonly spans: Map<string, Span>;
+
+  /** A child context shares the errors and places of its parent, with paths starting at its own. */
+  constructor(parent?: ParseContext) {
+    this.errors = parent ? parent.errors : [];
+    this.spans = parent ? parent.spans : new Map();
+  }
+
+  fullPath(path: Path): Path {
+    return path;
+  }
 
   span(line: SourceLine, first?: Token, last?: Token): Span {
     const a = first ?? line.tokens[0];
@@ -133,6 +143,10 @@ export class ParseContext {
     return result;
   }
 
+  unknownField(key: string, what: string, hint: string): string {
+    return dslTexts().context.unknownField(key, what, hint);
+  }
+
   /** Takes away an attribute without its value, unless its line says nothing without it. */
   private withoutItem(line: SourceLine, start: number, end: number, first: Token, last: Token): Hint | undefined {
     if (!isPunct(line.tokens[start - 1], '[')) return undefined;
@@ -221,7 +235,7 @@ export class ParseContext {
       if (item.key === undefined || !item.value) continue;
       const kind = Object.hasOwn(table, item.key) ? table[item.key] : undefined;
       if (kind === undefined) {
-        this.error(line, dslTexts().context.unknownField(item.key, what, suggest(item.key, Object.keys(table))), item.first, undefined, [...path, item.key]);
+        this.error(line, this.unknownField(item.key, what, suggest(item.key, Object.keys(table))), item.first, undefined, [...path, item.key]);
       }
       if (kind === 'ms' && timeOf(item.value) === undefined) this.error(line, dslTexts().context.badTime(item.key, item.value.t === 'scalar' ? item.value.text : '[]'), valueStart(item), item.last, [...path, item.key], [item.start && fixesTime(item.start, item.last)]);
       put(target, item.key, kind === undefined ? plain(item.value) : coerce(item.value, kind));
@@ -312,6 +326,8 @@ export class Out {
   readonly lines: string[] = [];
   /** The lines of a raw block, which nothing changes. */
   private readonly verbatim = new Set<number>();
+
+  constructor(readonly format = 1) {}
 
   line(depth: number, ...parts: (string | undefined)[]): void {
     this.lines.push('  '.repeat(depth) + parts.filter((p): p is string => p !== undefined && p !== '').join(' '));

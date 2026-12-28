@@ -16,5 +16,6 @@ const isSide = (property: SceneProperty): property is BoxSide => BOX_SIDES.some(
 /** What is seen of a property before anything moves; undefined for one that the piece does not take. */
 export function stillOf(rest: SceneValues, property: SceneProperty): SceneValue | undefined {
   if (property === 'drawn') return 1;
+  if (property === 'blur' || property === 'glow') return rest[property] ?? 0;
   return isSide(property) ? (rest.scale === undefined ? undefined : 1) : rest[property];
 }

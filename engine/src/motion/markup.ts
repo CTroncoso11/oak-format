@@ -100,6 +100,9 @@ export function readMarkup(markup: string): MarkupElement {
   return root;
 }
 
+/** The elements that a text of markup writes. */
+export const elementsOf = (markup: string): MarkupElement[] => readMarkup(markup).children.filter(isElement);
+
 export const writeMarkup = (node: MarkupNode): string => (isElement(node) ? node.open + node.children.map(writeMarkup).join('') + node.close : node);
 
 /** Every element under this one, in document order. */

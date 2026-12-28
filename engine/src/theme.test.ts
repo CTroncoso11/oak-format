@@ -61,7 +61,7 @@ describe('withoutIdleRules', () => {
     ['the dash of a shape', '<g class="oak-shape sh-rect sh-dash"/>'],
     ['the dash of a line', '<path class="e-flow el-dashed el-own"/>'],
   ])('keeps all of them for %s with values of its own', (_what, drawing) => {
-    const whole = file(`<svg data-format="2"><g data-ink="light"/><g class="oak-node" style="--nf:rgba(15,118,110,.35)"/><path class="ch-mark"/>${drawing}</svg>`);
+    const whole = file(`<svg data-format="2"><g data-ink="light"/><g class="oak-node" style="--nf:rgba(15,118,110,.35)"/><path class="ch-mark" stroke="color-mix(in srgb, #7fd1de var(--oak-dark, 0%), #0b4f59)"/>${drawing}</svg>`);
     expect(withoutIdleRules(whole)).toBe(whole);
   });
 });

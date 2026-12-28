@@ -1,0 +1,37 @@
+architecture right format 3
+title "Los endpoints de la API de pedidos"
+legend off
+
+motion latido 500ms
+  at 0% [scale: 1]
+  at 50% [scale: 1.06]
+  at 100% [scale: 1]
+packet get "GET" [color: "#2f6db5", shape: pill]
+packet post "POST" [color: "#3a7f2a", shape: pill]
+packet creado "201" [color: "#3a7f2a", shape: pill]
+
+cliente "Cliente" [tech: mobile]
+api "API de pedidos" [tech: nestjs]
+  endpoint listar GET /pedidos [status: 200]
+  endpoint crear POST /pedidos [status: 201, note: "Crea un pedido y lo cobra"]
+  endpoint ver GET /pedidos/:id [status: 200]
+  endpoint borrar DELETE /pedidos/:id [status: 204]
+base "Base" [tech: postgres]
+pagos "Pagos" [icon: lock, stereotype: externo]
+
+cliente -> api.listar
+cliente -> api.crear
+api.listar -> base
+api.crear -> pagos
+
+animate scene
+  step : "El cliente pide la lista" hold 1500ms
+    send get cliente -> api.listar
+      play latido on api.listar
+    send get api.listar -> base [delay: 900ms]
+  step : "Crea un pedido y se cobra" hold 1500ms
+    send post cliente -> api.crear
+      set api.crear [fill: "#d7f0cf"]
+    send post api.crear -> pagos [delay: 900ms]
+  step : "Vuelve el número del pedido" hold 1500ms
+    send creado api.crear -> cliente

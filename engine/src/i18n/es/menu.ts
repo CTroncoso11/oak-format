@@ -58,6 +58,13 @@ const words = {
   body: 'Texto de un mensaje',
   scenario: 'Caso de prueba',
   heat: 'Mapa de calor',
+  package: 'Paquete propio',
+  palette: 'Paleta de colores',
+  value: 'Constante',
+  template: 'Plantilla de caja',
+  transition: 'Transición propia',
+  effect: 'Efecto propio',
+  run: 'Ejecutar efecto',
 };
 
 /** Other words that find some of them. */
@@ -72,6 +79,13 @@ const wordSearch: Readonly<Record<string, string>> = {
   packet: 'mensaje dato viaja evento',
   on: 'clic click tocar',
   dataset: 'filas columnas grafico',
+  package: 'compartir estilo efectos',
+  palette: 'colores tema',
+  value: 'constante texto variable',
+  template: 'plantilla modelo caja',
+  transition: 'entrada animacion transicion',
+  effect: 'efecto accion animacion',
+  run: 'ejecutar efecto accion',
 };
 
 const keys = {
@@ -130,6 +144,16 @@ const keys = {
   travel: 'Hacia dónde va',
   every: 'Cada cuánto',
   label: 'Texto',
+  as: 'Plantilla',
+  author: 'Autor',
+  license: 'Licencia',
+  hash: 'Huella',
+  blur: 'Desenfoque',
+  glow: 'Brillo',
+  burstColor: 'Color de las chispas',
+  burstFigure: 'Figura de las chispas',
+  ripple: 'Aros',
+  shine: 'Luz',
 };
 
 export const menuEs = {
@@ -164,6 +188,13 @@ export const menuEs = {
     motion: 'Movimiento',
     data: 'Datos',
     sameFill: 'Mismo color que',
+    four: 'De este lugar',
+  },
+  four: {
+    template: { title: 'Crear plantilla de esta caja', help: 'guarda sus campos y los usa con as', search: 'plantilla modelo caja' },
+    constant: { title: 'Crear constante de este texto', help: 'lo cambia por {{nombre}}', search: 'constante valor texto' },
+    chain: { title: 'Unir estas conexiones en una cadena', help: 'una línea a -> b -> c', search: 'cadena unir conexiones flechas' },
+    effect: { title: 'Crear efecto de estas acciones', help: 'las guarda para un paso con run', search: 'efecto acciones animacion' },
   },
   freeFrom: (title: string) => `Sin conectar con «${title}»`,
   links: (count: number) => (count === 0 ? 'sin conectar' : count === 1 ? '1 conexión' : `${count} conexiones`),

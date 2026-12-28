@@ -13,7 +13,8 @@ export interface Channel {
   delayMs?: number;
 }
 
-const curve = (ease: SceneEase): string => (ease === 'jump' ? 'step-end' : ease === 'linear' ? 'linear' : `cubic-bezier(${curveOf(ease).join(',')})`);
+/** A curve as CSS writes it. */
+export const timingOf = (ease: SceneEase): string => (ease === 'jump' ? 'step-end' : ease === 'linear' ? 'linear' : `cubic-bezier(${curveOf(ease).join(',')})`);
 const decimals = (value: number, digits: number): number => Number(value.toFixed(digits)) || 0;
 const time = (ms: number): string => `${decimals(ms, 3)}ms`;
 
@@ -33,7 +34,7 @@ function frames({ points, totalMs }: Channel): string {
     .flatMap(({ value }, i) => {
       const at = places[i] ?? 0;
       const next = whole[i + 1];
-      const ease = next && next.value !== value ? curve(next.ease ?? 'smooth') : 'linear';
+      const ease = next && next.value !== value ? timingOf(next.ease ?? 'smooth') : 'linear';
       return at < 0 ? [] : [`${at}%{${value}${ease === 'linear' ? '' : `;animation-timing-function:${ease}`}}`];
     })
     .join('');
@@ -68,6 +69,12 @@ export class Rules {
   /** An animation that another part of the drawing has already defined, which goes in the same list. */
   addWritten(el: MarkupElement, animation: string): void {
     this.animations.set(el, [...(this.animations.get(el) ?? []), animation]);
+  }
+
+  /** `el` does the same as another element does until now. */
+  follow(other: MarkupElement, el: MarkupElement): void {
+    const list = this.animations.get(other);
+    if (list) this.animations.set(el, [...list]);
   }
 
   has(el: MarkupElement): boolean {

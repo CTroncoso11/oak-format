@@ -1,0 +1,19 @@
+wireframe
+title "Onboarding"
+device phone
+
+screen "Login" [device: tablet]
+  navbar Mi App [items: [Inicio, "Perfil, cuenta"], icon: user]
+  column [width: fill]
+    title Bienvenido
+    input Email [width: 240, height: 40, note: "valida formato"]
+    checkbox Recordarme [checked]
+    toggle [checked: false]
+    slider [value: 60]
+    button Entrar [variant: primary]
+    button Cancelar [variant: ghost]
+    alert "Error # 42" [variant: danger]
+  tabs [items: []]
+  row [children: []]
+  divider
+screen [elements: []]

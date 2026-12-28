@@ -1,19 +1,22 @@
-import { ACTION_FIELDS, readTargets } from '../../dsl/actions.js';
+import { actionFields, readTargets } from '../../dsl/actions.js';
 import type { AttrItem, Path } from '../../dsl/context.js';
 import { DocParser } from '../../dsl/document.js';
 import { buildTree, type SourceLine, type Token } from '../../dsl/lexer.js';
 import { isDefinitionLine, readDefinition } from '../../dsl/look.js';
-import { POINT_FIELDS, withoutSides } from '../../dsl/moves.js';
+import { PACKAGE_HEAD_FIELDS } from '../../dsl/four.js';
+import { pointFields } from '../../dsl/moves.js';
 import { OVERLAY_KEYWORDS, readOverlay } from '../../dsl/overlay.js';
 import { DATA_WORD, QUERY_FIELDS } from '../../dsl/query.js';
 import type { FieldTable, JsonObject } from '../../dsl/values.js';
 import { includes } from '../../dsl/vocab.js';
 import { ACTION_KINDS } from '../../model/kinds.js';
+import { PACKAGE_LICENSES } from '../../model/four/limits.js';
 import { isSetKey, setKeys } from '../../model/look/animated.js';
 import { isLookKey, lookKeys, selectorKeys } from '../../model/look/table.js';
-import { hasData, type Facts } from './facts.js';
+import type { Facts } from './facts.js';
 import { familyOf } from './families.js';
 import type { Visit } from './outline.js';
+import { ownOf } from './own.js';
 import type { Spot } from './spot.js';
 
 /* The attributes that a line takes. The reader keeps the table of each kind of line for itself, so it is given the line with an attribute and it is seen what it reads it with. */
@@ -27,13 +30,16 @@ export interface Attributes {
 const PROBE = '[x: 1]';
 
 class TableReader extends DocParser {
-  readonly found: Attributes[] = [];
-
   constructor(
     format: number,
     private readonly target: number,
+    readonly found: Attributes[] = [],
   ) {
     super({}, format);
+  }
+
+  override within(): DocParser {
+    return new TableReader(this.format, this.target, this.found);
   }
 
   override applyAttrs(line: SourceLine, _items: AttrItem[], table: FieldTable, target: JsonObject, _path: Path, _what: string): void {
@@ -48,7 +54,7 @@ function holders(holder: Visit | undefined): string[] {
   return found;
 }
 
-function probe({ type, format }: Facts, { holder }: Spot, head: string): Attributes {
+function probe({ type, format }: Facts, holder: Visit | undefined, head: string): Attributes {
   const above = holders(holder);
   const [root] = buildTree([...above, `${head} ${PROBE}`].map((raw, i) => ' '.repeat(i) + raw).join('\n'));
   const reader = new TableReader(format, above.length + 1);
@@ -63,19 +69,17 @@ function probe({ type, format }: Facts, { holder }: Spot, head: string): Attribu
 const picked = (table: FieldTable, isIn: (key: string) => boolean): FieldTable => Object.fromEntries(Object.entries(table).filter(([key]) => isIn(key)));
 
 /** What `set` changes in the piece that the line names; everything while it names none. */
-function setFields({ pieces }: Facts, line: SourceLine, end: number): FieldTable {
-  const [target] = readTargets(new DocParser({}), line, 1, end) ?? [];
+function setTable({ pieces, format }: Facts, line: SourceLine | undefined): FieldTable {
+  const table = actionFields('set', format);
+  const [target] = (line && readTargets(new DocParser({}), line, 1, line.tokens.length)) ?? [];
   const role = target && pieces.of(target.target)?.role;
-  return role === undefined ? ACTION_FIELDS.set : picked(ACTION_FIELDS.set, (key) => !isSetKey(key) || setKeys(role).includes(key));
+  return role === undefined ? table : picked(table, (key) => !isSetKey(key) || setKeys(role).includes(key));
 }
 
-function actionFields(facts: Facts, head: string, tokens: readonly Token[]): FieldTable {
-  const kind = tokens[0]?.value;
+function actionTable(facts: Facts, head: string, [word]: readonly Token[]): FieldTable {
+  const kind = word?.value;
   if (!includes(ACTION_KINDS, kind)) return {};
-  if (kind !== 'set') return ACTION_FIELDS[kind];
-  const [line] = buildTree(head);
-  const fields = line ? setFields(facts, line, line.tokens.length) : ACTION_FIELDS.set;
-  return hasData(facts) ? fields : withoutSides(fields);
+  return kind === 'set' ? setTable(facts, buildTree(head)[0]) : actionFields(kind, facts.format);
 }
 
 /** The free arrows take what the lines do, and the other shapes what the boxes do. */
@@ -90,9 +94,17 @@ function shapeFields({ table, written }: Attributes, kind: string | undefined): 
   return { table: { ...(isChart ? { chart: fields.chart ?? 'str', [DATA_WORD]: 'str' } : {}), ...own, ...(kind === 'arrow' && from ? { from } : {}) }, written };
 }
 
+/** A box of a type, whose attributes are the ones that a template can give there. */
+const BOX_OF: Readonly<Record<string, string>> = { architecture: 'x "X"', flow: 'x "X"', sankey: 'x "X"', state: 'state x "X"', class: 'class x', er: 'entity x "X"', sequence: 'participant x "X"' };
+
+function templateTable(facts: Facts, holder: Visit | undefined, head: string): FieldTable {
+  const box = ownOf(BOX_OF, facts.type);
+  return (box === undefined ? probe(facts, holder, head) : probe(facts, undefined, box)).table;
+}
+
 /** The attributes of the line of the caret, whose brackets start at the word `open`. */
 export function attributesAt(facts: Facts, spot: Spot, open: number): Attributes {
-  const { kind, raw, tokens } = spot;
+  const { kind, raw, tokens, holder } = spot;
   const words = tokens.slice(0, open);
   const head = raw.slice(words[0]?.start ?? 0, words.at(-1)?.end ?? 0);
   switch (kind) {
@@ -100,20 +112,24 @@ export function attributesAt(facts: Facts, spot: Spot, open: number): Attributes
       return { table: { format: 'num' }, written: [] };
     case 'page':
       return { table: spot.below > 0 ? {} : { file: 'str' }, written: [] };
+    case 'package':
+      return { table: { ...picked(PACKAGE_HEAD_FIELDS, (key) => key !== 'order'), license: { enum: PACKAGE_LICENSES } }, written: [] };
     case 'action':
-      return { table: actionFields(facts, head, words), written: [] };
+      return { table: actionTable(facts, head, words), written: [] };
     case 'point':
-      return { table: hasData(facts) ? POINT_FIELDS : withoutSides(POINT_FIELDS), written: [] };
+      return { table: pointFields(facts.format), written: [] };
+    case 'template':
+      return { table: templateTable(facts, holder, head), written: [] };
     case 'shape':
-      return shapeFields(probe(facts, spot, head), words[2]?.value);
+      return shapeFields(probe(facts, holder, head), words[2]?.value);
     case 'style': {
       const keys = selectorKeys(words[1]?.value ?? '', facts.type);
-      return { table: picked(probe(facts, spot, head).table, (key) => keys.includes(key)), written: [] };
+      return { table: picked(probe(facts, holder, head).table, (key) => (key === 'class' ? words[1]?.value.startsWith('.') === true : keys.includes(key))), written: [] };
     }
     case 'body':
       // Its attributes are read only when its text is there too.
-      return probe(facts, spot, words.some((tok) => tok.kind === 'str') ? head : `${head} ""`);
+      return probe(facts, holder, words.some((tok) => tok.kind === 'str') ? head : `${head} ""`);
     default:
-      return probe(facts, spot, head);
+      return probe(facts, holder, head);
   }
 }

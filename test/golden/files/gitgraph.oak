@@ -1,0 +1,32 @@
+gitgraph
+title "Branch flow for the releases of the price engine"
+kicker "06 · Delivery"
+lead "develop takes the features; main only gets releases and hotfixes, always tagged."
+lang en
+mainBranch "main"
+
+commit Service skeleton [id: a1c0, tag: v1.0.0]
+branch develop
+commit Set up CI and lint
+branch feature/promos
+commit Promotion model
+commit Combined 2-for-1 rules [kind: highlight]
+checkout develop
+branch feature/labels
+commit Label client
+checkout main
+branch hotfix/rounding
+commit Fix tax rounding [id: f3b9]
+checkout main
+merge hotfix/rounding [tag: v1.0.1]
+checkout develop
+cherry-pick f3b9
+merge feature/promos
+checkout feature/labels
+commit Local cache experiment [kind: reverse]
+commit Offline buffer
+checkout develop
+merge feature/labels
+commit Prepare release 1.1
+checkout main
+merge develop [tag: v1.1.0]

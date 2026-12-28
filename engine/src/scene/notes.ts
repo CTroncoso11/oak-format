@@ -1,13 +1,13 @@
 import { animationTexts } from '../i18n/animation.js';
 import { sceneTexts } from '../i18n/scene.js';
+import { SHOW_WITHS } from '../model/kinds.js';
 import { ROUND_POINTS_MAX } from '../model/limits.js';
 import type { LookIssue } from '../model/look/names.js';
 import type { ActionTarget } from '../model/scene/data.js';
 import { actionKeys, type ActionPath } from '../model/scene/walk.js';
-import type { SceneDefinitions } from '../specs/look.js';
 import { suggest } from '../suggest.js';
 import type { TimedAction } from './schedule.js';
-import type { ScenePiece } from './types.js';
+import type { SceneOwnDefinitions, ScenePiece } from './types.js';
 
 type Path = LookIssue['path'];
 type Field = readonly (string | number)[];
@@ -21,7 +21,7 @@ export class Notes {
 
   constructor(
     pieces: readonly ScenePiece[],
-    private readonly definitions: SceneDefinitions,
+    private readonly definitions: SceneOwnDefinitions,
   ) {
     this.ids = pieces.flatMap(({ ref }) => (ref.in === 'edge' ? [] : [ref.id]));
   }
@@ -60,6 +60,10 @@ export class Notes {
   missingMotion(where: TimedAction | ScenePiece, name: string): void {
     const message = sceneTexts().missingMotion(name, suggest(name, Object.keys(this.definitions.motions ?? {})));
     this.name(where, 'motion', message);
+  }
+
+  missingTransition(timed: TimedAction, name: string): void {
+    this.add(timed, ['with'], sceneTexts().missingTransition(name, suggest(name, [...SHOW_WITHS, ...Object.keys(this.definitions.transitions ?? {})])));
   }
 
   missingPacket(where: TimedAction | ScenePiece, name: string): void {

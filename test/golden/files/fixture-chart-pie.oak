@@ -1,0 +1,6 @@
+chart donut
+legend
+showValues
+categories Sí, No
+
+series Votos 60, 40

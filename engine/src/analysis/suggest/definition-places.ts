@@ -2,10 +2,12 @@ import { isPunct } from '../../dsl/context.js';
 import { quote } from '../../dsl/lexer.js';
 import { suggestTexts } from '../../i18n/suggest.js';
 import { BODY_FORMATS, COLUMN_TYPES } from '../../model/data/types.js';
+import { objects } from '../../model/parts/common.js';
 import { PALETTE } from '../../specs/color.js';
 import { afterComma, next, nextOnes, tail, textThenTail, type Place } from './ctx.js';
-import { hasData } from './facts.js';
+import { hasData, type Facts } from './facts.js';
 import { glyph, type Option } from './option.js';
+import { freePalette } from './four-options.js';
 import { BODY_SAMPLE, newBody, newColor, newMotion, newStyle } from './samples.js';
 import { hexOptions, pieceOptions, timeOptions } from './values.js';
 
@@ -37,6 +39,13 @@ export const motionPlaces: Place = (ctx) => {
   return ctx.done.length === 3 && hasData(ctx.facts) ? tail(ctx) : [];
 };
 
+export const palettePlaces: Place = (ctx) => {
+  const { length } = ctx.done;
+  if (length === 1) return nextOnes(freePalette(ctx).map((label) => ({ label, help: suggestTexts().colors[label], picture: { kind: 'color', value: PALETTE[label] } })));
+  if (length === 2) return nextOnes(hexOptions());
+  return length === 3 ? hexOptions() : [];
+};
+
 export const bodyPlaces: Place = (ctx) => {
   const { done, facts } = ctx;
   const { bodies, name } = suggestTexts();
@@ -45,12 +54,17 @@ export const bodyPlaces: Place = (ctx) => {
   return textThenTail(ctx, 3);
 };
 
+/** The pieces that wait for what happens when a person touches them: each one has only one. */
+export function untapped(facts: Facts): Option[] {
+  const tapped = new Set(objects(facts.diagram.taps).map(({ on }) => on));
+  return pieceOptions(facts, facts.pieces.ids.filter((id) => !tapped.has(id)));
+}
+
 export const tapPlaces: Place = (ctx) => {
   const { done, facts } = ctx;
   if (done.length === 1) return [next({ label: 'tap', help: suggestTexts().words.tap.tap, picture: glyph('action') })];
   if (done.length > 2) return done.length === 3 ? tail(ctx) : [];
-  const pieces = pieceOptions(facts);
-  return ctx.spot.below > 0 ? pieces : pieces.map(({ label, insert = label, ...option }) => ({ ...option, label, insert: `${insert}\n  `, word: insert, more: true }));
+  return ctx.spot.below > 0 ? pieceOptions(facts) : untapped(facts).map(({ label, insert = label, ...option }) => ({ ...option, label, insert: `${insert}\n  `, word: insert, more: true }));
 };
 
 /** `columns id number, producto text` */

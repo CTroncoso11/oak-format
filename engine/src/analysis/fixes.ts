@@ -1,17 +1,23 @@
 import { formatWord, tokenize } from '../dsl/lexer.js';
+import { SHAPE_COLORS } from '../dsl/vocab.js';
 import { dslTexts } from '../i18n/dsl.js';
 import { lookTexts } from '../i18n/look.js';
 import { serverTexts } from '../i18n/server.js';
-import { isLookName, isStyleSelector } from '../model/look/rules.js';
+import { EFFECT_TARGET } from '../model/four/types.js';
+import { ARROW_MOTIONS, SHOW_WITHS } from '../model/kinds.js';
+import { PAINT_KEYS } from '../model/look/resolve.js';
+import { FORMAT_FOUR, isLookName, isStyleSelector } from '../model/look/rules.js';
 import { isObject, type Json, type JsonObject } from '../model/model.js';
 import type { Span } from '../dsl/context.js';
 import { valueAt } from './drawable.js';
+import { NO_FOUR, fourNamesOf, iconRefs, namesOf, packageColors, refsOf, type FourNames } from './four.js';
 import { diagramsIn, issuesIn, type DataIssue, type DiagramAt, type Path } from './issues.js';
 import { addsFormat, addsTitle, edgesOf, formatNeeded, isMissingPiece, makesDefinition, makesEdge, makesPiece, missingDefinition, type Maker, type Pair } from './made.js';
 import { knownNames } from './names.js';
 import { isAlike, nearest, suggestedIn } from '../near.js';
 import { opaqueHex } from '../specs/color.js';
 import { quotedIn, readText, type ReadText } from './reading.js';
+import { outlineOf, type Visit } from './suggest/outline.js';
 import type { Fix } from './types.js';
 
 /* What one tap can do about a problem of the data, of which only its field and its message are known. */
@@ -100,9 +106,57 @@ const isPieceName = (path: Path, known: readonly string[] | undefined, name: str
 
 export type Fixer = (issue: DataIssue, span: Span) => Fix[];
 
+/** The names of the file and of its packages that a field takes; undefined for a field that takes something else. */
+function namesFor(four: FourNames, { colors }: JsonObject, field: string, action: Json | undefined): readonly string[] | undefined {
+  switch (field) {
+    case 'as':
+      return refsOf(four, 'templates');
+    case 'class':
+      return refsOf(four, 'styles');
+    case 'effect':
+      return refsOf(four, 'effects');
+    case 'icon':
+      return iconRefs(four);
+    case 'motion':
+      return [...(action === 'play' ? [] : ['none', ...ARROW_MOTIONS]), ...refsOf(four, 'motions')];
+    case 'packet':
+    case 'follow':
+    case 'carry':
+      return refsOf(four, 'packets');
+    case 'with':
+      return action === 'show' || action === 'hide' ? [...SHOW_WITHS, ...refsOf(four, 'transitions')] : undefined;
+    default:
+      return field === 'burstColor' || PAINT_KEYS.some((key) => key === field) ? [...(isObject(colors) ? Object.keys(colors) : []), ...SHAPE_COLORS, ...packageColors(four).map(({ name }) => name)] : undefined;
+  }
+}
+
+/** The name of a field, also for one of a list, as `class` can be. */
+const fieldOf = (path: Path): string => String(typeof path.at(-1) === 'number' ? path.at(-2) : path.at(-1));
+
+/** `{{versio}}` in a text, when only one of the values is like it. */
+function fixesValue({ index }: ReadText, { span, raw }: Written, message: string, four: FourNames): Fix[] {
+  const name = quotedIn(message).find((word) => message === lookTexts().unknownValue(word));
+  const meant = name === undefined ? undefined : nearest(name, namesOf(four, 'values'));
+  const at = raw.indexOf(`{{${name}}}`);
+  if (name === undefined || meant === undefined || at < 0) return [];
+  const from = index.offsetOf(span.line - 1, span.col - 1) + at + 2;
+  return [{ kind: 'use', word: meant, edits: [{ from, to: from + name.length, insert: meant }] }];
+}
+
 /** Puts right the problems of a file of data; `file` is what the text says. */
 export function fixerOf(read: ReadText, file: JsonObject, issues: readonly DataIssue[]): Fixer {
   const diagrams = diagramsIn(file);
+  const whole: DiagramAt = { diagram: file, path: [], format: file.format };
+  const hasFour = typeof file.format === 'number' && file.format >= FORMAT_FOUR;
+  const seen = new Map<DiagramAt, FourNames>();
+  let lines: Visit[] | undefined;
+  /** What a diagram sees of the file, also while the reader cannot take it. */
+  const fourOf = (at: DiagramAt): FourNames => {
+    lines ??= read.format === 'oak' ? outlineOf(read.text) : [];
+    const four = seen.get(at) ?? fourNamesOf([file, at.diagram], lines.filter(({ env: { page } }) => page === undefined || page === at.path[1]));
+    seen.set(at, four);
+    return four;
+  };
   const ownerOf = (path: Path): DiagramAt | undefined => diagrams.find(({ path: at }) => at.every((key, i) => key === path[i]));
 
   /** Who asks for a dataset also asks for its columns and its rows, which only the person knows: one that brings new problems puts nothing right. */
@@ -138,15 +192,18 @@ export function fixerOf(read: ReadText, file: JsonObject, issues: readonly DataI
     const owner = ownerOf(path);
     const inside = owner ? path.slice(owner.path.length) : path;
     const known = owner && issue.isName ? knownNames(owner.diagram, inside, owner.format) : undefined;
-    const meant = meantFor(written, issue, () => known);
+    const four = hasFour ? fourOf(owner ?? whole) : NO_FOUR;
+    const meant = meantFor(written, issue, () => known ?? (hasFour ? namesFor(four, { ...file, ...owner?.diagram }, fieldOf(path), valueAt(file, [...path.slice(0, -1), 'do'])) : undefined));
     const use = meant === undefined || meant === written.word ? [] : [useFix(read, written, meant)];
-    if (read.format === 'json') return use;
+    const own = [...use, ...fixesValue(read, written, message, four)];
+    if (read.format === 'json') return own;
     const format = formatNeeded(message);
     // When it stops the drawing, the one who read the text already knows if the number puts it right.
     if (format !== undefined) return [issue.isNotice ? addsFormat(read, format) : undefined].filter((fix) => fix !== undefined);
+    if (message === lookTexts().effectTarget && formatWord(written.word) === written.raw) return [useFix(read, written, EFFECT_TARGET)];
     if (message === dslTexts().spec.archNodeName) return [addsTitle(read, written.word, span.line, span.endCol)];
     if (message === lookTexts().badSelector(written.word) && isLookName(written.word)) return isStyleSelector(written.word) ? [] : [useFix(read, written, `.${written.word}`)];
-    const byText = [...use, ...(path.length > 0 ? addsComma(read, written) : []), ...fixesArrow(read, written, message)];
+    const byText = [...own, ...(path.length > 0 ? addsComma(read, written) : []), ...fixesArrow(read, written, message)];
     if (!owner) return byText;
     const maker: Maker = { read, used: owner, file };
     return [...byText, ...createFixes(issue, written, known, inside, maker), makesEdge(maker, message)].filter((fix) => fix !== undefined);

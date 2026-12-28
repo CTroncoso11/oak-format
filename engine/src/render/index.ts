@@ -21,6 +21,7 @@ import { drawIn } from './lang.js';
 import { applyStack } from './stack.js';
 import { beforeDraw, withFrames } from './frames.js';
 import { withLinesFrame } from './lines-frame.js';
+import { withPalette } from './palette.js';
 import { withSharedDefs } from './svg-defs.js';
 
 export { commentAnchors, diagramIds, renderShapes, type CommentAnchor } from './overlay.js';
@@ -111,6 +112,7 @@ export async function renderDiagram(spec: DiagramSpec, opts: { editor?: boolean 
   const drawn = withOwnIcons(spec);
   const kind = await drawIn(spec.lang, () => renderKind(beforeDraw(drawn)));
   const placed = withFrames(drawn, withOverlay(drawn, withLinesFrame(kind)));
-  const out = withSceneFrame(spec, { ...placed, svg: withOwnSymbols(withFormat(applyStack(spec, placed.svg), spec.format), spec.icons) });
+  const framed = withSceneFrame(spec, { ...placed, svg: withOwnSymbols(withFormat(applyStack(spec, placed.svg), spec.format), spec.icons) });
+  const out = spec.palette ? { ...framed, svg: withPalette(framed.svg, spec.palette) } : framed;
   return opts.editor ? out : { ...out, svg: out.svg.replace(ROUTE_META, '') };
 }

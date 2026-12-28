@@ -1,0 +1,14 @@
+gantt
+title "Plan completo"
+today "2027-01-10"
+scale week
+workdays off
+
+section "Diseño"
+  a "Análisis" [start: 2027-01-04, duration: 1.5w, status: done, progress: 100, owner: "Arquitectura y datos"]
+  b "Contrato" [start: 2027-01-04, end: 2027-01-15, status: active, progress: 40]
+  m "Diseño aprobado" [after: [a, b], milestone]
+section "Construcción, pruebas"
+  c "Implementación" [after: m, duration: 10d, milestone: false, status: risk]
+  d "Propuesta" [after: c, duration: 2w, status: prop]
+  e "Planificada" [after: d, duration: 1d, status: planned]

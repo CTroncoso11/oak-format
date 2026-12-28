@@ -1,0 +1,4 @@
+flow right
+order "Take the order"
+pay "Charge the card"
+order -> pay

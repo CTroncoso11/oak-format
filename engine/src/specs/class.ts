@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { CLASS_KINDS, COMPONENT_PORTS, type ClassKind, type ClassRelationKind } from '../model/kinds.js';
 import { Base, EdgePathShape, EffectsShape, Id, NodePaintShape, NodeSizeShape, StackShape, PositionsSchema, RelationLookShape, StatusSchema, TextStyleShape } from './common.js';
 import { ClassRelationKindSchema, EdgeMotionShape, EdgeRouteSchema } from './style.js';
+import { AsShape, TransitionsShape } from './four.js';
 
 /* ---------- UML class ---------- */
 
@@ -17,6 +18,7 @@ export const ClassItemSchema = z.object({
   attributes: z.array(z.string()).default([]),
   methods: z.array(z.string()).default([]),
   status: StatusSchema.optional(),
+  ...AsShape,
   ...NodePaintShape,
   ...NodeSizeShape,
   ...StackShape,
@@ -49,6 +51,7 @@ export type Namespace = z.infer<typeof NamespaceSchema>;
 
 export const ClassSpecSchema = Base.extend({
   type: z.literal('class'),
+  ...TransitionsShape,
   classes: z.array(ClassItemSchema),
   relations: z.array(ClassRelationSchema).default([]),
   namespaces: z.array(NamespaceSchema).optional(),

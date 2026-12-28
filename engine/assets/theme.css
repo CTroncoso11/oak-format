@@ -293,6 +293,14 @@ svg .oak-bg { fill: var(--paper); }
 /* In a file with a format, what is on a light colour of its own keeps the light inks: a box by its fill, a free shape by its `#rrggbb`. The title of a group is on a band of the theme. */
 :is(.oak-theme-dark svg, svg.oak-theme-dark)[data-format] :is([data-ink="dark"]:not(.oak-zone), .sh-fill[style*="--sh-soft"]) { --ink: #1E1A16; --navy: #1E1A16; --blue: #7A3B1C; --accent: #C33C00; --steel: #A3978A; --muted: #655F59; --soft: #F7F2EC; --line: #E3DFDA; --prop: #8A6D00; --prop-soft: #FBF5DC; --risk: #B5123E; --risk-soft: #FCEBF0; --ok: #3E8A2C; --ok-soft: #EFF7EA; --tile: #FBEADC; }
 /* look:end */
+/* palette:start: the palette of a package has another colour in the dark theme (src/render/palette.ts), which can need another ink: data-ink="light-dark" is light in the light theme */
+.oak-theme-dark { --oak-dark: 100%; }
+:is(svg:not(.oak-theme-dark, .oak-theme-dark *) g.oak-node[data-ink="light-dark"], :is(.oak-theme-dark svg, svg.oak-theme-dark) g.oak-node[data-ink="dark-light"]) :is(text:not(.tgt), .sm-kw) { fill: #FFFFFF; }
+:is(svg:not(.oak-theme-dark, .oak-theme-dark *) g.oak-node[data-ink="light-dark"], :is(.oak-theme-dark svg, svg.oak-theme-dark) g.oak-node[data-ink="dark-light"]) :is(.ic, .ic-muted) { color: #FFFFFF; }
+:is(svg:not(.oak-theme-dark, .oak-theme-dark *) g.oak-node[data-ink="light-dark"], :is(.oak-theme-dark svg, svg.oak-theme-dark) g.oak-node[data-ink="dark-light"]) :is(.ic-tile, .ic-tile-ext) { fill: rgba(255, 255, 255, .14); }
+:is(svg:not(.oak-theme-dark, .oak-theme-dark *) g.oak-node[data-ink="dark-light"], :is(.oak-theme-dark svg, svg.oak-theme-dark) g.oak-node[data-ink="light-dark"]) .t-white { fill: var(--navy); }
+:is(.oak-theme-dark svg, svg.oak-theme-dark)[data-format] [data-ink="light-dark"]:not(.oak-zone) { --ink: #1E1A16; --navy: #1E1A16; --blue: #7A3B1C; --accent: #C33C00; --steel: #A3978A; --muted: #655F59; --soft: #F7F2EC; --line: #E3DFDA; --prop: #8A6D00; --prop-soft: #FBF5DC; --risk: #B5123E; --risk-soft: #FCEBF0; --ok: #3E8A2C; --ok-soft: #EFF7EA; --tile: #FBEADC; }
+/* palette:end */
 
 .oak-theme-print {
   --navy: #111111;

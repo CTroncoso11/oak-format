@@ -4,6 +4,7 @@ import { COLUMN_KEYS, ER_CARDINALITIES, ER_KINDS } from '../model/kinds.js';
 import { DEFAULT_FROM_CARD, DEFAULT_TO_CARD } from '../model/er/keys.js';
 import { Base, EdgePathShape, EffectsShape, Id, NodePaintShape, NodeSizeShape, StackShape, PositionsSchema, RelationLookShape, StatusSchema, TextStyleShape } from './common.js';
 import { EdgeMotionShape, EdgeRouteSchema } from './style.js';
+import { AsShape, TransitionsShape } from './four.js';
 
 /* ---------- Entity–relationship ---------- */
 
@@ -30,6 +31,7 @@ export const ErEntitySchema = z.object({
   stereotype: z.string().optional(),
   columns: z.array(ErColumnSchema).default([]),
   status: StatusSchema.optional(),
+  ...AsShape,
   ...NodePaintShape,
   ...NodeSizeShape,
   ...StackShape,
@@ -70,6 +72,7 @@ export type ErRelation = z.infer<typeof ErRelationSchema>;
 
 export const ErSpecSchema = Base.extend({
   type: z.literal('er'),
+  ...TransitionsShape,
   entities: z.array(ErEntitySchema),
   relations: z.array(ErRelationSchema).default([]),
   positions: PositionsSchema.optional(),

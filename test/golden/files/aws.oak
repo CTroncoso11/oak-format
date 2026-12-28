@@ -1,0 +1,33 @@
+architecture
+title "Orders API on AWS"
+kicker "Example · AWS"
+lead "Every node sets \"tech\" and gets its title, stereotype and official icon."
+iconColor brand
+lang en
+
+user "Store app" [tech: mobile]
+cdn [tech: aws.cloudfront]
+waf [tech: aws.waf]
+zone vpc "AWS · VPC us-east-1" [kind: gcp]
+  apigw [tech: aws.apigateway]
+  auth [tech: aws.cognito]
+  orders "orders-api" [tech: nestjs, lines: ["ECS Fargate · 3 tasks"], status: exist]
+  cache [tech: redis, lines: [ElastiCache]]
+  db "Aurora PostgreSQL" [tech: postgres, box3d]
+  queue [tech: aws.sqs]
+  worker "notify-order" [tech: aws.lambda]
+  mail [tech: aws.sns, variant: prop, status: prop]
+zone obs "Observability" [kind: plain]
+  dd [tech: datadog]
+
+user -> cdn : HTTPS
+cdn -> waf
+waf -> apigw
+apigw -> auth : JWT [kind: ret]
+apigw -> orders : REST
+orders <-> cache
+orders -> db : SQL · TLS
+orders -> queue : order.created
+queue -> worker
+worker -> mail [kind: prop]
+orders -> dd : traces [kind: ret]

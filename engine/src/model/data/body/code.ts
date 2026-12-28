@@ -11,22 +11,55 @@ interface Piece {
   end: number;
 }
 
-const PIECE = new RegExp(
-  [
-    String.raw`(?<comment>--[^\n]*|/\*(?:(?!\*/)[^])*\*/|#(?!>)[^\n]*)`,
-    String.raw`(?<text>"""(?:(?!""")[^])*"""|\$(?<tag>[\p{L}_][\p{L}\p{N}_]*|)\$(?:(?!\$\k<tag>\$)[^])*\$\k<tag>\$|(?<![\p{L}\p{N}_$])(?:[nebx]|u&)?'(?:[^'\\]|''|\\[^])*'|"(?:[^"\\]|\\[^])*"|\x60[^\x60]*\x60)`,
-    String.raw`(?<word>[\p{L}_$@][\p{L}\p{N}_$]*)`,
-    String.raw`(?<number>\d+(?:\.\d+)?)`,
-    String.raw`(?<mark><>|!=|<=|>=|==|\|\||[^\s])`,
-  ].join('|'),
-  'giu',
-);
+const QUOTED = String.raw`(?<![\p{L}\p{N}_$])(?:[nebx]|u&)?'(?:[^'\\]|''|\\[^])*'|"(?:[^"\\]|\\[^])*"`;
+const pieceRule = (texts: readonly string[]): RegExp =>
+  new RegExp(
+    [
+      String.raw`(?<comment>--[^\n]*|/\*(?:(?!\*/)[^])*\*/|#(?!>)[^\n]*)`,
+      String.raw`(?<text>${texts.join('|')})`,
+      String.raw`(?<word>[\p{L}_$@][\p{L}\p{N}_$]*)`,
+      String.raw`(?<number>\d+(?:\.\d+)?)`,
+      String.raw`(?<mark><>|!=|<=|>=|==|\|\||[^\s])`,
+    ].join('|'),
+    'iuy',
+  );
+const BLOCK_TEXTS = [String.raw`"""(?:(?!""")[^])*"""`, String.raw`\$(?<tag>[\p{L}_][\p{L}\p{N}_]*|)\$(?:(?!\$\k<tag>\$)[^])*\$\k<tag>\$`, String.raw`\x60[^\x60]*\x60`];
+const PIECE = pieceRule([...BLOCK_TEXTS, QUOTED]);
+/** For a quote that nothing closes: to look for its end again from each quote would take minutes in a text made for that. */
+const PIECE_WITHOUT_QUOTES = pieceRule(BLOCK_TEXTS);
+const QUOTE = /(?:[nebx]|u&)?'|"/iy;
+const SPACES = /\s*/y;
+
+/** Whether a text with this quote that is open at each place has an end. */
+function closedFrom(text: string, quote: string): Uint8Array {
+  const closed = new Uint8Array(text.length + 2);
+  if (!text.includes(quote)) return closed;
+  for (let i = text.length - 1; i >= 0; i--) {
+    const isEscape = text[i] === '\\';
+    const after = isEscape ? i + 1 + ((text.codePointAt(i + 1) ?? 0) > 0xffff ? 2 : 1) : i + 1;
+    closed[i] = text[i] === quote ? 1 : (closed[after] ?? 0);
+  }
+  return closed;
+}
 
 const KINDS: readonly Kind[] = ['comment', 'text', 'word', 'number', 'mark'];
 const COMMENT_MARKS = /--|\/\*|\*\/|#/g;
 
 function piecesOf(text: string): { pieces: Piece[]; comments: Piece[] } {
-  const all = [...text.matchAll(PIECE)].map((found): Piece => ({ kind: KINDS.find((kind) => found.groups?.[kind] !== undefined) ?? 'mark', text: found[0], start: found.index, end: found.index + found[0].length }));
+  const closed: Readonly<Record<string, Uint8Array>> = { "'": closedFrom(text, "'"), '"': closedFrom(text, '"') };
+  const all: Piece[] = [];
+  const read = (rule: RegExp, at: number): RegExpExecArray | null => {
+    rule.lastIndex = at;
+    return rule.exec(text);
+  };
+  for (let at = 0; at < text.length; at = all.at(-1)?.end ?? text.length) {
+    const start = at + (read(SPACES, at)?.[0].length ?? 0);
+    const quote = read(QUOTE, start)?.[0];
+    const isOpen = quote !== undefined && closed[quote.slice(-1)]?.[start + quote.length] !== 1;
+    const found = read(isOpen ? PIECE_WITHOUT_QUOTES : PIECE, start);
+    if (!found) break;
+    all.push({ kind: KINDS.find((kind) => found.groups?.[kind] !== undefined) ?? 'mark', text: found[0], start, end: start + found[0].length });
+  }
   return { pieces: all.filter(({ kind }) => kind !== 'comment'), comments: all.filter(({ kind }) => kind === 'comment') };
 }
 

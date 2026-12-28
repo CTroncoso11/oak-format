@@ -1,0 +1,10 @@
+chart bar
+title "Sales by region"
+kicker "04 · Sales results"
+lead "Net sales per year, in millions of dollars. 2026 is a forecast for the end of December."
+lang en
+unit "M$"
+categories North, South, East, West, Online
+
+series 2025 1250.5, 980, 640.25, 410, 225
+series "2026 (forecast)" 1380, 1045.5, 702, 388, 310 [status: prop]

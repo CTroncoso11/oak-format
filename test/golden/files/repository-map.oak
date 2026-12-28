@@ -1,0 +1,61 @@
+architecture right
+title "Inside a diagram editor"
+kicker "Repository map"
+lead "Text → document → canvas. The same compiler runs in the browser, in the MCP server and in the CLI."
+iconColor brand
+lang en
+
+dev "Developer" [lines: ["draws, writes DSL"], icon: user]
+agent "Coding agent" [lines: ["Claude Code, Cursor, Codex"], icon: ai]
+github "GitHub" [tech: github, lines: ["public repos (Map)"], variant: ext]
+llm "AI providers" [lines: ["Anthropic, OpenAI, Google, Ollama"], icon: ai, variant: ext]
+zone app "Editor · React + Vite (src/)" [kind: gcp]
+  idb "IndexedDB" [lines: ["drafts and history"], icon: db, box3d]
+  zone lang "Language · src/language" [kind: plain]
+    importers "Importers" [lines: ["Mermaid, D2, Structurizr", "one reader per format"], icon: sync]
+    compile "Compiler" [lines: ["text → document", "flow, arch, sequence, state…"], icon: function]
+    serialize "Writer" [lines: ["document → text", "says what it leaves out"], icon: file]
+    discovery "Code reader" [lines: ["C4 from compose, k8s, tf", "file:line evidence"], icon: search]
+  zone core "Domain · src/core" [kind: plain]
+    domain "Document" [lines: ["one shape for all types", "commands with undo"], icon: layers]
+    session "session + history" [lines: ["one undo per command"], icon: history]
+    assistant "AI assistant" [lines: ["proposes drafts", "a person accepts them"], icon: ai]
+  zone ui "Presentation + infrastructure" [kind: plain]
+    editor "Editor page" [tech: react, stereotype: React, lines: ["panels and shortcuts"]]
+    canvas "Canvas" [lines: ["draws each frame"], icon: monitor]
+    export "Exporters" [lines: ["SVG, PNG, GIF/MP4/WebM", "in a worker"], icon: file]
+    elk "ELK in a worker" [lines: ["places the pieces"], icon: scale]
+zone pkg "npm packages · packages/" [kind: store]
+  mcp "MCP server" [tech: nodejs, stereotype: "Node · MCP", lines: ["one tool per command", "works on files too"]]
+  bridge "Live bridge" [lines: ["only on this computer"], icon: network]
+  cli "Command line" [lines: ["render, convert, drift, map"], icon: run]
+  action "PR Action" [tech: githubactions, stereotype: "GitHub Action", lines: ["comments with diagrams"]]
+zone cf "Cloudflare · workers/" [kind: country]
+  share "Share" [tech: cloudflare, stereotype: Worker, lines: ["encrypted links"]]
+  r2 "R2" [lines: ["encrypted text only"], icon: bucket, box3d]
+  stats "Statistics" [tech: cloudflare, stereotype: Worker, lines: ["usage panel"]]
+  d1 "D1" [lines: ["anonymous counts"], icon: db, box3d]
+
+dev -> editor : draws and writes
+agent -> mcp : MCP stdio
+agent -> cli : runs
+importers -> compile : DSL text
+compile -> elk : places [kind: async]
+compile -> domain : commands
+domain -> session
+session -> canvas
+session -> export
+session -> idb : saves
+domain -> serialize : code [kind: ret]
+editor -> session
+assistant -> llm : HTTPS
+discovery -> github : REST [kind: async]
+mcp -> compile : same compiler [kind: ret]
+cli -> mcp : imports
+action -> cli
+editor <-> bridge : long-poll
+mcp -> bridge
+editor -> share : uploads encrypted
+share -> r2
+share -> d1 : counts usage
+stats -> d1 : reads [kind: ret]

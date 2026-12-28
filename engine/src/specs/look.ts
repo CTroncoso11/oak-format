@@ -2,10 +2,11 @@ import { z } from 'zod';
 import { lookTexts } from '../i18n/look.js';
 import { sceneTexts } from '../i18n/scene.js';
 import { ICONS_MAX } from '../model/limits.js';
-import { FORMAT_DATA, FORMAT_MAX, FORMAT_STYLES, LOOK_LIMIT, colorProblems, formatProblem, isStyleSelector, styleProblems, type LookProblem } from '../model/look/rules.js';
+import { FORMAT_DATA, FORMAT_MAX, FORMAT_STYLES, LOOK_LIMIT, colorProblems, formatProblem, isStyleSelector, styleChainProblems, styleProblems, type LookProblem } from '../model/look/rules.js';
 import { unknownProperty } from '../model/look/table.js';
 import type { Body, Dataset } from '../model/data/types.js';
 import type { MotionDefinition, PacketDefinition } from '../model/scene/data.js';
+import type { EffectDefinition, PackageCopy, PackagePalette, Template, TransitionDefinition } from '../model/four/types.js';
 import { iconProblems, motionProblems, packetProblems } from '../model/scene/rules.js';
 import { LOOK_NAME } from './color.js';
 
@@ -22,7 +23,7 @@ export type StyleSelector = 'node' | 'edge' | 'shape' | `.${string}`;
 /** `order` is the place of the style in the file: a later one wins. */
 export interface StyleRule {
   order: number;
-  [property: string]: string | number | boolean | number[];
+  [property: string]: string | number | boolean | number[] | string[];
 }
 /** All but the first two are there only when there is one: most files have none. */
 export interface Definitions {
@@ -34,6 +35,14 @@ export interface Definitions {
   icons?: Record<string, string>;
   datasets?: Record<string, Dataset>;
   bodies?: Record<string, Body>;
+  values?: Record<string, string>;
+  templates?: Record<string, Template>;
+  transitions?: Record<string, TransitionDefinition>;
+  effects?: Record<string, EffectDefinition>;
+  /** By `owner/name`. */
+  packages?: Record<string, PackageCopy>;
+  /** The colours of the palette of the packages, by their name. */
+  palette?: PackagePalette;
   /** The format of the file, only from `FORMAT_DATA` on. */
   format?: number;
 }
@@ -72,5 +81,8 @@ const StyleRuleSchema = ownKeys(unknownProperty)
   .pipe(z.custom<StyleRule>());
 
 export const StylesSchema: z.ZodType<Record<string, StyleRule>> = ownKeys((selector) => lookTexts().badSelector(selector)).pipe(
-  z.record(z.string(), StyleRuleSchema).superRefine(definitions(styleProblems, (max) => lookTexts().tooManyStyles(max))),
+  z.record(z.string(), StyleRuleSchema).superRefine((found, ctx) => {
+    definitions<StyleRule>(styleProblems, (max) => lookTexts().tooManyStyles(max))(found, ctx);
+    for (const { path, message } of styleChainProblems(found)) ctx.addIssue({ code: 'custom', path, message });
+  }),
 );

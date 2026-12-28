@@ -130,7 +130,7 @@ describe('format 2', () => {
     ['pages', 'pages "P" [format: 9]\n???\n'],
     ['an object', stringify({ type: 'flow', format: 9, nodes: [{ id: 'a' }], edges: [] })],
   ])('a newer format gives one clear error: %s', async (_name, text) => {
-    expect(await errorsOf(text)).toEqual([expect.stringMatching(/^1:\d+ This file uses format 9 and this program understands up to 3\.$/)]);
+    expect(await errorsOf(text)).toEqual([expect.stringMatching(/^1:\d+ This file uses format 9 and this program understands up to 4\.$/)]);
     await expect(render(text, { lang: 'en' })).rejects.toThrow('This file uses format 9');
   });
 

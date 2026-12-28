@@ -1,0 +1,35 @@
+flow down
+title "Flujo completo"
+kicker "Prueba · flow"
+lead "Cubre cada campo: tipos de nodo, carriles, posiciones y tipos de conexión."
+aspect 2
+iconColor brand
+legend off
+
+start s @ 0,0
+lane core "Core ingest" @ 10,20
+  start "Inicio"
+  recv "Recibir, validar y guardar" [sub: "payload JSON", icon: db, status: exist, fill: "#E0F2FE"] @ 120.5,-40 locked
+  action act "Acción explícita" [tech: gcp.pubsub]
+lane vacio "Carril vacío"
+lane db "PostgreSQL"
+  decision ok "¿Válido?" [stroke: "#b23a48"]
+  fork f
+note n1 "Nota: \"con comillas\" y # numeral" [status: open]
+node title "Un id que es palabra clave" [status: risk]
+node lane "[corchetes] @ 1,2"
+end e [status: prop]
+
+s -> start
+start -> recv : ""
+recv -> act [kind: flow, route: curved, line: dotted, weight: thick, color: blue]
+act <-> ok [route: straight, color: "#7c3aed"]
+ok -> f : sí [kind: ret]
+ok -> e : "no: rechazar [todo]" [kind: prop, line: solid, weight: thin]
+f -> n1 [kind: risk]
+f -> title [kind: sync]
+title -> lane [kind: async]
+lane -> e : "-> fin" [kind: plain]
+
+positions
+  fantasma 1, 2 locked

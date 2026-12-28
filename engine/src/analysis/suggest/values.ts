@@ -9,7 +9,7 @@ import { QUERY_COLUMNS } from '../../model/data/query-rules.js';
 import { BRAND_PREFIX } from '../../model/icons/names.js';
 import { OWN_PREFIX } from '../../model/icons/own.js';
 import { durationMs, formatDuration } from '../../model/duration.js';
-import { ARROW_MOTIONS, TRAVELS } from '../../model/kinds.js';
+import { ARROW_MOTIONS, SHOW_WITHS, TRAVELS } from '../../model/kinds.js';
 import { inOrder } from '../../model/look/definitions.js';
 import { PAINT_KEYS } from '../../model/look/resolve.js';
 import { takesAlpha } from '../../model/look/table.js';
@@ -18,6 +18,7 @@ import { PALETTE, isSeeThrough } from '../../specs/color.js';
 import { TECH } from '../../tech.js';
 import type { Picture } from '../types.js';
 import { datasetOf, datasetsIn, endsIn, faceOf, hasData, metersIn, packetOf, taskDates, taskIds, titleOf, valuesIn, type Facts } from './facts.js';
+import { motionRefOptions, packageColorOptions, packageIconOptions, packetRefOptions, standsOn, styleRefOptions, templateOptions, transitionOptions } from './four-options.js';
 import { keyHelp, wordHelp } from './help.js';
 import { isTooNew } from './newer.js';
 import { glyph, icon, quotes, type Option } from './option.js';
@@ -33,6 +34,8 @@ export interface Slot {
   taken: readonly string[];
   /** The words of the line before its brackets. */
   head: readonly Token[];
+  /** The name of the package that has the line. */
+  pack?: string | undefined;
 }
 
 export const pieceOption = (facts: Facts, id: string): Option => ({ label: id, insert: formatWord(id), help: titleOf(facts, id), picture: faceOf(facts, id) });
@@ -40,8 +43,10 @@ export const pieceOptions = (facts: Facts, ids: readonly string[] = facts.pieces
 
 /* ---------- names of the file ---------- */
 
-const styleNames = ({ defs }: Facts): Option[] =>
-  inOrder(defs.styles).flatMap(([selector]) => (selector.startsWith('.') ? [{ label: selector.slice(1), help: suggestTexts().lines.style, picture: glyph('style') }] : []));
+const styleNames = (facts: Facts): Option[] => {
+  const base = inOrder(facts.defs.styles).flatMap(([selector]) => (selector.startsWith('.') ? [{ label: selector.slice(1), help: suggestTexts().lines.style, picture: glyph('style') }] : []));
+  return styleRefOptions(facts, base);
+};
 
 /** The colours of Oak, found also by their names in both languages. */
 const paletteOptions = (): Option[] =>
@@ -55,16 +60,21 @@ export const hexOptions = (): Option[] => paletteOptions().map((option) => ({ ..
 /** The names of the colours came to some places with a format: before it, they take the colour itself. */
 const paintOptions = (facts: Facts, { area, key }: Slot): Option[] => (isTooNew(facts, area, key, 'teal') ? hexOptions() : colorOptions(facts, key));
 
-const colorOptions = ({ defs }: Facts, key: string): Option[] => [
-  ...Object.entries(defs.colors).flatMap(([label, value]) => (isSeeThrough(value) && !takesAlpha(key) ? [] : [{ label, help: value, picture: { kind: 'color' as const, value } }])),
+const colorOptions = (facts: Facts, key: string): Option[] => [
+  ...Object.entries(facts.defs.colors).flatMap(([label, value]) => (isSeeThrough(value) && !takesAlpha(key) ? [] : [{ label, help: value, picture: { kind: 'color' as const, value } }])),
+  ...packageColorOptions(facts),
   ...paletteOptions(),
 ];
 
-export const motionOptions = ({ defs }: Facts): Option[] =>
-  Object.entries(defs.motions ?? {}).map(([label, { durationMs }]) => ({ label, help: suggestTexts().lasts(durationMs < 1000 ? `${durationMs}ms` : `${durationMs / 1000}s`), picture: glyph('motion') }));
+export const motionOptions = (facts: Facts): Option[] => {
+  const base: Option[] = Object.entries(facts.defs.motions ?? {}).map(([label, { durationMs }]) => ({ label, help: suggestTexts().lasts(durationMs < 1000 ? `${durationMs}ms` : `${durationMs / 1000}s`), picture: glyph('motion') }));
+  return motionRefOptions(facts, base);
+};
 
-export const packetOptions = ({ defs }: Facts): Option[] =>
-  Object.entries(defs.packets ?? {}).map(([label, { label: text, icon: own }]) => ({ label, help: text ?? suggestTexts().lines.packet, picture: own === undefined ? glyph('packet') : icon(own) }));
+export const packetOptions = (facts: Facts): Option[] => {
+  const base: Option[] = Object.entries(facts.defs.packets ?? {}).map(([label, { label: text, icon: own }]) => ({ label, help: text ?? suggestTexts().lines.packet, picture: own === undefined ? glyph('packet') : icon(own) }));
+  return packetRefOptions(facts, base);
+};
 
 export const datasetOptions = (facts: Facts): Option[] => datasetsIn(facts).map(([label, { title }]) => ({ label, insert: formatWord(label), help: title ?? suggestTexts().lines.dataset, picture: glyph('table') }));
 
@@ -97,10 +107,11 @@ const entityColumns = ({ diagram }: Facts, entity: string | undefined): Option[]
 /** What an icon shows, in both languages, so that `correo` and `mail` find the same one. */
 const searchOf = (name: (typeof LOCAL_ICONS)[number]): string => SUGGEST_LANGS.map(({ icons }) => icons[name]).join(' ');
 
-function iconOptions({ defs }: Facts): Option[] {
+function iconOptions(facts: Facts): Option[] {
   const { icons, ownIcon, brands } = suggestTexts();
   return [
-    ...Object.keys(defs.icons ?? {}).map((name) => ({ label: `${OWN_PREFIX}${name}`, help: ownIcon, picture: icon(`${OWN_PREFIX}${name}`) })),
+    ...Object.keys(facts.defs.icons ?? {}).map((name) => ({ label: `${OWN_PREFIX}${name}`, help: ownIcon, picture: icon(`${OWN_PREFIX}${name}`) })),
+    ...packageIconOptions(facts),
     { label: BRAND_PREFIX, help: brands, picture: glyph('word'), more: true },
     ...LOCAL_ICONS.map((name) => ({ label: name, help: icons[name], search: searchOf(name), picture: icon(name) })),
   ];
@@ -161,6 +172,9 @@ const NUMBERS: Readonly<Record<string, readonly number[]>> = {
   shadowOpacity: [0.3, 0.6],
   zoom: [1.5, 2],
   burst: [12, 24],
+  blur: [4, 8, 12],
+  glow: [8, 16, 24],
+  ripple: [1, 3, 5],
   progress: [25, 50, 100],
   rows: [5, 10],
   width: [200, 280],
@@ -221,17 +235,19 @@ const lastTwo = (head: readonly Token[]): [string | undefined, string | undefine
 };
 
 const isQuery = ({ area, head }: Slot): boolean => area === 'query' || (area === 'shape' && head[2]?.value === 'chart');
-const isPaint = (key: string): boolean => PAINT_KEYS.some((known) => known === key);
+const isPaint = (key: string): boolean => key === 'burstColor' || PAINT_KEYS.some((known) => known === key);
 const isGantt = (area: string): boolean => area === 'task' || area === 'baseline' || area === 'marker';
 
 /** The names of the file that an attribute takes; undefined for one that takes something else. */
 export function namesFor(slot: Slot, facts: Facts): Option[] | undefined {
-  const { key, area, used, head } = slot;
+  const { key, area, used, head, pack } = slot;
   const from = area === 'query' ? head[1]?.value : used.get('data');
   if (isQuery(slot) && (includes(QUERY_COLUMNS, key) || key === 'steps')) return columnOptions(facts, from);
   switch (key) {
     case 'class':
-      return styleNames(facts);
+      return area === 'style' ? styleNames(facts).filter(({ label }) => !standsOn(facts, 'styles', label, { name: head[1]?.value, pack })) : styleNames(facts);
+    case 'as':
+      return area === 'template' ? templateOptions(facts).filter(({ label }) => !standsOn(facts, 'templates', label, { name: head[1]?.value, pack })) : templateOptions(facts);
     case 'carry':
       return packetOptions(facts);
     case 'body':
@@ -282,6 +298,7 @@ export function valuesFor(slot: Slot, facts: Facts): Option[] {
   if (key === 'at' && (area === 'comment' || area === 'reply')) return [{ label: `${new Date().toISOString().slice(0, 19)}Z`, help: suggestTexts().today, picture: glyph('time') }];
   if (key === 'committed') return [{ label: readAlready(facts), help: suggestTexts().number, picture: glyph('data') }];
   if (key === 'back') return backOptions(slot);
+  if (key === 'with' && (area === 'show' || area === 'hide')) return [...wordOptions('with', SHOW_WITHS, facts, area), ...transitionOptions(facts)];
   if (kind === 'ms') return timeOptions(key);
   if (kind === 'bool') return wordOptions('switch', key === 'travels' ? ['true'] : ['true', 'false'], facts, area);
   if (isPaint(key)) return paintOptions(facts, slot);

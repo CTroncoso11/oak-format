@@ -29,7 +29,7 @@ export interface InBrackets {
 const depthStep = (tok: Token): number => (isPunct(tok, '[') || isPunct(tok, '{') ? 1 : isPunct(tok, ']') || isPunct(tok, '}') ? -1 : 0);
 
 /** The words between the brackets, cut at the commas that are not inside others. */
-function itemsOf(tokens: readonly Token[]): Token[][] {
+export function itemsOf(tokens: readonly Token[]): Token[][] {
   const items: Token[][] = [[]];
   let depth = 0;
   for (const tok of tokens) {

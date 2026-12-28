@@ -1,5 +1,7 @@
 import { ARROW_SPEEDS, TRAVELS } from '../model/kinds.js';
 import { contentTypeOf } from '../model/data/body/content.js';
+import { isPalettePair } from '../model/four/rules.js';
+import type { PackagePalette } from '../model/four/types.js';
 import { definitionsIn } from '../model/look/definitions.js';
 import { lookElements, type LookElement } from '../model/look/elements.js';
 import type { ResolvedDoc } from '../model/look/resolve.js';
@@ -65,23 +67,27 @@ const movesAlone = ({ role, element }: LookElement): boolean => isOwnMotion(elem
 
 const hasActions = (animate: unknown): boolean => isObject(animate) && Array.isArray(animate.steps) && animate.steps.some((step) => isObject(step) && Array.isArray(step.actions) && step.actions.length > 0);
 
-/** What a scene needs of a diagram with its final look; undefined when nothing in it uses one, and then nobody pays for it. */
 /** What a diagram plays when nobody asks for something else: a topic with an `animate`, the movement of its log. */
 export const animateOf = ({ type, animate }: Pick<DiagramSpec, 'type' | 'animate'>, source: SceneSource | undefined): AnimateSpec | undefined => (type === 'topic' && animate ? source?.animate : animate);
 
+/** What a scene needs of a diagram with its final look; undefined when nothing in it uses one, and then nobody pays for it. */
 export const sceneSourceOf = (diagram: DiagramSpec | ResolvedDoc): SceneSource | undefined => (isObject(diagram) ? withTopicScene(diagram, writtenSource(diagram)) : undefined);
+
+/** What `resolveLook` leaves of the packages. */
+const paletteIn = ({ palette }: JsonObject): PackagePalette => (isObject(palette) ? Object.fromEntries(Object.entries(palette).filter((entry): entry is [string, PackagePalette[string]] => isPalettePair(entry[1]))) : {});
 
 function writtenSource(diagram: JsonObject): SceneSource | undefined {
   const elements = lookElements(diagram);
   const [taps, scenarios] = [tapsIn(diagram), scenariosIn(diagram)];
   if (!hasActions(diagram.animate) && !elements.some(movesAlone) && taps.length === 0 && scenarios.length === 0) return undefined;
-  const { motions, packets, icons, bodies } = definitionsIn(diagram);
+  const { motions, packets, icons, bodies, transitions } = definitionsIn(diagram);
   const own = animateIn(diagram);
+  const palette = paletteIn(diagram);
   const data = startDataOf(diagram, [...(own.steps ?? []), ...taps, ...scenarios.flatMap(({ steps }) => steps)]);
   return {
     pieces: piecesOf(diagram, elements),
     animate: own,
-    definitions: { ...(motions ? { motions } : {}), ...(packets ? { packets } : {}), ...(icons ? { icons } : {}) },
+    definitions: { ...(motions ? { motions } : {}), ...(packets ? { packets } : {}), ...(icons ? { icons } : {}), ...(transitions ? { transitions } : {}), ...(Object.keys(palette).length > 0 ? { palette } : {}) },
     ...(bodies ? { bodyTypes: new Map(Object.entries(bodies).map(([name, body]) => [name, contentTypeOf(body)])) } : {}),
     ...(data ? { data } : {}),
   };

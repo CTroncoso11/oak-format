@@ -7,24 +7,58 @@ import { coerce, formatAny, formatValue, isObject, plain, put, record, ValueRead
 import { DIAGRAM_TYPES, DIRECTIONS, includes } from './vocab.js';
 import { ANIMATE_KEYWORD, animateKeys, isAnimateLine, readAnimate, writeAnimate } from './animate.js';
 import { FORMAT_KEYWORD, definitionWords, explainDefinitions, formatIssue, isDefinitionLine, isTooNew, isWritableFormat, readDefinition, writableDefinitions, writeDefinitions } from './look.js';
-import { FORMAT_DATA, FORMAT_MAX, FORMAT_STYLES } from '../model/look/rules.js';
+import { FORMAT_DATA, FORMAT_FOUR, FORMAT_MAX, FORMAT_STYLES } from '../model/look/rules.js';
 import { sceneBlocks, writeSceneBlocks } from './scene-blocks.js';
 import { OVERLAY_KEYWORDS, isOverlayLine, overlayKeys, readOverlay, writeOverlay } from './overlay.js';
 
 export class DocParser extends ParseContext {
   private lastOrder: number | undefined;
+  private readonly prefix: Path;
 
   /** `format` is the one of the file, 1 without it: some words exist only from one on. */
   constructor(
     readonly data: JsonObject,
     readonly format = 1,
+    parent?: ParseContext,
+    prefix: Path = [],
   ) {
-    super();
+    super(parent);
+    this.prefix = prefix;
+  }
+
+  override fullPath(path: Path): Path {
+    return this.prefix.length > 0 ? [...this.prefix, ...path] : path;
+  }
+
+  override error(line: SourceLine, message: string, first?: Token, last?: Token, path: Path = [], hints: readonly (Hint | undefined)[] = []): void {
+    super.error(line, message, first, last, this.fullPath(path), hints);
+  }
+
+  override mark(path: Path, line: SourceLine, first?: Token, last?: Token): void {
+    super.mark(this.fullPath(path), line, first, last);
+  }
+
+  override markAs(path: Path, written: Path): void {
+    super.markAs(this.fullPath(path), this.fullPath(written));
+  }
+
+  override unknownField(key: string, what: string, hint: string): string {
+    return !this.hasFour && key === 'as' ? lookTexts().needsFormat(FORMAT_FOUR) : super.unknownField(key, what, hint);
+  }
+
+  /** The reader of the lines under one: they fill `data`, that is the value of `path`. */
+  within(data: JsonObject, path: Path): DocParser {
+    return new DocParser(data, this.format, this, path);
   }
 
   /** Whether the words of `format 3` exist here. */
   get hasData(): boolean {
     return this.format >= FORMAT_DATA;
+  }
+
+  /** Whether the words of `format 4` exist here. */
+  get hasFour(): boolean {
+    return this.format >= FORMAT_FOUR;
   }
 
   /** The place of the next style of the file. */
@@ -56,14 +90,18 @@ export class DocWriter extends Out {
   constructor(
     readonly data: Record<string, unknown>,
     private readonly reserved: ReadonlySet<string>,
-    readonly format = 1,
+    format = 1,
   ) {
-    super();
+    super(format);
     this.positions = isObject(data.positions) ? data.positions : undefined;
   }
 
   get hasData(): boolean {
     return this.format >= FORMAT_DATA;
+  }
+
+  get hasFour(): boolean {
+    return this.format >= FORMAT_FOUR;
   }
 
   /** `@ x,y` for the first declaration of `id` that has a plain position. */
@@ -375,7 +413,7 @@ export function writeLines(data: unknown, families: Record<string, Family>, inhe
   }
   if (data.direction !== undefined && !dirOk) sets.push('direction');
   const definitions = writableDefinitions(data, level);
-  const blocks = level >= FORMAT_DATA ? sceneBlocks(data) : {};
+  const blocks = level >= FORMAT_DATA ? sceneBlocks(data, level) : {};
   const known = new Set(['type', 'direction', ...(isNamed ? ['id'] : []), ...(format !== undefined ? [FORMAT_KEYWORD] : []), ...Object.keys(definitions), ...Object.keys(directives), ...family.bodyKeys, ...(level >= FORMAT_DATA ? (family.dataKeys?.(data) ?? []) : []), ...overlayKeys(data, level), ...animateKeys(data, level), ...Object.keys(blocks)]);
   for (const key of Object.keys(data)) if (!known.has(key) && data[key] !== undefined) sets.push(key);
   for (const key of family.optionalLists ?? []) {

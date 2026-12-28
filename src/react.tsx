@@ -9,11 +9,11 @@ export interface OakDiagramProps extends MountOptions {
   style?: CSSProperties;
 }
 
-/** Shows .oak text. A new text redraws it in place; a new option starts it again. A new function takes the place of the one before. */
+/** Shows .oak text. A new text or a new page redraws it in place; a new option starts it again. A new function takes the place of the one before. */
 export function OakDiagram({ text, className, style, theme, background, page, lang, animated, controls, interactive, onTap, onScenario, onBody }: OakDiagramProps): ReactElement {
   const place = useRef<HTMLDivElement>(null);
   const viewer = useRef<OakViewer>(undefined);
-  const latest = useRef(text);
+  const latest = useRef({ text, page });
   const told = useRef<Pick<MountOptions, 'onTap' | 'onScenario' | 'onBody'>>({});
 
   useEffect(() => {
@@ -21,16 +21,17 @@ export function OakDiagram({ text, className, style, theme, background, page, la
   }, [onTap, onScenario, onBody]);
 
   useEffect(() => {
-    latest.current = text;
+    latest.current = { text, page };
     void viewer.current?.update(text);
-  }, [text]);
+    void viewer.current?.showPage(page);
+  }, [text, page]);
 
   useEffect(() => {
     if (!place.current) return undefined;
-    const made = mount(place.current, latest.current, {
+    const made = mount(place.current, latest.current.text, {
       theme,
       background,
-      page,
+      page: latest.current.page,
       lang,
       animated,
       controls,
@@ -44,7 +45,7 @@ export function OakDiagram({ text, className, style, theme, background, page, la
       viewer.current = undefined;
       made.destroy();
     };
-  }, [theme, background, page, lang, animated, controls, interactive]);
+  }, [theme, background, lang, animated, controls, interactive]);
 
   return <div ref={place} className={className} style={style} />;
 }

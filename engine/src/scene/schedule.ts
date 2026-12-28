@@ -47,10 +47,17 @@ function graphOf({ pieces, frame }: SceneInput): MotionGraph {
 }
 
 /** The actions of a step with their times from its start, before the round is stretched. */
-function placeActions(actions: readonly Action[], step: number, startMs: number, motions: SceneInput['definitions']['motions'], at: ActionPath = []): TimedAction[] {
+function placeActions(
+  actions: readonly Action[],
+  step: number,
+  startMs: number,
+  motions: SceneInput['definitions']['motions'],
+  transitions: SceneInput['definitions']['transitions'],
+  at: ActionPath = [],
+): TimedAction[] {
   return actions.flatMap((action, i) => {
     const path = [...at, i];
-    const endMs = startMs + actionMs(action, motions);
+    const endMs = startMs + actionMs(action, motions, transitions);
     const placed: TimedAction = {
       action,
       step,
@@ -58,10 +65,10 @@ function placeActions(actions: readonly Action[], step: number, startMs: number,
       startMs,
       beginMs: startMs + (action.delayMs ?? 0),
       endMs,
-      overMs: overMsOf(action, motions),
+      overMs: overMsOf(action, motions, transitions),
       everyMs: action.do === 'send' ? sendEveryMs(action) : 0,
     };
-    return [placed, ...placeActions(action.then ?? [], step, endMs, motions, path)];
+    return [placed, ...placeActions(action.then ?? [], step, endMs, motions, transitions, path)];
   });
 }
 
@@ -122,7 +129,7 @@ export function scheduleOf(input: SceneInput, finder: PieceFinder, endless: read
     return { preset, steps: steps.map((step) => ({ ...step, holdMs: totalMs, actions: [] })), actions: [], totalMs, loop };
   }
   const edgesOf = (from: string, to: string): number[] => finder.edges(from, to).flatMap(({ piece: { ref } }) => (ref.in === 'edge' ? [ref.index] : []));
-  const drafts = draftSteps(animate.steps ?? [], definitions.motions, preset, graph, edgesOf, definitions.packets);
+  const drafts = draftSteps(animate.steps ?? [], definitions.motions, preset, graph, edgesOf, definitions.packets, definitions.transitions);
   const naturalMs = drafts.reduce((sum, { naturalMs: ms }) => sum + ms, 0);
   const scale = naturalMs > 0 ? (animate.durationMs ?? naturalMs) / naturalMs : 1;
   const steps: SceneStep[] = [];
@@ -133,7 +140,7 @@ export function scheduleOf(input: SceneInput, finder: PieceFinder, endless: read
     const holdMs = Math.round((gone + ms) * scale) - startMs;
     gone += ms;
     const stretch = ms > 0 ? holdMs / ms : 1;
-    const placed = placeActions(written, i, waitMs, definitions.motions).map((timed) => ({
+    const placed = placeActions(written, i, waitMs, definitions.motions, definitions.transitions).map((timed) => ({
       ...timed,
       startMs: startMs + timed.startMs * stretch,
       beginMs: startMs + timed.beginMs * stretch,

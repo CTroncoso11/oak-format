@@ -51,7 +51,7 @@ export function shadowPaint(effects: Effects): ShadowPaint | undefined {
 }
 
 /** How far the light of a blurred edge reaches, in blurs: three standard deviations. */
-const BLUR_REACH = 1.5;
+export const BLUR_REACH = 1.5;
 
 /** How far a shadow falls outside its element. */
 export function shadowReach(paint: ShadowPaint | undefined): { left: number; top: number; right: number; bottom: number } {

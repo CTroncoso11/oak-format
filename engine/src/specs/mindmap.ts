@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { dslTexts } from '../i18n/dsl.js';
 import { Base, IconSchema, NodeSizeShape, StatusSchema, TECH, TechKeySchema } from './common.js';
+import { TransitionsShape } from './four.js';
 
 /* ---------- Mind map ---------- */
 
@@ -48,6 +49,7 @@ export const MindmapLayoutSchema = z.enum(['both', 'right']);
 
 export const MindmapSpecSchema = Base.extend({
   type: z.literal('mindmap'),
+  ...TransitionsShape,
   root: MindNodeSchema,
   layout: MindmapLayoutSchema.default('both'),
 });

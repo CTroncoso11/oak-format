@@ -1,0 +1,12 @@
+topic pedidos "Pedidos" format 3
+
+partitions 3 [key: cliente]
+
+event Ana "creado" [partition: 0, offset: 0]
+event Beto "creado"
+event "revisado"
+
+group correo "Correo" [pace: 1500ms, stop: 2300ms, back: 7300ms, committed: [1, 0, 0]]
+group reportes
+
+animate once

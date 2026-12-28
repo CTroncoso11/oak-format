@@ -4,6 +4,7 @@ import { definitionWords } from '../dsl/look.js';
 import { MENU_LANGS, menuTexts } from '../i18n/menu.js';
 import { attributeGroups, sameFill } from './menu/attributes.js';
 import { boxEntry, here, namedEntry, ownBoxes, presetEntries, type Placed } from './menu/boxes.js';
+import { fourEntries } from './menu/four.js';
 import { group, lookedFor, plainText, type Entry, type Group } from './menu/entry.js';
 import { ACTIONS, createGroups, levelsOf, type Levels } from './menu/levels.js';
 import { endWithin, rowsOf, type Row } from './menu/rows.js';
@@ -165,10 +166,22 @@ function flat(groups: readonly Group[], isWhole: boolean): MenuItem[] {
  * What can be done where the caret is. An empty line of a diagram asks first what a person wants to do, and then gives only what goes with it;
  * the other places give what can be written in them. Undefined when there is nothing useful to say.
  */
-export function menuAt(text: string, offset: number, { action, query, isWhole = false }: MenuAsked = {}): Menu | undefined {
+export function menuAt(text: string, offset: number, asked: MenuAsked = {}): Menu | undefined {
   const spot = spotAt(text, Math.max(0, Math.min(offset, text.length)));
   if (!spot) return undefined;
   const ctx: Ctx = { facts: factsOf(text, spot), spot, done: [] };
+  const usual = usualMenu(ctx, text, offset, asked);
+  const { action, query = '', isManual = false } = asked;
+  // A person who writes only gets them after something else, or Enter at the end of a line would change it.
+  if (action || (!isManual && usual?.prefix !== '')) return usual;
+  const at = spot.start + spot.col;
+  const place = usual ?? { from: at, to: at, prefix: '', items: [] };
+  const made = lookedFor([group('', fourEntries(text, ctx, place.from, place.to))], query, false).flatMap(({ entries }) => entries.map(({ search: _search, ...item }): MenuItem => item));
+  return made.length === 0 ? usual : { ...place, items: [...place.items, ...made] };
+}
+
+function usualMenu(ctx: Ctx, text: string, offset: number, { action, query, isWhole = false }: MenuAsked): Menu | undefined {
+  const { spot } = ctx;
   const free = freePlace(ctx);
   const own = free && { ...free, said: query ?? free.said, ...(action ? { action } : {}) };
   const place = own ? { ...own, ...withoutAction(freeGroups(ctx, rowsOf(text, spot), own)) } : joinPlace(ctx, text, query);

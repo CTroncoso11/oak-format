@@ -4,6 +4,9 @@ import { isPagesDoc, viewOf } from '../pages.js';
 import { bodyProblems } from '../data/body-rules.js';
 import { datasetProblems } from '../data/dataset-rules.js';
 import type { Body, Dataset } from '../data/types.js';
+import type { EffectDefinition, PackageCopy, PackagePalette, Template, TransitionDefinition } from '../four/types.js';
+import { FOUR_KEYS, STATE_TRANSITIONS } from '../four/types.js';
+import { effectProblems, packageProblems, templateProblems, transitionProblems, valueProblems } from '../four/rules.js';
 import type { MotionDefinition, PacketDefinition } from '../scene/data.js';
 import { iconProblems, motionProblems, packetProblems } from '../scene/rules.js';
 import { FORMAT_DATA, FORMAT_STYLES, colorProblems, isStyleSelector, type LookProblem } from './rules.js';
@@ -27,19 +30,26 @@ const isPacket = wellWritten<PacketDefinition>(packetProblems);
 const isIcon = wellWritten<string>(iconProblems);
 const isDataset = wellWritten<Dataset>(datasetProblems);
 const isBody = wellWritten<Body>(bodyProblems);
+const isValue = wellWritten<string>(valueProblems);
+const isTemplate = wellWritten<Template>(templateProblems);
+const isTransition = wellWritten<TransitionDefinition>(transitionProblems);
+const isEffect = wellWritten<EffectDefinition>(effectProblems);
+const isPackage = wellWritten<PackageCopy>(packageProblems);
 
 export const SCENE_KEYS = ['motions', 'packets', 'icons'] as const satisfies readonly (keyof SceneDefinitions)[];
 /** The keys of a file that hold definitions. */
 export const DEFINITION_KEYS = ['colors', 'styles', ...SCENE_KEYS] as const satisfies readonly (keyof Definitions)[];
 /** The ones that only a file with `format 3` has. */
 export const DATA_KEYS = ['datasets', 'bodies'] as const satisfies readonly (keyof Definitions)[];
-export const ALL_DEFINITION_KEYS = [...DEFINITION_KEYS, ...DATA_KEYS] as const;
+/** The ones that only a file with `format 4` has. */
+export const FOUR_DEFINITION_KEYS = FOUR_KEYS;
+export const ALL_DEFINITION_KEYS = [...DEFINITION_KEYS, ...DATA_KEYS, ...FOUR_KEYS] as const;
 export type DefinitionKind = (typeof DEFINITION_KEYS)[number];
 export type DefinitionKey = (typeof ALL_DEFINITION_KEYS)[number];
-type Listed = SceneDefinitions & Pick<Definitions, 'datasets' | 'bodies'>;
+type Listed = SceneDefinitions & Pick<Definitions, 'datasets' | 'bodies' | 'values' | 'templates' | 'transitions' | 'effects' | 'packages' | 'palette'>;
 
 /** Only the lists that have something, so what has none stays as it always was. */
-function present({ motions, packets, icons, datasets, bodies }: Listed): Listed {
+function present({ motions, packets, icons, datasets, bodies, values, templates, transitions, effects, packages, palette }: Listed): Listed {
   const hasSome = (v: object | undefined): boolean => v !== undefined && Object.keys(v).length > 0;
   return {
     ...(hasSome(motions) ? { motions } : {}),
@@ -47,6 +57,12 @@ function present({ motions, packets, icons, datasets, bodies }: Listed): Listed 
     ...(hasSome(icons) ? { icons } : {}),
     ...(hasSome(datasets) ? { datasets } : {}),
     ...(hasSome(bodies) ? { bodies } : {}),
+    ...(hasSome(values) ? { values } : {}),
+    ...(hasSome(templates) ? { templates } : {}),
+    ...(hasSome(transitions) ? { transitions } : {}),
+    ...(hasSome(effects) ? { effects } : {}),
+    ...(hasSome(packages) ? { packages } : {}),
+    ...(hasSome(palette) ? { palette } : {}),
   };
 }
 
@@ -64,6 +80,11 @@ export function definitionsIn(owner: JsonObject): Definitions {
       icons: Object.fromEntries(entriesOf(owner.icons).filter(isIcon)),
       datasets: Object.fromEntries(entriesOf(owner.datasets).filter(isDataset)),
       bodies: Object.fromEntries(entriesOf(owner.bodies).filter(isBody)),
+      values: Object.fromEntries(entriesOf(owner.values).filter(isValue)),
+      templates: Object.fromEntries(entriesOf(owner.templates).filter(isTemplate)),
+      transitions: Object.fromEntries(entriesOf(Array.isArray(owner.transitions) ? owner[STATE_TRANSITIONS] : owner.transitions).filter(isTransition)),
+      effects: Object.fromEntries(entriesOf(owner.effects).filter(isEffect)),
+      packages: Object.fromEntries(entriesOf(owner.packages).filter(isPackage)),
     }),
   };
 }
@@ -88,7 +109,8 @@ export function formatOf(diagram: JsonObject, shared?: Definitions): number {
 export const inOrder = (styles: Definitions['styles']): [string, StyleRule][] =>
   Object.entries(styles).sort(([a, { order: x }], [b, { order: y }]) => x - y || (a < b ? -1 : 1));
 
-export const isEmpty = (definitions: Definitions): boolean => ALL_DEFINITION_KEYS.every((key) => Object.keys(definitions[key] ?? {}).length === 0);
+export const isEmpty = (definitions: Definitions): boolean =>
+  ALL_DEFINITION_KEYS.every((key) => Object.keys(definitions[key] ?? {}).length === 0) && Object.keys(definitions.palette ?? {}).length === 0;
 
 /** Both levels in one: a name of the page replaces the shared one whole, and the shared styles go before those of the page. */
 export function joinDefinitions(shared: Definitions, page: Definitions): Definitions {
@@ -96,10 +118,23 @@ export function joinDefinitions(shared: Definitions, page: Definitions): Definit
   const format = shared.format === undefined ? {} : { format: shared.format };
   if (isEmpty(shared)) return shared.format === undefined ? page : { ...page, ...format };
   const rules = [...inOrder(shared.styles).filter(([selector]) => !Object.hasOwn(page.styles, selector)), ...inOrder(page.styles)];
+  const palette = shared.palette || page.palette ? { ...shared.palette, ...page.palette } : undefined;
   return {
     colors: { ...shared.colors, ...page.colors },
     styles: Object.fromEntries(rules.map(([selector, rule], i) => [selector, { ...rule, order: i + 1 }])),
-    ...present({ motions: { ...shared.motions, ...page.motions }, packets: { ...shared.packets, ...page.packets }, icons: { ...shared.icons, ...page.icons }, datasets: { ...shared.datasets, ...page.datasets }, bodies: { ...shared.bodies, ...page.bodies } }),
+    ...present({
+      motions: { ...shared.motions, ...page.motions },
+      packets: { ...shared.packets, ...page.packets },
+      icons: { ...shared.icons, ...page.icons },
+      datasets: { ...shared.datasets, ...page.datasets },
+      bodies: { ...shared.bodies, ...page.bodies },
+      values: { ...shared.values, ...page.values },
+      templates: { ...shared.templates, ...page.templates },
+      transitions: { ...shared.transitions, ...page.transitions },
+      effects: { ...shared.effects, ...page.effects },
+      packages: { ...shared.packages, ...page.packages },
+      ...(palette === undefined ? {} : { palette }),
+    }),
     ...format,
   };
 }

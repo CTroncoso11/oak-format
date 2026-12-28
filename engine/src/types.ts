@@ -22,6 +22,7 @@ import { ChartSpecSchema } from './specs/chart.js';
 import { ClassSpecSchema } from './specs/class.js';
 import { BoxDataShape } from './specs/data.js';
 import { ErSpecSchema } from './specs/er.js';
+import { AsShape, TransitionsShape } from './specs/four.js';
 import { GitGraphSpecSchema } from './specs/gitgraph.js';
 import { MindmapSpecSchema } from './specs/mindmap.js';
 import { SankeySpecSchema } from './specs/sankey.js';
@@ -60,6 +61,7 @@ export const FlowNodeSchema = z
     sub: z.string().optional(),
     icon: IconSchema.optional(),
     status: StatusSchema.optional(),
+    ...AsShape,
     ...NodePaintShape,
     ...NodeSizeShape,
     ...StackShape,
@@ -81,6 +83,7 @@ export type FlowLane = z.infer<typeof FlowLaneSchema>;
 
 export const FlowSpecSchema = Base.extend({
   type: z.literal('flow'),
+  ...TransitionsShape,
   nodes: z.array(FlowNodeSchema).default([]),
   edges: z.array(EdgeSchema),
   lanes: z.array(FlowLaneSchema).optional(),
@@ -112,6 +115,7 @@ export const ArchNodeSchema = z
     /** Where the box comes from in the code: a repo path (`src/render`) or a package (`npm:pg`). Set by `discover`. */
     source: z.string().optional(),
     ...BoxDataShape,
+    ...AsShape,
     ...NodePaintShape,
     ...NodeSizeShape,
     ...StackShape,
@@ -163,6 +167,7 @@ export type ArchEdge = z.infer<typeof ArchEdgeSchema>;
 
 export const ArchSpecSchema = Base.extend({
   type: z.literal('architecture'),
+  ...TransitionsShape,
   nodes: z.array(ArchNodeSchema).default([]),
   zones: z.array(ArchZoneSchema).default([]),
   edges: z.array(ArchEdgeSchema),
@@ -226,6 +231,7 @@ export type GanttSection = z.infer<typeof GanttSectionSchema>;
 
 export const GanttSpecSchema = Base.extend({
   type: z.literal('gantt'),
+  ...TransitionsShape,
   sections: z.array(GanttSectionSchema),
   today: IsoDate.optional(),
   scale: z.enum(['auto', 'day', 'week', 'month']).default('auto'),

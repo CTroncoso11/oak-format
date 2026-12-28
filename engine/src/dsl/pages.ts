@@ -1,8 +1,10 @@
 import { dslTexts } from '../i18n/dsl.js';
+import { lookTexts } from '../i18n/look.js';
 import { nearHint, type Hint } from './hints.js';
 import { formatOfHead, formatWord, type SourceLine } from './lexer.js';
 import { Out, type Path } from './context.js';
-import { FORMAT_DATA, FORMAT_MAX, FORMAT_STYLES } from '../model/look/rules.js';
+import { FORMAT_DATA, FORMAT_FOUR, FORMAT_MAX, FORMAT_STYLES } from '../model/look/rules.js';
+import { isNameRef } from '../model/look/table.js';
 import { DocParser, parseDocument, writeLines, type DocResult, type Family, type Inherited } from './document.js';
 import { FORMAT_KEYWORD, explainDefinitions, formatIssue, isSharedLine, isTooNew, isWritableFormat, readDefinition, writableDefinitions, writeDefinitions } from './look.js';
 import { isObject, list, type FieldTable, type JsonObject } from './values.js';
@@ -21,6 +23,7 @@ import { declLine, idOf, readDeclTail } from './families/shared.js';
  */
 const DOC: FieldTable = { title: 'str', format: 'num', colors: 'any', styles: 'any', motions: 'any', packets: 'any', icons: 'any', pages: 'any' };
 const DOC_3: FieldTable = { ...DOC, datasets: 'any', bodies: 'any' };
+const DOC_4: FieldTable = { ...DOC_3, values: 'any', templates: 'any', transitions: 'any', effects: 'any', packages: 'any' };
 const PAGE: FieldTable = { name: 'str', file: 'str', diagram: 'any' };
 
 export const isPagesHead = (roots: SourceLine[]): boolean => {
@@ -29,6 +32,29 @@ export const isPagesHead = (roots: SourceLine[]): boolean => {
 };
 
 export const isPagesData = (data: unknown): data is Record<string, unknown> => isObject(data) && data.type === 'pages';
+
+const isPageTransitionLine = (line: SourceLine): boolean => {
+  const [word, pages, name] = line.tokens;
+  if (word?.kind !== 'word' || word.value !== 'transition' || pages?.kind !== 'word' || pages.value !== 'pages') return false;
+  return !(name !== undefined && /^\d+(?:\.\d+)?(?:ms|s)$/.test(name.value));
+};
+
+function readPageTransition(doc: DocParser, line: SourceLine, format: number): void {
+  doc.consume(line);
+  const t = line.tokens;
+  const name = idOf(t[2]);
+  if (name === undefined || !isNameRef(name) || t.length > 3) {
+    doc.error(line, lookTexts().badName(name ?? ''), t[3] ?? t[2] ?? t[0]);
+    return;
+  }
+  if (format < FORMAT_FOUR) {
+    doc.error(line, lookTexts().needsFormat(FORMAT_FOUR), t[0]);
+    return;
+  }
+  doc.data.pageTransition = name;
+  doc.mark(['pageTransition'], line, t[2]);
+  if (line.children[0]) doc.error(line.children[0], dslTexts().look.withChildren);
+}
 
 function readPage(doc: DocParser, line: SourceLine, families: Record<string, Family>, subs: Map<number, DocResult>, inherited: Inherited): void {
   doc.consume(line);
@@ -75,7 +101,7 @@ export function parsePagesDocument(roots: SourceLine[], families: Record<string,
     doc.consume(head);
     doc.mark([], head);
     doc.mark(['type'], head, head.tokens[0]);
-    readDeclTail(doc, head, 1, doc.data, [], 'title', doc.hasData ? DOC_3 : DOC, dslTexts().what.document);
+    readDeclTail(doc, head, 1, doc.data, [], 'title', doc.hasFour ? DOC_4 : doc.hasData ? DOC_3 : DOC, dslTexts().what.document);
     const { format } = doc.data;
     const issue = format === undefined ? undefined : formatIssue(format);
     if (issue !== undefined) {
@@ -90,7 +116,12 @@ export function parsePagesDocument(roots: SourceLine[], families: Record<string,
     const inherited: Inherited = format === undefined ? {} : { format: known };
     let inPages = false;
     for (const line of [...head.children, ...roots.slice(1)]) {
-      if (format === undefined || !isSharedLine(line, known)) {
+      if (isPageTransitionLine(line)) {
+        if (inPages) {
+          doc.consume(line);
+          doc.error(line, dslTexts().look.afterPage, line.tokens[0]);
+        } else readPageTransition(doc, line, typeof format === 'number' ? format : 1);
+      } else if (format === undefined || !isSharedLine(line, known)) {
         inPages = true;
         readPage(doc, line, families, subs, inherited);
       } else if (inPages) {
@@ -121,7 +152,8 @@ export function writePagesDocument(data: Record<string, unknown>, families: Reco
   const inherited: Inherited = isWritableFormat(data.format) ? { format: data.format } : {};
   const level = inherited.format ?? 1;
   const definitions = writableDefinitions(data, level);
-  out.line(0, declLine(['pages'], data.title, data, level >= FORMAT_DATA ? DOC_3 : DOC, { labelKey: 'title', skip: ['type', ...Object.keys(definitions), ...(pages ? ['pages'] : [])] }));
+  out.line(0, declLine(['pages'], data.title, data, level >= FORMAT_FOUR ? DOC_4 : level >= FORMAT_DATA ? DOC_3 : DOC, { labelKey: 'title', skip: ['type', 'pageTransition', ...Object.keys(definitions), ...(pages ? ['pages'] : [])] }));
+  if (typeof data.pageTransition === 'string' && isNameRef(data.pageTransition)) out.line(0, 'transition', 'pages', formatWord(data.pageTransition));
   writeDefinitions(out, definitions);
   for (const page of pages ?? []) {
     const { diagram, ...rest } = page;

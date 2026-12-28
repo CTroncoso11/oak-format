@@ -16,18 +16,28 @@ export interface Row {
   start: number;
 }
 
-/** The lines of the diagram that has the caret, without the one that is being written. */
-export function rowsOf(text: string, spot: Spot): Row[] {
+/** The lines of the diagram that has the caret. */
+export function allRowsOf(text: string, { env }: Spot): Row[] {
   const starts = [0];
   for (let at = text.indexOf('\n'); at >= 0; at = text.indexOf('\n', at + 1)) starts.push(at + 1);
   return outlineOf(text)
-    .filter(({ env }) => env.page === spot.env?.page)
-    .map((visit) => ({ visit, start: starts[visit.line.no - 1] ?? 0 }))
-    .filter(({ start }) => start !== spot.start);
+    .filter((visit) => visit.env.page === env?.page)
+    .map((visit) => ({ visit, start: starts[visit.line.no - 1] ?? 0 }));
 }
+
+/** The same without the one that is being written. */
+export const rowsOf = (text: string, spot: Spot): Row[] => allRowsOf(text, spot).filter(({ start }) => start !== spot.start);
 
 const NAMED: readonly LineKind[] = ['box', 'zone', 'entity', 'class', 'participant'];
 const KIND_WORDS = ['zone', 'lane', 'entity', 'class', 'namespace', ...PARTICIPANT_KINDS];
+
+const isKind = (word: string, type: string): boolean => KIND_WORDS.includes(word) || boxWords(type).includes(word);
+
+/** The place of the name of a new thing, also of one that the diagram does not have yet. */
+export function idAt({ visit: { line } }: Row, type: string): number {
+  const [first, second] = line.tokens;
+  return first && second?.kind === 'word' && isKind(first.value, type) ? 1 : 0;
+}
 
 /** The place of the name among the words of a line that makes something. */
 export function nameAt({ visit }: Row, { type }: Facts, names: ReadonlySet<string>): number {
@@ -38,7 +48,7 @@ export function nameAt({ visit }: Row, { type }: Facts, names: ReadonlySet<strin
     return tokens[at]?.kind !== 'punct' && names.has(word);
   };
   const first = tokens[0]?.value ?? '';
-  return (KIND_WORDS.includes(first) || boxWords(type).includes(first)) && isName(1) ? 1 : isName(0) ? 0 : -1;
+  return isKind(first, type) && isName(1) ? 1 : isName(0) ? 0 : -1;
 }
 
 export interface ArrowRow {

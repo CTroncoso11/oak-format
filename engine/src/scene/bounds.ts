@@ -2,6 +2,7 @@ import type { MotionBox } from '../motion/types.js';
 import { unionBox } from '../render/chart-common.js';
 import { effectsRoom } from '../render/effects.js';
 import { boxAround, center, grown, type Box } from '../render/geometry.js';
+import { BLUR_REACH } from '../render/shadow.js';
 import { rotatedBounds } from '../geometry-rotation.js';
 import { stillOf } from './keys.js';
 import { packetBox } from './packet.js';
@@ -45,7 +46,8 @@ function grownRoom(cast: Box, c: ScenePoint, span: (property: SceneProperty, usu
   return unionBox(scaled.filter(({ width }) => width >= 0)) ?? cast;
 }
 
-function boxRoom(piece: ScenePiece, rangeOf: RangeOf): Box {
+/** `around`: what goes with it on each side of its body, as its rings. */
+function boxRoom(piece: ScenePiece, rangeOf: RangeOf, around = 0): Box {
   const { rest, box } = piece;
   const span = (property: SceneProperty, usual: number): Range => {
     const still = stillOf(rest, property);
@@ -53,7 +55,8 @@ function boxRoom(piece: ScenePiece, rangeOf: RangeOf): Box {
   };
   const turn = fixedTurn(piece);
   const [turnFrom, turnTo] = span('rotate', 0);
-  const body = grown(turnedRoom(box, [turn + turnFrom, turn + turnTo]), span('weight', 0)[1] / 2);
+  const soft = Math.max(span('blur', 0)[1], span('glow', 0)[1]) * BLUR_REACH;
+  const body = grown(turnedRoom(box, [turn + turnFrom, turn + turnTo]), span('weight', 0)[1] / 2 + Math.max(soft, around));
   const [left, right] = span('shadowX', 0);
   const [up, down] = span('shadowY', 0);
   const [, blur] = span('shadowBlur', 0);
@@ -89,9 +92,9 @@ function packetRooms(travels: readonly (SceneTrip | SceneCargo)[]): Box[] {
 }
 
 /** The box of a piece with the tags on it, which go with it wherever it goes. */
-function taggedRoom(piece: ScenePiece, rangeOf: RangeOf, tags: Box): Box {
+function taggedRoom(piece: ScenePiece, rangeOf: RangeOf, tags: Box, around: number): Box {
   const { box } = piece;
-  const room = boxRoom(piece, rangeOf);
+  const room = boxRoom(piece, rangeOf, around);
   const size = Math.max(1, ...(['scale', 'scaleX', 'scaleY'] as const).map((side) => rangeOf(side)?.[1] ?? 1));
   const out = [box.x - tags.x, tags.x + tags.width - box.x - box.width, tags.y + tags.height - box.y - box.height].map((side) => Math.max(0, side) * size);
   // While it turns, they can be at any side.
@@ -101,12 +104,12 @@ function taggedRoom(piece: ScenePiece, rangeOf: RangeOf, tags: Box): Box {
 }
 
 /** The same frame when nothing goes out of it. */
-export function boundsOf(frame: MotionBox, moving: readonly (readonly [ScenePiece, RangeOf])[], travels: readonly (SceneTrip | SceneCargo)[], others: readonly MotionBox[] = [], tags: ReadonlyMap<number, Box> = new Map()): MotionBox {
-  const roomOf = (piece: ScenePiece, rangeOf: RangeOf): Box => {
+export function boundsOf(frame: MotionBox, moving: readonly (readonly [ScenePiece, RangeOf, number])[], travels: readonly (SceneTrip | SceneCargo)[], others: readonly MotionBox[] = [], tags: ReadonlyMap<number, Box> = new Map()): MotionBox {
+  const roomOf = (piece: ScenePiece, rangeOf: RangeOf, around: number): Box => {
     const own = tags.get(piece.index);
-    return own ? taggedRoom(piece, rangeOf, own) : boxRoom(piece, rangeOf);
+    return own ? taggedRoom(piece, rangeOf, own, around) : boxRoom(piece, rangeOf, around);
   };
-  const boxes = moving.flatMap(([piece, rangeOf]) => (piece.line ? lineRoom(piece, rangeOf) : isDrawn(piece) ? [roomOf(piece, rangeOf)] : []));
+  const boxes = moving.flatMap(([piece, rangeOf, around]) => (piece.line ? lineRoom(piece, rangeOf) : isDrawn(piece) ? [roomOf(piece, rangeOf, around)] : []));
   const whole = unionBox([frame, ...boxes, ...packetRooms(travels), ...others, ...tags.values()]);
   if (!whole) return frame;
   const { x, y, width, height } = frame;

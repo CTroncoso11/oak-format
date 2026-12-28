@@ -1,5 +1,6 @@
 import { gradientStart } from '../render/body-paint.js';
 import { GRADIENT_ID, fillInk, gradientInk, type Ink } from '../render/gradient.js';
+import { inTheme, type Tones } from '../render/palette.js';
 import { INK_HEX, inkColor } from '../render/text-style.js';
 import { attributeOf, classesOf, type MarkupElement } from '../motion/markup.js';
 import { isHexColor, isSeeThrough } from '../specs/color.js';
@@ -30,6 +31,7 @@ export class Ground {
     private readonly group: MarkupElement,
     { fill }: BodyParts,
     type: string | undefined,
+    private readonly tones: Tones,
   ) {
     const follows = !piece.band && !piece.fixedInk;
     this.withColor = follows && type !== 'er' && type !== 'class' && !(type === 'sequence' && isCaption(group));
@@ -41,8 +43,22 @@ export class Ground {
     return (fillTo ? this.withGradient : this.withColor) ? inkOver(fill, fillTo) : undefined;
   }
 
+  /** The same in a dark page, where a colour of a palette is another. */
+  inkInDark = (fill: Paint, fillTo: Paint): Ink | undefined => this.ink(this.dark(fill), this.dark(fillTo));
+
+  /** What goes over a background: when it is not the same in a light page and in a dark one, `join` makes one value of both. */
+  inPages(fill: Paint, fillTo: Paint, say: (fill: Paint, fillTo: Paint) => string, join = inTheme): string {
+    const light = say(fill, fillTo);
+    const dark = this.tones.isEmpty ? light : say(this.dark(fill), this.dark(fillTo));
+    return light === dark ? light : join(light, dark);
+  }
+
+  private dark = (color: Paint): Paint => (typeof color === 'string' ? this.tones.darkOf(color) : color);
+
   /** The colour of a text; `ink` is the `textColor` that is seen. */
-  textOf(el: MarkupElement, ink: Paint, fill: Paint, fillTo: Paint): string {
+  textOf = (el: MarkupElement, ink: Paint, fill: Paint, fillTo: Paint): string => this.inPages(fill, fillTo, (...seen) => this.textOver(el, ink, ...seen));
+
+  private textOver(el: MarkupElement, ink: Paint, fill: Paint, fillTo: Paint): string {
     const { look, rest, band } = this.piece;
     const classes = classesOf(el).filter((name) => name !== 'oak-bf');
     const isFixed = FIXED_TEXTS.some((name) => classes.includes(name));

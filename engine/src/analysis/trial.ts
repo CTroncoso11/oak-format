@@ -1,7 +1,10 @@
 import type { Span } from '../dsl/context.js';
+import { tokenize } from '../dsl/lexer.js';
+import { definitionWords } from '../dsl/look.js';
+import { FORMAT_MAX } from '../model/look/rules.js';
 import { withoutSuggestion } from '../near.js';
 import { declaredIn, idsIn } from './declared.js';
-import { headOf, holdersOf, lastInside } from './lines.js';
+import { headOf, holdersOf, indentOf, lastInside } from './lines.js';
 import { namesIn, type ReadText } from './reading.js';
 import type { Fix, Problem } from './types.js';
 
@@ -11,6 +14,27 @@ import type { Fix, Problem } from './types.js';
 const STATEMENT_MAX = 60;
 
 const range = (from: number, to: number): number[] => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+
+interface Definition {
+  text: string;
+  numbers: number[];
+}
+
+/** The definitions of a file, each one with all its lines. */
+function definitionsOf(lines: readonly string[]): Definition[] {
+  const words = definitionWords(FORMAT_MAX);
+  return lines.flatMap((raw, at) => {
+    if (indentOf(raw) !== 0 || !words.includes(tokenize(raw).tokens[0]?.value ?? '')) return [];
+    const last = lastInside(lines, at);
+    return [{ text: lines.slice(at, last + 1).join('\n'), numbers: range(at, last) }];
+  });
+}
+
+/** Where a fix takes its new name from. */
+const namedBy = ({ edits }: Fix, definitions: readonly Definition[]): number[] => {
+  const names = edits.flatMap(({ insert }) => insert.match(/[\w-]+/g) ?? []);
+  return definitions.flatMap(({ text, numbers }) => (names.some((name) => text.includes(name)) ? numbers : []));
+};
 
 /** The lines that say what one line means. */
 function around(lines: readonly string[], head: number, line: number): number[] {
@@ -44,6 +68,7 @@ export function trialOf(read: ReadText, guessesIn: (text: string, isWhole: boole
   const { lines, index, isWhole } = read;
   const head = headOf(lines);
   let ids: Set<string> | undefined;
+  let definitions: Definition[] | undefined;
 
   return ({ line, message }, fix, needed) => {
     const at = line - 1;
@@ -52,7 +77,7 @@ export function trialOf(read: ReadText, guessesIn: (text: string, isWhole: boole
     const isInLine = fix.edits.every(({ from, to, insert }) => from >= start && to <= start + raw.length && !insert.includes('\n'));
     if (read.format === 'json' || !isInLine) return true;
 
-    const numbers = around(lines, head, at);
+    const numbers = [...new Set([...around(lines, head, at), ...namedBy(fix, (definitions ??= definitionsOf(lines)))])].sort((a, b) => a - b);
     const place = numbers.indexOf(at);
     const statement = numbers.map((number) => lines[number] ?? '');
     const fixed = [...fix.edits].sort((a, b) => b.from - a.from).reduce((now, { from, to, insert }) => now.slice(0, from - start) + insert + now.slice(to - start), raw);

@@ -34,6 +34,9 @@ export function lookElements(diagram: JsonObject): LookElement[] {
   return out;
 }
 
+/** The pieces that can say a template with `as`: the boxes, and the participants of a sequence. */
+export const boxesIn = (diagram: JsonObject): Omit<LookElement, 'role'>[] => [...lookElements(diagram).filter(({ role }) => role === 'node'), ...itemsAt(diagram, 'participants', [])];
+
 /** The diagrams written inside a pages file, with their path in it; nothing for a file of one diagram. */
 export const inlinePages = (file: JsonObject): { diagram: JsonObject; path: LookElement['path'] }[] =>
   isPagesDoc(file) ? itemsAt(file, 'pages', []).flatMap(({ element: { diagram }, path }) => (isObject(diagram) ? [{ diagram, path: [...path, 'diagram'] }] : [])) : [];

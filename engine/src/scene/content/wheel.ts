@@ -3,6 +3,7 @@ import { esc } from '../../render/pen.js';
 import { measure } from '../../text.js';
 import type { SceneEase } from '../types.js';
 import { fitText, textElement, type TextSlot } from './slots.js';
+import { hundredths } from '../values.js';
 
 /* The digits that turn like those of an old counter. */
 
@@ -13,7 +14,6 @@ const TURNS = 10;
 const SPREAD = 3;
 
 const isDigit = (letter: string): boolean => /^\d$/.test(letter);
-const hundredths = (v: number): number => Math.round(v * 100) / 100 || 0;
 
 export interface Column {
   el: MarkupElement;

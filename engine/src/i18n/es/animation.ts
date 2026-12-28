@@ -52,7 +52,7 @@ export const animationEs = {
     imported: 'Archivo importado, solo lectura: convierte una copia a .oak o JSON para editar su animación.',
   },
   actions: {
-    kinds: { send: 'Enviar', play: 'Animar', set: 'Cambiar', show: 'Mostrar', hide: 'Ocultar', count: 'Contar', write: 'Escribir', camera: 'Cámara', insert: 'Agregar fila', update: 'Cambiar fila', delete: 'Quitar fila', select: 'Marcar filas', data: 'Datos del paquete', value: 'Dato' },
+    kinds: { send: 'Enviar', play: 'Animar', set: 'Cambiar', show: 'Mostrar', hide: 'Ocultar', count: 'Contar', write: 'Escribir', camera: 'Cámara', insert: 'Agregar fila', update: 'Cambiar fila', delete: 'Quitar fila', select: 'Marcar filas', data: 'Datos del paquete', value: 'Dato', run: 'Ejecutar' },
     kindHints: {
       send: 'Un paquete viaja por las conexiones',
       play: 'Una animación se reproduce en un elemento',
@@ -68,6 +68,7 @@ export const animationEs = {
       select: 'Unas filas quedan marcadas hasta el paso siguiente',
       data: 'Un paquete cambia de título y de datos',
       value: 'Un dato del escenario toma otro valor',
+      run: 'Un efecto del archivo se reproduce en un elemento',
     },
     list: (n: number) => `Acciones del paso ${n}`,
     say: {
@@ -80,6 +81,7 @@ export const animationEs = {
       rows: (data: string, row: string) => (row ? `${data} (${row})` : data),
       data: (packet: string, title: string) => (title ? `${packet}: ${title}` : packet),
       value: (name: string, to: string) => `${name}: ${to}`,
+      run: (effect: string, on: string) => `${effect} en ${on}`,
     },
     addTo: (n: number) => `Agregar una acción al paso ${n}`,
     tap: { list: 'Acciones al tocar', add: 'Agregar una acción', moved: (place: string) => `La acción ahora es la ${place}.` },
@@ -110,7 +112,7 @@ export const animationEs = {
     addPiece: 'Agregar un elemento…',
     addStop: 'Seguir hasta…',
     noStop: 'Desde aquí no sale ninguna conexión.',
-    over: { send: 'Viaje (s)', play: 'Cada vez (s)', set: 'Dura (s)', show: 'Dura (s)', hide: 'Dura (s)', count: 'Dura (s)', write: 'Dura (s)', camera: 'Dura (s)', insert: 'Dura (s)', update: 'Dura (s)', delete: 'Dura (s)', select: 'Dura (s)', data: 'Dura (s)', value: 'Dura (s)' },
+    over: { send: 'Viaje (s)', play: 'Cada vez (s)', set: 'Dura (s)', show: 'Dura (s)', hide: 'Dura (s)', count: 'Dura (s)', write: 'Dura (s)', camera: 'Dura (s)', insert: 'Dura (s)', update: 'Dura (s)', delete: 'Dura (s)', select: 'Dura (s)', data: 'Dura (s)', value: 'Dura (s)', run: 'Dura (s)' },
     delay: 'Espera (s)',
     outOfTime: (field: string, min: string, max: string) => `${field}: de ${min} a ${max} s.`,
     count: 'Paquetes',

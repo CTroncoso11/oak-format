@@ -8,7 +8,7 @@ import { readOwnIcon } from '../icons/own-svg.js';
 import { ARROW_MOTIONS, MOTION_PRESETS } from '../kinds.js';
 import { definitionsIn } from '../look/definitions.js';
 import { lookElements } from '../look/elements.js';
-import { issueAt, paintIssues, type LookIssue } from '../look/issues.js';
+import { issueAt, paintIssue, paintIssues, type LookIssue } from '../look/issues.js';
 import { lookOrigins } from '../look/resolve.js';
 import { FORMAT_DATA, togetherProblems } from '../look/rules.js';
 import { takesLook } from '../look/table.js';
@@ -29,13 +29,17 @@ type Path = LookIssue['path'];
 
 /** The names that the styles, the animations and the packets written on `owner` use, and its icons that cannot be drawn. */
 export function definitionIssues(owner: JsonObject, definitions: Definitions): LookIssue[] {
-  const { styles, motions = {}, packets = {}, icons = {} } = definitionsIn(owner);
+  const { styles, motions = {}, packets = {}, icons = {}, transitions = {} } = definitionsIn(owner);
   return [
     ...Object.entries(styles).flatMap(([selector, { motion, carry }]) => [
       ...motionIssues(['styles', selector, 'motion'], motion, definitions, ARROW_MOTIONS),
       ...packetIssues(['styles', selector, 'carry'], carry, definitions),
     ]),
-    ...Object.entries(motions).flatMap(([name, { frames }]) => frames.flatMap((frame, i) => paintIssues(['motions', name, 'frames', i], frame, definitions.colors))),
+    ...Object.entries(motions).flatMap(([name, { frames, burstColor }]) => [
+      ...frames.flatMap((frame, i) => paintIssues(['motions', name, 'frames', i], frame, definitions.colors)),
+      ...(typeof burstColor === 'string' ? issueAt(['motions', name, 'burstColor'], paintIssue('burstColor', burstColor, definitions.colors)) : []),
+    ]),
+    ...Object.entries(transitions).flatMap(([name, { frames }]) => frames.flatMap((frame, i) => paintIssues(['transitions', name, 'frames', i], frame, definitions.colors))),
     ...Object.entries(packets).flatMap(([name, packet]) => [...paintIssues(['packets', name], packet, definitions.colors), ...iconIssues(['packets', name, 'icon'], packet.icon, definitions), ...bodyIssues(['packets', name, 'body'], packet.body, definitions)]),
     ...Object.entries(icons).flatMap(([name, svg]) => {
       const reading = readOwnIcon(svg);

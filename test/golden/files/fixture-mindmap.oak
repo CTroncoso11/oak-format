@@ -1,0 +1,14 @@
+mindmap
+title "Producto"
+layout right
+
+root Producto [icon: layers]
+  Crecimiento [status: prop]
+    SEO
+    "- con guion" [note: "nota corta"]
+    "Referidos, campañas [Q3]" [icon: user, children: []]
+  [tech: gcp.bigquery]
+    ""
+    []
+  root
+  Retención [note: "churn # mensual", status: risk]

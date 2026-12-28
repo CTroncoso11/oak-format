@@ -37,6 +37,12 @@ function withoutClasses(svg: string): string {
   });
 }
 
+/** An icon of the owner can name a clip that its file does not have: some programs then draw nothing. */
+function withoutLostRefs(svg: string): string {
+  const ids = new Set([...svg.matchAll(/\sid="([^"]*)"/g)].map(([, id]) => id));
+  return svg.replace(/\s(?:clip-path|mask|filter)="url\(\s*['"]?#([^)'"]+)['"]?\s*\)"/g, (attr, id: string) => (ids.has(id) ? attr : ''));
+}
+
 function withOwnIds(svg: string, prefix: string): string {
   const used = new Set([...svg.matchAll(/url\(\s*['"]?#([^)'"]+)['"]?\s*\)|href="#([^"]+)"/g)].map(([, url, href]) => url ?? href ?? ''));
   const names = new Map([...used].map((id, i) => [id, `${prefix}-${i}`]));
@@ -80,7 +86,7 @@ export function symbolOf(file: string, prefix: string): { vb: string; body: stri
   if (inside.trim() === '' || !/^[-\d.]+(?:[ ,]+[-\d.]+){3}$/.test(vb.trim())) throw new Error('No drawing or no size');
   /** What Illustrator keeps for itself is not part of the drawing. */
   const drawing = inside.replace(/<foreignObject\b[^>]*requiredExtensions="&ns_ai;"[\s\S]*?<\/foreignObject>|<i:[\s\S]*?<\/i:\w+>|<\/?switch\b[^>]*>|\si:\w+="[^"]*"/g, '');
-  const clean = shorter(withOwnIds(withoutClasses(drawing.replace(/<(title|desc|metadata)\b[^>]*>[\s\S]*?<\/\1>|<(?:title|desc)\s*\/>/g, '')), prefix))
+  const clean = shorter(withOwnIds(withoutLostRefs(withoutClasses(drawing.replace(/<(title|desc|metadata)\b[^>]*>[\s\S]*?<\/\1>|<(?:title|desc)\s*\/>/g, ''))), prefix))
     .replace(/\s(?:data-[\w-]+|xmlns(?::\w+)?|xml:space|version|jetway\w+)="[^"]*"/g, '')
     .replace(/<([\w]+)([^<>]*[^/<>])?><\/\1>/g, '<$1$2/>')
     .replace(/>\s+</g, '><')

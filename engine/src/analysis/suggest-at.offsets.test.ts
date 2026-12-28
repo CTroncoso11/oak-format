@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { DIAGRAM_TYPES } from '../dsl/vocab.js';
 import { langFrom, type Lang } from '../i18n/lang.js';
 import { exampleTexts } from '../test-utils/examples.js';
+import { FOUR_TEXTS } from '../test-utils/four-files.js';
 import { HOSTILE_TEXTS, ODD_TEXTS, PROTOTYPE_NAMES } from '../test-utils/hostile.js';
 import { suggestAt } from './suggest-at.js';
 import type { Suggestions } from './types.js';
@@ -28,7 +29,7 @@ describe('suggestAt at every offset of the examples', () => {
   ])('never throws, and says where each thing goes: %s, one of each %i', (lang, step) => {
     langFrom(() => lang);
     const wrong: string[] = [];
-    for (const [name, text] of exampleTexts())
+    for (const [name, text] of [...exampleTexts(), ...FOUR_TEXTS])
       for (let offset = 0; offset <= text.length; offset += step) {
         const found = suggestAt(text, offset);
         const what = found && wrongWith(text, offset, found);
@@ -38,8 +39,8 @@ describe('suggestAt at every offset of the examples', () => {
   }, 60_000);
 
   it('never throws with odd words, nor while a file is being written', () => {
-    const texts = [...HOSTILE_TEXTS, ...ODD_TEXTS, ...PROTOTYPE_NAMES].flatMap((word) => [word, `${word}\n${word}`, `${word} "${word}"\n  ${word} `, ...DIAGRAM_TYPES.map((type) => `${type} format 3\ndataset ${word} "x"\n  columns ${word} text\n${word} "${word}" [${word}: ${word}, icon: ${word}, data: ${word}]\n${word} -> ${word}\nupdate ${word} [${word}: `)]);
-    for (const [, text] of exampleTexts()) for (let end = 0; end <= text.length; end += 97) texts.push(text.slice(0, end));
+    const texts = [...HOSTILE_TEXTS, ...ODD_TEXTS, ...PROTOTYPE_NAMES].flatMap((word) => [word, `${word}\n${word}`, `${word} "${word}"\n  ${word} `, ...DIAGRAM_TYPES.map((type) => `${type} format 4\npackage acme/${word} 1\n  value ${word} "x"\n  template ${word} [${word}: 1]\ntemplate ${word} [as: ${word}]\neffect ${word} target\n  set ${word}\n${word} "{{${word}}}" [as: ${word}, class: ${word}]\nrun ${word} on `), ...DIAGRAM_TYPES.map((type) => `${type} format 3\ndataset ${word} "x"\n  columns ${word} text\n${word} "${word}" [${word}: ${word}, icon: ${word}, data: ${word}]\n${word} -> ${word}\nupdate ${word} [${word}: `)]);
+    for (const [, text] of [...exampleTexts(), ...FOUR_TEXTS]) for (let end = 0; end <= text.length; end += 97) texts.push(text.slice(0, end));
     for (const text of texts) {
       expect(() => suggestAt(text, text.length)).not.toThrow();
       expect(() => suggestAt(text, text.lastIndexOf('\n') + 1)).not.toThrow();
@@ -50,8 +51,8 @@ describe('suggestAt at every offset of the examples', () => {
   it.each<Lang>(['es', 'en'])('explains every word of the language that it offers: %s', (lang) => {
     langFrom(() => lang);
     const bare = new Set<string>();
-    for (const [, text] of exampleTexts())
-      for (const place of ['', '  ', 'x "X" [', 'a -> b [', 'shape s rect "S" [', 'set a [']) {
+    for (const [, text] of [...exampleTexts(), ...FOUR_TEXTS])
+      for (const place of ['', '  ', 'package a/b 1 [', 'package a/b 1 [license: ', 'package a/b 1\n  ', 'package a/b 1\n  palette ', 'motion m 1s [', 'motion m 1s [burstFigure: ', 'template t [', 'style .z [', 'x "X" [', 'a -> b [', 'shape s rect "S" [', 'set a [']) {
         const now = `${text}\n${place}`;
         for (const { label, help, picture } of suggestAt(now, now.length)?.items ?? []) if (help === label && picture.kind === 'glyph') bare.add(label);
       }

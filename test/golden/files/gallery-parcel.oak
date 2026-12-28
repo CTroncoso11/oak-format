@@ -1,0 +1,67 @@
+architecture right format 3
+title "From the click to your door"
+legend off
+
+color brand "#c33c00"
+color paper "#fff6ef"
+color peach "#ffdcc7"
+color ready "#2f7d4f"
+color mint "#e4f3e9"
+color carton "#a8703a"
+
+style node [radius: 14, shadow: soft, shadowColor: brand, shadowY: 8, shadowBlur: 20, shadowOpacity: 0.16]
+style edge [weight: 1.8, headSize: 1.2]
+style .centre [fill: paper, fillTo: peach, fillAngle: 120, stroke: brand, weight: 2]
+style .outside [stroke: gray, dash: [6, 4], shadow: none]
+style .road [color: brand, weight: 3]
+style .news [color: gray, dash: [2, 5], carry: news, every: 1600ms, speed: slow]
+
+motion beat 500ms
+  at 0% [scale: 1]
+  at 40% [scale: 1.08, ease: back]
+  at 100% [scale: 1, ease: out]
+
+packet order "Order" [color: brand, shape: pill, size: 18, trail]
+packet charge [icon: payment, color: brand, size: 26]
+packet receipt "Paid" [color: ready, shape: pill, size: 18]
+packet box [icon: own:box, color: carton, shape: square, size: 28]
+packet news [color: gray, size: 8]
+
+icon box "<svg viewBox='0 0 24 24'><g fill='none' stroke='currentColor' stroke-width='1.8' stroke-linejoin='round'><path d='M12 3l8 4v10l-8 4-8-4V7z'/><path d='M4 7l8 4 8-4M12 11v10'/></g></svg>"
+icon truck "<svg viewBox='0 0 24 24'><g fill='none' stroke='currentColor' stroke-width='1.8' stroke-linejoin='round'><path d='M2 6h12v11H2z'/><path d='M14 10h4l4 4v3h-8z'/><circle cx='7' cy='18' r='2'/><circle cx='18' cy='18' r='2'/></g></svg>"
+
+client "Client" [tech: mobile, stereotype: "app"] @ 0,104
+shop "Shop" [tech: nestjs, stereotype: "service", lines: ["cart · total"], class: centre] @ 280,90
+bank "Bank" [icon: lock, stereotype: "external", class: outside] @ 580,0
+orders "Orders" [tech: postgres, stereotype: "database"] @ 580,104
+store "Warehouse" [icon: store, stereotype: "service", lines: ["picks · packs"]] @ 880,90
+courier "Courier" [icon: own:truck, stereotype: "truck"] @ 880,270
+home "Your home" [icon: user, stereotype: "destination"] @ 430,270
+
+client -> shop : buys [class: road]
+shop -> bank : charges
+shop -> orders : saves
+shop -> store : prepares [class: road, via: [456 196, 806 196, 806 141], exit: bottom, enter: left]
+orders -> store : changes [class: news]
+store -> courier : loads [class: road]
+courier -> home : delivers [class: road]
+
+animate scene loop
+  step : "The client buys" hold 2200ms
+    send order client -> shop [over: 1200ms]
+      play beat on shop
+  step : "The bank charges and gives a receipt"
+    send charge shop -> bank
+      set bank [fill: mint, stroke: ready, over: 300ms]
+      send receipt bank -> shop [delay: 300ms]
+        set shop -> bank [color: ready, weight: 3, over: 300ms]
+        play beat on shop
+  step : "It is saved and prepared at the same time"
+    send order shop -> orders
+      set orders [fill: mint, over: 300ms]
+    send order shop -> store [over: 1200ms]
+      play beat on store [times: 2]
+  step : "Three boxes leave" hold 4s
+    send box store -> courier -> home [count: 3, every: 400ms, over: 2s, ease: linear]
+      play beat on home
+      set home [fill: mint, stroke: ready, shadowColor: ready, over: 400ms, ease: out]

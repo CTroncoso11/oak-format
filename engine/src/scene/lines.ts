@@ -126,7 +126,7 @@ function takeHead(sheet: Sheet, piece: ScenePiece, shared: string, head: MarkupE
   const own = ownHead(sheet, piece, head, weight !== undefined);
   if (!own) return undefined;
   const { rest } = piece;
-  const seen = (tone: SceneValue | undefined): string => (piece.role === 'arrow' ? shapeColor(piece, tone) : String(tone));
+  const seen = (tone: SceneValue | undefined): string => (piece.role === 'arrow' ? shapeColor(sheet, piece, tone) : String(tone));
   const painted = pointsBetween([color, weight], [rest.color, rest.weight], ([tone, width]) => (tone === rest.color && width === rest.weight ? own.color : seen(tone)));
   sheet.play([own.el], painted, declares('color'));
   if (weight) {

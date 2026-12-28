@@ -1,0 +1,77 @@
+architecture right format 4
+title "Incident response {{run}}"
+lead "The monitor sees the risk, the alert effect finds the person on call and the traffic moves to the replica."
+legend off
+
+value run "42"
+value service "Orders"
+
+color alert "#b4232f"
+color calm "#2f7d4f"
+color paper "#fff8f2"
+color mint "#e4f3e9"
+color blush "#fbe3e6"
+
+style node [fill: paper, stroke: gray, radius: 12, shadow: soft]
+style .healthy [fill: mint, stroke: calm, weight: 2.2]
+style .watch [fill: blush, stroke: alert, weight: 2.2]
+style .standby [line: dashed, stroke: gray]
+style .link [color: gray, weight: 1.8]
+
+transition drop 500ms
+  at 0% [y: -40, opacity: 0, glow: 8]
+  at 100% [y: 0, opacity: 1, glow: 0]
+
+transition slide 440ms
+  at 0% [x: -40, opacity: 0, blur: 4]
+  at 100% [x: 0, opacity: 1, blur: 0]
+
+motion pulse 800ms [burst: 12, burstColor: alert, burstFigure: star, ripple: 3, shine]
+  at 0% [scale: 1, glow: 0]
+  at 40% [scale: 1.08, glow: 18]
+  at 100% [scale: 1, glow: 0]
+
+motion breathe 1400ms [ripple: 2, shine]
+  at 0% [scale: 1]
+  at 50% [scale: 1.04]
+  at 100% [scale: 1]
+
+effect alert target
+  play pulse on target [times: 2]
+    set target [stroke: alert, glow: 8]
+
+effect calm-down target
+  play breathe on target [times: 1]
+    set target [stroke: calm, glow: 4]
+
+packet signal "signal" [color: alert, shape: pill, size: 18]
+packet ok "ok" [color: calm, shape: pill, size: 18]
+
+web "Web" [tech: react]
+api "API {{service}}" [tech: nestjs]
+primary "Primary DB" [tech: postgres, class: healthy]
+replica "Replica DB" [tech: postgres, class: standby]
+monitor "Monitor" [tech: grafana]
+oncall "On call" [icon: user]
+
+web -> api -> primary : reads [class: link]
+api -> replica : failover [class: link]
+api -> monitor : metrics [class: link]
+monitor -> oncall : page [class: link]
+oncall -> replica : promotes [class: link]
+
+animate scene loop
+  step : "The primary stops answering"
+    set primary [fill: blush, stroke: alert, over: 300ms]
+      run alert on primary
+    hide api -> primary [with: drop]
+  step : "The monitor calls the person on call"
+    send signal api -> monitor -> oncall [over: 1200ms]
+      run alert on oncall
+  step : "Traffic moves to the replica" hold 2400ms
+    show api -> replica [with: slide]
+    set replica [fill: mint, stroke: calm, line: solid, over: 400ms]
+      run calm-down on replica
+    set primary [opacity: 0.5, over: 400ms]
+  step : "Everything is calm"
+    set api -> replica [color: calm, weight: 2.6, over: 400ms]

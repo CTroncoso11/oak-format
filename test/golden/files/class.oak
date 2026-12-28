@@ -1,0 +1,69 @@
+class down
+title "Price calculation per store"
+kicker "06 · Domain model"
+lead "The PriceList aggregate holds list and promo prices. Rules are injected through an interface; storage stays out of the domain."
+lang en
+
+class PriceService "PriceService" [stereotype: service, status: exist]
+  - rules: PriceRule[]
+  + currentPrice(sku: Sku, store: int): Money
+  + publish(list: PriceList): void
+class PriceList [stereotype: "aggregate root"]
+  - id: UUID
+  - store: int
+  - currency: Currency
+  + add(price: Price): void
+  + current(sku: Sku): Price
+class Price [stereotype: abstract]
+  attr "# amount: Money"
+  attr "# validity: Period"
+  + isValidOn(date: Date): boolean
+  + compute(): Money*
+class ListPrice
+  - source: String
+  + compute(): Money
+class PromoPrice [status: prop]
+  - discount: Percent
+  - limit: int
+  + compute(): Money
+  + from(base: Price): PromoPrice$
+class PriceRule [stereotype: interface]
+  + apply(amount: Money): Money
+class RoundingRule
+  - multiple: int
+  + apply(amount: Money): Money
+class Currency [stereotype: enum]
+  USD
+  EUR
+  GBP
+class Category "Category"
+  - id: int
+  - name: String
+  + path(): String
+class Product
+  - sku: Sku
+  - description: String
+  ~ soldByWeight: boolean
+  + isSoldByWeight(): boolean
+class PriceRepository [stereotype: interface]
+  + save(list: PriceList): void
+  + find(store: int): PriceList
+class SqlPriceRepository [status: risk]
+  - pool: Pool
+  + save(list: PriceList): void
+  + find(store: int): PriceList
+namespace ns_catalog "domain.catalog" [classes: [Category, Product]]
+namespace ns_prices "domain.prices" [classes: [PriceList, Price, ListPrice, PromoPrice, PriceRule, RoundingRule, Currency]]
+namespace ns_infra "infrastructure" [classes: [SqlPriceRepository]]
+
+PriceList "1" *-- "1..*" Price : contains
+ListPrice --|> Price
+PromoPrice --|> Price
+RoundingRule ..|> PriceRule
+PriceList --> "1" Currency
+Price "*" --> "1" Product : applies to
+Category "0..1" o-- "*" Product
+PriceService ..> PriceRule : uses
+PriceService ..> PriceRepository
+PriceService ..> PriceList : publishes
+SqlPriceRepository ..|> PriceRepository

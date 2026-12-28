@@ -1,9 +1,12 @@
 import { formatWord } from '../../dsl/lexer.js';
-import { isArrowTok } from '../../dsl/context.js';
+import { isArrowTok, isPunct } from '../../dsl/context.js';
 import { suggestTexts } from '../../i18n/suggest.js';
+import { isGraphKind } from '../../model/graph-keys.js';
+import { FORMAT_FOUR } from '../../model/look/rules.js';
 import { isText, next, tail, type Ctx } from './ctx.js';
 import { joinedTo, linksIn, titleOf, type Facts, type Link } from './facts.js';
 import { glyph, around, type Option } from './option.js';
+import { ownOf } from './own.js';
 import { endOptions, pieceOptions } from './values.js';
 
 type Help = Readonly<Record<string, string>>;
@@ -44,14 +47,15 @@ export function joinedOptions(facts: Facts, from: string): Option[] {
   return own.length > 0 ? own : pieces;
 }
 
-/** After `a -> b`. */
-function afterEnds(ctx: Ctx): Option[] {
+/** After `a -> b`: from format 4 on, the connections go on in the same line. */
+function afterEnds(ctx: Ctx, arrow: string): Option[] {
   const { amount, lineText, brackets } = suggestTexts();
   if (ctx.spot.raw.slice(ctx.spot.col).trim() !== '') return [];
   if (ctx.facts.type === 'sankey') return [{ label: ': 10', help: amount, picture: glyph('data') }];
   return [
     { label: ':', insert: ': ', help: lineText, picture: glyph('text') },
     { ...around('[ ]', '[', ']', brackets, glyph('key')), more: true },
+    ...(hasChains(ctx.facts) ? [next({ label: arrow, help: ownOf(arrowsOf(ctx.facts.type), arrow) ?? '', picture: glyph('arrow') })] : []),
   ];
 }
 
@@ -63,15 +67,24 @@ function flowOptions(facts: Facts, from: string): Option[] {
   return targetOptions(facts, from).filter(({ label }) => !before.has(label)).map(({ label, insert = label, ...option }) => ({ ...option, label, insert: `${insert} : 10`, word: insert }));
 }
 
+const hasChains = ({ type, format }: Facts): boolean => format >= FORMAT_FOUR && isGraphKind(type);
+
+/** The arrow that the caret goes on from: the last one before the text of the line. */
+function arrowAt({ done, facts }: Ctx): number {
+  if (!hasChains(facts)) return done.findIndex((tok) => isArrowTok(tok));
+  const text = done.findIndex((tok) => isPunct(tok, ':') || isPunct(tok, '['));
+  return (text < 0 ? done : done.slice(0, text)).reduce((last, tok, i) => (isArrowTok(tok) ? i : last), -1);
+}
+
 /** The places of a connection: `a -> b : text`. */
 export function edgePlaces(ctx: Ctx): Option[] {
   const { done, facts } = ctx;
-  const arrow = done.findIndex((tok) => isArrowTok(tok));
-  const [from] = done;
-  if (!from || arrow < 1) return [];
+  const arrow = arrowAt(ctx);
+  const from = done.slice(0, Math.max(arrow, 0)).filter((tok) => !isText(tok)).at(-1);
+  if (!from) return [];
   const isCard = facts.type === 'class' && isText(done[arrow + 1]);
   const end = arrow + (isCard ? 2 : 1);
   if (done.length === end) return facts.type === 'sankey' ? flowOptions(facts, from.value) : targetOptions(facts, from.value);
-  if (done.length === end + 1) return afterEnds(ctx);
+  if (done.length === end + 1) return afterEnds(ctx, done[arrow]?.value ?? '');
   return done.length === end + 3 && isText(done[end + 2]) ? tail(ctx) : [];
 }

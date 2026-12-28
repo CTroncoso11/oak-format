@@ -1,0 +1,118 @@
+sequence format 3
+title "Un pedido con lo que lleva cada mensaje"
+lead "Cada mensaje dice qué formato lleva y se puede abrir. El paquete sigue el orden de la conversación."
+legend off
+
+color listo "#2f7d4f"
+color menta "#e4f3e9"
+color marca "#c33c00"
+color rojo "#b23a48"
+color rosa "#fbe3e6"
+
+motion latido 500ms
+  at 0% [scale: 1]
+  at 40% [scale: 1.08, ease: back]
+  at 100% [scale: 1, ease: out]
+
+packet pedido "Pedido" [color: marca, shape: pill, size: 18, trail]
+packet sql [color: gray, size: 12]
+packet cobro "Cobro" [color: marca, shape: pill, size: 18]
+packet recibo "Pagado" [color: listo, shape: pill, size: 18]
+packet rechazo "402" [color: rojo, shape: pill, size: 18]
+
+actor cliente "Cliente"
+service api "API"
+database base "Pedidos"
+external banco "Banco"
+
+cliente -> api : POST /pedidos [body: pedido, activate]
+api -> base : INSERT [body: guardar]
+api -> api : valida el total
+note over api, banco : El cobro viaja en XML
+alt "tarjeta con fondos"
+  api -> banco : POST /cobros [body: cobro, activate]
+  banco --> api : 200 [body: aprobado, deactivate]
+  api -> base : UPDATE [body: marcar]
+  api --> cliente : 201 [body: creado, deactivate]
+else "sin fondos"
+  banco --> api : 402 [body: rechazado, status: risk]
+end
+
+body pedido json [type: "application/json", title: "Pedido"] """
+{
+  "producto": "Zapatillas",
+  "total": 45990,
+  "token": "tok_9f2"
+}
+"""
+
+body guardar sql """
+INSERT INTO pedidos (id, producto, total, estado)
+VALUES (1042, 'Zapatillas', 45990, 'pendiente')
+"""
+
+body cobro xml [type: "application/xml"] """
+<?xml version="1.0" encoding="UTF-8"?>
+<cobro>
+  <pedido>1042</pedido>
+  <monto>45990</monto>
+  <moneda>CLP</moneda>
+</cobro>
+"""
+
+body aprobado xml """
+<respuesta>
+  <autorizacion>A-7781</autorizacion>
+  <estado>aprobado</estado>
+</respuesta>
+"""
+
+body marcar sql """
+UPDATE pedidos
+SET estado = 'pagado', autorizacion = 'A-7781'
+WHERE id = 1042
+"""
+
+body creado json """
+{
+  "id": 1042,
+  "estado": "pagado"
+}
+"""
+
+body rechazado xml """
+<respuesta>
+  <estado>rechazado</estado>
+</respuesta>
+"""
+
+animate scene loop
+  step : "El cliente manda su pedido"
+    send pedido cliente -> api [over: 1000ms]
+      play latido on api
+  step : "La API lo guarda como pendiente"
+    send sql api -> base
+      set base [fill: menta, over: 300ms]
+  step : "Revisa el total y pide el cobro"
+    send sql api -> api
+      send cobro api -> banco [over: 1000ms]
+        play latido on banco
+  step : "El banco aprueba y el pedido queda pagado"
+    send recibo banco -> api [over: 1000ms]
+      send sql api -> base
+        set base [stroke: listo, weight: 3, over: 300ms]
+  step : "El cliente recibe su número de pedido" hold 2400ms
+    send recibo api -> cliente [over: 1000ms]
+      set cliente [stroke: listo, fill: menta, over: 300ms]
+      play latido on cliente
+
+scenario pagado "Compra pagada" [expect: "Pagado"]
+  step : "El cliente compra"
+    send pedido cliente -> api
+      send cobro api -> banco
+        send recibo banco -> api
+          send recibo api -> cliente
+
+on tap banco [hint: ring]
+  hide banco [with: fade]
+  show banco [with: fade, delay: 700ms]

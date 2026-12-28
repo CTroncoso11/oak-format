@@ -1,0 +1,27 @@
+architecture right
+title "An order, step by step"
+lead "Shadows lift the pieces that matter, two pieces are turned, every arrow moves at its own pace, and the animation tells the story in order."
+legend off
+
+shop "Shop" [tech: react, stereotype: "web app", shadow: soft]
+checkout "Checkout" [tech: nodejs, stereotype: "service", lines: ["cart · totals"], shadow: deep]
+bank "Bank" [icon: lock, stereotype: "external", variant: ext, shadow: none]
+events "Events" [tech: kafka, stereotype: "queue", shadow: soft]
+warehouse "Warehouse" [tech: java, stereotype: "service", lines: ["picks · packs"], shadow: hard, rotate: 6]
+courier "Courier" [tech: user, stereotype: "person"]
+
+shop -> checkout : order [motion: dot]
+checkout -> bank : charge [motion: glow, speed: slow]
+checkout -> events : order placed [motion: dashes, speed: fast]
+events -> warehouse : prepare [motion: dashes]
+warehouse -> courier : hand over [motion: dot, speed: slow]
+
+shape badge rect "Same day" [width: 96, height: 34, color: amber, fill, shadow: soft, rotate: -10] @ 1210,20
+
+animate walkthrough loop
+  step shop : "A person picks what to buy" hold 2s
+  step shop -> checkout : "The order reaches checkout"
+  step checkout -> bank : "The bank takes the charge" hold 3s
+  step checkout -> events : "The sale is announced"
+  step events -> warehouse : "The warehouse packs it"
+  step warehouse -> courier : "And a courier takes it home" hold 3s

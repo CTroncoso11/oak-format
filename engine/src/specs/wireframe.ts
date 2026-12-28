@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { Base, IconSchema } from './common.js';
+import { TransitionsShape } from './four.js';
 
 /* ---------- Wireframe ---------- */
 
@@ -63,6 +64,7 @@ export type WireScreen = z.infer<typeof WireScreenSchema>;
 
 export const WireframeSpecSchema = Base.extend({
   type: z.literal('wireframe'),
+  ...TransitionsShape,
   device: WireDeviceSchema.default('desktop'),
   screens: z.array(WireScreenSchema),
 });

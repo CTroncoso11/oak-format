@@ -1,9 +1,11 @@
 import { LOCKED_WORD, isArrowTok, isPunct } from '../dsl/context.js';
 import { FENCE, FORMAT_KEYWORD, isNumberText, tokenize, type SourceLine, type Token } from '../dsl/lexer.js';
 import { DURATION } from '../model/duration.js';
+import { EFFECT_TARGET } from '../model/four/types.js';
+import { FORMAT_FOUR } from '../model/look/rules.js';
 import { PAINT_KEYS } from '../model/look/resolve.js';
 import { PALETTE, isHexColor, isPaletteName, longHex } from '../specs/color.js';
-import { blockEnd, outlineOf, type LineKind, type Visit } from './suggest/outline.js';
+import { blockEnd, isUnder, outlineOf, type LineKind, type Visit } from './suggest/outline.js';
 import { tailStart } from './suggest/tail.js';
 import { shapeOf } from './suggest/tone-shapes.js';
 import type { Tone, ToneToken } from './types.js';
@@ -13,7 +15,7 @@ type Colors = ReadonlyMap<string, string>;
 
 const PERCENT = /^-?\d+(\.\d+)?%$/;
 const isAmount = (word: string): boolean => isNumberText(word) || DURATION.test(word) || PERCENT.test(word);
-const isPaint = (key: string | undefined): boolean => PAINT_KEYS.some((known) => known === key);
+const isPaint = (key: string | undefined): boolean => key === 'burstColor' || PAINT_KEYS.some((known) => known === key);
 
 function hexOf(value: string, colors: Colors): string | undefined {
   if (isHexColor(value)) return longHex(value);
@@ -26,6 +28,9 @@ interface Frame {
   isList: boolean;
 }
 
+/** `{{version}}`, the name of a value inside a text. */
+const VALUE_REF = /\{\{[a-z][a-z0-9-]*\}\}/g;
+
 /** Paints one line, from left to right. */
 class Brush {
   readonly tones: ToneToken[] = [];
@@ -35,6 +40,9 @@ class Brush {
     private readonly colors: Colors,
     /** Whether `color` is a colour here, and not a column. */
     private readonly hasPaint: boolean,
+    private readonly raw: string,
+    private readonly hasFour: boolean,
+    private readonly isInEffect: boolean,
   ) {}
 
   put(from: number, to: number, tone: Tone, color?: string): void {
@@ -43,10 +51,26 @@ class Brush {
 
   /** `isColor`: a name is one of a colour here. */
   token(tok: Token, tone: Tone, isColor = false): void {
-    if (tok.kind === 'punct') this.put(tok.start, tok.end, 'punct');
-    else if (tok.kind === 'str') this.put(tok.start, tok.end, 'string', isHexColor(tok.value) || isColor ? hexOf(tok.value, this.colors) : undefined);
+    if (this.isInEffect && tok.kind === 'word' && tok.value === EFFECT_TARGET) this.put(tok.start, tok.end, 'keyword');
+    else if (tok.kind === 'punct') this.put(tok.start, tok.end, 'punct');
+    else if (tok.kind === 'str') this.text(tok.start, tok.end, 'string', isHexColor(tok.value) || isColor ? hexOf(tok.value, this.colors) : undefined);
     else if (tone === 'value' || tone === 'number') this.put(tok.start, tok.end, isAmount(tok.value) ? 'number' : 'value', isColor ? hexOf(tok.value, this.colors) : undefined);
     else this.put(tok.start, tok.end, tone !== 'label' && isArrowTok(tok) ? 'arrow' : tone);
+  }
+
+  /** A text, whose values have their own colour. */
+  private text(from: number, to: number, tone: Tone, color?: string): void {
+    let at = from;
+    for (const { index, 0: ref } of this.hasFour ? this.raw.slice(from, to).matchAll(VALUE_REF) : []) {
+      const open = from + index;
+      const end = open + ref.length;
+      if (open > at) this.put(at, open, tone);
+      this.put(open, open + 2, 'punct');
+      this.put(open + 2, end - 2, 'value');
+      this.put(end - 2, end, 'punct');
+      at = end;
+    }
+    if (at < to) this.put(at, to, tone, color);
   }
 
   /** Some words that are only one thing: a text, or a value with spaces. */
@@ -54,7 +78,7 @@ class Brush {
     const [first, last] = [this.tokens[start], this.tokens[end - 1]];
     if (!first || !last || start >= end) return;
     if (first.kind === 'str' || end - start === 1) for (const tok of this.tokens.slice(start, end)) this.token(tok, tone);
-    else this.put(first.start, last.end, tone);
+    else this.text(first.start, last.end, tone);
   }
 
   cells(start: number, end: number): void {
@@ -128,10 +152,12 @@ const HOLD = 'hold';
 /** The words of a step before its `hold 2s`. */
 const holdAt = (kind: LineKind, tokens: readonly Token[], end: number): number => (kind === 'step' && tokens[end - 2]?.kind === 'word' && tokens[end - 2]?.value === HOLD ? end - 2 : end);
 
+const isInEffect = ({ kind, holder }: Visit): boolean => kind === 'action' && isUnder(holder, 'effect');
+
 function paintLine(visit: Visit, colors: Colors): ToneToken[] {
   const { kind, line } = visit;
   const { tokens, raw } = line;
-  const brush = new Brush(tokens, colors, !isOfData(visit));
+  const brush = new Brush(tokens, colors, !isOfData(visit), raw, visit.env.format >= FORMAT_FOUR, isInEffect(visit));
   const { head, rest } = shapeOf(visit);
   const isPairs = rest === 'pairs';
   const tail = tailStart(tokens, Math.min(1, head.length));
@@ -216,7 +242,7 @@ export function tonesOf(text: string): ToneToken[][] {
       continue;
     }
     const seen = colors(visit.env.page);
-    tones.push(keep(`${visit.kind} ${visit.env.type} ${nameOf(seen)}\n${visit.line.block === undefined ? '' : FENCE}${raw}`, () => paintLine(visit, seen)));
+    tones.push(keep(`${visit.kind} ${visit.env.type} ${visit.env.format} ${isInEffect(visit)} ${nameOf(seen)}\n${visit.line.block === undefined ? '' : FENCE}${raw}`, () => paintLine(visit, seen)));
     if (visit.line.block === undefined) continue;
     const end = blockEnd(visit.line, raws);
     for (let at = no; at <= end && at < raws.length; at++) {

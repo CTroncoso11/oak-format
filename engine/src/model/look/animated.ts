@@ -1,5 +1,6 @@
 import { sceneTexts } from '../../i18n/scene.js';
 import { suggest } from '../../suggest.js';
+import { BLUR_MAX, GLOW_MAX } from '../four/limits.js';
 import { BLUR_STEPS, SCALE_MAX, SHIFT_MAX, TURN_MAX } from '../limits.js';
 import { SHADOW_DETAILS, between, isLookKey, paint, valueProblem, type LookRole } from './table.js';
 
@@ -8,9 +9,11 @@ import { SHADOW_DETAILS, between, isLookKey, paint, valueProblem, type LookRole 
 /** `zone` is a zone, a lane or a namespace. */
 export type AnimatedRole = LookRole | 'zone';
 
+export const isLineRole = (role: AnimatedRole): boolean => role === 'edge' || role === 'relation' || role === 'arrow';
+
 /** They change the drawing alone: neither the saved place of a box nor the way of its lines. */
 const MOVES = ['scale', 'scaleX', 'scaleY', 'rotate', 'x', 'y'] as const;
-const BODY = [...MOVES, 'opacity', 'weight', ...SHADOW_DETAILS, 'radius'] as const;
+const BODY = [...MOVES, 'opacity', 'weight', ...SHADOW_DETAILS, 'radius', 'blur', 'glow'] as const;
 const LINE = ['opacity', 'color', 'weight'] as const;
 
 /** They go from one value to the next one. */
@@ -57,12 +60,15 @@ export const isFrameKey = (key: string): key is FrameKey => FRAME_KEYS.some((k) 
 export const isSetKey = (key: string): key is SetKey => isFrameKey(key) || SUDDEN_KEYS.some((k) => k === key);
 
 /** What a point of a property takes of those of a round. */
-export const pointsTaken = (key: string): number => (key === 'shadowBlur' ? BLUR_STEPS : 1);
+export const pointsTaken = (key: string): number => (key === 'shadowBlur' || key === 'blur' || key === 'glow' ? BLUR_STEPS : 1);
 
 const unknownKey = (key: string, known: readonly string[]): string => sceneTexts().notAnimated(key, suggest(key, known));
+const BLUR_VALUES = { blur: between('blur', 0, BLUR_MAX), glow: between('glow', 0, GLOW_MAX) } as const;
+const isFilterKey = (key: string): key is keyof typeof BLUR_VALUES => Object.hasOwn(BLUR_VALUES, key);
 
 function animatedProblem(key: string, value: unknown): string | undefined {
   if (isMove(key)) return MOVE_VALUES[key](value);
+  if (isFilterKey(key)) return BLUR_VALUES[key](value);
   if (key === 'fill') return paint(value);
   return isLookKey(key) ? valueProblem(key, value) : undefined;
 }

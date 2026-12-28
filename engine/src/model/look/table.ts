@@ -24,6 +24,9 @@ import {
 /** `relation` is a connection of er and class, whose line and ends are part of the notation; `arrow` is a free arrow. */
 export type LookRole = 'node' | 'edge' | 'relation' | 'shape' | 'arrow';
 
+/** The colours of a piece. */
+export const PAINT_KEYS = ['fill', 'fillTo', 'stroke', 'color', 'textColor', 'shadowColor'] as const;
+
 const TEXT = ['textColor', 'font', 'fontSize', 'align', 'valign'] as const;
 /** What needs a `shadow` under it: without one it starts from `soft`. */
 export const SHADOW_DETAILS = ['shadowColor', 'shadowX', 'shadowY', 'shadowBlur', 'shadowOpacity'] as const;
@@ -48,7 +51,13 @@ type Check = (value: unknown) => string | undefined;
 
 export const words = (key: string, values: readonly string[]): Check => (v) => (isOneOf(values, v) ? undefined : lookTexts().oneOf(key, values.join(', ')));
 export const between = (key: string, min: number, max: number): Check => (v) => (isBetween(min, max, v) ? undefined : lookTexts().between(key, min, max));
-export const paint: Check = (v) => (isWrittenColor(v) ? undefined : lookTexts().paint);
+
+/** A name of the file, or one of a package: `brand.critical`. */
+const NAME_REF = /^[a-z][a-z0-9-]{0,39}(?:\.[a-z][a-z0-9-]{0,39})?$/;
+export const isNameRef = (v: unknown): v is string => typeof v === 'string' && NAME_REF.test(v);
+export const isPackageRef = (v: unknown): v is string => isNameRef(v) && v.includes('.');
+
+export const paint: Check = (v) => (isWrittenColor(v) || isPackageRef(v) ? undefined : lookTexts().paint);
 export const solidPaint: Check = (v) => (isSeeThrough(v) ? lookTexts().solidPaint : paint(v));
 /** Whether the colour of a property can have transparency: a background or a border, and not a text, a line or a shadow. */
 export const takesAlpha = (key: string): boolean => key === 'fill' || key === 'fillTo' || key === 'stroke';
@@ -68,8 +77,15 @@ export const carryProblem: Check = (v) => (isName(v) ? undefined : lookTexts().c
 export const motionProblem: Check = (v) => (isName(v) ? undefined : lookTexts().motion(ARROW_MOTIONS.join(', ')));
 export const boxMotionProblem: Check = (v) => (isBoxMotion(v) ? undefined : lookTexts().boxMotion);
 
+const classValue: Check = (v) => (isNameRef(v) || (Array.isArray(v) && v.length > 0 && v.every(isNameRef)) ? undefined : lookTexts().classValue);
+const orOfPackage =
+  (check: Check): Check =>
+  (v) =>
+    isPackageRef(v) ? undefined : check(v);
+
 /** What is wrong with a value of each property. */
 const VALUES: Record<string, Check> = {
+  class: classValue,
   fill: (v) => (typeof v === 'boolean' ? undefined : paint(v)),
   fillTo: paint,
   fillAngle: between('fillAngle', 0, GRADIENT_ANGLE_MAX),
@@ -95,10 +111,10 @@ const VALUES: Record<string, Check> = {
   start: words('start', EDGE_MARKERS),
   end: words('end', EDGE_MARKERS),
   headSize: between('headSize', HEAD_SIZE_MIN, HEAD_SIZE_MAX),
-  motion: motionProblem,
+  motion: orOfPackage(motionProblem),
   speed: words('speed', ARROW_SPEEDS),
   travel: words('travel', TRAVELS),
-  carry: carryProblem,
+  carry: orOfPackage(carryProblem),
   every: everyProblem,
 };
 const ALL_KEYS: readonly string[] = Object.keys(VALUES);

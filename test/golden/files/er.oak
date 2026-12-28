@@ -1,0 +1,49 @@
+er right
+title "Catalog and prices per store"
+kicker "05 · Data model"
+lead "Every product belongs to a category and has one current price per store. Promotions and the change history hang from that price."
+lang en
+
+entity category "Category"
+  category_id int [pk]
+  parent_id int [fk, nullable, note: "tree of up to 4 levels"]
+  name varchar(80)
+entity product "Product" [status: exist]
+  sku varchar(20) [pk]
+  category_id int [fk]
+  ean char(13) [uk]
+  description varchar(160)
+  unit varchar(4)
+  sold_by_weight boolean
+entity store "Store"
+  store_id smallint [pk]
+  region char(2)
+  name varchar(60)
+  format varchar(20) [nullable]
+entity store_price "Store price"
+  sku varchar(20) [pk]
+  store_id smallint [pk]
+  list_price numeric(12,2)
+  currency char(3)
+  valid_from timestamptz
+entity promotion "Promotion"
+  promotion_id uuid [pk]
+  sku varchar(20) [fk]
+  store_id smallint [fk]
+  promo_price numeric(12,2)
+  starts_on date
+  ends_on date [nullable]
+entity price_history "Price history" [status: prop]
+  change_id bigint [pk]
+  sku varchar(20) [fk]
+  store_id smallint [fk]
+  previous_price numeric(12,2)
+  source varchar(20) [note: "ERP, manual or promotion"]
+  recorded_at timestamptz
+
+category -> category : subcategory [fromCard: zero-one, toCard: zero-many]
+category -> product : groups [fromCard: one, toCard: zero-many]
+product ||--|{ store_price : has price
+store ||--o{ store_price : sets
+store_price -> promotion : discounts [fromCard: one, toCard: zero-many]
+store_price -> price_history : records [fromCard: one, toCard: zero-many, status: prop]

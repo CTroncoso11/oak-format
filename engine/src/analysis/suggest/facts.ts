@@ -2,7 +2,7 @@ import { parseOak } from '../../dsl/index.js';
 import { isCells } from '../../model/data/cells.js';
 import type { Cell, Cells, Dataset } from '../../model/data/types.js';
 import { NO_DEFINITIONS, definitionsFor } from '../../model/look/definitions.js';
-import { FORMAT_DATA, FORMAT_STYLES } from '../../model/look/rules.js';
+import { FORMAT_DATA, FORMAT_FOUR, FORMAT_STYLES } from '../../model/look/rules.js';
 import { GRAPH_KEYS, isGraphKind } from '../../model/graph-keys.js';
 import { isObject, type JsonObject } from '../../model/model.js';
 import { pagesOf } from '../../model/pages.js';
@@ -11,10 +11,11 @@ import { sankeyNodes } from '../../model/parts/sankey.js';
 import { messagesIn } from '../../model/scene/messages.js';
 import { pieceIndex, type PieceIndex } from '../../model/scene/targets.js';
 import type { Definitions } from '../../specs/look.js';
+import { NO_FOUR, fourNamesOf, type FourNames } from '../four.js';
 import { knownNames } from '../names.js';
 import type { Picture } from '../types.js';
 import { glyph, icon } from './option.js';
-import type { Env, LineKind } from './outline.js';
+import { outlineOf, type Env, type LineKind } from './outline.js';
 import { ownOf } from './own.js';
 import type { Spot } from './spot.js';
 
@@ -24,6 +25,7 @@ export interface Facts extends Env {
   diagram: JsonObject;
   defs: Definitions;
   pieces: PieceIndex;
+  four: FourNames;
 }
 
 export interface Link {
@@ -37,23 +39,24 @@ const NO_PIECES = pieceIndex(NOTHING);
 
 function read(text: string, env: Env): Facts {
   const { data } = parseOak(text);
-  if (!isObject(data)) return { ...env, diagram: NOTHING, defs: NO_DEFINITIONS, pieces: NO_PIECES };
   const { page } = env;
+  const names = (...known: JsonObject[]): FourNames => (env.format < FORMAT_FOUR ? NO_FOUR : fourNamesOf(known, outlineOf(text).filter((visit) => visit.env.page === undefined || visit.env.page === page)));
+  if (!isObject(data)) return { ...env, diagram: NOTHING, defs: NO_DEFINITIONS, pieces: NO_PIECES, four: names() };
   const own = page === undefined ? data : objects(data.pages)[page]?.diagram;
   const diagram = isObject(own) ? own : NOTHING;
   const id = page === undefined ? undefined : pagesOf(data).find(({ index }) => index === page)?.id;
-  return { ...env, diagram, defs: definitionsFor(data, id), pieces: pieceIndex(diagram, env.format) };
+  return { ...env, diagram, defs: definitionsFor(data, id), pieces: pieceIndex(diagram, env.format), four: names(data, diagram) };
 }
 
 let last: { text: string; page: number | undefined; facts: Facts } | undefined;
 
 /** The lines that hold things of the diagram, which are there also while their own line is being written. */
-const HOLDERS: readonly LineKind[] = ['page', 'zone', 'block', 'else', 'section'];
+const HOLDERS: readonly LineKind[] = ['page', 'zone', 'block', 'else', 'section', 'package', 'transition', 'effect'];
 
 /** The same facts while the person writes in one line. */
 export function factsOf(text: string, { start, raw, kind, env, below }: Spot): Facts {
   const own = env ?? { type: '', format: 1 };
-  if (kind === 'head' || kind === 'pages') return { ...own, diagram: NOTHING, defs: NO_DEFINITIONS, pieces: NO_PIECES };
+  if (kind === 'head' || kind === 'pages') return { ...own, diagram: NOTHING, defs: NO_DEFINITIONS, pieces: NO_PIECES, four: NO_FOUR };
   // Without their own line, the steps of a scene or the rows of a table would be read as boxes.
   const isHolder = HOLDERS.includes(kind) || (kind === 'box' && own.type === 'state');
   const taken = raw.length + (isHolder || below === 0 ? 0 : below + 1);

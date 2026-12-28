@@ -1,6 +1,7 @@
 import { dslTexts } from '../i18n/dsl.js';
 import { z } from 'zod';
 import { Base, Id } from './common.js';
+import { TransitionsShape } from './four.js';
 
 /* ---------- Git graph ---------- */
 
@@ -20,6 +21,7 @@ export type GitAction = z.infer<typeof GitActionSchema>;
 
 export const GitGraphSpecSchema = Base.extend({
   type: z.literal('gitgraph'),
+  ...TransitionsShape,
   mainBranch: Branch.default('main'),
   actions: z.array(GitActionSchema),
 });

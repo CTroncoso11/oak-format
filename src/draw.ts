@@ -15,6 +15,7 @@ import { readDiagram, readPages, type LookIssue } from '@engine/read-diagram';
 import { heatMoments, heatSpecAt } from '@engine/render/frames';
 import { renderDiagram } from '@engine/render/index';
 import { standaloneSvg } from '@engine/standalone-svg';
+import { pageTurnOf } from '@engine/scene/page-turn';
 import { viewBoxOf } from '@engine/svg';
 import { EXPORT_BACKGROUNDS, EXPORT_THEMES, lookClasses, type Look } from '@engine/theme';
 import { isPagesInput, type DiagramSpec, type Page } from '@engine/types';
@@ -166,11 +167,14 @@ async function draw(reading: Reading, job: DrawJob): Promise<Answer> {
   const round = program?.round ?? (timeline ? { timeline: playedOf(timeline) } : undefined);
   const bodies = bodiesOf(spec, play);
   const { width, height } = viewBoxOf(svg) ?? rendered;
+  const turn = pageTurnOf(reading.data);
   const drawing: Drawing = {
     svg: cleanXml(standaloneSvg(svg, look)),
     header: cleanXml(diagramHeader(spec)),
     legend: cleanXml(rendered.legend),
     title: spec.title ?? '',
+    page: sheet.id,
+    ...(turn ? { turn } : {}),
     width,
     height,
     warnings: [...warningsOf(reading, sheet, read.notices), ...(rendered.warnings ?? []), ...(icons.hasStandIns() ? [TEXTS[reading.lang].noIcons] : [])],

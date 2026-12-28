@@ -152,7 +152,7 @@ export function applyMotion(svg: string, opts: MotionOptions): string {
     return withOverlay(busy.has(index) ? withOwnMark(g) : g, march, preset === 'build' && !dashed.has(index));
   });
   if (graph.moving) out = out.replace(FREE_ARROW, withArrowLayer);
-  if (scene) out = applyScene(out, scene, { icons: opts.scene?.definitions.icons, ...(scope === undefined ? {} : { prefix: `oaks-${scope}` }), ...(timeline ? { written: (index) => scopedLine(builtLine(timeline, index), scope) } : {}) });
+  if (scene) out = applyScene(out, scene, { icons: opts.scene?.definitions.icons, palette: opts.scene?.definitions.palette, ...(scope === undefined ? {} : { prefix: `oaks-${scope}` }), ...(timeline ? { written: (index) => scopedLine(builtLine(timeline, index), scope) } : {}) });
   // The camera of the actions goes in place of the one that follows the steps.
   if (preset === 'walkthrough' && !scene?.camera) out = wrapCamera(out);
   if (timeline) out = withCaptions(out, timeline);

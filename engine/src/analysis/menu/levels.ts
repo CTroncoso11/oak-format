@@ -101,6 +101,11 @@ const PURPOSE: Readonly<Record<string, 'animate' | 'style' | 'data'>> = {
   body: 'data',
   scenario: 'data',
   heat: 'data',
+  package: 'style',
+  value: 'data',
+  template: 'style',
+  transition: 'animate',
+  effect: 'animate',
 };
 
 export function levelsOf(ctx: Ctx, rows: readonly Row[]): Levels {

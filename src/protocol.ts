@@ -3,6 +3,7 @@ import type { Body, TapHint } from '@engine/model/data/types';
 import type { PlayedTimeline } from '@engine/motion/types';
 import type { CaseResult, PlayableCase } from '@engine/player/programs';
 import type { SceneStart } from '@engine/scene/index';
+import type { PageTurn } from '@engine/scene/page-turn';
 import type { ElkNode } from '@openedges/elk-layout';
 import type { OakLang, OakMotion, OakProblem, RenderOptions, RenderResult } from './types.ts';
 
@@ -67,6 +68,9 @@ export interface Bodies {
 
 export interface Drawing extends RenderResult {
   title: string;
+  /** The id of its page, and how another page of the file takes its place. */
+  page: string;
+  turn?: PageTurn;
   /** The title block and the legend, which are not part of the SVG. */
   header: string;
   legend: string;

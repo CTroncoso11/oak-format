@@ -1,0 +1,56 @@
+flow right
+title "Ingest: from message to price table"
+kicker "08 · Ingest (review)"
+lead "One batch, one transaction: each decision avoids writing what did not change, and the ack only happens after the commit."
+aspect 2.4
+lang en
+
+lane ingest "Ingest service · NestJS"
+  start
+  recv "Receive message" [sub: "pull · ≤ 5,000 in flight"]
+  parse "Parse + validate" [sub: zod]
+  decision valid "Valid?"
+  rejected "Log the rejection"
+  ack1 "ack message" [sub: Pub/Sub]
+  end end1
+  batch "Add to the batch" [sub: "2,000 / 200 ms"]
+lane pg "PostgreSQL · one transaction per batch"
+  begin "BEGIN tx"
+  append "Append event" [status: exist]
+  upsert "Upsert price"
+  decision changed "Price changed?"
+  history "Add to the history" [status: prop]
+  refresh "Refresh the view" [sub: "only the changed keys"]
+  commit "COMMIT"
+  acklote "ack batch" [sub: Pub/Sub]
+  end end2
+
+start -> recv
+recv -> parse
+parse -> valid
+valid -> batch : valid
+valid -> rejected : invalid
+rejected -> ack1
+ack1 -> end1
+batch -> begin
+begin -> append
+append -> upsert
+upsert -> changed
+changed -> history : yes [kind: prop]
+changed -> refresh : no
+history -> refresh [kind: prop]
+refresh -> commit
+commit -> acklote
+acklote -> end2
+
+shape rev rect [width: 416, height: 116, color: amber, group: review] @ 608,266
+shape rev-note text "Check with the DBA: do we need an index before the history goes live?" [width: 420, color: amber, group: review] @ 612,387
+shape valid-mark ellipse [width: 148, height: 108, color: green] @ 434,97
+shape note text "Note: each message is acked only after the COMMIT of its batch." [width: 250, color: gray, fill] @ 1010,18
+shape a-note arrow [color: red] @ 1150,62 -> 1096,134
+shape phase2 rect "Phase 2: audit of changes" [width: 220, height: 56, color: blue, fill] @ 600,456
+shape a-phase2 arrow "later" [color: blue] @ 482,484 -> 600,484
+
+comment c1 "Does the history go in this phase or in the next one?" [on: history, by: Ana, at: 2026-12-14T10:00:00Z] @ 1080,240
+  reply "In the next one, with the index ready." [by: Luis, at: 2026-12-14T11:30:00Z]
+comment c2 "The retry case is missing." [by: Ana, resolved] @ 40,20

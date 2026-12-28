@@ -1,5 +1,5 @@
 import { iconFolder, iconHashes } from 'virtual:oak-embedded';
-import { sha256 } from './sha256.ts';
+import { sha256 } from '../engine/src/sha256.ts';
 
 /** A file with some of the icons. */
 export interface IconFile {

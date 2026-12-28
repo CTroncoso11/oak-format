@@ -1,0 +1,11 @@
+chart stacked
+title "Ventas por mes"
+unit "M CLP"
+yMin -10
+yMax 1000
+showValues off
+categories Ene, Feb, "Mar 2027", "1, 2"
+
+series Ventas 12, 19.5, -3, 0
+series "Costos fijos" 8, 9, 7, 1000 [status: prop]
+series 2027 [status: risk]

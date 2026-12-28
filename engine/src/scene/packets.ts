@@ -13,6 +13,7 @@ import { placeAt } from './place.js';
 import type { Sheet } from './sheet.js';
 import { addTripTags } from './tags.js';
 import type { Scene, SceneCargo, ScenePiece, ScenePoint, SceneTrip } from './types.js';
+import { hundredths } from './values.js';
 
 /*
  * The packets go in a layer between the lines and the boxes. Each one moves with `translate` through points of the drawn line, and not
@@ -39,7 +40,6 @@ const TRAIL_SHARE = 0.25;
 /** The part of a round that its first frame takes: the least that two frames are apart. */
 const FIRST_FRAME = PLACE / 100;
 
-const hundredths = (value: number): number => Math.round(value * 100) / 100 || 0;
 
 interface Moment extends ScenePoint {
   /** Part of the time of the trip, from 0 to 1. */

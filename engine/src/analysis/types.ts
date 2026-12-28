@@ -120,6 +120,8 @@ export interface MenuAsked {
   query?: string;
   /** Also the long groups are whole. */
   isWhole?: boolean;
+  /** The person asked for the list, so it can also give what a line that is whole can turn into: Enter is for the list. */
+  isManual?: boolean;
 }
 
 export interface Suggestions {

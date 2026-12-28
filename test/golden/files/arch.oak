@@ -1,0 +1,37 @@
+architecture right
+title "Where each part lives and how it talks"
+kicker "04 · Deployment"
+lead "Three networks: the cloud, the company network of the region and the store. Every arrow says protocol, port and direction."
+lang en
+
+zone gcp "GCP · private VPC · us-east1" [kind: gcp]
+  pubsub [tech: gcp.pubsub, lines: ["external topics", "pull subscription · DLQ"], variant: ext, box3d] @ 26,113
+  bq [tech: gcp.bigquery, lines: ["long-term history"], variant: prop, status: prop] @ 354,48
+  secrets [tech: gcp.secretmanager, box3d] @ 26,231
+  redis "Memorystore Redis" [tech: gcp.memorystore, lines: ["version per store · cache"], box3d] @ 786,256
+  logs "Logging · Monitoring" [tech: gcp.monitoring, lines: ["logs · metrics · alerts"], box3d] @ 786,143
+  sql "Cloud SQL · PostgreSQL 18" [tech: gcp.cloudsql, lines: ["private IP · catalog database", "price table", "one instance · no replica"], box3d] @ 786,364
+  zone run "Cloud Run" [kind: plain, note: "«execution environment»"]
+    ingest "Ingest service" [tech: nestjs, lines: ["NestJS · no HTTP", "min ≥ 1 · CPU always on"], status: exist] @ 370,200
+    api "Core API" [tech: nestjs, lines: ["NestJS + Fastify", "x-api-key · future use"]] @ 405,310
+  zone sync "Store sync server" [kind: plain, note: "one per region · to be confirmed"]
+    sync-north "Store sync · North" [tech: gcp.compute, stereotype: "«VM» · OS to be chosen", lines: ["Windows or Linux"], box3d] @ 1217,284
+    sync-south "Store sync · South" [tech: gcp.compute, stereotype: "«VM» · OS to be chosen", lines: ["Windows or Linux"], box3d] @ 1217,392
+zone country "Company network of the region" [kind: country]
+  vpn "VPN / Interconnect" [tech: gcp.interconnect, lines: ["company network ↔ VPC"], box3d] @ 1534,377
+zone store "Store · × N stores" [kind: store]
+  scale "Shop scale" [tech: scale, stereotype: «device», lines: ["Sync client", "local database · offline buffer"], box3d] @ 2007,372
+
+pubsub -> ingest : gRPC 443 · pull (service starts)
+pubsub -> bq : BigQuery subscription [kind: prop]
+ingest -> sql : TCP 5432 · TLS · writes
+sql -> api : TCP 5432 · TLS · reads
+ingest -> redis : TCP 6379 · version
+api <-> redis : cache
+secrets -> ingest : secrets [kind: ret]
+ingest -> logs : logs · metrics [kind: ret]
+sql -> sync-north : TCP 5432 · TLS · sync starts
+sql -> sync-south
+sync-north <-> vpn
+sync-south <-> vpn
+vpn <-> scale : HTTPS 443 · scale starts

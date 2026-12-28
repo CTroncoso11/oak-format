@@ -1,0 +1,15 @@
+architecture right format 2
+
+packet order "Order" [color: amber, shape: pill, size: 20]
+packet paid "Paid" [color: green, shape: pill, size: 20]
+
+shop "Shop" [icon: store]
+bank "Bank" [icon: lock]
+shop -> bank : charge the card
+
+animate
+  step : "The order goes to the bank" hold 2s
+    send order shop -> bank
+      set bank [fill: "#e4f3e9", stroke: green]
+  step : "The bank says yes" hold 3s
+    send paid bank -> shop

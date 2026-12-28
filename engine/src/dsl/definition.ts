@@ -8,7 +8,7 @@ import { isObject, type FieldTable, type JsonObject } from './values.js';
 
 /* What the lines of the colours, the styles, the animations, the packets, the icons and the actions share. */
 
-export function isFree(doc: DocParser, line: SourceLine, key: DefinitionKey, name: string, tok: Token | undefined): boolean {
+export function isFree(doc: DocParser, line: SourceLine, key: DefinitionKey | 'palette', name: string, tok: Token | undefined): boolean {
   const found = doc.data[key];
   if (!isObject(found) || !Object.hasOwn(found, name)) return true;
   doc.error(line, dslTexts().look.repeated(name), tok);
@@ -17,7 +17,7 @@ export function isFree(doc: DocParser, line: SourceLine, key: DefinitionKey, nam
 
 export function report(doc: DocParser, line: SourceLine, at: Path, problems: readonly LookProblem[]): void {
   for (const { path, message } of problems) {
-    const full = [...at, ...path];
+    const full = doc.fullPath([...at, ...path]);
     doc.errors.push({ ...(doc.locate(full) ?? doc.span(line)), message, path: full.join('.') });
   }
 }

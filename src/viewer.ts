@@ -133,11 +133,19 @@ export class Viewer implements OakViewer {
   update(text: string): Promise<void> {
     if (text !== this.text || !this.drawing) {
       this.text = text;
-      // What a person did in the text of before says nothing of this one.
-      this.scenery = this.scenery.motion ? { motion: this.scenery.motion } : {};
-      this.ready.play?.forget();
+      this.forget();
       this.redraw();
     }
+    return this.shown;
+  }
+
+  showPage(page?: string): Promise<void> {
+    if (page === this.options.page) return this.shown;
+    this.options.page = page;
+    if (this.text === '') return this.shown;
+    this.isFitted = true;
+    this.forget();
+    this.redraw();
     return this.shown;
   }
 
@@ -171,6 +179,12 @@ export class Viewer implements OakViewer {
     this.watcher?.disconnect();
     for (const part of Object.values(this.ready)) part.destroy();
     this.root.replaceChildren();
+  }
+
+  /** What a person did in the drawing of before says nothing of the next one. */
+  private forget(): void {
+    this.scenery = this.scenery.motion ? { motion: this.scenery.motion } : {};
+    this.ready.play?.forget();
   }
 
   /** Shows the same text in another way. */
@@ -283,7 +297,7 @@ export class Viewer implements OakViewer {
   private async redrawShown(turn: number): Promise<void> {
     const { scenery, source } = this;
     if (!source || source.scenery === scenery) return;
-    const drawing = await draw(source.text, this.options, scenery);
+    const drawing = await draw(source.text, { ...this.options, page: this.drawing?.page }, scenery);
     if (turn === this.turn) this.show(drawing, { ...source, scenery });
   }
 
@@ -323,6 +337,7 @@ export class Viewer implements OakViewer {
     svg.setAttribute('aria-label', name);
     if (this.live) this.stage.setAttribute('aria-label', name);
 
+    const isTurn = this.drawing !== undefined && this.drawing.page !== drawing.page && this.source?.text === source.text;
     this.drawing = drawing;
     this.source = source;
     this.view.className = ['oak-view', ...drawing.classes, svg.querySelector('.oak-bg') ? 'is-solid' : ''].join(' ').trim();
@@ -347,7 +362,17 @@ export class Viewer implements OakViewer {
     if (this.isFitted) this.fit();
     else this.move(this.place);
     this.hasEnded = false;
+    this.canvas.classList.remove('is-turning');
+    if (isTurn) this.turnPage(svg, drawing);
     this.useParts(svg, drawing, source.scenery);
+  }
+
+  /** Brings the new page as the file says. Without it, or for who asks for less motion, the page is there at once. */
+  private turnPage(svg: SVGSVGElement, { turn }: Drawing): void {
+    if (!turn || this.lessMotion?.matches === true) return;
+    const played = turn.tracks.map(({ property, frames }) => svg.animate(frames.map(({ value, ...frame }) => ({ ...frame, [property]: value })), { duration: turn.durationMs }).finished);
+    this.canvas.classList.add('is-turning');
+    void Promise.allSettled(played).then(() => svg.isConnected && this.canvas.classList.remove('is-turning'));
   }
 
   /** Each part comes with the first drawing that needs it, and from then on it sees them all. */

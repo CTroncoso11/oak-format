@@ -1,0 +1,31 @@
+class
+title "Dominio de pedidos"
+
+namespace ventas "Ventas" @ 0,0
+  class Order "Pedido" [stereotype: «entity», status: exist] @ 10,10
+    +id: UUID
+    -items: Item[]
+    attr "#total: Money"
+    +total(): Money
+    +save()$
+  class Item
+    sku: string
+    attr "f(x) como atributo"
+    method "sinParentesis"
+namespace comun "Común"
+  class Base [stereotype: «abstract», attributes: [], methods: []]
+  class Serializable [stereotype: «interface»]
+    serialize(): string
+class Money [status: prop]
+class Tag
+  attr "attr \"x\""
+  attr "  con espacios  "
+class Customer
+
+Order --|> Base : extiende
+Order ..|> Serializable
+Order "1" *-- "1..*" Item
+Order o-- "*" Tag
+Order --> Customer : pertenece a
+Order ..> Money
+Item -- Tag

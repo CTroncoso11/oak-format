@@ -21,6 +21,7 @@ export const VIEWER_CSS = `
 .oak-stage:focus-visible { outline-offset: -2px; }
 .oak-size { margin: 0 auto; width: 100%; max-height: 85vh; }
 .oak-canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; content-visibility: auto; }
+.oak-canvas.is-turning { content-visibility: visible; }
 .oak-canvas svg { display: block; width: 100%; height: 100%; }
 .oak-stage.is-moving .oak-canvas { will-change: transform; }
 .oak-bar { position: absolute; top: 6px; right: 6px; display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line, #E3DFDA); border-radius: 8px; background: var(--surface, #FFFFFF); }

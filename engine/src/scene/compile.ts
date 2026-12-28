@@ -1,10 +1,11 @@
 import { sceneTexts } from '../i18n/scene.js';
+import { BLURS_MAX } from '../model/four/limits.js';
 import { SCENE_MAX_MS } from '../model/limits.js';
 import { pointsTaken } from '../model/look/animated.js';
 import { fitPeriod } from '../motion/own.js';
 import type { MotionBox } from '../motion/types.js';
 import { boundsOf, type RangeOf } from './bounds.js';
-import { burstRoom, burstsOf } from './bursts.js';
+import { burstRoom, burstsOf, ringsMs } from './bursts.js';
 import { cameraOf, viewAt } from './camera.js';
 import { claimsOf } from './claims.js';
 import { datumTracks } from './content/case-data.js';
@@ -13,18 +14,18 @@ import { drawnContents } from './content/drawn.js';
 import type { SceneContent, SceneData } from './content/types.js';
 import { writtenContents } from './content/written.js';
 import { isAlways, pointsOf, rangeOf, type Curve } from './curve.js';
+import { leaveOverFiltered } from './filter-limit.js';
 import { pieceFinder } from './find.js';
 import { changedKeys } from './keys.js';
 import { layered, restOf, turnOf, turnsSeen, type Change, type Ground, type PassagePoint } from './layers.js';
 import { ownLoops, sharedLoops } from './loops.js';
 import { Notes } from './notes.js';
 import { packetStates, type PacketStates } from './packet-states.js';
+import { RING_ROOM } from './ripples.js';
 import { isTooLong, scheduleOf, type TimedAction } from './schedule.js';
 import { boxTags, tagRooms, tripTags } from './tags.js';
 import { cargoOf, carryEveryMs, tripsOf, withCards } from './travel.js';
 import type { Scene, SceneInput, ScenePiece, SceneProperty, SceneTrack, SceneTrip } from './types.js';
-
-const NOTHING: ReadonlySet<string> = new Set();
 
 /** What is drawn in one declaration with something that only an action changes: it needs a track too when that one has it. */
 const DRAWN_WITH: Readonly<Partial<Record<SceneProperty, readonly SceneProperty[]>>> = { fill: ['fillTo'], weight: ['dash', 'line'] };
@@ -49,7 +50,7 @@ export function compileRound(input: SceneInput): Compiled {
   const notes = new Notes(pieces, definitions);
   const finder = pieceFinder(pieces);
   const loops = ownLoops(pieces, definitions, notes);
-  const endless = new Set([...[...loops.values()].map(({ durationMs }) => durationMs), ...pieces.map(carryEveryMs).filter((ms) => ms > 0)]);
+  const endless = new Set([...[...loops.values()].map(({ durationMs }) => durationMs), ...pieces.flatMap((piece) => ringsMs(piece, definitions)), ...pieces.map(carryEveryMs).filter((ms) => ms > 0)]);
   const schedule = scheduleOf(input, finder, [...endless]);
   const { preset, steps, actions, totalMs, loop } = schedule;
   if (isTooLong(schedule)) notes.at(['animate'], sceneTexts().roundTooLong(SCENE_MAX_MS / 1000));
@@ -61,7 +62,6 @@ export function compileRound(input: SceneInput): Compiled {
     turns: notes.timesFor(piece, turnsSeen(periodMs, changes, totalMs), points.length * pointsTaken(property)),
   });
   const curves = new Map<ScenePiece, Map<SceneProperty, Curve>>();
-  const tracks: SceneTrack[] = [];
   for (const piece of pieces) {
     const asked = claims.get(piece);
     if (!asked) continue;
@@ -76,10 +76,12 @@ export function compileRound(input: SceneInput): Compiled {
       const curve = layered({ rest, ...(own && points ? { loop: groundLoop(piece, property, points, fitPeriod(own.durationMs, totalMs), claim.changes) } : {}) }, claim.changes, claim.passages, totalMs);
       if (!points && isAlways(curve, rest)) continue;
       seen.set(property, curve);
-      tracks.push({ piece: piece.index, property, points: pointsOf(curve) });
     }
     curves.set(piece, seen);
   }
+  const [firstOver] = leaveOverFiltered(curves, loops, pieces, totalMs);
+  if (firstOver) notes.at([...(firstOver.path ?? []), 'blur'], sceneTexts().tooManyBlurs(BLURS_MAX));
+  const tracks = [...curves].flatMap(([piece, seen]) => [...seen].map(([property, curve]): SceneTrack => ({ piece: piece.index, property, points: pointsOf(curve) })));
 
   const packets = packetStates(actions, definitions.packets ?? {}, start?.packets, (timed, name) => notes.missingPacket(timed, name));
   const boxes = pieces.flatMap(({ role, box }) => (role === 'node' || role === 'shape' ? [box] : []));
@@ -89,10 +91,13 @@ export function compileRound(input: SceneInput): Compiled {
   const trips = withCards(sent, packets, { seenAt: (atMs) => viewAt({ camera, bounds: frame }, atMs), boxes, totalMs, ...(bodyTypes ? { bodyTypes } : {}) }).map((trip) => ({ ...trip, ...tripTags(caseData, trip) }));
   const { tags, contents: tagContents } = boxTags(caseData, finder);
   const cargo = cargoOf(pieces, packets, totalMs, notes);
-  const moving = pieces.flatMap((piece): [ScenePiece, RangeOf][] => {
+  const bursts = burstsOf(actions, pieces, finder, definitions, (ms) => fitPeriod(ms, totalMs), notes);
+  const ringed = new Set(bursts.flatMap(({ piece, ripple }) => (ripple === undefined || piece === undefined ? [] : [piece])));
+  const moving = pieces.flatMap((piece): [ScenePiece, RangeOf, number][] => {
     const own = loops.get(piece);
     const seen = curves.get(piece);
-    if (!own && !seen) return [];
+    const around = ringed.has(piece.index) ? RING_ROOM : 0;
+    if (!own && !seen && around === 0) return [];
     const range = (property: Parameters<RangeOf>[0]): ReturnType<RangeOf> => {
       const track = seen?.get(property);
       if (track) return rangeOf(track);
@@ -100,9 +105,8 @@ export function compileRound(input: SceneInput): Compiled {
       const rest = restOf(piece, property);
       return points && rest !== undefined ? rangeOf(turnOf(points, 1, rest)) : undefined;
     };
-    return [[piece, range]];
+    return [[piece, range, around]];
   });
-  const bursts = burstsOf(actions, pieces, finder, definitions, (ms) => fitPeriod(ms, totalMs), notes);
   const data: SceneData = { rows: rowTracks(actions, start?.sets ?? given.sets ?? new Map(), steps, totalMs, notes), metrics: metricTracks(actions, start?.metrics ?? given.metrics ?? [], totalMs) };
   const contents: SceneContent[] = [...writtenContents(actions, finder, given.lang, notes, start), ...drawnContents(given, data, (id) => finder.of(id), start), ...tagContents];
   const scene: Scene = {
@@ -111,7 +115,7 @@ export function compileRound(input: SceneInput): Compiled {
     totalMs,
     loop,
     tracks,
-    loops: sharedLoops(loops, (piece) => new Set(curves.get(piece)?.keys() ?? NOTHING), totalMs),
+    loops: sharedLoops(loops, (piece) => new Set(curves.get(piece)?.keys()), totalMs),
     trips,
     cargo,
     pieces,

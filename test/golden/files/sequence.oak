@@ -1,0 +1,44 @@
+sequence
+title "Sign-in and payment in the online store"
+kicker "05 · Checkout"
+lead "Every message is numbered in order. The API checks the session, reserves stock and leaves the charge to the external gateway; the result comes back as an event."
+lang en
+autonumber
+
+actor customer "Customer"
+participant web "Web app" [kind: participant, icon: browser]
+service api "Checkout API" [tech: nestjs]
+database redis "Sessions" [tech: redis]
+database db "Orders" [tech: postgres]
+external gateway "Payment gateway" [icon: payment]
+queue events "Payment events" [tech: gcp.pubsub]
+
+customer -> web : types email and password
+web -> api : POST /login [activate]
+api -> redis : look for an active session
+redis --> api : no session
+alt "valid credentials"
+  api -> api : sign JWT
+  api ->> redis : save session · TTL 30 min
+  api --> web : 200 · token [deactivate]
+else "invalid credentials"
+  api --> web : 401 · try again [status: risk]
+  note web, api : After 5 failed tries the account is locked for 15 min.
+end
+divider Cart and payment
+loop "for each product in the cart"
+  web -> api : reserve stock [activate]
+  api -> db : UPDATE stock … FOR UPDATE
+  api --> web : reserved [deactivate]
+end
+web -> api : confirm payment [activate]
+api -> gateway : create payment intent [activate]
+note right of gateway : Idempotent by order id
+gateway --> api : 202 · pending [deactivate]
+opt "charge approved"
+  gateway ->> events : payment.approved
+  events ->> api : deliver event [status: prop]
+  api -> db : mark order as paid
+end
+api --> web : order confirmed [deactivate]
+web --> customer : shows the receipt

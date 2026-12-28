@@ -11,7 +11,8 @@ import { glyph, quotes, type Option } from './option.js';
 import type { LineKind } from './outline.js';
 import { newDataset, newIcon, newName, newPacket, newScenario } from './samples.js';
 import { columnOptions, dayText, datasetOptions, valuesFor } from './values.js';
-import { bodyPlaces, colorPlaces, columnsPlaces, made, motionPlaces, stylePlaces, tapPlaces, valuePlaces } from './definition-places.js';
+import { bodyPlaces, colorPlaces, columnsPlaces, made, motionPlaces, palettePlaces, stylePlaces, tapPlaces, valuePlaces } from './definition-places.js';
+import { constantPlaces, effectPlaces, packagePlaces, templatePlaces, transitionPlaces } from './four-places.js';
 import { animatePlaces, callPlaces, commentPlaces, shapePlaces, stepPlaces } from './scene-places.js';
 import { baselinePlaces, columnPlaces, controlPlaces, endpointPlaces, eventPlaces, markerPlaces, notePlaces, seriesPlaces } from './thing-places.js';
 
@@ -68,6 +69,12 @@ const PLACES: Partial<Record<LineKind, Place>> = {
   color: colorPlaces,
   style: stylePlaces,
   motion: motionPlaces,
+  package: packagePlaces,
+  palette: palettePlaces,
+  value: constantPlaces,
+  template: templatePlaces,
+  transition: transitionPlaces,
+  effect: effectPlaces,
   point: (ctx) => (ctx.done.length === 1 ? percentOptions() : ctx.done.length === 2 ? tail(ctx) : []),
   packet: declared('packet', glyph('packet')),
   field: valuePlaces(0),

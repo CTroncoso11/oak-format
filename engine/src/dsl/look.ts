@@ -1,26 +1,29 @@
 import { dslTexts } from '../i18n/dsl.js';
 import { lookTexts } from '../i18n/look.js';
-import { inOrder } from '../model/look/definitions.js';
-import { FORMAT_DATA, FORMAT_MAX, FORMAT_STYLES, colorProblems, formatProblem, isLookName, isStyleSelector, meantFormat, styleProblems } from '../model/look/rules.js';
+import { packageProblems, transitionProblems, valueProblems } from '../model/four/rules.js';
+import type { PackageCopy } from '../model/four/types.js';
+import { ALL_DEFINITION_KEYS, inOrder } from '../model/look/definitions.js';
+import { firstUse } from '../model/look/format.js';
+import { isObject as isJsonObject } from '../model/model.js';
+import { FORMAT_DATA, FORMAT_FOUR, FORMAT_MAX, FORMAT_STYLES, colorProblems, formatProblem, isLookName, isStyleSelector, meantFormat, styleProblems, type LookProblem } from '../model/look/rules.js';
 import { bodyProblems } from '../model/data/body-rules.js';
 import { datasetProblems } from '../model/data/dataset-rules.js';
-import type { Body, Dataset } from '../model/data/types.js';
-import { NEW_IN_MOTION, NEW_IN_PACKET, SIDE_KEYS } from '../model/look/newer.js';
-import type { MotionDefinition, PacketDefinition } from '../model/scene/data.js';
 import { iconProblems, motionProblems, packetProblems } from '../model/scene/rules.js';
-import type { Definitions, StyleRule } from '../specs/look.js';
+import type { Definitions } from '../specs/look.js';
 import { readBody, writeBody } from './body.js';
 import { readDataset, writeDataset } from './dataset.js';
 import { applyKnown, isFree, report } from './definition.js';
 import type { ReadError } from './hints.js';
 import { BLOCK_WORD, FENCE, FORMAT_KEYWORD, flatten, isFence, quote, type SourceLine } from './lexer.js';
 import { BLOCK_READERS, BLOCK_WORDS } from './scene-blocks.js';
-import { POINT_WORD, readIcon, readMotion, readPacket, writeIcon, writeMotion, writePacket } from './moves.js';
+import { POINT_WORD, readIcon, readMotion, readPacket, writeIcon, writeMoves, writePacket } from './moves.js';
 import { isArrowTok, suggest, writeAttrs, type Out, type Path } from './context.js';
 import type { DocParser } from './document.js';
 import { isObject, record, type FieldTable, type JsonObject, type JsonValue } from './values.js';
 import { EDGE_MARKERS, EDGE_ROUTES, SHAPE_COLORS, includes } from './vocab.js';
 import { CARGO_FIELDS, MOTION_FIELDS, SHADOW_FIELDS, STROKE_FIELDS, TEXT_FIELDS, idOf } from './families/shared.js';
+import { FOUR_READERS, FOUR_WORDS, PACKAGE_HEAD_FIELDS, PACKAGE_WORDS, readPackage } from './four.js';
+import { isWritableEffect, isWritableTemplate, writeEffect, writeTemplate, writeValue } from './four-write.js';
 
 /**
  * The definitions of a file, only when its first line has a `format`; the last three words are in moves.ts:
@@ -34,7 +37,8 @@ export const DEFINITION_WORDS = ['color', 'style', 'motion', 'packet', 'icon'] a
 const SHARED_DATA_WORDS = ['dataset', 'body'] as const;
 export const DATA_WORDS = [...SHARED_DATA_WORDS, ...BLOCK_WORDS] as const;
 
-export const definitionWords = (format: number): readonly string[] => (format >= FORMAT_DATA ? [...DEFINITION_WORDS, ...DATA_WORDS] : format >= FORMAT_STYLES ? DEFINITION_WORDS : []);
+export const definitionWords = (format: number): readonly string[] =>
+  format >= FORMAT_FOUR ? [...DEFINITION_WORDS, ...DATA_WORDS, ...FOUR_WORDS] : format >= FORMAT_DATA ? [...DEFINITION_WORDS, ...DATA_WORDS] : format >= FORMAT_STYLES ? DEFINITION_WORDS : [];
 
 const STYLE: FieldTable = {
   order: 'num',
@@ -55,6 +59,8 @@ const STYLE: FieldTable = {
 };
 /** `on` can be the name of a colour, but a free shape takes no colour there. */
 const SHAPE_STYLE: FieldTable = { ...STYLE, fill: 'bool' };
+const STYLE_4: FieldTable = { class: 'str', ...STYLE };
+const SHAPE_STYLE_4: FieldTable = { class: 'str', ...SHAPE_STYLE };
 
 export { formatProblem as formatIssue };
 /** A file for a newer program: the rest of it is not read. */
@@ -69,6 +75,7 @@ export function isDefinitionLine(line: SourceLine, format: number, type?: JsonVa
 
 /** Whether a line of a pages file defines something for all its pages. */
 export const isSharedLine = (line: SourceLine, format: number): boolean => isDefinitionLine(line, format) && !includes(BLOCK_WORDS, line.tokens[0]?.value);
+export const sharedWords = (format: number): readonly string[] => definitionWords(format).filter((word) => !includes(BLOCK_WORDS, word));
 
 /** The format that `line` was meant for: a definition of a file that does not say it, or a point of an animation that lost its place. */
 const meantBy = ({ tokens: [word, next], raw }: SourceLine): number | undefined => (word?.kind === 'word' && next !== undefined ? meantFormat(word.value, raw.slice(next.start)) : undefined);
@@ -131,70 +138,134 @@ function readStyle(doc: DocParser, line: SourceLine): void {
   const path: Path = ['styles', selector];
   doc.mark(path, line, t[1]);
   const rule: JsonObject = { order: doc.nextOrder() };
-  applyKnown(doc, line, tail.attrs, selector === 'shape' ? SHAPE_STYLE : STYLE, rule, path, dslTexts().look.style, (key) => lookTexts().unknownProperty(key, suggest(key, Object.keys(STYLE))));
+  const table = doc.hasFour ? (selector === 'shape' ? SHAPE_STYLE_4 : STYLE_4) : selector === 'shape' ? SHAPE_STYLE : STYLE;
+  applyKnown(doc, line, tail.attrs, table, rule, path, dslTexts().look.style, (key) =>
+    !doc.hasFour && key === 'class' ? lookTexts().needsFormat(FORMAT_FOUR) : lookTexts().unknownProperty(key, suggest(key, Object.keys(table))),
+  );
   if (isStyleSelector(selector)) record(doc.data, 'styles')[selector] = rule;
   report(doc, line, path, styleProblems(selector, rule));
 }
 
 type Reader = (doc: DocParser, line: SourceLine) => void;
-const READERS: Record<(typeof DEFINITION_WORDS)[number], Reader> = { color: readColor, style: readStyle, motion: readMotion, packet: readPacket, icon: readIcon };
+/** What a file and a package read alike; `palette` is only of a package. */
+const READERS: Record<(typeof PACKAGE_WORDS)[number], Reader> = { color: readColor, style: readStyle, motion: readMotion, packet: readPacket, icon: readIcon, ...FOUR_READERS };
 const DATA_READERS: Record<(typeof DATA_WORDS)[number], Reader> = { dataset: readDataset, body: readBody, ...BLOCK_READERS };
+
+function readOne(doc: DocParser, line: SourceLine, word: (typeof PACKAGE_WORDS)[number]): void {
+  READERS[word](doc, line);
+  const hasLines = word === 'motion' || word === 'transition' || word === 'effect' || (word === 'packet' && doc.hasData);
+  if (!hasLines && line.children[0]) doc.error(line.children[0], dslTexts().look.withChildren);
+}
+
+function readPackageLine(doc: DocParser, line: SourceLine): void {
+  const word = line.tokens[0]?.value ?? '';
+  const isKnown = includes(PACKAGE_WORDS, word);
+  doc.consume(line, !isKnown);
+  if (isKnown) readOne(doc, line, word);
+  else doc.error(line, dslTexts().four.packageLine(PACKAGE_WORDS.join(', '), word), line.tokens[0]);
+}
 
 export function readDefinition(doc: DocParser, line: SourceLine): void {
   const word = line.tokens[0]?.value;
   doc.consume(line, word === BLOCK_WORD);
   if (includes(DATA_WORDS, word)) DATA_READERS[word](doc, line);
-  if (!includes(DEFINITION_WORDS, word)) return;
-  READERS[word](doc, line);
-  if (word !== 'motion' && !(word === 'packet' && doc.hasData) && line.children[0]) doc.error(line.children[0], dslTexts().look.withChildren);
+  else if (word === 'package') readPackage(doc, line, readPackageLine);
+  else if (includes(PACKAGE_WORDS, word)) readOne(doc, line, word);
 }
 
 /* ---------- writing ---------- */
 
-function areWritable<T>(v: unknown, isRight: (name: string, value: unknown) => boolean): v is Record<string, T> {
-  const found = isObject(v) ? Object.entries(v) : [];
-  return found.length > 0 && found.every(([name, value]) => isRight(name, value));
+export type WritableDefinitions = Partial<Omit<Definitions, 'palette' | 'format'>>;
+type WritableKey = keyof WritableDefinitions;
+type IsRight = (name: string, value: unknown, format: number) => boolean;
+
+const hasNo =
+  (problemsOf: (name: string, value: unknown) => LookProblem[]): IsRight =>
+  (name, value) =>
+    problemsOf(name, value).length === 0;
+
+/** A copy goes in lines whole or not at all: each of its parts has to have something. */
+function isWritablePackage(name: string, copy: unknown): boolean {
+  if (!isObject(copy) || packageProblems(name, copy).length > 0) return false;
+  const { version: _version, order: _order, title: _title, author: _author, license: _license, hash: _hash, palette, ...content } = copy;
+  const written = writableDefinitions(content, FORMAT_FOUR);
+  return (palette === undefined || (isObject(palette) && Object.keys(palette).length > 0)) && Object.keys(content).every((key) => Object.hasOwn(written, key));
 }
 
-/** Whether a definition has what an older format cannot say in a line. */
-const usesData = (v: unknown, keys: readonly string[]): boolean => isObject(v) && (keys.some((key) => v[key] !== undefined) || (Array.isArray(v.frames) && v.frames.some((frame) => usesData(frame, SIDE_KEYS))));
+const IS_RIGHT: Record<WritableKey, IsRight> = {
+  colors: hasNo(colorProblems),
+  styles: (selector, rule) => isObject(rule) && styleProblems(selector, rule).length === 0,
+  motions: hasNo(motionProblems),
+  packets: (name, packet, format) => hasNo(packetProblems)(name, packet, format) && !(isObject(packet) && Array.isArray(packet.fields) && packet.fields.length === 0),
+  icons: hasNo(iconProblems),
+  datasets: hasNo(datasetProblems),
+  bodies: hasNo(bodyProblems),
+  values: hasNo(valueProblems),
+  templates: isWritableTemplate,
+  transitions: hasNo(transitionProblems),
+  effects: isWritableEffect,
+  packages: isWritablePackage,
+};
+
+const isWritable = <K extends WritableKey>(key: K, found: unknown, format: number): found is NonNullable<WritableDefinitions[K]> =>
+  isJsonObject(found) && Object.keys(found).length > 0 && Object.entries(found).every(([name, value]) => IS_RIGHT[key](name, value, format)) && firstUse({ [key]: found }, format) === undefined;
+
+function addWritable<K extends WritableKey>(to: WritableDefinitions, key: K, found: unknown, format: number): void {
+  if (isWritable(key, found, format)) to[key] = found;
+}
 
 /** The definitions that lines can hold; the others are written with `set`. */
-export function writableDefinitions({ colors, styles, motions, packets, icons, datasets, bodies }: Record<string, unknown>, format = FORMAT_DATA): Partial<Definitions> {
-  if (format < FORMAT_STYLES) return {};
-  const hasData = format >= FORMAT_DATA;
-  return {
-    ...(areWritable<string>(colors, (name, value) => colorProblems(name, value).length === 0) ? { colors } : {}),
-    ...(areWritable<StyleRule>(styles, (selector, rule) => isObject(rule) && styleProblems(selector, rule).length === 0) ? { styles } : {}),
-    ...(areWritable<MotionDefinition>(motions, (name, motion) => motionProblems(name, motion).length === 0 && (hasData || !usesData(motion, NEW_IN_MOTION))) ? { motions } : {}),
-    ...(areWritable<PacketDefinition>(packets, (name, packet) => packetProblems(name, packet).length === 0 && !(isObject(packet) && Array.isArray(packet.fields) && packet.fields.length === 0) && (hasData || !usesData(packet, NEW_IN_PACKET))) ? { packets } : {}),
-    ...(areWritable<string>(icons, (name, svg) => iconProblems(name, svg).length === 0) ? { icons } : {}),
-    ...(hasData && areWritable<Dataset>(datasets, (id, set) => datasetProblems(id, set).length === 0) ? { datasets } : {}),
-    ...(hasData && areWritable<Body>(bodies, (name, body) => bodyProblems(name, body).length === 0) ? { bodies } : {}),
-  };
+export function writableDefinitions(data: Record<string, unknown>, format: number): WritableDefinitions {
+  const found: WritableDefinitions = {};
+  if (format >= FORMAT_STYLES) for (const key of ALL_DEFINITION_KEYS) addWritable(found, key, data[key], format);
+  return found;
 }
 
 const byName = <T>(found: Record<string, T>): [string, T][] => Object.entries(found).sort(([a], [b]) => (a < b ? -1 : 1));
 
-export function writeDefinitions(out: Out, { colors = {}, styles = {}, motions = {}, packets = {}, icons = {}, datasets = {}, bodies = {} }: Partial<Definitions>): void {
-  out.blank();
-  for (const [name, value] of byName(colors)) out.line(0, 'color', name, quote(value));
-  out.blank();
-  inOrder(styles).forEach(([selector, { order, ...look }], i) => {
-    out.line(0, 'style', selector, writeAttrs(order === i + 1 ? look : { order, ...look }, STYLE));
-  });
-  out.blank();
-  for (const [name, motion] of byName(motions)) writeMotion(out, name, motion);
-  out.blank();
-  for (const [name, packet] of byName(packets)) writePacket(out, name, packet);
-  out.blank();
-  for (const [name, svg] of byName(icons)) writeIcon(out, name, svg);
+function writePackage(out: Out, name: string, copy: PackageCopy, place: number): void {
+  const { version, order, title, author, license, hash, palette = {}, ...content } = copy;
+  out.line(0, 'package', name, String(version), writeAttrs({ title, author, license, hash, ...(order === place ? {} : { order }) }, PACKAGE_HEAD_FIELDS));
+  for (const [key, pair] of byName(palette)) out.line(1, 'palette', key, ...pair.map(quote));
+  writeDefinitions(out, content, 1);
+}
+
+/** `depth` is 1 for those of a package, which go together. */
+export function writeDefinitions(
+  out: Out,
+  { colors = {}, styles = {}, motions = {}, packets = {}, icons = {}, datasets = {}, bodies = {}, values = {}, templates = {}, transitions = {}, effects = {}, packages = {} }: WritableDefinitions,
+  depth = 0,
+): void {
+  const gap = (): void => (depth === 0 ? out.blank() : undefined);
+  const inPlace = Object.entries(packages).sort(([a, { order: x }], [b, { order: y }]) => x - y || (a < b ? -1 : 1));
+  for (const [i, [name, copy]] of inPlace.entries()) {
+    gap();
+    writePackage(out, name, copy, i + 1);
+  }
+  gap();
+  for (const [name, value] of byName(values)) writeValue(out, name, value, depth);
+  gap();
+  for (const [name, template] of byName(templates)) writeTemplate(out, name, template, depth);
+  gap();
+  for (const [name, value] of byName(colors)) out.line(depth, 'color', name, quote(value));
+  gap();
+  inOrder(styles).forEach(([selector, { order, ...look }], i) => out.line(depth, 'style', selector, writeAttrs(order === i + 1 ? look : { order, ...look }, STYLE_4)));
+  gap();
+  for (const [name, motion] of byName(motions)) writeMoves(out, 'motion', name, motion, depth);
+  gap();
+  for (const [name, transition] of byName(transitions)) writeMoves(out, 'transition', name, transition, depth);
+  gap();
+  for (const [name, effect] of byName(effects)) writeEffect(out, name, effect, depth);
+  gap();
+  for (const [name, packet] of byName(packets)) writePacket(out, name, packet, depth);
+  gap();
+  for (const [name, svg] of byName(icons)) writeIcon(out, name, svg, depth);
   for (const [id, set] of byName(datasets)) {
-    out.blank();
+    gap();
     writeDataset(out, id, set);
   }
   for (const [name, body] of byName(bodies)) {
-    out.blank();
+    gap();
     writeBody(out, name, body);
   }
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dslTexts } from '../i18n/dsl.js';
 import { exampleTexts } from '../test-utils/examples.js';
+import { FOUR_TEXTS } from '../test-utils/four-files.js';
 import { analyze } from './analyze.js';
 import { suggestAt } from './suggest-at.js';
 import { spotAt } from './suggest/spot.js';
@@ -40,7 +41,7 @@ const errorsIn = (text: string, first = 1, last = Infinity): string[] =>
 const startsOf = (line: string): number[] => [...new Set([/^\s*/.exec(line)?.[0].length ?? 0, ...[...line.matchAll(/[\s[,:]+/g)].map(({ 0: gap, index }) => index + gap.length)])];
 
 /** What waits for the lines or for the logo that the person writes next. */
-const UNFINISHED: readonly RegExp[] = [/^pages/, /^gitgraph/, /^\s*section/, /si:/];
+const UNFINISHED: readonly RegExp[] = [/^pages/, /^gitgraph/, /^\s*(?:section|chart)/, /si:/, / : $/];
 
 const linesOf = (text: string): number => text.split('\n').length;
 const blockLines = (lines: readonly string[]): boolean[] => {
@@ -94,5 +95,11 @@ describe('what is suggested, once it is taken', () => {
     const tried = new Set<string>();
     expect(exampleTexts().flatMap((example) => brokenBy(example, tried))).toEqual([]);
     expect(tried.size).toBeGreaterThan(3000);
+  }, 100_000);
+
+  it('reads without a new error in files of format 4', () => {
+    const tried = new Set<string>();
+    expect(FOUR_TEXTS.flatMap(([name, text]) => brokenBy([name, text], tried))).toEqual([]);
+    expect(tried.size).toBeGreaterThan(1000);
   }, 100_000);
 });

@@ -92,9 +92,9 @@ export class Programs {
     const { source } = this;
     if (!source) return undefined;
     const round = compileTap(tap, { input: readScene(this.svg, source), ...(start ? { start } : {}) });
-    const { icons } = source.definitions;
+    const { icons, palette } = source.definitions;
     // What a connection has of its own goes first, as in the other drawings that move.
-    const svg = applyScene(applyMotion(this.svg, { hover: false, ...this.scope }), round, { ...(icons ? { icons } : {}), prefix: `oaks-${this.scope.scope ?? ''}tap` });
+    const svg = applyScene(applyMotion(this.svg, { hover: false, ...this.scope }), round, { ...(icons ? { icons } : {}), ...(palette ? { palette } : {}), prefix: `oaks-${this.scope.scope ?? ''}tap` });
     return { svg, timeline: { ...playedOf(round), loop: false }, at: () => round.end };
   }
 

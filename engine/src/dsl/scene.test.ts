@@ -122,9 +122,9 @@ describe('a scene', () => {
   test('the properties of set and of a point are the ones of the rules', () => {
     const all = Object.fromEntries([...FRAME_KEYS, ...SUDDEN_KEYS].map((key) => [key, 1]));
     const line = (look: object): string => Object.entries(look).map(([key, value]) => `${key}: ${String(value)}`).join(', ');
-    expect(parseOak(`flow format 3\nanimate\n  step\n    set a [${line(all)}]\n`).errors).toEqual([]);
+    expect(parseOak(`flow format 4\nanimate\n  step\n    set a [${line(all)}]\n`).errors).toEqual([]);
     const frame = Object.fromEntries(FRAME_KEYS.map((key) => [key, 1]));
-    expect(parseOak(`flow format 3\nmotion m 1s\n  at 1% [${line(frame)}]\n`).errors.map(({ path }) => path)).toEqual(FRAME_KEYS.filter((key) => /color|fill|stroke/i.test(key)).map((key) => `motions.m.frames.0.${key}`));
+    expect(parseOak(`flow format 4\nmotion m 1s\n  at 1% [${line(frame)}]\n`).errors.map(({ path }) => path)).toEqual(FRAME_KEYS.filter((key) => /color|fill|stroke/i.test(key)).map((key) => `motions.m.frames.0.${key}`));
   });
 
   test('times take seconds or milliseconds', () => {

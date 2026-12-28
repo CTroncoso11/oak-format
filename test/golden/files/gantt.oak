@@ -1,0 +1,24 @@
+gantt
+title "Store price service: delivery plan"
+kicker "07 · Work plan"
+lead "A plan in working days: design closes in November, the build runs in December and a pilot in 3 stores comes before the rollout."
+lang en
+today "2026-12-14"
+workdays
+
+section "Analysis and design"
+  survey "Survey of catalog and stores" [start: 2026-11-02, duration: 2w, status: done, owner: Architecture]
+  model "Price data model" [after: survey, duration: 1w, status: done, owner: Architecture]
+  contract "Contract with the store systems" [after: survey, duration: 2w, status: done, owner: Integrations]
+  design "Design approved" [after: [model, contract], milestone]
+section "Build"
+  ingest "Event ingest in batches" [after: design, duration: 3w, status: active, progress: 70, owner: Core]
+  server "Price query for the stores" [after: design, duration: 3w, status: active, progress: 40, owner: Integrations]
+  redis "Version per store in Redis" [after: ingest, duration: 1w, status: planned, owner: Core]
+  history "Price history" [after: ingest, duration: 2w, status: prop, owner: Core]
+  load "Load and retry tests" [after: [server, redis], duration: 2w, status: risk, owner: QA]
+section "Pilot and rollout"
+  pilot "Pilot in 3 stores" [after: load, duration: 3w, status: planned, owner: Operations]
+  gonogo "Go / No-Go" [after: pilot, milestone]
+  rollout "Rollout by region" [after: gonogo, duration: 4w, status: planned, owner: Operations]
+  close "Project closed" [after: rollout, milestone]

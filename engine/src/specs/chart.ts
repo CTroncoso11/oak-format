@@ -3,6 +3,7 @@ import { chartTexts } from '../i18n/chart.js';
 import { dslTexts } from '../i18n/dsl.js';
 import { uiLang } from '../i18n/lang.js';
 import { Base, StatusSchema } from './common.js';
+import { TransitionsShape } from './four.js';
 import { QuerySchema } from './data.js';
 
 /* ---------- Chart ---------- */
@@ -44,6 +45,7 @@ const missing = <T>(): T[] => {
 
 export const ChartSpecSchema = Base.extend({
   type: z.literal('chart'),
+  ...TransitionsShape,
   kind: ChartKindSchema.default('bar'),
   categories: z.array(z.string()).default(() => missing<string>()),
   series: z.array(ChartSeriesSchema).default(() => missing<ChartSeries>()),

@@ -1,0 +1,19 @@
+architecture right
+title "Arquitectura completa"
+
+user "App de clientes" [tech: mobile, icon: user]
+ext "Proveedor" [stereotype: «external», variant: ext, box3d: false, status: open, width: 180, fill: "#0b4f59"]
+zone gcp "GCP · VPC" [kind: gcp, note: southamerica-west1] @ 0,0
+  api "Core API" [tech: gcp.cloudrun, lines: [NestJS, "min ≥ 1"], variant: dark, status: exist] @ 100,50
+  db [tech: gcp.cloudsql, lines: [], box3d]
+  zone run "Cloud Run" [zones: []]
+    job "Job" [variant: soft]
+  zone vacia "Zona vacía" [kind: plain]
+zone store "Tienda" [kind: store]
+  node zone "Nodo con id reservado" [variant: risk]
+zone country "País" [kind: country, nodes: []]
+
+user -> api : HTTPS 443
+api -> db : SQL [kind: sync, route: ortho, line: dashed, weight: thick, color: amber]
+api <-> ext
+job -> zone [kind: async]

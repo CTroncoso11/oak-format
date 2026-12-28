@@ -25,6 +25,7 @@ import { HEX_COLOR } from './color.js';
 import { CommentSchema } from './comment.js';
 import { LineDataShape, QuerySchema, RootDataShape, TableRowsSchema, TableShape } from './data.js';
 import { FONT_SIZE_MAX, FONT_SIZE_MIN } from './font-size.js';
+import { FourBaseShape } from './four.js';
 import { Id } from './id.js';
 import { IconsSchema, MotionsSchema, PacketsSchema } from './look.js';
 import {
@@ -337,6 +338,7 @@ export const Base = z
     motions: MotionsSchema.optional().catch(undefined),
     packets: PacketsSchema.optional().catch(undefined),
     icons: IconsSchema.optional().catch(undefined),
+    ...FourBaseShape,
     ...RootDataShape,
   })
   .superRefine(checkShapeIds);

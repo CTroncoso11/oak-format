@@ -62,6 +62,15 @@ const lines = {
   trace: 'quién llama a quién',
   heat: 'pinta las cajas con datos',
   animate: 'una escena con pasos',
+  package: 'estilos y efectos con su nombre',
+  palette: 'cambia los colores de la paleta',
+  value: 'un texto con nombre para usar con {{…}}',
+  template: 'campos de una caja, para repetirlos',
+  transition: 'cómo entra o sale algo',
+  effect: 'acciones con nombre para un paso',
+  effectTarget: 'la pieza que cambia el efecto',
+  packageVersion: 'número de esta versión',
+  run: 'ejecuta un efecto del archivo',
   shape: 'una forma libre',
   comment: 'un comentario',
   reply: 'una respuesta',
@@ -255,6 +264,16 @@ const keys = {
   hint: 'cómo se nota que se toca',
   format: 'la versión del archivo',
   file: 'un archivo .oak aparte',
+  as: 'la plantilla de la caja',
+  author: 'quién la hizo',
+  license: 'cómo la puedes usar',
+  hash: 'su huella para saber si cambió',
+  blur: 'píxeles de desenfoque',
+  glow: 'brillo alrededor',
+  burstColor: 'color de las chispas',
+  burstFigure: 'figura de las chispas',
+  ripple: 'aros que salen',
+  shine: 'una luz que pasa',
 };
 
 /** The same name is another thing in these lines. */
@@ -276,6 +295,7 @@ const keysOf = {
   partitions: { key: 'qué decide la parte' },
   git: { kind: 'normal o destacado' },
   scenario: { on: 'en qué caja se ve' },
+  style: { class: 'el estilo en que se basa' },
 };
 
 /** What each word of a list means, by the name of its attribute. */
@@ -367,6 +387,8 @@ const words = {
     extend: 'a veces agrega',
     anchor: 'une una nota',
   },
+  burstFigure: { drop: 'una gota', circle: 'un círculo', square: 'un cuadrado', star: 'una estrella', heart: 'un corazón' },
+  license: { 'CC0-1.0': 'libre para todos', 'CC-BY-4.0': 'libre, con crédito', 'CC-BY-SA-4.0': 'libre, con crédito y igual', MIT: 'libre, con aviso', 'Apache-2.0': 'libre, con aviso y patentes', 'all-rights-reserved': 'todos los derechos reservados' },
   preset: { build: 'aparece de a poco', walkthrough: 'muestra parte por parte', pulse: 'late todo el tiempo', scene: 'solo se mueven las acciones', loop: 'empieza otra vez', once: 'solo una vez' },
   participant: { participant: 'alguien que habla', actor: 'una persona', service: 'un servicio', database: 'una base de datos', queue: 'una cola', external: 'alguien de afuera' },
   block: { loop: 'se repite', alt: 'uno u otro camino', opt: 'solo a veces', par: 'al mismo tiempo', critical: 'nadie lo interrumpe', break: 'corta y sale' },
@@ -407,6 +429,7 @@ const actions: Readonly<Record<ActionKind, string>> = {
   select: 'marca unas filas',
   data: 'lo que lleva un paquete',
   value: 'cambia un dato del caso',
+  run: 'ejecuta un efecto en una pieza',
 };
 
 const bodies: Readonly<Record<BodyFormat, string>> = {
@@ -593,5 +616,10 @@ export const suggestEs = {
     field: 'total',
     idea: 'Idea',
     series: 'Ventas',
+    value: ['version', '2.1'],
+    template: 'servicio',
+    transition: 'caida',
+    effect: 'alerta',
+    package: ['acme', 'marca'],
   } satisfies Readonly<Record<string, string | NameAndText>>,
 };

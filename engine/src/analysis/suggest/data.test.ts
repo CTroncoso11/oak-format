@@ -42,6 +42,8 @@ describe('format 3 in .oak', () => {
     expect(offered(`${DATA3}on t|`)).toEqual(['tap']);
     expect(offered(`${DATA3}on tap api [hint: hand] |`)).toBeUndefined();
     expect(offered(`${DATA3}on tap ap|`)).toEqual(['api', 'api.crear']);
+    expect(offered(`${DATA3}on tap api\n  show api\non tap ap|`)).toEqual(['api.crear']);
+    expect(offered(`${DATA3}on tap ap|\n  show api`)).toEqual(['api', 'api.crear']);
     expect(offered(`${DATA3}dataset otro\n  col|`)).toEqual(['columns']);
     expect(offered(`${DATA3}dataset otro\n  ro|`)).toEqual(['row']);
     expect(offered(`${DATA3}scenario caida\n  da|`)).toEqual(['data']);
@@ -136,7 +138,7 @@ describe('format 3 in .oak', () => {
     expect(offered(`${DATA3}heat latency [data: pedidos, on: |]`)).toEqual(['id', 'producto', 'estado', 'total']);
     expect(offered(`${DATA3}heat latency [data: pedidos, time: |]`)).toEqual(['id', 'producto', 'estado', 'total']);
 
-    expect(offered('chart |')).toEqual([...CHART_KINDS, 'format 3']);
+    expect(offered('chart |')).toEqual([...CHART_KINDS, 'format 4']);
     expect(offered('chart | format 2')).toEqual(CHART_KINDS.filter((kind) => !NEW_CHART_KINDS.some((fresh) => fresh === kind)));
     expect(offered(`${CHART}data pedidos [|`)).toEqual(Object.keys(QUERY_FIELDS).map((key) => key));
     expect(offered(`${CHART}data pedidos [by: |`)).toEqual(['id', 'producto', 'estado', 'total']);

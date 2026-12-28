@@ -1,0 +1,42 @@
+sequence
+title "Login"
+autonumber
+
+actor cli "Cliente"
+participant web [kind: participant]
+service api "Core API" [tech: nestjs, status: exist]
+database db [icon: db]
+queue q [status: prop]
+external ext "Proveedor externo"
+participant over
+
+cli -> api : POST /login [activate]
+api -> db : SELECT user [kind: sync]
+db --> api : fila
+note api : valida hash: bcrypt
+note over api, db : entre dos
+note left of cli : a la izquierda
+note right of ext : a la derecha
+note "over" : id que parece lado
+divider Autorización
+alt "credenciales ok"
+  api --> cli : 200 [deactivate]
+  loop "cada 5 s" [else: []]
+    api ->> q : evento [status: prop]
+  end
+else "error"
+  api --> cli : 401
+else [steps: []]
+end
+opt [steps: []]
+end
+par "en paralelo"
+  api -> ext [kind: create]
+else "y"
+  api -> web [kind: destroy, activate: false]
+end
+critical
+  api -> api : self
+end
+break "timeout" [steps: []]
+end

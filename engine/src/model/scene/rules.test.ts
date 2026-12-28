@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { lookTexts } from '../../i18n/look.js';
 import { sceneTexts } from '../../i18n/scene.js';
 import { ACTIONS_MAX, ACTION_LEVELS_MAX, FRAMES_MAX, ICON_BYTES_MAX } from '../limits.js';
-import { actionListProblems, countActions, iconProblems, isEase, motionProblems, packetProblems, stepsProblems } from './rules.js';
+import { actionListProblems, countActions, iconProblems, isEase, motionProblems, packetProblems, pageTransitionProblem, stepsProblems } from './rules.js';
 
 const PULSE = { durationMs: 600, frames: [{ at: 0, scale: 1 }, { at: 50, scale: 1.1, ease: 'out' }, { at: 100, scale: 1 }] };
 const frames = (...list: object[]): object => ({ durationMs: 600, frames: list });
@@ -13,9 +13,22 @@ describe('an animation', () => {
     expect(motionProblems('latido', PULSE)).toEqual([]);
     const all = {
       at: 12.5, ease: [0.2, 0.9, 0.3, 1.2], scale: 4, rotate: -90, x: 3, y: -3, opacity: 0, fill: 'marca', stroke: '#112233', textColor: 'red', color: 'teal', weight: 'thick',
-      shadowColor: 'marca', shadowX: -64, shadowY: 64, shadowBlur: 0, shadowOpacity: 1, radius: 64,
+      shadowColor: 'marca', shadowX: -64, shadowY: 64, shadowBlur: 0, shadowOpacity: 1, radius: 64, blur: 12, glow: 24,
     };
     expect(motionProblems('todo', frames(all))).toEqual([]);
+    expect(motionProblems('efectos', { durationMs: 600, frames: [], burst: 9, burstColor: 'red', burstFigure: 'star', ripple: 5, shine: true })).toEqual([]);
+  });
+
+  it.each([
+    ['a', { durationMs: 600, frames: [], burst: 9, burstColor: 'not a color' }, 'burstColor'],
+    ['a', { durationMs: 600, frames: [], burst: 9, burstFigure: 'diamond' }, 'burstFigure'],
+    ['a', { durationMs: 600, frames: [], ripple: 0 }, 'ripple'],
+    ['a', { durationMs: 600, frames: [], ripple: 6 }, 'ripple'],
+    ['a', { durationMs: 600, frames: [], shine: 'yes' }, 'shine'],
+    ['a', frames({ at: 0, blur: 13 }), 'frames.0.blur'],
+    ['a', frames({ at: 0, glow: 25 }), 'frames.0.glow'],
+  ])('%s refuses %j in %s', (name, value, path) => {
+    expect(placesOf(motionProblems(name, value))).toEqual([path]);
   });
 
   it.each([
@@ -70,9 +83,11 @@ describe('actions', () => {
       },
       { do: 'show', on: ['a', { from: 'a', to: 'b' }], with: 'draw', overMs: 0 },
       { do: 'hide', on: ['a'], with: 'slide-left' },
+      { do: 'run', effect: 'alerta', on: { from: 'a', to: 'b' } },
+      { do: 'show', on: ['a'], with: 'caida' },
     ];
     expect(actionListProblems(actions)).toEqual([]);
-    expect(countActions(actions)).toBe(5);
+    expect(countActions(actions)).toBe(7);
   });
 
   it.each([
@@ -92,7 +107,10 @@ describe('actions', () => {
     [set({ overMs: 60_001 }), '0.overMs'],
     [set({ then: 'x' }), '0.then'],
     [set({ then: [set(), { do: 'show', on: [] }] }), '0.then.1.on'],
-    [{ do: 'hide', on: ['a'], with: 'spin' }, '0.with'],
+    [{ do: 'hide', on: ['a'], with: 'Spin!' }, '0.with'],
+    [{ do: 'run', effect: 'alerta' }, '0.on'],
+    [{ do: 'run', effect: 'Alerta!', on: 'a' }, '0.effect'],
+    [{ do: 'run', effect: 'alerta', on: ['a'] }, '0.on'],
   ])('refuses %j in %s', (action, path) => {
     expect(placesOf(actionListProblems([action]))).toEqual([path]);
   });
@@ -104,5 +122,14 @@ describe('actions', () => {
     const step = { actions: Array.from({ length: ACTIONS_MAX / 2 }, () => set()) };
     expect(stepsProblems([step, step])).toEqual([]);
     expect(stepsProblems([step, {}, step, { actions: [set()] }])).toEqual([{ path: [3, 'actions', 0], message: sceneTexts().tooManyActions(ACTIONS_MAX) }]);
+  });
+
+  it('takes a transition between pages by its name or by a transition of the file', () => {
+    expect(pageTransitionProblem(undefined)).toBeUndefined();
+    expect(pageTransitionProblem('fade')).toBeUndefined();
+    expect(pageTransitionProblem('slide')).toBeUndefined();
+    expect(pageTransitionProblem('zoom')).toBeUndefined();
+    expect(pageTransitionProblem('caida')).toBeUndefined();
+    expect(pageTransitionProblem('Bad!')).toBe(sceneTexts().pageTransition('fade, slide, zoom'));
   });
 });

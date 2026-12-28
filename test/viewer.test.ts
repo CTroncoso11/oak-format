@@ -213,6 +213,53 @@ describe('mount', () => {
     expect(button('Acercar')).toBeDefined();
   });
 
+  describe('goes to another page', () => {
+    const TURNED = `${PAGES.replace('pages "Shop"', 'pages "Shop" [format: 4]\ntransition drop 500ms\n  at 0% [y: -60]\ntransition pages drop')}`;
+    const animate = vi.fn<(frames: Keyframe[], options: KeyframeAnimationOptions) => { finished: Promise<void> }>();
+    let finish: () => void = () => undefined;
+
+    beforeEach(() => {
+      const finished = new Promise<void>((resolve) => (finish = resolve));
+      animate.mockReset().mockReturnValue({ finished });
+      Object.assign(SVGElement.prototype, { animate });
+    });
+    afterEach(() => {
+      Reflect.deleteProperty(SVGElement.prototype, 'animate');
+      vi.unstubAllGlobals();
+    });
+
+    test('with the transition of the file, whole again in its place, and only when the page is another one', async () => {
+      const viewer = await show(TURNED);
+      viewer.zoomTo(3);
+      await viewer.showPage('first');
+      expect(animate).not.toHaveBeenCalled();
+      await viewer.showPage('second');
+      expect(problems()).toBeUndefined();
+      expect(words()).toContain('AB');
+      expect(scale()).toBeLessThanOrEqual(1);
+      const played = animate.mock.calls.map(([frames, options]) => [frames.map(({ offset, opacity, translate }) => [offset, opacity ?? translate]), options.duration]);
+      expect(played).toEqual([[[[0, '0'], [1, '1']], 500], [[[0, '0px -60px'], [1, '0px 0px']], 500]]);
+      const isTurning = (): boolean => find('.oak-canvas', HTMLElement).classList.contains('is-turning');
+      expect(isTurning()).toBe(true);
+      finish();
+      await vi.waitFor(() => expect(isTurning()).toBe(false));
+      await viewer.update(TURNED.replace('One', 'Two'));
+      viewer.play();
+      await viewer.showPage();
+      expect(words()).toContain('Two');
+      expect(animate).toHaveBeenCalledTimes(4);
+    });
+
+    test('at once when the file asks for nothing, or the person for less motion', async () => {
+      await (await show(PAGES)).showPage('second');
+      expect(words()).toContain('AB');
+      vi.stubGlobal('matchMedia', () => Object.assign(new EventTarget(), { matches: true }));
+      await (await show(TURNED)).showPage('second');
+      expect(words()).toContain('AB');
+      expect(animate).not.toHaveBeenCalled();
+    });
+  });
+
   test('is readable on any page: solid unless asked otherwise', async () => {
     await show(FLOW);
     expect(shadow().querySelector('.is-solid .oak-bg')).not.toBeNull();
@@ -328,6 +375,17 @@ describe('<oak-diagram>', () => {
     expect(shadow(element).querySelector('.oak-canvas svg')).toBeNull();
     element.textContent = 'flow right\na "Two"';
     await drawn(element, 'Two');
+  });
+
+  test('another page takes the place of the one before in the same viewer', async () => {
+    const element = add(`<oak-diagram>${PAGES}</oak-diagram>`);
+    await vi.waitFor(() => expect(shadow(element).textContent).toContain('One'));
+    const view = shadow(element).querySelector('.oak-view');
+    element.setAttribute('page', 'second');
+    await vi.waitFor(() => expect(shadow(element).textContent).toContain('AB'));
+    expect(shadow(element).querySelector('.oak-view')).toBe(view);
+    element.removeAttribute('page');
+    await vi.waitFor(() => expect(shadow(element).textContent).toContain('One'));
   });
 
   test('reads a file from src and says it when it cannot', async () => {

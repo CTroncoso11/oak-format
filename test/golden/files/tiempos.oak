@@ -1,0 +1,16 @@
+architecture right format 3
+title "Cuánto tarda la página de inicio"
+
+cliente "Cliente" [tech: mobile]
+api "API" [tech: nestjs]
+catalogo "Catálogo" [tech: postgres]
+carro "Carro" [tech: redis]
+
+cliente -> api : "GET /inicio" [latency: 20ms]
+api -> catalogo [latency: 120ms]
+api -> carro [latency: 35ms]
+
+trace "GET /inicio" [limit: 250ms]
+  cliente -> api
+    api -> catalogo
+    api -> carro

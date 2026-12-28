@@ -17,7 +17,7 @@ import type { FieldTable, JsonObject } from './values.js';
  *   data pedido "POST /cobros" [id: 1042, token: none]
  *   value stock 2
  */
-export type DataActionKind = Exclude<ActionKind, 'send' | 'play' | 'set' | 'show' | 'hide'>;
+export type DataActionKind = Exclude<ActionKind, 'send' | 'play' | 'set' | 'show' | 'hide' | 'run'>;
 type HeadReader = (doc: DocParser, line: SourceLine, end: number, path: Path) => JsonObject | undefined;
 
 const ALL = 'all';

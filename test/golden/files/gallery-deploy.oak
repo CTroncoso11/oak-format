@@ -1,0 +1,67 @@
+architecture right format 3
+title "A new version, without a cut"
+lead "Version 2 appears beside version 1, passes its tests, takes the traffic, and only then version 1 leaves."
+legend off
+
+color river "#2f6db5"
+color sky "#e8f1fb"
+color leaf "#2f7d4f"
+color mint "#e4f3e9"
+
+style node [radius: 12, shadow: soft]
+style edge [weight: 1.8]
+style .current [fill: sky, stroke: river, weight: 2]
+style .next [fill: "#ffffff", fillTo: mint, stroke: leaf, weight: 2]
+style .traffic [weight: 2.5, headSize: 1.2]
+
+motion work 700ms
+  at 0% [scale: 1, shadowBlur: 10]
+  at 50% [scale: 1.05, shadowBlur: 24]
+  at 100% [scale: 1, shadowBlur: 10]
+
+packet change [icon: git, color: leaf, size: 26]
+packet image "v2" [color: leaf, shape: hexagon, size: 26]
+packet probe "Ready?" [color: leaf, shape: pill, size: 18]
+packet visit [color: river, size: 10, trail]
+packet visit-new [color: leaf, size: 10, trail]
+
+code "Code" [tech: github, stereotype: "repository"]
+tests "Tests" [tech: githubactions, stereotype: "integration"]
+people "People" [icon: user, stereotype: "web and app"]
+entry "Entry" [tech: lb, stereotype: "load balancer"]
+zone production "Production" [kind: plain]
+  v1 "Version 1" [tech: docker, stereotype: "in service", class: current]
+  v2 "Version 2" [tech: docker, stereotype: "new", class: next]
+data "Data" [tech: postgres, stereotype: "shared"]
+
+code -> tests : change
+tests -> v2 : publish
+people -> entry : HTTPS [class: traffic]
+entry -> v1 [class: traffic, color: river]
+entry -> v2 [class: traffic, color: leaf]
+v1 -> data : SQL
+v2 -> data : SQL
+
+animate scene loop
+  step : "Version 1 serves everybody"
+    send visit people -> entry -> v1 [count: 5, every: 300ms, over: 1500ms]
+  step : "A change passes its tests, and version 2 is born"
+    send change code -> tests
+      play work on tests [times: 2]
+        show tests -> v2 [with: draw]
+          send image tests -> v2
+            show v2 [with: grow, over: 500ms, ease: back]
+              show v2 -> data [with: draw]
+  step : "The entry asks if it is ready"
+    show entry -> v2 [with: draw, over: 600ms]
+      send probe entry -> v2
+        play work on v2
+  step : "The traffic moves little by little"
+    send visit people -> entry -> v1 [count: 4, every: 500ms, over: 1500ms]
+    send visit-new people -> entry -> v2 [count: 8, every: 250ms, over: 1500ms, delay: 900ms]
+    set entry -> v2 [weight: 4, over: 800ms, delay: 900ms]
+    set entry -> v1 [opacity: 0.35, dash: [4, 4], delay: 2s]
+  step : "Version 1 leaves" hold 4s
+    hide entry -> v1, v1 -> data [over: 500ms]
+      hide v1 [with: slide-down, over: 600ms, ease: in]
+    send visit-new people -> entry -> v2 [count: 6, every: 300ms, over: 1500ms]

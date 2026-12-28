@@ -102,13 +102,6 @@ export function readDeclTail(
   else if (positions === true && typeof obj.id === 'string') doc.position(line, obj.id, tail);
 }
 
-/** `from <arrow> to : label [attrs]` */
-export function writeLink(w: DocWriter, depth: number, link: Record<string, unknown>, arrow: string, table: FieldTable, skip: readonly string[] = []): void {
-  const label = typeof link.label === 'string' ? `: ${formatText(link.label)}` : undefined;
-  const fixed = ['from', 'to', ...skip, ...(label ? ['label'] : [])];
-  w.line(depth, join(formatWord(String(link.from)), arrow, formatWord(String(link.to)), label, writeAttrs(link, table, { skip: fixed })));
-}
-
 /** `keyword id "label" [attrs] @ x,y` */
 export function declLine(parts: (string | undefined)[], label: unknown, obj: Record<string, unknown>, table: FieldTable, opts: AttrWriteOptions & { labelKey: string }, pos = ''): string {
   const hasLabel = typeof label === 'string';

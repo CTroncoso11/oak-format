@@ -19,7 +19,7 @@ export type EffectDefinition = { actions: Action[] };
 export type PackagePalette = Record<string, [light: string, dark: string]>;
 
 /** What a package can hold. The same shapes as in a file. */
-export interface PackageContent {
+export type PackageContent = {
   palette?: PackagePalette;
   colors?: Record<string, string>;
   styles?: Record<string, StyleRule>;
@@ -30,10 +30,10 @@ export interface PackageContent {
   templates?: Record<string, Template>;
   transitions?: Record<string, TransitionDefinition>;
   effects?: Record<string, EffectDefinition>;
-}
+};
 
 /** The copy of a package that a file carries, whole. In shared data it is one single value: it changes whole or not at all. */
-export interface PackageCopy extends PackageContent {
+export type PackageCopy = PackageContent & {
   version: number;
   /** The place of the package in the file: a later one wins over the ones before. */
   order: number;
@@ -43,7 +43,7 @@ export interface PackageCopy extends PackageContent {
   license?: string;
   /** The fingerprint of the content when it was made (`packageHash`); another one says that somebody changed the copy by hand. */
   hash?: string;
-}
+};
 
 /** The keys that `format 4` adds to the root of a file, or of a page. */
 export interface FourDefinitions {
@@ -55,6 +55,8 @@ export interface FourDefinitions {
   packages?: Record<string, PackageCopy>;
 }
 export const FOUR_KEYS = ['values', 'templates', 'transitions', 'effects', 'packages'] as const satisfies readonly (keyof FourDefinitions)[];
+/** Where a state diagram that was opened has its transitions: its `transitions` are the connections of its states. */
+export const STATE_TRANSITIONS = 'entrances';
 export const PACKAGE_CONTENT_KEYS = ['palette', 'colors', 'styles', 'motions', 'packets', 'icons', 'values', 'templates', 'transitions', 'effects'] as const satisfies readonly (keyof PackageContent)[];
 
 /** Who gives a value that is not written on the piece itself. */
@@ -65,4 +67,6 @@ export type FourPath = (string | number)[];
 export interface FourNotice {
   path: FourPath;
   message: string;
+  /** The names of the file are right: it is told, and it does not stop anything. */
+  isHint?: true;
 }

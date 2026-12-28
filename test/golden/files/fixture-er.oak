@@ -1,0 +1,20 @@
+er right
+title "Modelo de datos"
+
+entity users "Usuarios" [status: exist] @ 0,0
+  id uuid [pk]
+  email varchar(255) [uk, nullable: false, note: "único, en minúsculas"]
+  "full name" text [nullable]
+  org_id [fk]
+entity orders @ 300,0
+  total numeric(10, 2)
+  tags "text[]"
+entity orgs [status: prop, columns: []]
+entity audit
+
+users ||..o{ orders : hace
+orgs |o--|{ users [status: prop]
+users }|--|| audit
+audit }o..o| orgs
+orders -> audit
+orders -> orgs : parcial [toCard: many]

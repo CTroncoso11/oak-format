@@ -2,7 +2,7 @@ import { sceneTexts } from '../../i18n/scene.js';
 import type { SceneDefinitions } from '../../specs/look.js';
 import { suggest } from '../../suggest.js';
 import { ownIconKey } from '../icons/own.js';
-import { isSeenIn, roleProblem, type AnimatedRole } from '../look/animated.js';
+import { isLineRole, isSeenIn, roleProblem, type AnimatedRole } from '../look/animated.js';
 import { issueAt, type LookIssue } from '../look/issues.js';
 import { isOwnMotion } from '../look/table.js';
 import type { Json } from '../model.js';
@@ -29,7 +29,9 @@ export const motionIssues = (at: Path, name: Json | undefined, { motions }: Scen
 /** An animation can be for boxes and for lines, and each piece takes its own part; it is wrong only when it changes nothing in this one. */
 export function motionFit(role: AnimatedRole, name: string, { motions = {} }: SceneDefinitions): string | undefined {
   const motion = Object.hasOwn(motions, name) ? motions[name] : undefined;
-  const { frames = [], burst } = motion ?? {};
-  const [first] = frames.flatMap(({ at: _at, ease: _ease, ...look }) => Object.keys(look));
-  return first === undefined || burst !== undefined || isSeenIn(role, frames) ? undefined : roleProblem(role, first);
+  const { frames = [], burst, ripple, shine } = motion ?? {};
+  // A line has no shape that cuts the light.
+  const hasLight = shine === true && !isLineRole(role);
+  const [first] = [...frames.flatMap(({ at: _at, ease: _ease, ...look }) => Object.keys(look)), ...(shine === true ? ['shine'] : [])];
+  return first === undefined || burst !== undefined || ripple !== undefined || hasLight || isSeenIn(role, frames) ? undefined : roleProblem(role, first);
 }

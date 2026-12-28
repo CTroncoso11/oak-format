@@ -8,7 +8,8 @@ import { isArrowTok, type Path } from '../context.js';
 import type { DocParser, DocWriter, Family } from '../document.js';
 import { list, type FieldTable, type JsonObject } from '../values.js';
 import { ARCH_KINDS, ARCH_VARIANTS, BPMN_MARKERS, EDGE_KINDS, EDGE_MARKERS, EDGE_ROUTES, EDGE_SIDES, FLOW_NODE_KINDS, SHAPE_COLORS, STATE_KINDS, STATUSES, ZONE_KINDS, includes } from '../vocab.js';
-import { CARGO_FIELDS, MOTION_FIELDS, PAINT_FIELDS, STROKE_FIELDS, TEXT_FIELDS, asArray, asRecord, declLine, idOf, join, readDeclTail, readLinkTail, writeGrouped, writeLink } from './shared.js';
+import { readLinks, writeLinks, type WrittenLink } from './links.js';
+import { CARGO_FIELDS, MOTION_FIELDS, PAINT_FIELDS, STROKE_FIELDS, TEXT_FIELDS, asArray, asRecord, declLine, idOf, join, readDeclTail, readLinkTail, writeGrouped } from './shared.js';
 
 /** `color` also takes a free `"#rrggbb"`. */
 const EDGE: FieldTable = {
@@ -36,12 +37,12 @@ const EDGE_3: FieldTable = { latency: 'ms', body: 'str' };
 const EDGE_ARROWS: Record<string, JsonObject> = { '->': {}, '-->': {}, '<->': { kind: 'both' } };
 
 /** `a -> b : label [attrs]`, shared by flow, architecture and state. */
-function readEdge(doc: DocParser, line: SourceLine, key: string, what: string, fields: FieldTable = EDGE): void {
+function readEdge(doc: DocParser, line: SourceLine, key: string, what: string, fields: FieldTable): void {
   const t = line.tokens;
-  const arrow = t[1]?.value ?? '';
-  const sugar = EDGE_ARROWS[arrow];
   const edges = list(doc.data, key);
   const path: Path = [key, edges.length];
+  const arrow = t[1]?.value ?? '';
+  const sugar = EDGE_ARROWS[arrow];
   const from = idOf(t[0]);
   const to = idOf(t[2]);
   if (!sugar || from === undefined || to === undefined) {
@@ -49,7 +50,6 @@ function readEdge(doc: DocParser, line: SourceLine, key: string, what: string, f
     else doc.error(line, dslTexts().graph.badArrowHere(arrow), t[1], undefined, [], [arrowHint(t[1], '->', '<->')]);
     return;
   }
-  if (isArrowTok(t[3])) doc.error(line, dslTexts().graph.oneEdgePerLine, t[3]);
   const edge: JsonObject = { from, to, ...sugar };
   doc.mark(path, line);
   doc.mark([...path, 'from'], line, t[0]);
@@ -64,17 +64,19 @@ function readEdge(doc: DocParser, line: SourceLine, key: string, what: string, f
   edges.push(edge);
 }
 
+const readEdges = (doc: DocParser, line: SourceLine, key: string, what: string, fields: FieldTable = EDGE): void => readLinks(doc, line, key, (own) => readEdge(doc, own, key, what, fields));
+
 function writeEdges(w: DocWriter, key: string, fields: FieldTable = EDGE): void {
   const edges = asArray(w.data[key]);
   if (edges.length === 0) return;
   w.blank();
-  for (const e of edges) {
+  const links = edges.map((e): WrittenLink => {
     const edge = asRecord(e);
-    const both = edge.kind === 'both';
     const { latencyMs, ...rest } = edge;
     const isTimed = w.hasData && latencyProblem(latencyMs) === undefined;
-    writeLink(w, 0, isTimed ? { ...rest, latency: latencyMs } : edge, both ? '<->' : '->', w.hasData ? { ...fields, ...EDGE_3 } : fields, both ? ['kind'] : []);
-  }
+    return { link: isTimed ? { ...rest, latency: latencyMs } : edge, ...(edge.kind === 'both' ? { arrow: '<->', skip: ['kind'] } : { arrow: '->' }) };
+  });
+  writeLinks(w, links, w.hasData ? { ...fields, ...EDGE_3 } : fields);
 }
 
 /** Declaration head: `keyword [id]` or a bare `id`; returns the id and where the label starts. */
@@ -104,12 +106,13 @@ function declHead(doc: DocParser, line: SourceLine, kinds: readonly string[], de
 /* ---------- flow ---------- */
 
 const FLOW_NODE: FieldTable = { label: 'str', kind: { enum: FLOW_NODE_KINDS }, marker: { enum: BPMN_MARKERS }, tech: 'str', sub: 'str', icon: 'str', status: { enum: STATUSES }, w: 'num', h: 'num', ...PAINT_FIELDS, ...TEXT_FIELDS };
+const FLOW_NODE_4: FieldTable = { ...FLOW_NODE, as: 'str' };
 const LANE: FieldTable = { title: 'str', nodes: 'strs' };
 
 function flowStatement(doc: DocParser, line: SourceLine, lane: JsonObject | undefined): void {
   doc.consume(line);
   const t = line.tokens;
-  if (isArrowTok(t[1])) readEdge(doc, line, 'edges', dslTexts().what.connection);
+  if (isArrowTok(t[1])) readEdges(doc, line, 'edges', dslTexts().what.connection);
   else if (t[0]?.kind === 'word' && t[0].value === 'lane') {
     if (lane) doc.error(line, dslTexts().graph.nestedLane, t[0]);
     const lanes = list(doc.data, 'lanes');
@@ -137,7 +140,7 @@ function flowStatement(doc: DocParser, line: SourceLine, lane: JsonObject | unde
       if (kind !== undefined) node.kind = kind;
       doc.mark(path, line);
       doc.mark([...path, 'id'], line, t[head.from - 1]);
-      readDeclTail(doc, line, head.from, node, path, 'label', FLOW_NODE, dslTexts().what.node, true);
+      readDeclTail(doc, line, head.from, node, path, 'label', doc.hasFour ? FLOW_NODE_4 : FLOW_NODE, dslTexts().what.node, true);
       nodes.push(node);
       if (lane) list(lane, 'nodes').push(id);
     }
@@ -151,12 +154,13 @@ const readsAsLabel = (id: string, label: unknown): boolean => typeof label !== '
 function flowNodeLine(w: DocWriter, n: Record<string, unknown>): string {
   const id = typeof n.id === 'string' ? n.id : '';
   const kind = includes(FLOW_NODE_KINDS, n.kind) && !readsAsLabel(id, n.label) ? n.kind : undefined;
+  const table = w.hasFour ? FLOW_NODE_4 : FLOW_NODE;
   if (kind !== undefined) {
     const idPart = id === kind ? undefined : formatWord(id);
-    return declLine([kind, idPart], n.label, n, FLOW_NODE, { labelKey: 'label', skip: ['id', 'kind'] }, w.pos(n.id));
+    return declLine([kind, idPart], n.label, n, table, { labelKey: 'label', skip: ['id', 'kind'] }, w.pos(n.id));
   }
   const prefix = w.isReserved(id) || id.endsWith('?') || typeof n.id !== 'string' ? 'node' : undefined;
-  return declLine([prefix, formatWord(id)], n.label, n, FLOW_NODE, { labelKey: 'label', skip: ['id'] }, w.pos(n.id));
+  return declLine([prefix, formatWord(id)], n.label, n, table, { labelKey: 'label', skip: ['id'] }, w.pos(n.id));
 }
 
 export const flow: Family = {
@@ -217,6 +221,7 @@ const ARCH_NODE_3: FieldTable = {
   unit: 'str',
   endpoints: 'any',
 };
+const ARCH_NODE_4: FieldTable = { ...ARCH_NODE_3, as: 'str' };
 const ARCH_EDGE: FieldTable = { ...EDGE, evidence: 'strs' };
 const ZONE: FieldTable = { title: 'str', kind: { enum: ZONE_KINDS }, note: 'str', nodes: 'any', zones: 'any' };
 
@@ -234,7 +239,7 @@ function archStatement(doc: DocParser, line: SourceLine, owner: JsonObject, owne
   doc.consume(line);
   let made: Box | undefined;
   const t = line.tokens;
-  if (isArrowTok(t[1])) readEdge(doc, line, 'edges', dslTexts().what.connection, ARCH_EDGE);
+  if (isArrowTok(t[1])) readEdges(doc, line, 'edges', dslTexts().what.connection, ARCH_EDGE);
   else if (t[0]?.kind === 'word' && t[0].value === 'zone') {
     const zones = list(owner, 'zones');
     const path: Path = [...ownerPath, 'zones', zones.length];
@@ -255,7 +260,7 @@ function archStatement(doc: DocParser, line: SourceLine, owner: JsonObject, owne
       const node: JsonObject = { id: head.id };
       doc.mark(path, line);
       doc.mark([...path, 'id'], line, t[head.from - 1]);
-      readDeclTail(doc, line, head.from, node, path, 'title', doc.hasData ? ARCH_NODE_3 : ARCH_NODE, dslTexts().what.node, true);
+      readDeclTail(doc, line, head.from, node, path, 'title', doc.hasFour ? ARCH_NODE_4 : doc.hasData ? ARCH_NODE_3 : ARCH_NODE, dslTexts().what.node, true);
       nodes.push(node);
       made = { node, path };
     }
@@ -269,7 +274,8 @@ function writeArchLevel(w: DocWriter, owner: Record<string, unknown>, depth: num
     const id = typeof n.id === 'string' ? n.id : '';
     const prefix = w.isReserved(id) || typeof n.id !== 'string' || (w.hasData && id === ENDPOINT_WORD) ? 'node' : undefined;
     const endpoints = w.hasData && areWritableEndpoints(n.endpoints) ? n.endpoints : [];
-    w.line(depth, declLine([prefix, formatWord(id)], n.title, n, w.hasData ? ARCH_NODE_3 : ARCH_NODE, { labelKey: 'title', skip: ['id', ...(endpoints.length > 0 ? ['endpoints'] : [])] }, w.pos(n.id)));
+    const table = w.hasFour ? ARCH_NODE_4 : w.hasData ? ARCH_NODE_3 : ARCH_NODE;
+    w.line(depth, declLine([prefix, formatWord(id)], n.title, n, table, { labelKey: 'title', skip: ['id', ...(endpoints.length > 0 ? ['endpoints'] : [])] }, w.pos(n.id)));
     writeEndpoints(w, endpoints, depth + 1);
   }
   for (const raw of asArray(owner.zones)) {
@@ -311,6 +317,7 @@ const STATE: FieldTable = {
   ...TEXT_FIELDS,
   states: 'any',
 };
+const STATE_4: FieldTable = { ...STATE, as: 'str' };
 const STATE_KEYWORDS = STATE_KINDS.filter((k) => k !== 'state');
 
 /** `decision ok "Enough?"` has the word of another diagram, and `ok "Enough?"` has none. */
@@ -322,7 +329,7 @@ function stateHint([first, second]: readonly Token[]): Hint | undefined {
 function stateStatement(doc: DocParser, line: SourceLine, owner: JsonObject, ownerPath: Path): void {
   doc.consume(line);
   const t = line.tokens;
-  if (isArrowTok(t[1])) readEdge(doc, line, 'transitions', dslTexts().what.transition);
+  if (isArrowTok(t[1])) readEdges(doc, line, 'transitions', dslTexts().what.transition);
   else {
     const isState = t[0]?.kind === 'word' && t[0].value === 'state';
     const head = isState
@@ -341,7 +348,7 @@ function stateStatement(doc: DocParser, line: SourceLine, owner: JsonObject, own
       if (head.kind !== undefined) node.kind = head.kind;
       doc.mark(path, line);
       doc.mark([...path, 'id'], line, t[head.from - 1]);
-      readDeclTail(doc, line, head.from, node, path, 'label', STATE, dslTexts().what.state, true);
+      readDeclTail(doc, line, head.from, node, path, 'label', doc.hasFour ? STATE_4 : STATE, dslTexts().what.state, true);
       states.push(node);
       for (const child of line.children) stateStatement(doc, child, node, path);
       return;
@@ -357,7 +364,7 @@ function writeStates(w: DocWriter, owner: Record<string, unknown>, depth: number
     const kind = includes(STATE_KEYWORDS, s.kind) && !readsAsLabel(id, s.label) ? s.kind : undefined;
     const parts = kind !== undefined ? [kind, id === kind ? undefined : formatWord(id)] : ['state', formatWord(id)];
     const skip = kind !== undefined ? ['id', 'kind'] : ['id'];
-    w.line(depth, declLine(parts, s.label, s, STATE, { labelKey: 'label', skip, structural: ['states'] }, w.pos(s.id)));
+    w.line(depth, declLine(parts, s.label, s, w.hasFour ? STATE_4 : STATE, { labelKey: 'label', skip, structural: ['states'] }, w.pos(s.id)));
     writeStates(w, s, depth + 1);
   }
 }

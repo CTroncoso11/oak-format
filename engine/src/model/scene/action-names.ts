@@ -3,7 +3,7 @@ import type { Definitions } from '../../specs/look.js';
 import { suggest } from '../../suggest.js';
 import type { LiveRows } from '../data/row-names.js';
 import { isGraphKind } from '../graph-keys.js';
-import { roleProblem, setKeys } from '../look/animated.js';
+import { isLineRole, roleProblem, setKeys } from '../look/animated.js';
 import { issueAt, paintIssues, type LookIssue } from '../look/issues.js';
 import { FORMAT_DATA } from '../look/rules.js';
 import type { Action, SetAction } from './data.js';
@@ -26,7 +26,7 @@ export interface ActionContext {
 }
 type Path = LookIssue['path'];
 
-const isLine = (piece: PieceTarget | undefined): boolean => piece === undefined || piece.role === 'edge' || piece.role === 'relation' || piece.role === 'arrow';
+const isLine = (piece: PieceTarget | undefined): boolean => piece === undefined || isLineRole(piece.role);
 
 const canSend = ({ kind, definitions: { format = 1 } }: ActionContext): boolean => isGraphKind(kind) || (kind === 'sequence' && format >= FORMAT_DATA);
 
@@ -82,6 +82,8 @@ export function actionIssues(action: Action, at: Path, context: ActionContext): 
         ...action.on.flatMap((target, i) => targetIssues([...at, 'on', i], target, pieces)),
         ...issueAt([...at, 'with'], action.with === 'draw' && !action.on.some((target) => isLine(pieces.of(target))) ? sceneTexts().drawLines : undefined),
       ];
+    case 'run':
+      return targetIssues([...at, 'on'], action.on, pieces);
     case 'count':
     case 'write':
       return textIssues(action.on, at, context);

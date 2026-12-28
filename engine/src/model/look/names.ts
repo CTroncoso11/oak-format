@@ -1,16 +1,21 @@
 import { suggest } from '../../suggest.js';
 import { lookTexts } from '../../i18n/look.js';
 import { FormatSchema, type Definitions } from '../../specs/look.js';
+import { expandFour, expansionOf, type FourExpansion } from '../four/expand.js';
+import { nameNotices } from '../four/notices.js';
+import { valueAt, writtenPath } from '../four/places.js';
+import { STATE_TRANSITIONS } from '../four/types.js';
+import { OWN_PREFIX } from '../icons/own.js';
 import type { Json, JsonObject } from '../model.js';
 import { isPagesDoc } from '../pages.js';
-import { NO_DEFINITIONS, definitionsIn, definitionsOf, formatOf, joinDefinitions, readsLook } from './definitions.js';
+import { DEFINITION_KEYS, NO_DEFINITIONS, definitionsIn, definitionsOf, formatOf, joinDefinitions, readsLook } from './definitions.js';
 import { inlinePages, lookElements } from './elements.js';
 import { definitionIssues, sceneIssues } from '../scene/names.js';
 import { firstMeant, firstUse } from './format.js';
 import { issueAt, paintIssue, type LookIssue } from './issues.js';
-import { PAINT_KEYS, classNames } from './resolve.js';
+import { classNames } from './resolve.js';
 import { FORMAT_DATA } from './rules.js';
-import { selectorKeys, takesLook } from './table.js';
+import { PAINT_KEYS, selectorKeys, takesLook } from './table.js';
 
 export { paintIssue, type LookIssue };
 
@@ -40,8 +45,10 @@ export function styleIssues(owner: JsonObject, colors: Definitions['colors']): L
   );
 }
 
-function nameIssues(diagram: JsonObject, shared: Definitions): LookIssue[] {
-  const definitions = { ...joinDefinitions(shared, definitionsIn(diagram)), format: formatOf(diagram, shared) };
+/** The names that the elements use, and those of what moves. */
+function useIssues(diagram: JsonObject, definitions: Definitions): LookIssue[] {
+  // The root of a pages file only has definitions.
+  if (isPagesDoc(diagram)) return definitionIssues(diagram, definitions);
   const { colors, styles } = definitions;
   const inElements = lookElements(diagram).flatMap(({ role, element, path }) => [
     ...classNames(element).flatMap((name, i) => issueAt([...path, 'class', ...(Array.isArray(element.class) ? [i] : [])], classIssue(name, styles))),
@@ -50,7 +57,42 @@ function nameIssues(diagram: JsonObject, shared: Definitions): LookIssue[] {
       return value !== undefined && takesLook(role, key, value) ? issueAt([...path, key], paintIssue(key, value, colors)) : [];
     }),
   ]);
-  return [...styleIssues(diagram, colors), ...inElements, ...sceneIssues(diagram, definitions)];
+  return [...inElements, ...sceneIssues(diagram, definitions)];
+}
+
+const LISTS: readonly LookIssue['path'][number][] = [...DEFINITION_KEYS, 'transitions', STATE_TRANSITIONS];
+/** `transitions.2` is a connection of a state. */
+const isInDefinition = ({ path: [key, name] }: LookIssue): boolean => key !== undefined && LISTS.includes(key) && typeof name !== 'number';
+const placeOf = ({ path }: LookIssue): string => JSON.stringify(path);
+
+/** The same for a diagram that uses `format 4`: it looks at the opened document, and tells each thing where the person wrote it. */
+function openedIssues(diagram: JsonObject, doc: JsonObject, { own, shared, lost }: FourExpansion): LookIssue[] {
+  const seen = joinDefinitions(shared, definitionsIn(doc));
+  const given = Object.fromEntries(Object.entries(seen.palette ?? {}).map(([name, [light]]) => [name, light]));
+  const definitions = { ...seen, colors: { ...seen.colors, ...given }, format: formatOf(doc, shared) };
+  const isLost = ({ path }: LookIssue, owner: JsonObject): boolean => {
+    const value = valueAt(owner, path);
+    return value === lost || value === `${OWN_PREFIX}${lost}`;
+  };
+  const inOwn = [...styleIssues(own, definitions.colors), ...definitionIssues(own, definitions)].filter((issue) => !isLost(issue, own));
+  const inUses = useIssues(doc, definitions).filter((issue) => !isInDefinition(issue) && !isLost(issue, doc));
+  const told = new Set<string>();
+  // Several boxes can have the same template.
+  return [...inOwn, ...inUses.map((issue) => ({ ...issue, path: writtenPath(diagram, doc, issue.path) }))].filter((issue) => {
+    const id = `${placeOf(issue)}${issue.message}`;
+    return !told.has(id) && told.add(id);
+  });
+}
+
+function nameIssues(diagram: JsonObject, shared: Definitions): LookIssue[] {
+  const format = formatOf(diagram, shared);
+  const notices = nameNotices(diagram, shared);
+  const saidAt = new Set(notices.map(placeOf));
+  const doc = expandFour(diagram, shared);
+  const expansion = expansionOf(doc);
+  const definitions = { ...joinDefinitions(shared, definitionsIn(diagram)), format };
+  const issues = expansion ? openedIssues(diagram, doc, expansion) : [...styleIssues(diagram, definitions.colors), ...useIssues(diagram, definitions)];
+  return [...issues.filter((issue) => !saidAt.has(placeOf(issue))), ...notices];
 }
 
 /** What a diagram uses without its `format`. Only the first place: one number fixes all of them. */
@@ -80,7 +122,7 @@ export function lookIssues(diagram: JsonObject, shared?: Definitions): LookIssue
   const common = definitionsOf(diagram);
   return [
     ...missing,
-    ...(diagram.format === undefined ? [] : [...styleIssues(diagram, common.colors), ...definitionIssues(diagram, common)]),
+    ...(diagram.format === undefined ? [] : nameIssues(diagram, NO_DEFINITIONS)),
     ...inlinePages(diagram).flatMap((page) => pageIssues(page.diagram, common).map((issue) => ({ ...issue, path: [...page.path, ...issue.path] }))),
   ];
 }

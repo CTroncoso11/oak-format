@@ -34,6 +34,7 @@ export function defineElement(): void {
     attributeChangedCallback(name: string, before: string | null, after: string | null): void {
       if (!this.viewer || before === after) return;
       if (name === 'src') return this.draw();
+      if (name === 'page') return void this.viewer.showPage(after ?? undefined);
       this.end();
       this.start();
     }

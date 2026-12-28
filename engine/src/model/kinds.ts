@@ -143,6 +143,9 @@ export type ActionKind = (typeof ACTION_KINDS)[number];
 /** The transitions of `show` and `hide`; `draw` is only for connections. */
 export const SHOW_WITHS = ['fade', 'grow', 'draw', 'slide-left', 'slide-right', 'slide-up', 'slide-down'] as const;
 export type ShowWith = (typeof SHOW_WITHS)[number];
+/** The transitions between pages that the viewer knows by name. */
+export const PAGE_TRANSITIONS = ['fade', 'slide', 'zoom'] as const;
+export type PageTransition = (typeof PAGE_TRANSITIONS)[number];
 
 /** The background of a packet; `none` leaves only its icon. */
 export const PACKET_SHAPES = ['circle', 'square', 'diamond', 'hexagon', 'pill', 'none'] as const;

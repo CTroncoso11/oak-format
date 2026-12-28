@@ -2,6 +2,7 @@ import { ANIMATE_KEYWORD } from '../../dsl/animate.js';
 import { isArrowTok } from '../../dsl/context.js';
 import { isEndpointLine } from '../../dsl/endpoint.js';
 import { buildTree, formatOfHead, isFence, type SourceLine } from '../../dsl/lexer.js';
+import { FOUR_WORDS, PACKAGE_WORDS } from '../../dsl/four.js';
 import { DATA_WORDS, DEFINITION_WORDS, isDefinitionLine, isSharedLine } from '../../dsl/look.js';
 import { OVERLAY_KEYWORDS } from '../../dsl/overlay.js';
 import { isPagesHead } from '../../dsl/pages.js';
@@ -16,6 +17,8 @@ import { ownOf } from './own.js';
 export type LineKind =
   | (typeof DEFINITION_WORDS)[number]
   | (typeof DATA_WORDS)[number]
+  | (typeof FOUR_WORDS)[number]
+  | (typeof PACKAGE_WORDS)[number]
   | (typeof OVERLAY_KEYWORDS)[number]
   | 'pages' | 'page' | 'head' | 'directive' | 'set' | 'positions' | 'placement'
   | 'animate' | 'step' | 'action' | 'point' | 'field' | 'columns' | 'row' | 'case' | 'call' | 'reply'
@@ -67,6 +70,9 @@ const UNDER: Partial<Record<LineKind, (word: string | undefined) => LineKind>> =
   idea: () => 'idea',
   screen: () => 'control',
   control: () => 'control',
+  transition: () => 'point',
+  effect: () => 'action',
+  package: (word) => PACKAGE_WORDS.find((known) => known === word) ?? 'unknown',
 };
 
 const NAMED: Partial<Record<string, Readonly<Record<string, LineKind>>>> = {
@@ -94,10 +100,12 @@ function bodyKind(line: SourceLine, { type, format }: Env): LineKind {
   return ownOf(ownOf(NAMED, type), word) ?? ownOf(PLAIN, type) ?? 'unknown';
 }
 
+const TOP_WORDS = [...DEFINITION_WORDS, ...DATA_WORDS, ...FOUR_WORDS];
+
 function topKind(line: SourceLine, env: Env): LineKind {
   const word = wordOf(line);
   if (env.type === 'class' && isArrowTok(line.tokens[2])) return 'edge';
-  if (isDefinitionLine(line, env.format, env.type)) return DEFINITION_WORDS.find((known) => known === word) ?? DATA_WORDS.find((known) => known === word) ?? 'unknown';
+  if (isDefinitionLine(line, env.format, env.type)) return TOP_WORDS.find((known) => known === word) ?? 'unknown';
   if (word === 'set') return 'set';
   if (word === 'positions' && familyOf(env.type)?.positions) return 'positions';
   if (word === ANIMATE_KEYWORD) return 'animate';
@@ -106,6 +114,9 @@ function topKind(line: SourceLine, env: Env): LineKind {
 }
 
 export const isTop = (holder: Visit | undefined): boolean => holder === undefined || holder.kind === 'page';
+
+/** Whether a line of this kind holds another one, near or far. */
+export const isUnder = (holder: Visit | undefined, kind: LineKind): boolean => holder !== undefined && (holder.kind === kind || isUnder(holder.holder, kind));
 
 export function kindOf(line: SourceLine, env: Env, holder: Visit | undefined): LineKind {
   if (holder === undefined || isTop(holder)) return topKind(line, env);
@@ -121,17 +132,18 @@ export function envOf(head: SourceLine, inherited?: number, page?: number): Env 
   return { type: head.tokens[0]?.value ?? '', format, ...(page === undefined ? {} : { page }) };
 }
 
+function visitLine(line: SourceLine, env: Env, out: Visit[], holder?: Visit): void {
+  const made: Visit = { line, kind: kindOf(line, env, holder), env, ...(holder ? { holder } : {}) };
+  out.push(made);
+  for (const child of line.children) visitLine(child, env, out, made);
+}
+
 function visitDiagram(roots: readonly SourceLine[], out: Visit[], holder?: Visit): void {
   const [head, ...rest] = roots;
   if (!head) return;
   const env = envOf(head, holder?.env.format, holder?.env.page);
-  const visit = (line: SourceLine, holds: Visit | undefined): void => {
-    const made: Visit = { line, kind: kindOf(line, env, holds), env, ...(holds ? { holder: holds } : {}) };
-    out.push(made);
-    for (const child of line.children) visit(child, made);
-  };
   out.push({ line: head, kind: 'head', env, ...(holder ? { holder } : {}) });
-  for (const line of [...head.children, ...rest]) visit(line, holder);
+  for (const line of [...head.children, ...rest]) visitLine(line, env, out, holder);
 }
 
 function visitPages([head, ...rest]: readonly SourceLine[], out: Visit[]): void {
@@ -141,9 +153,7 @@ function visitPages([head, ...rest]: readonly SourceLine[], out: Visit[]): void 
   let pages = 0;
   for (const line of [...head.children, ...rest]) {
     if (isSharedLine(line, env.format)) {
-      const made: Visit = { line, kind: topKind(line, env), env };
-      out.push(made);
-      for (const child of line.children) out.push({ line: child, kind: kindOf(child, env, made), env, holder: made });
+      visitLine(line, env, out);
       continue;
     }
     const isPage = wordOf(line) === 'page' && line.tokens.length > 1;

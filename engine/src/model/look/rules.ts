@@ -2,7 +2,9 @@ import { dslTexts } from '../../i18n/dsl.js';
 import { lookTexts } from '../../i18n/look.js';
 import { LOOK_NAME, isHexColor, isPaletteName } from '../../specs/color.js';
 import type { StyleSelector } from '../../specs/look.js';
-import { boxMotionProblem, isLookKey, isOwnMotion, selectorKeys, takesLook, valueProblem } from './table.js';
+import { STYLE_LEVELS_MAX } from '../four/limits.js';
+import { wrongChains } from './chains.js';
+import { boxMotionProblem, isLookKey, isOwnMotion, isPackageRef, selectorKeys, takesLook, valueProblem } from './table.js';
 
 /* The rules of the format, the colours and the styles of a file. Without Zod: the text is also read in pages that do not carry it. The schemas of specs/look.ts use these same rules. */
 
@@ -43,13 +45,13 @@ export function colorProblems(name: string, value: unknown): LookProblem[] {
 function propertyProblem(selector: StyleSelector, key: string, value: unknown): string | undefined {
   if (isLookKey(key) && !selectorKeys(selector, 'flow').includes(key)) return lookTexts().notForSelector(key, selector);
   const wrong = valueProblem(key, value);
-  if (wrong === undefined && key === 'motion' && selector === 'node') return boxMotionProblem(value);
+  if (wrong === undefined && key === 'motion' && selector === 'node' && !isPackageRef(value)) return boxMotionProblem(value);
   if (wrong !== undefined || key !== 'fill') return wrong;
   if (selector === 'node' && !takesLook('node', key, value)) return lookTexts().paint;
   return selector === 'shape' && !takesLook('shape', key, value) ? lookTexts().shapeFill : undefined;
 }
 
-const isValue = (v: unknown): boolean => typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean' || (Array.isArray(v) && v.every((item) => typeof item === 'number'));
+const isValue = (v: unknown): boolean => typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean' || (Array.isArray(v) && v.every((item) => typeof item === 'number' || typeof item === 'string'));
 
 export function styleProblems(selector: string, rule: Readonly<Record<string, unknown>>): LookProblem[] {
   const { order, ...look } = rule;
@@ -59,6 +61,20 @@ export function styleProblems(selector: string, rule: Readonly<Record<string, un
   if (!isStyleSelector(selector)) return problem([], lookTexts().badSelector(selector));
   return properties.flatMap(([key, value]) => problem([key], propertyProblem(selector, key, value)));
 }
+
+/** The styles of the same list that a style is based on. */
+function basesIn(styles: Readonly<Record<string, unknown>>, selector: string): string[] {
+  const rule = styles[selector];
+  const names = typeof rule === 'object' && rule !== null && 'class' in rule ? [rule.class].flat() : [];
+  return names.flatMap((name) => (typeof name === 'string' && Object.hasOwn(styles, `.${name}`) ? [`.${name}`] : []));
+}
+
+export const chainProblem = (kind: 'cycle' | 'deep', names: readonly string[]): string =>
+  kind === 'cycle' ? lookTexts().styleCycle(names.join(' -> ')) : lookTexts().styleTooDeep(names.join(' -> '), STYLE_LEVELS_MAX);
+
+/** The problems of the styles of a list that are based on a cycle or on too many; the path starts at the selector. */
+export const styleChainProblems = (styles: Readonly<Record<string, unknown>>): LookProblem[] =>
+  [...wrongChains(Object.keys(styles), (selector) => basesIn(styles, selector), (selector) => selector, STYLE_LEVELS_MAX)].map(([selector, { kind, items }]) => ({ path: [selector, 'class'], message: chainProblem(kind, items) }));
 
 /** What a connection cannot say together. Only for what is written on it: between it and a style, its own value wins (`resolveLook`). */
 export function togetherProblems(element: Readonly<Record<string, unknown>>): LookProblem[] {
@@ -86,9 +102,20 @@ const DATA_SHAPES: Readonly<Record<string, RegExp>> = {
   heat: /^\S+\s*\[\s*(?:data|on|time|max)\s*:/,
 };
 
+const FOUR_SHAPES: Readonly<Record<string, RegExp>> = {
+  value: /^[a-z][a-z\d-]*\s+"/i,
+  template: /^[a-z][a-z\d-]*\s*\[/i,
+  transition: /^[a-z][a-z\d-]*\s+\d+(?:\.\d+)?m?s$/i,
+  effect: /^[a-z][a-z\d-]*\s+target$/i,
+  package: /^[a-z][a-z\d-]*\/[a-z][a-z\d-]*\s+\d+(?:\s*\[.*)?$/i,
+  palette: /^[a-z][a-z\d-]*\s+"#[0-9a-f]{3,8}"\s+"#[0-9a-f]{3,8}"$/i,
+  run: /^[a-z][a-z\d-]*(?:\.[a-z][a-z\d-]*)?\s+on\s+\S+/i,
+};
+
 /** The format that a line without it was meant for: it has the exact shape of a definition, but it is read as a box. */
 export function meantFormat(word: string, rest: string): number | undefined {
   const isIn = (shapes: typeof DEFINITION_SHAPES): boolean => Object.hasOwn(shapes, word) && (shapes[word]?.test(rest.trim()) ?? false);
   if (isIn(DEFINITION_SHAPES)) return FORMAT_STYLES;
-  return isIn(DATA_SHAPES) ? FORMAT_DATA : undefined;
+  if (isIn(DATA_SHAPES)) return FORMAT_DATA;
+  return isIn(FOUR_SHAPES) ? FORMAT_FOUR : undefined;
 }

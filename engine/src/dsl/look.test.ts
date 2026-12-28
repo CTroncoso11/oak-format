@@ -63,7 +63,7 @@ describe('format, colors and styles', () => {
 
   test('every property of a style, with words that look like a literal', () => {
     const look = {
-      order: 1, fill: 'no', stroke: 'on', color: 'true', textColor: 'null', font: 'mono', fontSize: 14, align: 'left', valign: 'top', shadow: 'hard', line: 'dotted',
+      order: 1, class: 'x', fill: 'no', stroke: 'on', color: 'true', textColor: 'null', font: 'mono', fontSize: 14, align: 'left', valign: 'top', shadow: 'hard', line: 'dotted',
       weight: 'thick', opacity: 0, route: 'curved', start: 'none', end: 'open', motion: 'dot', speed: 'fast', travel: 'back',
       fillTo: 'null', fillAngle: 45, radius: 0, shadowColor: 'off', shadowX: -3, shadowY: 0, shadowBlur: 7.5, shadowOpacity: 0.4, dash: [8, 4, 0.5], headSize: 1.5, carry: 'true', every: 1200,
     };
@@ -230,7 +230,7 @@ describe('format in the first line', () => {
   test('a newer one gives only the error of the version', () => {
     for (const text of ['architecture sideways format 9\npacket pedido\n???\n', 'pages "Compra" [format: 9, foo: 1]\nscene x\n']) {
       const r = parseOak(text);
-      expect(r.errors.map((e) => e.message)).toEqual(['Este archivo usa el formato 9 y este programa entiende hasta el 3.']);
+      expect(r.errors.map((e) => e.message)).toEqual([lookTexts().formatTooNew(9, 4)]);
       expect(r.errors[0]?.line).toBe(1);
       expect(r.data).toBeUndefined();
     }

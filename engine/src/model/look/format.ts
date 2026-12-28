@@ -1,12 +1,16 @@
 import { LOOK_NAME, isPaletteName } from '../../specs/color.js';
 import { iconHolders } from '../icons/holders.js';
-import { isOwnIcon } from '../icons/own.js';
+import { OWN_PREFIX, isOwnIcon } from '../icons/own.js';
 import { isObject, type Json, type JsonObject } from '../model.js';
 import { DEFINITION_KEYS } from './definitions.js';
 import { firstDataUse } from './newer.js';
-import { FORMAT_DATA, FORMAT_STYLES, meantFormat } from './rules.js';
-import { inlinePages, lookElements, type LookElement } from './elements.js';
-import { SHADOW_DETAILS, isOwnMotion, type LookRole } from './table.js';
+import { FORMAT_DATA, FORMAT_FOUR, FORMAT_STYLES, meantFormat } from './rules.js';
+import { boxesIn, inlinePages, lookElements, type LookElement } from './elements.js';
+import { SHADOW_DETAILS, isOwnMotion, isPackageRef, type LookRole } from './table.js';
+import { definitionRefs, diagramRefs, type Ref } from '../four/refs.js';
+import { FOUR_KEYS } from '../four/types.js';
+import { stepsWithActions } from '../scene/groups.js';
+import { actionKeys, walkJsonActions } from '../scene/walk.js';
 
 /** The fields that came with the format, in every element and in each kind of them. */
 const NEW_FIELDS = ['class', 'opacity', 'travel', 'dash', 'fillTo', 'fillAngle', ...SHADOW_DETAILS, 'headSize', 'carry', 'every'] as const;
@@ -86,8 +90,62 @@ function firstData(file: JsonObject): LookElement['path'] | undefined {
   return undefined;
 }
 
+/** The new part of an animation, or of a point of it. */
+const NEW_IN_MOTION = ['burstColor', 'burstFigure', 'ripple', 'shine'] as const;
+const NEW_IN_LOOK = ['blur', 'glow'] as const;
+
+const keyIn = (owner: Json | undefined, keys: readonly string[]): string[] => {
+  const key = isObject(owner) ? keys.find((name) => owner[name] !== undefined) : undefined;
+  return key === undefined ? [] : [key];
+};
+const entriesOf = (v: Json | undefined): [string, Json][] => (isObject(v) ? Object.entries(v) : []);
+
+/** The first new thing of the definitions of `format 2` and `format 3`. */
+function newInDefinitions(owner: JsonObject): LookElement['path'][] {
+  const inStyles = entriesOf(owner.styles).flatMap(([selector, rule]) => keyIn(rule, ['class']).map((key) => ['styles', selector, key]));
+  const inMotions = entriesOf(owner.motions).flatMap(([name, motion]) => {
+    const frames = isObject(motion) && Array.isArray(motion.frames) ? motion.frames : [];
+    return [...keyIn(motion, NEW_IN_MOTION).map((key) => ['motions', name, key]), ...frames.flatMap((frame, i) => keyIn(frame, NEW_IN_LOOK).map((key) => ['motions', name, 'frames', i, key]))];
+  });
+  const named = definitionRefs(owner).filter(isPackageName);
+  return [...inStyles, ...inMotions, ...named.map(({ path }) => path)];
+}
+
+/** `brand.critical`. An icon can have a dot in its name in the catalogue, so only an own one tells it. */
+const isPackageName = ({ kind, value }: Ref): boolean => (kind === 'icons' ? value.startsWith(OWN_PREFIX) && isPackageRef(value.slice(OWN_PREFIX.length)) : kind !== 'text' && isPackageRef(value));
+
+const newInActions = (diagram: JsonObject): LookElement['path'][] =>
+  stepsWithActions(diagram).flatMap(({ step, path }) =>
+    walkJsonActions(step).flatMap(({ action, path: at }) => [
+      ...(action.do === 'run' ? [[...path, ...actionKeys(at), 'do']] : []),
+      ...keyIn(action.look, NEW_IN_LOOK).map((key) => [...path, ...actionKeys(at), 'look', key]),
+    ]),
+  );
+
+/** The first thing of a diagram or a pages file that came with `format 4`; undefined when it has none. A `{{name}}` is a text of always without the `value` that it says. */
+function firstFour(file: JsonObject): LookElement['path'] | undefined {
+  const definition = FOUR_KEYS.find((key) => file[key] !== undefined && !(key === 'transitions' && Array.isArray(file.transitions)));
+  if (definition) return [definition];
+  const [inside] = newInDefinitions(file);
+  if (inside) return inside;
+  if (file.pageTransition !== undefined) return ['pageTransition'];
+  const box = boxesIn(file).find(({ element }) => element.as !== undefined);
+  if (box) return [...box.path, 'as'];
+  const [action] = newInActions(file);
+  if (action) return action;
+  const named = diagramRefs(file).find((ref) => ref.kind === 'transitions' || isPackageName(ref));
+  if (named) return named.path;
+  for (const page of inlinePages(file)) {
+    const use = firstFour(page.diagram);
+    if (use) return [...page.path, ...use];
+  }
+  return undefined;
+}
+
 /** The first thing that needs the highest format of all that a diagram or a pages file uses after `known`; undefined when it has none. */
 export function firstUse(file: JsonObject, known = 1): FormatUse | undefined {
+  const four = known < FORMAT_FOUR ? firstFour(file) : undefined;
+  if (four) return { path: four, format: FORMAT_FOUR };
   const data = known < FORMAT_DATA ? firstData(file) : undefined;
   if (data) return { path: data, format: FORMAT_DATA };
   const look = known < FORMAT_STYLES ? firstLookUse(file) : undefined;

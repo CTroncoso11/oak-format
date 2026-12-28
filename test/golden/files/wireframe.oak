@@ -1,0 +1,94 @@
+wireframe
+title "Wireframes: mobile checkout and back office"
+kicker "05 · User experience"
+lead "Rough sketches to check the flow and the hierarchy before the visual design. The yellow notes keep the open decisions."
+lang en
+device desktop
+
+screen "Checkout · payment" [device: phone]
+  navbar Acme Market
+  stepper [items: [Cart, Delivery, Payment, Done], value: 66]
+  title Your order
+  list [items: ["Whole milk 1 L|2 × $1.29|$2.58", "Wholemeal bread|1 × $2.35|$2.35", "Avocados 1 kg|1 × $3.49|$3.49"]]
+  section Delivery
+    radio [items: ["Home delivery · $2.99", "Store pickup · Free"], checked]
+    datepicker [items: ["Delivery date"], note: "2-hour or half-day windows? Waiting for logistics."]
+  section Payment method
+    select Visa •••• 4821 [items: [Card]]
+    row
+      input MM/YY [items: [Expiry]]
+      input 123 [items: [CVV], width: 110]
+    checkbox Save the card for next time [checked]
+    toggle Receipt by email [checked]
+  alert Your order arrives in 2 to 3 working days. [variant: secondary]
+  row
+    text Total to pay
+    title $11.41
+  button Pay $11.41 [icon: payment, variant: primary, width: fill, note: "Enabled once the terms are accepted; shows a spinner while the gateway answers."]
+  link See the terms
+  footer [items: [Home, Search, Cart, Account]]
+screen "Back office · sales summary" [device: desktop]
+  navbar Back office [items: [Dashboard, Orders, Catalog, Customers], icon: dashboard]
+  sidebar Menu [items: [Summary, Orders, Products, Promotions, Reports, Settings]]
+  breadcrumb [items: [Home, Sales, Summary]]
+  header Sales summary [items: [Export, "New report"]]
+  tabs [items: [Today, Week, Month, Year]]
+  row
+    card Sales
+      title $48.2 M
+      badge +12% vs. last month [variant: primary]
+    card Orders
+      title 12,840
+      badge +4% [variant: primary]
+    card Average order
+      title $37.55
+      badge −2% [variant: danger]
+    card Out of stock
+      title 86
+      badge Check [variant: secondary]
+  row
+    card Sales per day
+      chart [items: [32, 41, 38, 52, 47, 61, 58, 66, 54, 71, 69, 78], height: 170]
+    card Orders per district [width: 380]
+      map [height: 170]
+  card Latest orders [note: "The states come from the OMS; it is open whether “Pending” includes payments under review."]
+    row
+      search Search by order number or customer [width: 320]
+      select State: all [width: 200]
+      spacer
+      button Filters [icon: filter, variant: secondary]
+    table [items: [Order|Customer|Store|Total|State, "#100482|Mary Parker|Riverside|$54.32|[Paid]", "#100481|George Stone|Hillcrest|$18.90|[Pending]", "#100480|Camille Rose|Lakeview|$72.41|[Delivered]", "#100479|David Moore|Downtown|$9.99|[Rejected]"]]
+    row
+      text Showing 1–4 of 128 orders
+      pagination
+  row
+    progress Monthly sales goal [value: 72]
+    slider Stock alert level [value: 30]
+  footer © 2026 Acme Market · Back office v2.4 [items: [Help, "Service status"]]
+screen "Product page · delete" [device: tablet]
+  navbar Catalog [items: [Products, Categories, Prices], icon: store]
+  row
+    image Main photo [width: 320, height: 260]
+    column
+      title Sliced cheese 250 g
+      row
+        badge Active [variant: primary]
+        badge To be reviewed [variant: secondary]
+      text Sliced cheese, great for sandwiches. Keep it cold, between 2 and 6 °C.
+      icon In 42 stores [icon: store]
+      row
+        button Edit
+        button Delete [variant: danger]
+        button Duplicate [variant: ghost]
+  section How-to video
+    video [height: 200]
+  section Internal comments
+    avatar Mary Parker [items: ["2 hours ago · Sales"]]
+    text
+    row
+      textarea Write a comment for the team… [items: ["New comment"]]
+      menu Actions [items: [Reply, "Mark as solved", "Copy link"]]
+    divider or
+  modal Delete this product? [items: [Cancel, Delete], variant: danger]
+    text It goes away from the 42 stores and from the app. This cannot be undone.
+    checkbox Delete its current promotions too [checked]

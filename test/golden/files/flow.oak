@@ -1,0 +1,44 @@
+flow right
+title "Ingest: from message to price table"
+kicker "08 · Ingest"
+lead "One batch, one transaction: each decision avoids writing what did not change, and the ack only happens after the commit."
+aspect 2.4
+lang en
+
+lane ingest "Ingest service · NestJS"
+  start
+  recv "Receive message" [sub: "pull · ≤ 5,000 in flight"]
+  parse "Parse + validate" [sub: zod]
+  decision valid "Valid?"
+  rejected "Log the rejection"
+  ack1 "ack message" [sub: Pub/Sub]
+  end end1
+  batch "Add to the batch" [sub: "2,000 / 200 ms"]
+lane pg "PostgreSQL · one transaction per batch"
+  begin "BEGIN tx"
+  append "Append event" [status: exist]
+  upsert "Upsert price"
+  decision changed "Price changed?"
+  history "Add to the history" [status: prop]
+  refresh "Refresh the view" [sub: "only the changed keys"]
+  commit "COMMIT"
+  acklote "ack batch" [sub: Pub/Sub]
+  end end2
+
+start -> recv
+recv -> parse
+parse -> valid
+valid -> batch : valid
+valid -> rejected : invalid
+rejected -> ack1
+ack1 -> end1
+batch -> begin
+begin -> append
+append -> upsert
+upsert -> changed
+changed -> history : yes [kind: prop]
+changed -> refresh : no
+history -> refresh [kind: prop]
+refresh -> commit
+commit -> acklote
+acklote -> end2

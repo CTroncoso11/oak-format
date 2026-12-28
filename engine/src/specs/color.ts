@@ -85,11 +85,12 @@ export function average(a: string, b: string, paper: string = PAPER): string {
   return toHex(channels(overPaper(a, paper)).map((v, i) => (v + (other[i] ?? v)) / 2));
 }
 
-/** True when white text reads better than dark text on this colour over the paper (WCAG relative luminance). */
-export function isDark(hex: string): boolean {
-  const [r, g, b] = channels(overPaper(hex)).map((v) => {
-    const s = v / 255;
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  }) as [number, number, number];
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.28;
+/** How much light a colour gives over the paper, from 0 to 1 (WCAG relative luminance). */
+export function luminance(hex: string): number {
+  const light = (v: number): number => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+  const [r, g, b] = channels(overPaper(hex));
+  return 0.2126 * light(r) + 0.7152 * light(g) + 0.0722 * light(b);
 }
+
+/** True when white text reads better than dark text on this colour over the paper. */
+export const isDark = (hex: string): boolean => luminance(hex) < 0.28;

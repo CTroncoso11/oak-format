@@ -5,10 +5,11 @@ import type { SceneContent, SceneData, SceneStart, StartData } from './content/t
 import type { AnimatedRole, SetKey } from '../model/look/animated.js';
 import type { LookIssue } from '../model/look/names.js';
 import type { Json } from '../model/model.js';
+import type { BurstFigure } from '../model/four/limits.js';
 import type { FrameLook, PacketDefinition } from '../model/scene/data.js';
 import type { ActionPath } from '../model/scene/walk.js';
 import type { AnimateSpec, MotionBox, MotionGraph, Timeline, TimelineStep } from '../motion/types.js';
-import type { SceneDefinitions } from '../specs/look.js';
+import type { Definitions, SceneDefinitions } from '../specs/look.js';
 
 /*
  * What goes between the parts of a scene.
@@ -47,11 +48,14 @@ export interface SourcePiece {
   path?: readonly (string | number)[];
 }
 
+/** The definitions that a scene reads, with the transitions of a format 4 file and the palette of its packages. */
+export type SceneOwnDefinitions = SceneDefinitions & Pick<Definitions, 'transitions' | 'palette'>;
+
 /** What a scene needs of a resolved diagram. There is none for a diagram without own animations, packets or actions. */
 export interface SceneSource {
   pieces: readonly SourcePiece[];
   animate: AnimateSpec;
-  definitions: SceneDefinitions;
+  definitions: SceneOwnDefinitions;
   /** The content type of each body, by its name. */
   bodyTypes?: ReadonlyMap<string, string>;
   /** What only `format 3` has: its datasets, its metrics and what is drawn with them. */
@@ -89,7 +93,7 @@ export interface SceneInput {
   frame: MotionBox;
   pieces: readonly ScenePiece[];
   animate: AnimateSpec;
-  definitions: SceneDefinitions;
+  definitions: SceneOwnDefinitions;
   bodyTypes?: ReadonlyMap<string, string>;
   /** Missing when nothing plays: only what moves always is seen. */
   preset?: MotionPreset;
@@ -222,12 +226,21 @@ export interface SceneCamera {
   cuts: readonly CameraPoint[];
 }
 
-/** Sparks from the centre of a piece. */
+/** Sparkles from a piece: sparks, rings and a band of light. */
 export interface SceneBurst {
   box: MotionBox;
   startMs: number;
   overMs: number;
   sparks: number;
+  /** One colour for all the sparks; missing means the fixed colours. */
+  color?: string;
+  figure?: BurstFigure;
+  /** Rings that go out from the piece in each round. */
+  ripple?: number;
+  /** A band of light that crosses the piece once in each round. */
+  shine?: true;
+  /** The piece that throws it, for the rings and the band. */
+  piece?: number;
   /** It comes back each `overMs`, as the animation that never stops which has it. */
   always?: true;
 }

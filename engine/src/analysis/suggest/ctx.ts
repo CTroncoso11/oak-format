@@ -2,6 +2,7 @@ import { isPunct } from '../../dsl/context.js';
 import { formatWord, quote, type Token } from '../../dsl/lexer.js';
 import { suggestTexts } from '../../i18n/suggest.js';
 import { fresh, type Facts } from './facts.js';
+import { packageAt } from './four-options.js';
 import { areaOf, tailOptions } from './keys.js';
 import { glyph, quotes, type Option } from './option.js';
 import type { Spot } from './spot.js';
@@ -37,7 +38,7 @@ export const titleOption = (id: string): Option => next({ label: quote(titled(id
 export function tail({ facts, spot, done }: Ctx): Option[] {
   const [first] = done;
   if (!first || spot.raw.slice(spot.col).trim() !== '') return [];
-  return tailOptions(attributesAt(facts, { ...spot, tokens: done }, done.length), { area: areaOf(spot.kind, done), head: done, used: new Map() }, facts);
+  return tailOptions(attributesAt(facts, { ...spot, tokens: done }, done.length), { area: areaOf(spot.kind, done), head: done, used: new Map(), pack: packageAt(spot) }, facts);
 }
 
 /** The place after the last comma of a line, not before `start`. */

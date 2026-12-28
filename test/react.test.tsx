@@ -5,7 +5,7 @@ import { renderToString } from 'react-dom/server';
 import { beforeAll, expect, test, vi } from 'vitest';
 import { render } from '../src/index.ts';
 import { OakDiagram } from '../src/react.tsx';
-import { TOUCH } from './texts.ts';
+import { PAGES, TOUCH } from './texts.ts';
 
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
 
@@ -28,6 +28,12 @@ test('draws, follows its props and cleans up', async () => {
   await show(<OakDiagram className="box" text={'flow right\na "Second"'} theme="dark" />);
   await vi.waitFor(() => expect(place.querySelector('.box')?.firstElementChild?.shadowRoot?.querySelector('.oak-theme-dark')).not.toBeNull(), soon);
   expect(place.querySelectorAll('.box > div')).toHaveLength(1);
+  const drawn = place.querySelector('.box')?.firstElementChild;
+  await show(<OakDiagram className="box" text={PAGES} theme="dark" page="second" />);
+  await vi.waitFor(() => expect(textOf(place)).toContain('AB'), soon);
+  await show(<OakDiagram className="box" text={PAGES} theme="dark" page="first" />);
+  await vi.waitFor(() => expect(textOf(place)).toContain('One'), soon);
+  expect(place.querySelector('.box')?.firstElementChild).toBe(drawn);
   await act(async () => root.unmount());
   expect(place.childNodes).toHaveLength(0);
 });

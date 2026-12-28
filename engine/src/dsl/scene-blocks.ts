@@ -22,9 +22,9 @@ export interface SceneBlocks {
 }
 
 /** The ones that lines can hold; the others are written with `set`. */
-export const sceneBlocks = ({ scenarios, taps, traces, heat }: Record<string, unknown>): SceneBlocks => ({
-  ...(areWritableScenarios(scenarios) ? { scenarios } : {}),
-  ...(areWritableTaps(taps) ? { taps } : {}),
+export const sceneBlocks = ({ scenarios, taps, traces, heat }: Record<string, unknown>, format: number): SceneBlocks => ({
+  ...(areWritableScenarios(scenarios, format) ? { scenarios } : {}),
+  ...(areWritableTaps(taps, format) ? { taps } : {}),
   ...(areWritableTraces(traces) ? { traces } : {}),
   ...(isWritableHeat(heat) ? { heat } : {}),
 });

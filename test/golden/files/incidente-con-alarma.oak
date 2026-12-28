@@ -1,0 +1,79 @@
+architecture right format 2
+title "Un incidente, minuto a minuto"
+lead "La base principal se queda sin conexiones. La alarma late hasta que la persona de guardia pasa el tráfico a la réplica."
+legend off
+
+color alerta "#b4232f"
+color rosa "#fdeaea"
+color calma "#2f7d4f"
+color menta "#e4f3e9"
+color tinta "#5c534b"
+
+style node [radius: 12, shadow: soft]
+style .viva [stroke: calma, shadowColor: calma, shadowX: 0, shadowY: 0, shadowBlur: 14, shadowOpacity: 0.3]
+style .espera [line: dashed, stroke: gray, opacity: 0.6, shadow: none]
+style .trafico [color: tinta, weight: 2.5, headSize: 1.2]
+style .reserva [color: gray, line: dashed]
+style .guardia [color: gray, line: dotted]
+
+motion respira 2400ms
+  at 0% [shadowBlur: 14]
+  at 50% [shadowBlur: 26]
+  at 100% [shadowBlur: 14]
+
+motion alarma 800ms
+  at 0% [shadowColor: alerta, shadowX: 0, shadowY: 0, shadowBlur: 0, shadowOpacity: 0.9]
+  at 100% [shadowColor: alerta, shadowX: 0, shadowY: 0, shadowBlur: 40, shadowOpacity: 0, ease: out]
+
+motion tiembla 400ms
+  at 0% [x: 0, rotate: 0]
+  at 20% [x: -5, rotate: -1]
+  at 40% [x: 5, rotate: 1]
+  at 60% [x: -4, rotate: -0.6]
+  at 80% [x: 3, rotate: 0.4]
+  at 100% [x: 0, rotate: 0]
+
+packet visita [color: tinta, size: 10, trail]
+packet error "500" [color: alerta, shape: pill, size: 18]
+packet aviso [icon: bell, color: alerta, size: 26]
+packet orden "Promover" [color: calma, shape: pill, size: 18]
+
+personas "Personas" [icon: user, stereotype: "web y app"] @ 0,100
+entrada "Entrada" [tech: lb, stereotype: "balanceador"] @ 270,100
+api "API" [tech: nestjs, stereotype: "servicio"] @ 540,100
+principal "Base principal" [tech: postgres, stereotype: "escribe y lee", class: viva, motion: respira] @ 850,0
+replica "Réplica" [tech: postgres, stereotype: "en espera", class: espera] @ 850,200
+monitor "Monitor" [tech: grafana, stereotype: "métricas"] @ 1170,0
+guardia "Guardia" [icon: user, stereotype: "persona de turno"] @ 1170,200
+
+personas -> entrada : HTTPS [class: trafico]
+entrada -> api [class: trafico]
+api -> principal : SQL [class: trafico]
+api -> replica : SQL [class: reserva]
+principal -> monitor : métricas [class: guardia]
+monitor -> guardia : avisa [class: guardia]
+guardia -> replica : promueve [class: guardia]
+
+animate scene loop
+  step : "Todo normal"
+    send visita personas -> entrada -> api -> principal [count: 6, every: 250ms, over: 1800ms]
+  step : "La base se queda sin conexiones"
+    set principal [fill: rosa, stroke: alerta, shadowColor: alerta, over: 300ms]
+      play alarma on principal [times: 4]
+      play tiembla on principal [times: 2]
+      send error principal -> api -> entrada -> personas [over: 1800ms]
+        set personas [stroke: alerta]
+    set api -> principal [color: alerta, dash: [3, 5]]
+  step : "El monitor avisa a la guardia"
+    play alarma on principal [times: 4]
+    send aviso principal -> monitor -> guardia [over: 1800ms]
+      play alarma on guardia [times: 2]
+  step : "La guardia promueve la réplica" hold 2800ms
+    send orden guardia -> replica [over: 1200ms]
+      set replica [opacity: 1, fill: menta, stroke: calma, line: solid, over: 500ms, ease: out]
+      set api -> replica [color: calma, weight: 3.5, line: solid, over: 500ms]
+      set principal [opacity: 0.45, over: 500ms]
+      set api -> principal [opacity: 0.25, over: 500ms]
+  step : "El tráfico vuelve" hold 4s
+    set personas [stroke: calma, over: 400ms]
+    send visita personas -> entrada -> api -> replica [count: 8, every: 250ms, over: 1800ms]

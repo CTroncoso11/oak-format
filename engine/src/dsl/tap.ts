@@ -52,7 +52,7 @@ export function readTap(doc: DocParser, line: SourceLine): void {
   if (doc.errors.length === before) report(doc, line, path, tapProblems(made));
 }
 
-export const areWritableTaps = (v: unknown): v is Tap[] => Array.isArray(v) && v.length > 0 && v.every((tap) => tapProblems(tap).length === 0 && areWritableActions((tap as Tap).actions));
+export const areWritableTaps = (v: unknown, format: number): v is Tap[] => Array.isArray(v) && v.length > 0 && v.every((tap) => tapProblems(tap).length === 0 && areWritableActions((tap as Tap).actions, format));
 
 export function writeTap(out: Out, { on, hint, actions }: Tap): void {
   out.line(0, ON_WORD, TAP_WORD, formatWord(on), writeAttrs({ hint }, TAP));

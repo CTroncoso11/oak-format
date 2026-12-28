@@ -1,0 +1,55 @@
+architecture right format 4
+title "Brand studio {{release}}"
+lead "One package gives the styles and the edition. Values, templates and chains write the drawing once, and the scene plays the launch."
+legend off
+
+package oak/studio 1 [title: "Studio look", author: Oak, license: CC0-1.0]
+  value edition "Porcelain"
+  color accent "#2f6db5"
+  color ink "#1f2a30"
+  color paper "#ffffff"
+  style node [fill: paper, stroke: gray, radius: 10, shadow: soft]
+  style .surface [fill: teal, stroke: ink]
+  style .accent [stroke: accent, color: accent, weight: 2.5]
+  style .quiet [shadow: none, line: dashed, opacity: 0.55]
+  style edge [color: gray, weight: 1.6]
+
+value release "4.0"
+value team "Studio"
+template app [tech: react, class: surface, w: 190]
+template service [tech: nestjs, class: focus, w: 190]
+template store [tech: postgres, class: surface, w: 190]
+
+style .focus [class: surface, stroke: accent, weight: 2.8, radius: 12]
+style .muted [class: quiet]
+style edge [color: accent, weight: 1.8]
+
+motion beam 1200ms [burst: 8, burstColor: accent, burstFigure: star, ripple: 2, shine]
+  at 0% [glow: 0]
+  at 50% [glow: 14]
+  at 100% [glow: 0]
+
+transition reveal 560ms
+  at 0% [y: 20, opacity: 0, blur: 5]
+  at 100% [y: 0, opacity: 1, blur: 0]
+
+effect launch target
+  play beam on target [times: 1]
+    set target [stroke: accent, weight: 3]
+
+site "Brand {{edition}}" [as: app]
+web "Web" [as: app]
+api "API" [as: service]
+jobs "Jobs" [as: service, class: muted]
+db "Catalog" [as: store]
+events "Events" [tech: kafka, class: focus]
+
+site -> web -> api -> db : reads {{release}}
+api -> events : publishes
+jobs -> db : refresh [class: muted]
+
+animate scene loop
+  step : "The {{team}} opens the new release"
+    show jobs [with: reveal]
+  step : "The API answers"
+    run launch on api

@@ -1,0 +1,46 @@
+flow right format 4
+title "Release {{version}}"
+lead "A chain writes the parts of the release, two styles build on a shared base, and an effect marks the step that ships it."
+legend off
+
+value version "2027.1"
+value owner "Platform"
+template task [w: 190, radius: 12]
+template check [kind: decision, w: 160]
+
+style .base [fill: "#f7f9fc", stroke: gray, radius: 12, shadow: soft]
+style .ready [class: base, stroke: green, weight: 2.2]
+style .hold [class: base, stroke: amber, line: dashed, opacity: 0.7]
+style .ship [class: ready, fill: "#e4f3e9"]
+
+motion blink 700ms [burst: 6, burstColor: green, burstFigure: circle, ripple: 2]
+  at 0% [scale: 1]
+  at 50% [scale: 1.08]
+  at 100% [scale: 1]
+
+transition pop 420ms
+  at 0% [scale: 0.9, opacity: 0]
+  at 100% [scale: 1, opacity: 1]
+
+effect release target
+  play blink on target [times: 2]
+    set target [stroke: green, glow: 8]
+
+start
+plan "Plan {{version}}" [as: task, class: base]
+build "Build" [as: task, class: ready]
+review "Review" [as: check]
+ship "Ship to {{owner}}" [as: task, class: ship]
+notes "Notes {{version}}" [as: task, class: base]
+wait "Wait for the window" [as: task, class: hold]
+
+start -> plan -> build -> review : next
+review -> ship -> notes : yes [color: green]
+review -> wait : no [color: amber]
+wait -> review : later [color: amber, line: dashed]
+
+animate scene loop
+  step : "The build passes and the release ships"
+    show notes [with: pop]
+    show ship -> notes [with: pop]
+    run release on ship

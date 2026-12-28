@@ -1,11 +1,13 @@
 import { dslTexts } from '../i18n/dsl.js';
+import { lookTexts } from '../i18n/look.js';
 import { sceneTexts } from '../i18n/scene.js';
 import { EASES, PACKET_SHAPES } from '../model/kinds.js';
 import { PACKET_OPENS } from '../model/data/types.js';
+import { BURST_FIGURES } from '../model/four/limits.js';
 import { FRAMES_MAX } from '../model/limits.js';
 import { SIDE_KEYS } from '../model/look/newer.js';
-import { FRAME_KEYS, isFrameKey, isSetKey, type FrameKey, type SetKey } from '../model/look/animated.js';
-import { isLookName } from '../model/look/rules.js';
+import { FRAME_KEYS, isFrameKey, isSetKey } from '../model/look/animated.js';
+import { FORMAT_DATA, FORMAT_FOUR, isLookName } from '../model/look/rules.js';
 import type { MotionDefinition, PacketDefinition } from '../model/scene/data.js';
 import { iconProblems, motionProblems, packetProblems } from '../model/scene/rules.js';
 import { formatCell, readCells } from './cells.js';
@@ -16,7 +18,7 @@ import { durationMs, formatDuration } from '../model/duration.js';
 import { idOf } from './families/shared.js';
 import { addsAfter, fixesTime, type Hint } from './hints.js';
 import { formatWord, isNumberText, quote, type SourceLine, type Token } from './lexer.js';
-import { record, type FieldKind, type FieldTable, type JsonObject } from './values.js';
+import { record, type FieldTable, type JsonObject } from './values.js';
 import { EDGE_LINES, EDGE_WEIGHTS, SHADOWS, SHAPE_COLORS } from './vocab.js';
 
 /**
@@ -31,7 +33,7 @@ export const POINT_WORD = 'at';
 
 export const EASE_FIELD: FieldTable = { ease: { enum: EASES } };
 
-const GRADUAL: Record<FrameKey, FieldKind> = {
+const GRADUAL: FieldTable = {
   scale: 'num',
   scaleX: 'num',
   scaleY: 'num',
@@ -50,16 +52,27 @@ const GRADUAL: Record<FrameKey, FieldKind> = {
   shadowBlur: 'num',
   shadowOpacity: 'num',
   radius: 'num',
+  blur: 'num',
+  glow: 'num',
 };
-/** What `set` changes. */
-export const SET_FIELDS: Record<SetKey, FieldKind> = { ...GRADUAL, fillTo: 'str', shadow: { enum: SHADOWS }, line: { enum: EDGE_LINES }, dash: 'any' };
-
 /** What an older file has of these fields. */
 export const withoutSides = (table: FieldTable): FieldTable => Object.fromEntries(Object.entries(table).filter(([key]) => !SIDE_KEYS.some((side) => side === key)));
+const withoutKeys = (table: FieldTable, drop: readonly string[]): FieldTable => Object.fromEntries(Object.entries(table).filter(([key]) => !drop.includes(key)));
 
-export const POINT_FIELDS: FieldTable = { ...GRADUAL, ...EASE_FIELD };
-const POINT_BEFORE = withoutSides(POINT_FIELDS);
-const MOTION_FIELDS: FieldTable = { burst: 'num' };
+/** What `set` changes. */
+export const SET_FIELDS: FieldTable = { ...GRADUAL, fillTo: 'str', shadow: { enum: SHADOWS }, line: { enum: EDGE_LINES }, dash: 'any' };
+export const SET_FIELDS_3: FieldTable = withoutKeys(SET_FIELDS, ['blur', 'glow']);
+
+const POINT_FIELDS: FieldTable = { ...GRADUAL, ...EASE_FIELD };
+const POINT_FIELDS_3 = withoutKeys(POINT_FIELDS, ['blur', 'glow']);
+const POINT_FIELDS_2 = withoutSides(POINT_FIELDS_3);
+/** What a moment of an animation takes in a format. */
+export const pointFields = (format: number): FieldTable => (format >= FORMAT_FOUR ? POINT_FIELDS : format >= FORMAT_DATA ? POINT_FIELDS_3 : POINT_FIELDS_2);
+/** What came with `format 4` in an animation. */
+const NEW_IN_MOTION_4 = ['burstColor', 'burstFigure', 'ripple', 'shine'] as const;
+const NEW_IN_FRAME_4 = ['blur', 'glow'] as const;
+const MOTION_FIELDS_3: FieldTable = { burst: 'num' };
+const MOTION_FIELDS_4: FieldTable = { burst: 'num', burstColor: 'str', burstFigure: { enum: BURST_FIGURES }, ripple: 'num', shine: 'bool' };
 export const PACKET_FIELDS: FieldTable = { icon: 'str', color: { enum: SHAPE_COLORS }, size: 'num', textColor: 'str', shape: { enum: PACKET_SHAPES }, trail: 'bool' };
 const PACKET_FIELDS_3: FieldTable = { ...PACKET_FIELDS, open: { enum: PACKET_OPENS }, headers: 'bool', body: 'str' };
 const PACKET_FIELD: FieldTable = { private: 'bool' };
@@ -86,12 +99,23 @@ function readPoint(doc: DocParser, line: SourceLine, path: Path): JsonObject | u
     return undefined;
   }
   const frame: JsonObject = { at };
-  const table = doc.hasData ? POINT_FIELDS : POINT_BEFORE;
+  const table = pointFields(doc.format);
   doc.mark(path, line);
   doc.mark([...path, 'at'], line, place);
-  applyKnown(doc, line, tail.attrs, table, frame, path, dslTexts().look.point, (key) => (isSetKey(key) && !isFrameKey(key) ? sceneTexts().onlyInSet(key) : sceneTexts().notAnimated(key, suggest(key, [...FRAME_KEYS, 'ease'].filter((known) => Object.hasOwn(table, known))))));
+  applyKnown(doc, line, tail.attrs, table, frame, path, dslTexts().look.point, (key) =>
+    !doc.hasFour && NEW_IN_FRAME_4.some((known) => known === key) ? lookTexts().needsFormat(FORMAT_FOUR) : isSetKey(key) && !isFrameKey(key) ? sceneTexts().onlyInSet(key) : sceneTexts().notAnimated(key, suggest(key, [...FRAME_KEYS, 'ease'].filter((known) => Object.hasOwn(table, known)))),
+  );
   if (line.children[0]) doc.error(line.children[0], dslTexts().look.pointWithChildren);
   return frame;
+}
+
+export function readFrames(doc: DocParser, line: SourceLine, path: Path): JsonObject[] {
+  const frames: JsonObject[] = [];
+  for (const child of line.children) {
+    const frame = readPoint(doc, child, [...path, 'frames', frames.length]);
+    if (frame) frames.push(frame);
+  }
+  return frames;
 }
 
 export function readMotion(doc: DocParser, line: SourceLine): void {
@@ -108,13 +132,12 @@ export function readMotion(doc: DocParser, line: SourceLine): void {
   doc.mark(path, line, t[1]);
   doc.mark([...path, 'durationMs'], line, t[2]);
   doc.mark([...path, 'frames'], line.children[FRAMES_MAX] ?? line);
-  const frames: JsonObject[] = [];
-  for (const child of line.children) {
-    const frame = readPoint(doc, child, [...path, 'frames', frames.length]);
-    if (frame) frames.push(frame);
-  }
+  const frames = readFrames(doc, line, path);
   const motion: JsonObject = { durationMs: duration, frames };
-  applyKnown(doc, line, tail.attrs, MOTION_FIELDS, motion, path, dslTexts().look.motion, (key) => sceneTexts().unknownKey(key, suggest(key, Object.keys(MOTION_FIELDS))));
+  const table = doc.hasFour ? MOTION_FIELDS_4 : MOTION_FIELDS_3;
+  applyKnown(doc, line, tail.attrs, table, motion, path, dslTexts().look.motion, (key) =>
+    !doc.hasFour && NEW_IN_MOTION_4.some((known) => known === key) ? lookTexts().needsFormat(FORMAT_FOUR) : sceneTexts().unknownKey(key, suggest(key, Object.keys(table))),
+  );
   if (isLookName(name)) record(doc.data, 'motions')[name] = motion;
   if (frames.length > 0 || line.children.length === 0) report(doc, line, path, motionProblems(name, motion));
 }
@@ -193,14 +216,15 @@ export function readIcon(doc: DocParser, line: SourceLine): void {
 
 /* ---------- writing ---------- */
 
-export function writeMotion(out: Out, name: string, { durationMs: duration, frames, burst }: MotionDefinition): void {
-  out.line(0, 'motion', name, formatDuration(duration), writeAttrs({ burst }, MOTION_FIELDS));
-  for (const { at, ...look } of frames) out.line(1, POINT_WORD, `${at}%`, writeAttrs(look, POINT_FIELDS));
+/** An animation or a transition, with its points. */
+export function writeMoves(out: Out, word: 'motion' | 'transition', name: string, { durationMs: duration, frames, ...look }: MotionDefinition, depth: number): void {
+  out.line(depth, word, name, formatDuration(duration), writeAttrs(look, MOTION_FIELDS_4));
+  for (const { at, ...frame } of frames) out.line(depth + 1, POINT_WORD, `${at}%`, writeAttrs(frame, POINT_FIELDS));
 }
 
-export function writePacket(out: Out, name: string, { label, fields = [], ...look }: PacketDefinition): void {
-  out.line(0, 'packet', name, label === undefined ? undefined : quote(label), writeAttrs(look, PACKET_FIELDS_3));
-  for (const { name: key, value, private: isPrivate } of fields) out.line(1, `${formatWord(key)}: ${formatCell(value)}`, writeAttrs({ private: isPrivate }, PACKET_FIELD));
+export function writePacket(out: Out, name: string, { label, fields = [], ...look }: PacketDefinition, depth = 0): void {
+  out.line(depth, 'packet', name, label === undefined ? undefined : quote(label), writeAttrs(look, PACKET_FIELDS_3));
+  for (const { name: key, value, private: isPrivate } of fields) out.line(depth + 1, `${formatWord(key)}: ${formatCell(value)}`, writeAttrs({ private: isPrivate }, PACKET_FIELD));
 }
 
-export const writeIcon = (out: Out, name: string, svg: string): void => out.line(0, 'icon', name, quote(svg));
+export const writeIcon = (out: Out, name: string, svg: string, depth = 0): void => out.line(depth, 'icon', name, quote(svg));

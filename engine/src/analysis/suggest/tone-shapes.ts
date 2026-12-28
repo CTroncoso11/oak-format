@@ -36,6 +36,7 @@ const ACTIONS: Record<ActionKind, Shape> = {
   select: shape('cells', 'keyword', 'id'),
   data: NAMED,
   value: shape('cells', 'keyword', 'id'),
+  run: shape('names', 'keyword', 'id', 'keyword'),
 };
 
 const SHAPES: Partial<Record<LineKind, Shape>> = {
@@ -86,6 +87,12 @@ const SHAPES: Partial<Record<LineKind, Shape>> = {
   screen: TITLED,
   partitions: shape('cells', 'keyword'),
   group: NAMED,
+  package: shape('words', 'keyword', 'id'),
+  palette: shape('words', 'keyword', 'id'),
+  value: NAMED,
+  template: NAMED,
+  transition: shape('words', 'keyword', 'id'),
+  effect: shape('text', 'keyword', 'id', 'keyword'),
   unknown: shape('names'),
 };
 

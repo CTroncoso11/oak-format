@@ -1,0 +1,23 @@
+state down
+title "Pedido"
+
+start
+state idle "Inactivo" [entry: "limpiar caché", exit: registrar, do: esperar, note: "estado inicial real", status: exist, fill: "#fde68a", stroke: "#b07d00"] @ 40,80 locked
+state running "Procesando" [kind: state]
+  start s0
+  state fetch "Leer"
+  history h
+  state inner
+    state deep [status: risk] @ 1,1
+choice c "¿Ok?"
+fork fk
+join jn
+state empty [states: []]
+end done [status: prop]
+
+start -> idle
+idle -> running : start() [route: curved, color: red]
+running -> c [kind: flow]
+c -> fk : sí [kind: prop]
+fk <-> jn
+jn -> done [kind: ret, line: dashed, weight: normal]

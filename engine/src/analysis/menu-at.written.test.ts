@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { exampleTexts } from '../test-utils/examples.js';
+import { FOUR_TEXTS } from '../test-utils/four-files.js';
+import { menuTexts } from '../i18n/menu.js';
 import { chosen, nameOf } from '../test-utils/menu.js';
 import { analyze } from './analyze.js';
 import { menuAt } from './menu-at.js';
@@ -56,4 +58,24 @@ describe('what the menu writes', () => {
     expect(exampleTexts().flatMap((example) => brokenBy(example, tried))).toEqual([]);
     expect(tried.size).toBeGreaterThan(200);
   }, 100_000);
+
+  it('reads without a new error in files of format 4', () => {
+    const tried = new Set<string>();
+    expect(FOUR_TEXTS.flatMap(([name, text]) => brokenBy([name, text], tried))).toEqual([]);
+    expect(tried.size).toBeGreaterThan(100);
+  }, 100_000);
+
+  it('turns no line of format 4 into one with a new error', () => {
+    for (const [name, text] of FOUR_TEXTS) {
+      const before = new Set(errorsIn(text));
+      for (let at = text.indexOf('\n'); at >= 0; at = text.indexOf('\n', at + 1)) {
+        const menu = menuAt(text, at, { isManual: true });
+        for (const item of menu?.items ?? []) {
+          if (!menu || item.group !== menuTexts().groups.four) continue;
+          const made = chosen(text, menu, item).text;
+          expect(errorsIn(made).filter((message) => !before.has(message)), `${name}: ${nameOf(item)}\n${made}`).toEqual([]);
+        }
+      }
+    }
+  }, 60_000);
 });

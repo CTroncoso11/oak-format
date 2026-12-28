@@ -1,10 +1,10 @@
 import { addStyle, groupOf, isElement, readMarkup, setAttribute, type MarkupElement } from '../motion/markup.js';
 import type { Sheet } from './sheet.js';
 import type { CameraPoint, SceneCamera } from './types.js';
+import { hundredths } from './values.js';
 
 /* The camera of the actions, as a group that grows and moves inside the frame of the drawing. */
 
-const hundredths = (v: number): number => Math.round(v * 100) / 100 || 0;
 const declared = ({ view: { x, y, scale } }: CameraPoint): string => `transform:translate(${hundredths(x)}px,${hundredths(y)}px) scale(${Math.round(scale * 1e4) / 1e4})`;
 
 /** Wraps what is drawn; the rules, the definitions and the backdrop stay out. */

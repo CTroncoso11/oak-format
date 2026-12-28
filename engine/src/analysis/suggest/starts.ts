@@ -1,18 +1,23 @@
 import { DATA_WORD } from '../../dsl/query.js';
-import { definitionWords } from '../../dsl/look.js';
+import { PACKAGE_WORDS } from '../../dsl/four.js';
 import { formatWord, quote } from '../../dsl/lexer.js';
+import { definitionWords, sharedWords } from '../../dsl/look.js';
 import { BLOCK_KINDS, PARTICIPANT_KINDS, WIRE_CONTROLS } from '../../dsl/vocab.js';
 import { suggestTexts } from '../../i18n/suggest.js';
+import { EFFECT_TARGET } from '../../model/four/types.js';
 import { isObject } from '../../model/model.js';
 import { objects, str } from '../../model/parts/common.js';
+import { PALETTE } from '../../specs/color.js';
 import { actionOptions, sampleRow } from './acts.js';
 import { named, type Ctx } from './ctx.js';
+import { untapped } from './definition-places.js';
 import { datasetOf, datasetsIn, endsIn, faceOf, fresh, hasData, linksIn, packetOf, taskIds, titleOf, type Facts } from './facts.js';
 import { boxWords, directivesOf, hasArrows } from './families.js';
 import { headPlaces, pagesPlaces } from './first-line.js';
 import { gitWords, newBranch } from './git.js';
 import { kindHelp, lineHelp, wordHelp } from './help.js';
 import { arrowOptions, connectionText } from './links.js';
+import { freePalette, newFour, newPackage } from './four-options.js';
 import { around, glyph, type Option } from './option.js';
 import { isTop, type LineKind, type Visit } from './outline.js';
 import { SQL_TYPES, newColor, newDataset, newIcon, newMotion, newBody, newName, newPacket, newScenario, newStyle, newTask } from './samples.js';
@@ -114,9 +119,16 @@ export function definitionLines(ctx: Ctx, words: readonly string[]): Option[] {
     dataset: () => [line('dataset', newDataset(facts), 'table')],
     body: () => [line('body', `${newBody(facts)} json "{}"`, 'body')],
     scenario: () => [line('scenario', newScenario(facts), 'step')],
-    on: () => (facts.pieces.ids.length > 0 ? [line('on', 'tap ', 'action', { more: true })] : []),
+    on: () => (untapped(facts).length > 0 ? [line('on', 'tap ', 'action', { more: true })] : []),
     trace: () => (linksIn(facts).length > 0 ? [line('trace', `"GET /"\n  `, 'arrow', { more: true })] : []),
     heat: () => (datasetsIn(facts).length > 0 && facts.diagram.heat === undefined ? [line('heat', '', 'data', { insert: 'heat ', more: true })] : []),
+    package: () => [line('package', `${newPackage(facts)} 1\n  color brand "#c33c00"`, 'packet')],
+    palette: () => freePalette(ctx).slice(0, 1).map((name) => line('palette', `${name} ${quote(PALETTE[name])} ${quote(PALETTE[name])}`, 'style')),
+    value: () => [line('value', `${newFour(facts, 'values')} ${quote(suggestTexts().samples.value[1])}`, 'key')],
+    template: () => [line('template', `${newFour(facts, 'templates')} [tech: nestjs]`, 'key')],
+    // The `transitions` of a state diagram are its connections.
+    transition: () => (facts.type === 'state' && ctx.spot.holder?.kind !== 'package' ? [] : [line('transition', `${newFour(facts, 'transitions')} 500ms\n  at 0% [y: -60, opacity: 0]`, 'motion')]),
+    effect: () => [line('effect', `${newFour(facts, 'effects')} ${EFFECT_TARGET}\n  set ${EFFECT_TARGET} [stroke: red]`, 'action')],
   };
   return words.flatMap((word) => LINES[word]?.() ?? []);
 }
@@ -207,6 +219,9 @@ export const zoneLines = (ctx: Ctx): Option[] => (ctx.facts.type === 'class' ? t
 /** The lines that can go under each kind of line. */
 const UNDER: Partial<Record<LineKind, (ctx: Ctx) => Option[]>> = {
   motion: pointLines,
+  transition: pointLines,
+  effect: actionOptions,
+  package: (ctx) => definitionLines(ctx, PACKAGE_WORDS),
   packet: (ctx) => (hasData(ctx.facts) ? rowLines(ctx, 'field') : []),
   dataset: datasetLines,
   scenario: ({ facts, spot }) => [stepLine(), line(DATA_WORD, `${newValue(facts, spot.holder)}: 1`, 'data', { help: suggestTexts().lines.scenario })],
@@ -248,8 +263,6 @@ export function startOptions(ctx: Ctx): Option[] {
   const { kind, holder, env } = ctx.spot;
   if (kind === 'head') return headPlaces(ctx);
   if (kind === 'pages') return pagesPlaces(ctx);
-  if (env?.type === 'pages' && isTop(holder)) return [line('page', `${newName(ctx.facts, suggestTexts().samples.page, objects(ctx.facts.diagram.pages).map(({ id }) => str(id)))}\n  `, 'node', { more: true }), ...definitionLines(ctx, definitionWords(env.format).slice(0, SHARED_WORDS))];
+  if (env?.type === 'pages' && isTop(holder)) return [line('page', `${newName(ctx.facts, suggestTexts().samples.page, objects(ctx.facts.diagram.pages).map(({ id }) => str(id)))}\n  `, 'node', { more: true }), ...definitionLines(ctx, sharedWords(env.format))];
   return holder && !isTop(holder) ? (UNDER[holder.kind]?.(ctx) ?? []) : topLines(ctx);
 }
-/** The definitions that a file of pages has for all of them are the first ones of the list. */
-const SHARED_WORDS = 7;

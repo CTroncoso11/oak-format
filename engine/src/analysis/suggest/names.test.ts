@@ -41,8 +41,8 @@ describe('names of a look in .oak', () => {
   });
 
   it('offers the format in the first line only', () => {
-    expect(offered('flow right format |\na "A"\n')).toEqual(['3']);
-    expect(offered('flow right\nformat |\n')).not.toContain('3');
+    expect(offered('flow right format |\na "A"\n')).toEqual(['4']);
+    expect(offered('flow right\nformat |\n')).not.toContain('4');
   });
 
   it('without format a file has no names, and its boxes called style are left alone', () => {

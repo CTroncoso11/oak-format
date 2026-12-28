@@ -1,0 +1,10 @@
+gantt
+title "New plan"
+lang en
+workdays
+
+section "Design"
+  analysis "Analysis" [start: 2027-01-04, duration: 1w, status: active]
+  design "Design approved" [after: analysis, milestone]
+section "Build"
+  build "Implementation" [after: design, duration: 2w]

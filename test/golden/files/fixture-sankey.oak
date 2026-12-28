@@ -1,0 +1,8 @@
+sankey right format 3
+title "Pedidos"
+unit "$"
+
+web Sitio web
+pagado Pagado [color: green]
+web -> tarjeta : 70
+tarjeta -> pagado : 70.5

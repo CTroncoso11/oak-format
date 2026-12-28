@@ -1,0 +1,28 @@
+architecture right format 3
+title "Medidores en las cajas"
+legend off
+
+tienda "Tienda" [tech: nextjs, meter: visitas, meterAs: line, value: 150, warn: 700, crit: 900]
+api "API" [tech: nestjs, meter: latencia, meterAs: dial, value: 34, warn: 300, crit: 800, unit: ms]
+pagos "Pagos" [icon: lock, meter: disponible, meterAs: number, value: 99.9, warn: 99, crit: 95, unit: "%"]
+base "Pedidos" [tech: postgres, meter: cpu, value: 12, warn: 70, crit: 85, unit: "%"]
+
+tienda -> api
+api -> pagos
+api -> base
+
+animate scene
+  step : "Un rato tranquilo" hold 3500ms
+    set tienda [visitas: 220, over: 3s]
+    set api [latencia: 60, over: 3s]
+    set base [cpu: 20, over: 3s]
+  step : "Suben las visitas" hold 3500ms
+    set tienda [visitas: 860, over: 3s]
+    set api [latencia: 420, over: 3s]
+    set base [cpu: 74, over: 3s]
+    set pagos [disponible: 98.4, over: 3s]
+  step : "La base no da más" hold 3500ms
+    set tienda [visitas: 940, over: 3s]
+    set api [latencia: 910, over: 3s]
+    set base [cpu: 96, over: 3s]
+    set pagos [disponible: 93.2, over: 3s]

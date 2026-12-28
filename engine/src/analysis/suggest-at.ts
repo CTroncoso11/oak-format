@@ -2,6 +2,7 @@ import { BRAND_PREFIX } from '../model/icons/names.js';
 import { inBrackets, type InBrackets } from './suggest/bracket.js';
 import type { Ctx } from './suggest/ctx.js';
 import { factsOf } from './suggest/facts.js';
+import { packageAt, valueInText } from './suggest/four-options.js';
 import { areaOf, keyOptions } from './suggest/keys.js';
 import { best, type Option } from './suggest/option.js';
 import { ownOf } from './suggest/own.js';
@@ -47,7 +48,7 @@ function restOf({ key = '', used, isList, closers, isLast }: InBrackets, area: s
 function bracketOptions(ctx: Ctx, at: InBrackets): Found {
   const { facts, spot } = ctx;
   const head = spot.before.slice(0, at.open);
-  const line = { area: areaOf(spot.kind, head), head, used: at.used };
+  const line = { area: areaOf(spot.kind, head), head, used: at.used, pack: packageAt(spot) };
   const attributes = attributesAt(facts, spot, at.open);
   const { from, to, prefix, closers, key } = at;
   if (key === undefined) {
@@ -97,7 +98,7 @@ export function suggestAt(text: string, offset: number, query?: string): Suggest
   if (!spot) return undefined;
   const ctx: Ctx = { facts: factsOf(text, spot), spot, done: spot.before };
   const at = openAt(spot.before).length > 0 ? inBrackets(spot) : undefined;
-  const place = at ? bracketOptions(ctx, at) : openAt(spot.before).length > 0 ? undefined : wordOptions(ctx);
+  const place: Found | undefined = valueInText(ctx) ?? (at ? bracketOptions(ctx, at) : openAt(spot.before).length > 0 ? undefined : wordOptions(ctx));
   if (!place) return undefined;
   const { from, to, prefix, options, brands } = place;
   const written = spot.raw.slice(from, to);

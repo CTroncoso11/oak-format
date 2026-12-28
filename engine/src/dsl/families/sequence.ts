@@ -5,9 +5,11 @@ import { isArrowTok, isPunct, writeAttrs, type Path } from '../context.js';
 import type { DocParser, DocWriter, Family } from '../document.js';
 import { isObject, list, type FieldTable, type JsonObject, type JsonValue } from '../values.js';
 import { BLOCK_KINDS, MESSAGE_KINDS, NOTE_SIDES, PARTICIPANT_KINDS, STATUSES, includes } from '../vocab.js';
+import { readOnlyLink } from './links.js';
 import { asArray, asRecord, declLine, idOf, join, readDeclTail, readLinkTail } from './shared.js';
 
 const PARTICIPANT: FieldTable = { label: 'str', kind: { enum: PARTICIPANT_KINDS }, tech: 'str', icon: 'str', status: { enum: STATUSES } };
+const PARTICIPANT_4: FieldTable = { ...PARTICIPANT, as: 'str' };
 const MESSAGE: FieldTable = { label: 'str', kind: { enum: MESSAGE_KINDS }, activate: 'bool', deactivate: 'bool', status: { enum: STATUSES } };
 const MESSAGE_3: FieldTable = { ...MESSAGE, body: 'str' };
 const NOTE: FieldTable = { note: 'str', over: 'strs', side: { enum: NOTE_SIDES } };
@@ -32,7 +34,7 @@ function readParticipant(doc: DocParser, line: SourceLine, kw: string): void {
   if (kw !== 'participant') p.kind = kw;
   doc.mark(path, line);
   doc.mark([...path, 'id'], line, line.tokens[1]);
-  readDeclTail(doc, line, 2, p, path, 'label', PARTICIPANT, dslTexts().what.participant);
+  readDeclTail(doc, line, 2, p, path, 'label', doc.hasFour ? PARTICIPANT_4 : PARTICIPANT, dslTexts().what.participant);
   participants.push(p);
 }
 
@@ -68,27 +70,32 @@ function readNote(doc: DocParser, line: SourceLine, obj: JsonObject, path: Path)
   doc.applyAttrs(line, tail.attrs, NOTE, obj, path, dslTexts().what.note);
 }
 
+function readMessage(doc: DocParser, line: SourceLine, steps: JsonValue[], stepPath: Path): void {
+  const t = line.tokens;
+  const arrow = t[1]?.value ?? '';
+  const from = idOf(t[0]);
+  const to = idOf(t[2]);
+  if (!(arrow in ARROW_KIND) || from === undefined || to === undefined) {
+    doc.error(line, arrow in ARROW_KIND ? dslTexts().sequence.incompleteMessage : dslTexts().sequence.badArrow(arrow), t[1], undefined, [], [arrow in ARROW_KIND ? undefined : arrowHint(t[1], '->', '->')]);
+    return;
+  }
+  const msg: JsonObject = { from, to };
+  const kind = ARROW_KIND[arrow];
+  if (kind !== undefined) msg.kind = kind;
+  doc.mark(stepPath, line);
+  doc.mark([...stepPath, 'from'], line, t[0]);
+  doc.mark([...stepPath, 'to'], line, t[2]);
+  readLinkTail(doc, line, 3, msg, stepPath, doc.hasData ? MESSAGE_3 : MESSAGE, dslTexts().what.message);
+  steps.push(msg);
+}
+
 function readSimple(doc: DocParser, line: SourceLine, steps: JsonValue[], path: Path): void {
   doc.consume(line);
   const t = line.tokens;
   const stepPath: Path = [...path, steps.length];
   const w = word(line);
   if (isArrowTok(t[1])) {
-    const arrow = t[1]?.value ?? '';
-    const from = idOf(t[0]);
-    const to = idOf(t[2]);
-    if (!(arrow in ARROW_KIND) || from === undefined || to === undefined) {
-      doc.error(line, arrow in ARROW_KIND ? dslTexts().sequence.incompleteMessage : dslTexts().sequence.badArrow(arrow), t[1], undefined, [], [arrow in ARROW_KIND ? undefined : arrowHint(t[1], '->', '->')]);
-      return;
-    }
-    const msg: JsonObject = { from, to };
-    const kind = ARROW_KIND[arrow];
-    if (kind !== undefined) msg.kind = kind;
-    doc.mark(stepPath, line);
-    doc.mark([...stepPath, 'from'], line, t[0]);
-    doc.mark([...stepPath, 'to'], line, t[2]);
-    readLinkTail(doc, line, 3, msg, stepPath, doc.hasData ? MESSAGE_3 : MESSAGE, dslTexts().what.message);
-    steps.push(msg);
+    readOnlyLink(doc, line, (own) => readMessage(doc, own, steps, stepPath));
   } else if (w === 'note') {
     const note: JsonObject = {};
     doc.mark(stepPath, line);
@@ -245,7 +252,7 @@ export const sequence: Family = {
     for (const raw of asArray(w.data.participants)) {
       const p = asRecord(raw);
       const kw = includes(PARTICIPANT_KINDS, p.kind) && p.kind !== 'participant' ? p.kind : 'participant';
-      w.line(0, declLine([kw, formatWord(String(p.id))], p.label, p, PARTICIPANT, { labelKey: 'label', skip: kw === 'participant' ? ['id'] : ['id', 'kind'] }));
+      w.line(0, declLine([kw, formatWord(String(p.id))], p.label, p, w.hasFour ? PARTICIPANT_4 : PARTICIPANT, { labelKey: 'label', skip: kw === 'participant' ? ['id'] : ['id', 'kind'] }));
     }
     w.blank();
     for (const s of asArray(w.data.steps)) writeStep(w, s, 0);
