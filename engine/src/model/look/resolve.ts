@@ -1,4 +1,4 @@
-import { LOOK_NAME, PALETTE, isPaletteName, longHex } from '../../specs/color.js';
+import { LOOK_NAME, PALETTE, isPaletteName, longHex, opaqueHex } from '../../specs/color.js';
 import type { Definitions, SceneDefinitions } from '../../specs/look.js';
 import { isObject, type Json, type JsonObject } from '../model.js';
 import { DATA_KEYS, NO_DEFINITIONS, SCENE_KEYS, definitionsFor, definitionsIn, formatOf, inOrder, joinDefinitions, readsLook } from './definitions.js';
@@ -7,7 +7,7 @@ import { lookElements, type LookElement } from './elements.js';
 import { fitRowAction } from '../data/fit.js';
 import { settledData } from '../data/settled.js';
 import { FORMAT_DATA, togetherProblems } from './rules.js';
-import { lookKeys, takesLook, type LookRole } from './table.js';
+import { lookKeys, takesAlpha, takesLook, type LookRole } from './table.js';
 
 declare const RESOLVED: unique symbol;
 /** A diagram whose elements hold their final look: no styles, classes or colour names are left. It is what draws and measures; edits go to the raw one. */
@@ -20,12 +20,12 @@ const isPaintKey = (key: string): boolean => PAINT_KEYS.some((k) => k === key);
 /** The renderer knows the names of the palette only in the texts and the lines; in the others the name is changed for its colour. */
 const KEEPS_NAME: readonly string[] = ['color', 'textColor'];
 
-/** The colour to draw, or undefined for a name that does not exist. What is not a colour stays, for the schema to refuse it. */
+/** The colour to draw, or undefined for a name that does not exist. A name loses its transparency where none is taken. What is not a colour stays, for the schema to refuse it. */
 export function paintOf(key: string, value: string, colors: Definitions['colors']): string | undefined {
   if (isPaletteName(value)) return KEEPS_NAME.includes(key) ? value : PALETTE[value];
   if (!LOOK_NAME.test(value)) return longHex(value);
   const own = Object.hasOwn(colors, value) ? colors[value] : undefined;
-  return own && longHex(own);
+  return own && (takesAlpha(key) ? longHex(own) : opaqueHex(own));
 }
 
 const finalValue = (key: string, value: Json, colors: Definitions['colors']): Json | undefined => (typeof value === 'string' && isPaintKey(key) ? paintOf(key, value, colors) : value);
@@ -34,7 +34,7 @@ export const classNames = (element: JsonObject): Json[] => (element.class === un
 
 const BASE: Record<LookRole, 'node' | 'edge' | 'shape'> = { node: 'node', edge: 'edge', relation: 'edge', shape: 'shape', arrow: 'shape' };
 
-/** The same object with all its colours as `#rrggbb`, without the ones that do not exist: what moves goes from one number to another. */
+/** The same object with all its colours as hex ones, without the ones that do not exist: what moves goes from one number to another. */
 function inHex(look: JsonObject, colors: Definitions['colors']): JsonObject {
   const entries = Object.entries(look).flatMap(([key, value]): [string, Json][] => {
     const final = finalValue(key, value, colors);

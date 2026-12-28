@@ -26,6 +26,13 @@ describe('names of a look in .oak', () => {
     expect(offered(`${HEAD}app "App" [fill: "#c|"]`)).toBeUndefined();
   });
 
+  it('offers a colour with transparency only where one is taken', () => {
+    const head = `${HEAD}color vidrio "#2f6db580"\n`;
+    for (const key of ['fill', 'fillTo', 'stroke']) expect(offered(`${head}app "App" [${key}: vi|]`), key).toEqual(['vidrio']);
+    for (const key of ['textColor', 'shadowColor']) expect(offered(`${head}app "App" [${key}: |]`), key).toEqual(['marca', ...PALETTE]);
+    expect(offered(`${head}app -> api [color: |]`)).toEqual(['marca', ...PALETTE]);
+  });
+
   it('offers what a style can be for, and the properties it takes', () => {
     expect(offered(`${HEAD}style |`)).toEqual(['node', 'edge', 'shape', '.importante']);
     expect(offered(`${HEAD}style node [sha|`)).toEqual(['shadow', 'shadowColor', 'shadowX', 'shadowY', 'shadowBlur', 'shadowOpacity']);

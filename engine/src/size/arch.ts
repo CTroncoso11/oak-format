@@ -2,11 +2,12 @@ import { catalogFor, fallbackEntry, type CatalogEntry } from '../model/catalog.j
 import { ARCH_KINDS, type ArchKind, type GeometryParams, type ShapeGeometry } from '../model/kinds.js';
 import { usualFill } from '../render/body-paint.js';
 import { cornerRoom } from '../render/geometry/paths.js';
-import { gradientInk } from '../render/gradient.js';
+import { fillInk, gradientInk } from '../render/gradient.js';
 import { paintHex } from '../render/paint.js';
 import { geometryParams } from '../render/shape-geometry.js';
 import { c4TypeLine, layoutLabelStack, type FittedLabel, type LabelBlock } from '../render/text-fit.js';
-import { INK_HEX, TEXT_PAD, textLook, type TextLook } from '../render/text-style.js';
+import { INK_HEX, TEXT_PAD, inkColor, textLook, type TextLook } from '../render/text-style.js';
+import { isSeeThrough } from '../specs/color.js';
 import { titleWord, word } from '../words.js';
 import { measure, snap, wrap } from '../text.js';
 import type { ArchNode } from '../types.js';
@@ -81,17 +82,18 @@ export const BOX_CORNER = 5;
 
 export const archLook = (n: ArchNode): TextLook => textLook(n, TITLE.size);
 
-/** The figures of C4 have white text, unless a gradient of their own is too light for it. */
+/** The figures of C4 have white text, unless a gradient of their own or the paper under their colour is too light for it. */
 function c4Ink(n: ArchNode): string {
-  const to = paintHex(n.fillTo);
-  if (!to || !isC4Kind(n.kind)) return INK_HEX.light;
-  return INK_HEX[gradientInk(paintHex(n.fill) ?? usualFill(C4_CLASS[n.kind]), to) ?? 'dark'];
+  const [fill, to] = [paintHex(n.fill), paintHex(n.fillTo)];
+  if (!to || !isC4Kind(n.kind)) return fill && isSeeThrough(fill) ? inkColor(fillInk(fill)) : INK_HEX.light;
+  return inkColor(gradientInk(fill ?? usualFill(C4_CLASS[n.kind]), to));
 }
 
 export const c4Look = (n: ArchNode): TextLook =>
   textLook(
-    { textColor: n.textColor ?? c4Ink(n), font: n.font, fontSize: n.fontSize, align: n.align, valign: n.valign },
+    { textColor: n.textColor, font: n.font, fontSize: n.fontSize, align: n.align, valign: n.valign },
     C4_TITLE_SIZE,
+    c4Ink(n),
   );
 
 /** A node with the words it takes from its technology in the language of the diagram. */

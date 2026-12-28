@@ -65,7 +65,7 @@ a -> b -> c
 5:8 One connection per line: split a -> b -> c into two lines.
 ```
 
-**A colour with a digit too few or too many.** After the `#` there are 6 digits, or 3 in the short form.
+**A colour with a digit too few or too many.** After the `#` there are 6 digits, or 3 in the short form. A [transparent colour](styles.md#transparent-colours) has 8, or 4.
 
 ```oak invalid
 flow
@@ -73,7 +73,18 @@ a "Order" [fill: #e0f2f]
 ```
 
 ```text
-2:18 free color: #rrggbb or #rgb (6 or 3 hexadecimal digits, e.g. #2f6db5)
+2:18 free color: #rrggbb or #rgb, or #rrggbbaa or #rgba with transparency (hexadecimal digits, e.g. #2f6db5 or #2f6db580)
+```
+
+**A transparent colour where it does not go.** Only `fill`, `fillTo` and `stroke` take it. A text, a connection, a free shape, a packet and a shadow are solid.
+
+```oak invalid
+flow
+a "Order" [textColor: "#2f6db580"]
+```
+
+```text
+2:23 this color takes no transparency: write it as #rrggbb. Only a background (fill, fillTo) and a border (stroke) take #rrggbbaa
 ```
 
 **Something of `format 2` in a file without it.** Write [`flow format 2`](language.md#format-2). Here it is a name as the colour of a piece. A style, a packet, an animation, an icon of your own or a `radius` gives the same message.

@@ -65,7 +65,7 @@ a -> b -> c
 5:8 Una conexión por línea: separa a -> b -> c en dos líneas.
 ```
 
-**Un color con un dígito de más o de menos.** Después del `#` van 6 dígitos, o 3 en la forma corta.
+**Un color con un dígito de más o de menos.** Después del `#` van 6 dígitos, o 3 en la forma corta. Un [color transparente](styles.md#colores-transparentes) lleva 8, o 4.
 
 ```oak invalid
 flow
@@ -73,7 +73,18 @@ a "Pedido" [fill: #e0f2f]
 ```
 
 ```text
-2:19 color libre: #rrggbb o #rgb (6 o 3 dígitos hexadecimales, p. ej. #2f6db5)
+2:19 color libre: #rrggbb o #rgb, o #rrggbbaa o #rgba con transparencia (dígitos hexadecimales, p. ej. #2f6db5 o #2f6db580)
+```
+
+**Un color transparente donde no va.** Solo lo llevan `fill`, `fillTo` y `stroke`. Un texto, una conexión, una forma libre, un paquete y una sombra son sólidos.
+
+```oak invalid
+flow
+a "Pedido" [textColor: "#2f6db580"]
+```
+
+```text
+2:24 este color no lleva transparencia: escríbelo como #rrggbb. Solo un fondo (fill, fillTo) y un borde (stroke) llevan #rrggbbaa
 ```
 
 **Algo de `format 2` en un archivo que no lo tiene.** Escribe [`flow format 2`](language.md#format-2). Aquí es un nombre como color de una pieza. Un estilo, un paquete, una animación, un ícono propio o un `radius` dan el mismo mensaje.

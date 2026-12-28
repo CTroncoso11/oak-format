@@ -221,7 +221,7 @@ svg .oak-shape.sh-wide .sh-body[stroke-dasharray] { stroke-dasharray: var(--sd);
 /* The colours and opacities that a shadow takes from its name (src/render/shadow.ts): the ones of assets/defs.svg. */
 :root { --cast: #1E1A16; --cast-hard: #1E1A16; --cast-soft: .22; --cast-deep: .34; --cast-flat: .85; }
 /* On a gradient that is not dark, the quiet texts of a box would be lost. */
-svg g.oak-node[style*="#oak-g-"]:not([data-ink="light"]) :is(.t-sm, .oak-stereo, .oak-shape-stereo) { fill: var(--ink); }
+svg g.oak-node[style*="#oak-g-"]:not([data-ink="light"]) :is(.t-sm, .oak-stereo, .oak-shape-stereo, .t-white) { fill: var(--ink); }
 /* dash: the numbers of a border (src/render/dash.ts) */
 svg :is(g.oak-node, g.oak-zone)[style*="--nc:"] .oak-bd { stroke-linecap: var(--nc); }
 svg .oak-shape.sh-dash .sh-body[data-body] { stroke-dasharray: var(--sd); stroke-linecap: var(--sc, round); }

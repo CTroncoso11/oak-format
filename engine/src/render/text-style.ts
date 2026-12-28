@@ -3,7 +3,7 @@ import { TextStyleShape, type Font, type Status, type TextAlign, type TextStyle,
 import type { NodePaint } from '../specs/common.js';
 import type { TextStyle as Measure } from '../text.js';
 import type { Anchor } from '../svg.js';
-import { gradientInk, inkOn, type Ink } from './gradient.js';
+import { fillInk, gradientInk, type Ink } from './gradient.js';
 import { paintHex } from './paint.js';
 
 /** Stacks that resolve without web fonts, so exported SVG/PNG keeps the look. */
@@ -62,8 +62,9 @@ export function textStyleOf(o: unknown): TextStyle {
 
 const ANCHOR: Record<TextAlign, Anchor> = { left: 'start', center: 'middle', right: 'end' };
 
-export function textLook(s: TextStyle, primary: number): TextLook {
-  const color = paintHex(s.textColor);
+/** `ink`: the colour of the text when the element has none of its own. */
+export function textLook(s: TextStyle, primary: number, ink?: string): TextLook {
+  const color = paintHex(s.textColor) ?? ink;
   const family = s.font ? FONT_STACK[s.font] : undefined;
   const k = s.fontSize === undefined ? 1 : s.fontSize / primary;
   const factor = s.font ? WIDTH[s.font] : 1;
@@ -91,15 +92,16 @@ export function textLook(s: TextStyle, primary: number): TextLook {
 
 /** The colour of the text of a tone, the same in every theme. */
 export const INK_HEX: Record<Ink, string> = { light: '#ffffff', dark: '#1e1a16' };
+/** The colour of a text over a background whose tone is `ink`: the one of the page when there is none for every theme. */
+export const inkColor = (ink: Ink | undefined): string => (ink ? INK_HEX[ink] : 'var(--ink)');
 
 /** The fill of the head of a table or of a class in the theme. */
 export const headFill = (status: Status | undefined): string => (status === 'prop' ? '#8a6d00' : status === 'risk' ? '#b5123e' : 'var(--blue)');
 
 /** For boxes whose fill covers only a header: the title keeps reading on that fill unless it has its own colour. */
-export function onHeader(n: NodePaint & TextStyle & { status?: Status | undefined }): TextStyle {
+export function headerInk(n: NodePaint & { status?: Status | undefined }): string | undefined {
   const fill = paintHex(n.fill);
   const to = paintHex(n.fillTo);
-  if (n.textColor !== undefined || !(fill || to)) return n;
-  const ink = to ? gradientInk(fill ?? headFill(n.status), to) : fill && inkOn(fill);
-  return { ...n, textColor: INK_HEX[ink || 'dark'] };
+  if (to) return inkColor(gradientInk(fill ?? headFill(n.status), to));
+  return fill && inkColor(fillInk(fill));
 }

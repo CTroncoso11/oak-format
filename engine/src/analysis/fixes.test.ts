@@ -38,6 +38,7 @@ const CASES: [name: string, text: string, fixes: string[]][] = [
   ['a missing class', 'class\nclass A\n  +x\n\nA --> Pedido', ['create class Pedido']],
   ['a missing colour', `${ARCH}title "T"\n\na "A" [fill: pagos]`, ['create color pagos']],
   ['a near colour', `${ARCH}color marca "#112233"\na "A" [fill: marac]`, ['use marca', 'create color marac']],
+  ['a text with transparency', `${ARCH}a "A" [textColor: #2f6db580]`, ['use #2f6db5']],
   ['a missing style', `${ARCH}a "A" [class: caro]`, ['create style caro']],
   ['a missing animation', `${ARCH}a "A" [motion: latido]`, ['create motion latido']],
   ['a missing packet', `${ARCH}a "A"\na -> a [carry: pedido]`, ['create packet pedido']],

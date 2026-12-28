@@ -13,6 +13,8 @@ describe('what a person leaves open', () => {
     ['a "A" [tech: react @ 10,20', 'a "A" [tech: react] @ 10,20'],
     ['a "A" [class: [x, y', 'a "A" [class: [x, y]]'],
     ['color x #ff0000"', 'color x "#ff0000"'],
+    ['color x #ff000080"', 'color x "#ff000080"'],
+    ['a "A" [fill: #f008", stroke: red]', 'a "A" [fill: "#f008", stroke: red]'],
     ['a "A" [fill: #ff0000", stroke: red]', 'a "A" [fill: "#ff0000", stroke: red]'],
     ['body x json """\n{\n  "a": 1\n}\nb "B"', 'body x json """\n{\n  "a": 1\n}\n"""\nb "B"'],
     ['body x text """\nhola\n\nb "B"', 'body x text """\nhola\n"""\n\nb "B"'],

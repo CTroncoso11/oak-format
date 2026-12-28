@@ -38,7 +38,7 @@ const PIECE_CLASSES: readonly string[] = ['oak-node', 'oak-zone', 'oak-lane', 'o
 const NOT_BODY: readonly string[] = ['oak-detail', 'c4-light'];
 /** A mark without a value, which is not in the attributes. */
 const IS_BODY = /\sdata-body[\s/>]/;
-const OWN_FILL = /(?:^|;)\s*fill:\s*(#[\da-f]{6})/i;
+const OWN_FILL = /(?:^|;)\s*fill:\s*(#[\da-f]{6}|var\(--ink\))/i;
 
 const has = (classes: readonly string[], some: readonly string[]): boolean => some.some((name) => classes.includes(name));
 

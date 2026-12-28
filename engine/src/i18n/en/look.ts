@@ -13,6 +13,8 @@ export const lookEn: typeof lookEs = {
   order: 'order: a whole number',
   oneOf: (key: string, values: string) => `${key}: ${values}`,
   paint: 'color: teal, green, amber, red, gray, blue, #rrggbb or the name of a color of the file',
+  solidPaint: 'this color takes no transparency: write it as #rrggbb. Only a background (fill, fillTo) and a border (stroke) take #rrggbbaa',
+  solidName: (name: string) => `color "${name}" has transparency, and here it is drawn solid: only a background (fill, fillTo) and a border (stroke) take it`,
   shapeFill: 'fill: in a free shape it is true or false; its color goes in color',
   value: 'style value: a text, a number, a list of numbers, true or false',
   weight: (min: number, max: number) => `weight: thin, normal, thick or a number from ${min} to ${max}`,

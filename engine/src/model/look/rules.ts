@@ -22,6 +22,7 @@ export interface LookProblem {
 
 export const problem = (path: LookProblem['path'], message: string | undefined): LookProblem[] => (message === undefined ? [] : [{ path, message }]);
 
+export { isHexColor };
 export const isLookName = (v: string): boolean => LOOK_NAME.test(v);
 export const isStyleSelector = (v: string): v is StyleSelector => v === 'node' || v === 'edge' || v === 'shape' || (v.startsWith('.') && isLookName(v.slice(1)));
 
@@ -67,7 +68,7 @@ export function togetherProblems(element: Readonly<Record<string, unknown>>): Lo
 
 /** What follows the first word of each definition line of a text, by the format that they came with. */
 const DEFINITION_SHAPES: Readonly<Record<string, RegExp>> = {
-  color: /^[a-z][a-z\d-]*\s+"#[\da-f]{6}"$/i,
+  color: /^[a-z][a-z\d-]*\s+"#[\da-f]{6}(?:[\da-f]{2})?"$/i,
   style: /^(?:node|edge|shape|\.[a-z][a-z\d-]*)(?:\s*\[.*)?$/i,
   motion: /^[a-z][a-z\d-]*\s+\d+(?:\.\d+)?m?s$/i,
   packet: /^[a-z][a-z\d-]*\s*["[]/i,

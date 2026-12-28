@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { iconBody, iconIndex, iconManifest, movedIcons, nodeIconCatalog } from './icon-libs.js';
+import { MAX_NAME_LENGTH } from './icon-reader.js';
 import { iconName, parseIconName } from './model/icons/index.js';
 
 const OLD = JSON.parse(readFileSync(new URL('../../scripts/icon-old-names.json', import.meta.url), 'utf8')) as Record<string, string[]>;
@@ -31,4 +32,9 @@ test('no library says that it comes from draw.io, and no icon has something that
     expect(JSON.stringify(licence)).not.toMatch(/draw\.?io/i);
     for (const [key] of iconIndex(id)?.rows ?? []) expect(iconBody({ lib: id, key })?.body, `${id}:${key}`).not.toMatch(/<script|<foreignObject|<image|\son\w+=|href="(?!#)/i);
   }
+});
+
+test('the reader of the browser takes the name of every icon', () => {
+  const names = [...oldNames, ...iconManifest().libs.flatMap(({ id }) => (iconIndex(id)?.rows ?? []).map(([key]) => iconName({ lib: id, key })))];
+  expect(names.filter((name) => name.length > MAX_NAME_LENGTH)).toEqual([]);
 });

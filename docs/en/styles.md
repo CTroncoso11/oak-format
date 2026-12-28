@@ -53,9 +53,19 @@ b -> c
 
 - `fill` is the inside and `stroke` is the border. Both take `#rrggbb`, or `#rgb` for short, with or without quotes. With [`format 2`](#your-own-colours-and-styles) they take names too.
 - On a dark `fill` the text becomes white by itself.
+- A `fill` and a `stroke` can let you see what is behind them. Read [Transparent colours](#transparent-colours).
 - `z` is a whole number. If two pieces overlap, the higher one is in front. The default is 0.
 
 They work in the pieces of flow, architecture and state, in the tables of er and in the classes of class. In a table and in a class, `fill` colours only the top part, with the name.
+
+### Transparent colours
+
+Two more digits at the end of a colour say how much it covers: `00` is nothing and `ff` is all. `#rrggbbaa` is the long form and `#rgba` is the short one: `"#2f6db580"` is a blue that covers half.
+
+- Only the inside and the border take it: `fill`, `fillTo` and `stroke`. They take it in an element, in a [style](#your-own-colours-and-styles), in a `set` and, without `fillTo`, in the frames of [your own animations](scenes.md#your-own-animations).
+- The text, the connections, the free shapes, the packets and the shadows take only solid colours. With transparency they give a [problem](limits.md#common-errors). A name of a transparent colour is drawn solid there, with a notice.
+- The text of a transparent box is dark or white by the colour that you see: the one of the box over the paper of the theme. If the box is over something else, such as a dark zone, write `textColor`.
+- `opacity` is another thing: it makes all the piece pale, with its text. The two can go together.
 
 ## Text of a piece
 
@@ -210,7 +220,7 @@ checkout -> reports : nightly copy [class: old]
 
 | Line | What it does |
 |---|---|
-| `color brand "#c33c00"` | gives a name to a colour, `#rrggbb` or `#rgb` |
+| `color brand "#c33c00"` | gives a name to a colour, `#rrggbb` or `#rgb`. With [transparency](#transparent-colours), `#rrggbbaa` or `#rgba` |
 | `style .critical […]` | a style with a name; you use it with `[class: critical]`, without the dot |
 | `style node […]` | the look of all the pieces: also the tables of er and the classes of class |
 | `style edge […]` | the look of all the connections |

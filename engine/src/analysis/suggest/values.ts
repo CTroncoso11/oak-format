@@ -12,8 +12,9 @@ import { durationMs, formatDuration } from '../../model/duration.js';
 import { ARROW_MOTIONS, TRAVELS } from '../../model/kinds.js';
 import { inOrder } from '../../model/look/definitions.js';
 import { PAINT_KEYS } from '../../model/look/resolve.js';
+import { takesAlpha } from '../../model/look/table.js';
 import { objects, str } from '../../model/parts/common.js';
-import { PALETTE } from '../../specs/color.js';
+import { PALETTE, isSeeThrough } from '../../specs/color.js';
 import { TECH } from '../../tech.js';
 import type { Picture } from '../types.js';
 import { datasetOf, datasetsIn, endsIn, faceOf, hasData, metersIn, packetOf, taskDates, taskIds, titleOf, valuesIn, type Facts } from './facts.js';
@@ -52,10 +53,10 @@ const paletteOptions = (): Option[] =>
 export const hexOptions = (): Option[] => paletteOptions().map((option) => ({ ...option, label: quote(PALETTE[option.label as keyof typeof PALETTE]) }));
 
 /** The names of the colours came to some places with a format: before it, they take the colour itself. */
-const paintOptions = (facts: Facts, { area, key }: Slot): Option[] => (isTooNew(facts, area, key, 'teal') ? hexOptions() : colorOptions(facts));
+const paintOptions = (facts: Facts, { area, key }: Slot): Option[] => (isTooNew(facts, area, key, 'teal') ? hexOptions() : colorOptions(facts, key));
 
-const colorOptions = ({ defs }: Facts): Option[] => [
-  ...Object.entries(defs.colors).map(([label, value]) => ({ label, help: value, picture: { kind: 'color' as const, value } })),
+const colorOptions = ({ defs }: Facts, key: string): Option[] => [
+  ...Object.entries(defs.colors).flatMap(([label, value]) => (isSeeThrough(value) && !takesAlpha(key) ? [] : [{ label, help: value, picture: { kind: 'color' as const, value } }])),
   ...paletteOptions(),
 ];
 

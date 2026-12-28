@@ -7,7 +7,7 @@ import type { JsonObject } from '../model/model.js';
 import { attributeOf, classesOf as classesIn, elementsIn, hasClass, readMarkup } from '../motion/markup.js';
 import { parseDiagram, renderDiagram } from '../render/index.js';
 import { textsIn } from './parts.js';
-import { ARROW_WIDTH, BODY_LOOKS, BODY_WIDTH, INNER_LOOKS, LINE_LOOKS, LOST_ON_GRADIENT, OVER_DARK, OVER_LIGHT, PRINT_RULE, TEXT_LOOKS, THICK_DASH, THIN_IN_PRINT, usualLook, usualText, widthOf, type UsualLook } from './usual-look.js';
+import { ARROW_WIDTH, BODY_LOOKS, BODY_WIDTH, INNER_LOOKS, LINE_LOOKS, GLASS_FILL, LOST_ON_GRADIENT, OVER_DARK, OVER_LIGHT, PRINT_RULE, TEXT_LOOKS, THICK_DASH, THIN_IN_PRINT, usualLook, usualText, widthOf, type UsualLook } from './usual-look.js';
 
 /* The table repeats the CSS of the theme, so it is compared with it. */
 
@@ -111,6 +111,7 @@ describe('the usual look of a piece', () => {
     expect(css).toContain(`svg g.oak-node[style*="#${GRADIENT_ID}"]:not([data-ink="light"]) :is(${LOST_ON_GRADIENT.map((name) => `.${name}`).join(', ')}) { fill: var(--ink); }`);
     expect(css).toContain('svg g.oak-node[data-ink="light"] text:not(.tgt) { fill: #FFFFFF; }');
     expect(css).toContain('svg g.oak-node[data-ink="dark"] .t-white { fill: var(--navy); }');
+    expect(css).toContain(`svg g.oak-node[style*="${GLASS_FILL}"]:not([data-ink]) .t-white { fill: var(--ink); }`);
   });
 
   it('is the one of the CSS for the lines and the solids inside a figure', () => {

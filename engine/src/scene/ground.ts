@@ -1,15 +1,15 @@
 import { gradientStart } from '../render/body-paint.js';
-import { GRADIENT_ID, gradientInk, inkOn, type Ink } from '../render/gradient.js';
-import { INK_HEX } from '../render/text-style.js';
+import { GRADIENT_ID, fillInk, gradientInk, type Ink } from '../render/gradient.js';
+import { INK_HEX, inkColor } from '../render/text-style.js';
 import { attributeOf, classesOf, type MarkupElement } from '../motion/markup.js';
-import { isHexColor } from '../specs/color.js';
+import { isHexColor, isSeeThrough } from '../specs/color.js';
 import { isCaption, type BodyParts } from './parts.js';
 import type { ScenePiece, SceneValue } from './types.js';
-import { FIXED_TEXTS, drawnText, usualText } from './usual-look.js';
+import { FIXED_TEXTS, GLASS_FILL, drawnText, usualText } from './usual-look.js';
 
 /*
  * What is over the background of a box, for each background that it may have. The still drawing chooses it once, in the renderer of each
- * kind of box (`nodeLook` and `onHeader` of src/render), and here it is the same choice: a box ends as if the file said its last look.
+ * kind of box (`nodeLook` and `headerInk` of src/render), and here it is the same choice: a box ends as if the file said its last look.
  */
 
 type Paint = SceneValue | undefined;
@@ -17,7 +17,7 @@ type Paint = SceneValue | undefined;
 /** The tone that reads on a background, when one does in every theme. */
 export function inkOver(fill: Paint, fillTo: Paint): Ink | undefined {
   if (isHexColor(fillTo)) return gradientInk(gradientStart(String(fill)), fillTo);
-  return isHexColor(fill) ? inkOn(fill) : undefined;
+  return isHexColor(fill) ? fillInk(fill) : undefined;
 }
 
 export class Ground {
@@ -49,12 +49,12 @@ export class Ground {
     if (!isFixed && ink !== undefined && (look.textColor !== undefined || ink !== rest.textColor)) return String(ink);
     if (band) {
       const isPainted = look.fill !== undefined || fill !== rest.fill || Boolean(fillTo);
-      return isPainted ? INK_HEX[inkOver(fill, fillTo) ?? 'dark'] : usualText(classes).usual;
+      return isPainted ? inkColor(inkOver(fill, fillTo)) : usualText(classes).usual;
     }
     // The figures of C4 have their white written in the text itself.
-    if (attributeOf(el, 'style')?.includes('fill:')) return INK_HEX[fillTo ? (inkOver(fill, fillTo) ?? 'dark') : 'light'];
+    if (attributeOf(el, 'style')?.includes('fill:')) return fillTo || isSeeThrough(fill) ? inkColor(inkOver(fill, fillTo)) : INK_HEX.light;
     const seen = this.ink(fill, fillTo);
     if (classes.includes('oak-glyph') && seen !== 'light' && !fillTo && isHexColor(fill)) return fill;
-    return drawnText(classes, { classes: classesOf(this.group), ink: seen, style: fillTo ? `#${GRADIENT_ID}` : undefined });
+    return drawnText(classes, { classes: classesOf(this.group), ink: seen, style: fillTo ? `#${GRADIENT_ID}` : isSeeThrough(fill) ? GLASS_FILL : undefined });
   }
 }

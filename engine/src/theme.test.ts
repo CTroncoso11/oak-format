@@ -37,6 +37,11 @@ describe('withoutIdleRules', () => {
     for (const drawing of ['<g class="oak-node"/>', '<g class="oak-node" data-ink="dark"/>']) expect(withoutIdleRules(file(drawing))).not.toContain('[data-ink="light"] :is(.ic-tile');
   });
 
+  it('keeps the text of a transparent box only for a drawing that has one', () => {
+    expect(withoutIdleRules(file('<g class="oak-node" style="--nf:rgba(15,118,110,.35)"/>'))).toContain('glass:start');
+    expect(withoutIdleRules(file('<g class="oak-node" style="--nf:#0F766E"/>'))).not.toContain('glass:start');
+  });
+
   it('keeps the rules of a format, without the ones of what the drawing does not use', () => {
     const styled = withoutIdleRules(file('<svg data-format="2"/>'));
     expect(styled).toContain('look:start');
@@ -56,7 +61,7 @@ describe('withoutIdleRules', () => {
     ['the dash of a shape', '<g class="oak-shape sh-rect sh-dash"/>'],
     ['the dash of a line', '<path class="e-flow el-dashed el-own"/>'],
   ])('keeps all of them for %s with values of its own', (_what, drawing) => {
-    const whole = file(`<svg data-format="2"><g data-ink="light"/><path class="ch-mark"/>${drawing}</svg>`);
+    const whole = file(`<svg data-format="2"><g data-ink="light"/><g class="oak-node" style="--nf:rgba(15,118,110,.35)"/><path class="ch-mark"/>${drawing}</svg>`);
     expect(withoutIdleRules(whole)).toBe(whole);
   });
 });

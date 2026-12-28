@@ -14,6 +14,9 @@ svg g.oak-node .oak-bf, svg g.oak-zone .oak-bf { fill: var(--nf); }
 svg g.oak-node .oak-bs, svg g.oak-zone .oak-bs { stroke: var(--ns); }
 svg g.oak-node[data-ink="light"] text:not(.tgt) { fill: #FFFFFF; }
 svg g.oak-node[data-ink="dark"] .t-white { fill: var(--navy); }
+/* glass:start: a colour that lets the paper through, with the text of the page */
+svg g.oak-node[style*="--nf:rgba("]:not([data-ink]) .t-white { fill: var(--ink); }
+/* glass:end */
 svg g.oak-node[data-ink="light"] .ic, svg g.oak-node[data-ink="light"] .ic-muted { color: #FFFFFF; }
 /* ink:start: only for a dark box. Its icon is white, so its tile lets the dark through */
 svg g.oak-node[data-ink="light"] :is(.ic-tile, .ic-tile-ext) { fill: rgba(255, 255, 255, .14); }

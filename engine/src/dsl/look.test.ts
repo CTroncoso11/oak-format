@@ -152,7 +152,7 @@ describe('without format the lines mean what they always did', () => {
 describe('a line that starts with a definition word', () => {
   test.each([
     ['style without its dot', 'style critico [fill: "#ffffff"]'],
-    ['colour with four digits', 'style .critico [fill: "#ffff"]'],
+    ['colour with five digits', 'style .critico [fill: "#fffff"]'],
     ['capital letter', 'color Marca "#c33c00"'],
     ['colour that is not hexadecimal', 'color marca rojo'],
     ['colour without quotes and one digit short', 'color marca #c33c0'],

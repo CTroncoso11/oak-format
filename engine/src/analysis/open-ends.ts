@@ -2,6 +2,7 @@ import { ARROWS, FENCE, formatOfHead, isFence, opensBlock, tokenize, type Token 
 import { analysisTexts } from '../i18n/analysis.js';
 import { dslTexts } from '../i18n/dsl.js';
 import { FORMAT_DATA } from '../model/look/rules.js';
+import { isHexColor } from '../specs/color.js';
 
 /* What a person leaves open while writing: quotes, brackets, a colour without quotes and a body. The text is read as if it was closed, so the rest of the line, and of the file, still says what it says. */
 
@@ -33,7 +34,7 @@ export interface Closed {
 }
 
 /** A colour that has only its second quote. */
-const HALF_QUOTED = /^(#(?:[\da-f]{3}|[\da-f]{6}))"/i;
+const HALF_QUOTED = /^(#[\da-f]+)"/i;
 const CLOSERS: Readonly<Record<string, string>> = { '[': ']', '{': '}' };
 
 const isPunct = (tok: Token | undefined, value: string): boolean => tok?.kind === 'punct' && tok.value === value;
@@ -85,7 +86,7 @@ function openIn(raw: string): Found | undefined {
   }
   const [open, ...inner] = openBrackets(tokens) ?? [];
   const hex = HALF_QUOTED.exec(raw.slice(end))?.[1];
-  if (hex !== undefined && (open || (tokens[0]?.value === 'color' && tokens.length === 2))) {
+  if (isHexColor(hex) && (open || (tokens[0]?.value === 'color' && tokens.length === 2))) {
     return { from: end, to: end + hex.length + 1, message: analysisTexts().halfQuoted(hex), kind: 'use', text: `"${hex}"`, edits: [{ at: end, text: '"' }] };
   }
   if (!open || !opensAttributes(tokens, open)) return undefined;

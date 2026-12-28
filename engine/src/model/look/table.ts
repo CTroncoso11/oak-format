@@ -1,6 +1,6 @@
 import { lookTexts } from '../../i18n/look.js';
 import { dslTexts } from '../../i18n/dsl.js';
-import { LOOK_NAME, isWrittenColor } from '../../specs/color.js';
+import { LOOK_NAME, isSeeThrough, isWrittenColor } from '../../specs/color.js';
 import { FONT_SIZE_MAX, FONT_SIZE_MIN } from '../../specs/font-size.js';
 import { suggest } from '../../suggest.js';
 import { ARROW_MOTIONS, ARROW_SPEEDS, EDGE_LINES, EDGE_MARKERS, EDGE_ROUTES, EDGE_WEIGHTS, FONTS, SHADOWS, TEXT_ALIGNS, TEXT_VALIGNS, TRAVELS, WEIGHT_MAX, WEIGHT_MIN, isArrowMotion } from '../kinds.js';
@@ -49,6 +49,9 @@ type Check = (value: unknown) => string | undefined;
 export const words = (key: string, values: readonly string[]): Check => (v) => (isOneOf(values, v) ? undefined : lookTexts().oneOf(key, values.join(', ')));
 export const between = (key: string, min: number, max: number): Check => (v) => (isBetween(min, max, v) ? undefined : lookTexts().between(key, min, max));
 export const paint: Check = (v) => (isWrittenColor(v) ? undefined : lookTexts().paint);
+export const solidPaint: Check = (v) => (isSeeThrough(v) ? lookTexts().solidPaint : paint(v));
+/** Whether the colour of a property can have transparency: a background or a border, and not a text, a line or a shadow. */
+export const takesAlpha = (key: string): boolean => key === 'fill' || key === 'fillTo' || key === 'stroke';
 
 export const isDash = (v: unknown): v is number[] => Array.isArray(v) && v.length >= DASH_PARTS_MIN && v.length <= DASH_PARTS_MAX && v.every((part) => isBetween(DASH_MIN, DASH_MAX, part));
 export const dashProblem: Check = (v) => (isDash(v) ? undefined : lookTexts().dash(`${DASH_PARTS_MIN}-${DASH_PARTS_MAX}`, DASH_MIN, DASH_MAX));
@@ -72,14 +75,14 @@ const VALUES: Record<string, Check> = {
   fillAngle: between('fillAngle', 0, GRADIENT_ANGLE_MAX),
   stroke: paint,
   radius: between('radius', 0, RADIUS_MAX),
-  color: paint,
-  textColor: paint,
+  color: solidPaint,
+  textColor: solidPaint,
   font: words('font', FONTS),
   fontSize: (v) => (isBetween(FONT_SIZE_MIN, FONT_SIZE_MAX, v) ? undefined : dslTexts().spec.fontSizeRange(FONT_SIZE_MIN, FONT_SIZE_MAX)),
   align: words('align', TEXT_ALIGNS),
   valign: words('valign', TEXT_VALIGNS),
   shadow: words('shadow', SHADOWS),
-  shadowColor: paint,
+  shadowColor: solidPaint,
   shadowX: between('shadowX', -SHADOW_SHIFT_MAX, SHADOW_SHIFT_MAX),
   shadowY: between('shadowY', -SHADOW_SHIFT_MAX, SHADOW_SHIFT_MAX),
   shadowBlur: between('shadowBlur', 0, SHADOW_BLUR_MAX),

@@ -53,9 +53,19 @@ b -> c
 
 - `fill` es el interior y `stroke` es el borde. Los dos aceptan `#rrggbb`, o `#rgb` en corto, con comillas o sin ellas. Con [`format 2`](#tus-propios-colores-y-estilos) aceptan también nombres.
 - Sobre un `fill` oscuro el texto pasa a blanco solo.
+- Un `fill` y un `stroke` pueden dejar ver lo que hay detrás. Lee [Colores transparentes](#colores-transparentes).
 - `z` es un número entero. Si dos piezas se tapan, la mayor queda delante. Por defecto es 0.
 
 Funcionan en las piezas de flow, architecture y state, en las tablas de er y en las clases de class. En una tabla y en una clase, `fill` pinta solo la parte de arriba, la del nombre.
+
+### Colores transparentes
+
+Dos dígitos más al final de un color dicen cuánto tapa: `00` es nada y `ff` es todo. `#rrggbbaa` es la forma larga y `#rgba` es la corta: `"#2f6db580"` es un azul que tapa la mitad.
+
+- Solo los llevan el interior y el borde: `fill`, `fillTo` y `stroke`. Los llevan en un elemento, en un [estilo](#tus-propios-colores-y-estilos), en un `set` y, sin `fillTo`, en los cuadros de [tus propias animaciones](scenes.md#tus-propias-animaciones).
+- El texto, las conexiones, las formas libres, los paquetes y las sombras llevan solo colores sólidos. Con transparencia dan un [problema](limits.md#errores-comunes). El nombre de un color transparente se dibuja sólido ahí, con un aviso.
+- El texto de una caja transparente es oscuro o blanco según el color que se ve: el de la caja sobre el papel del tema. Si la caja está sobre otra cosa, como una zona oscura, escribe `textColor`.
+- `opacity` es otra cosa: vuelve pálida toda la pieza, con su texto. Los dos pueden ir juntos.
 
 ## Texto de una pieza
 
@@ -210,7 +220,7 @@ checkout -> reports : copia nocturna [class: viejo]
 
 | Línea | Qué hace |
 |---|---|
-| `color marca "#c33c00"` | da nombre a un color, `#rrggbb` o `#rgb` |
+| `color marca "#c33c00"` | da nombre a un color, `#rrggbb` o `#rgb`. Con [transparencia](#colores-transparentes), `#rrggbbaa` o `#rgba` |
 | `style .critico […]` | un estilo con nombre; se usa con `[class: critico]`, sin el punto |
 | `style node […]` | el aspecto de todas las piezas: también las tablas de er y las clases de class |
 | `style edge […]` | el aspecto de todas las conexiones |

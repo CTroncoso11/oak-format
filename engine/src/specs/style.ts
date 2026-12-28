@@ -28,7 +28,7 @@ import {
 } from '../model/kinds.js';
 import { GRADIENT_ANGLE_MAX, HEAD_SIZE_MAX, HEAD_SIZE_MIN, RADIUS_MAX, SHADOW_BLUR_MAX, SHADOW_SHIFT_MAX } from '../model/limits.js';
 import { boxMotionProblem, carryProblem, dashProblem, everyProblem, isBoxMotion, isDash, isEvery, motionProblem } from '../model/look/table.js';
-import { HEX_COLOR, LOOK_NAME, PALETTE, isWrittenColor, type PaletteName } from './color.js';
+import { HEX_COLOR, LOOK_NAME, PALETTE, SOLID_HEX, isSeeThrough, isWrittenColor, type PaletteName } from './color.js';
 import { FONT_SIZE_MAX, FONT_SIZE_MIN } from './font-size.js';
 
 /* Style field schemas of the spec. Free of Node-only imports (no icons, no tech catalogue) so the command core and the web can validate with them. */
@@ -39,14 +39,16 @@ export type Status = z.infer<typeof StatusSchema>;
 export const ShapeColorSchema = z.enum(Object.keys(PALETTE) as [PaletteName, ...PaletteName[]]);
 export type ShapeColor = z.infer<typeof ShapeColorSchema>;
 
-/** `abort` makes a non-hex value fail the whole check, so a union with it (PaintSchema) gives its own message. */
+/** The colour of a background or of a border, which can have transparency. */
 export const HexColorSchema = z.string().regex(HEX_COLOR, { error: () => dslTexts().spec.freeColor, abort: true });
 export type HexColor = z.infer<typeof HexColorSchema>;
 
+const solidOr = (other: () => string) => ({ input }: { input?: unknown }): string => (isSeeThrough(input) ? lookTexts().solidPaint : other());
+/** `abort` makes a non-hex value fail the whole check, so a union with it (PaintSchema) gives its own message. */
+export const SolidColorSchema = z.string().regex(SOLID_HEX, { error: solidOr(() => dslTexts().spec.solidColor), abort: true });
+
 /** A palette name (`teal`, `red`…) or a free colour `#rrggbb`. */
-export const PaintSchema = z.union([ShapeColorSchema, HexColorSchema], {
-  error: () => dslTexts().spec.paint,
-});
+export const PaintSchema = z.union([ShapeColorSchema, SolidColorSchema], { error: solidOr(() => dslTexts().spec.paint) });
 export type Paint = z.infer<typeof PaintSchema>;
 
 export const NamedPaintSchema = z.string({ error: () => lookTexts().paint }).refine(isWrittenColor, { error: () => lookTexts().paint });
@@ -117,7 +119,7 @@ export const RotateSchema = z
 /** Shadow and turn of a box; the saved position and size stay those of the unrotated box. */
 export const EffectsShape = {
   shadow: ShadowSchema.optional(),
-  shadowColor: HexColorSchema.optional(),
+  shadowColor: SolidColorSchema.optional(),
   shadowX: ShadowShiftSchema('shadowX').optional(),
   shadowY: ShadowShiftSchema('shadowY').optional(),
   shadowBlur: ShadowBlurSchema.optional(),

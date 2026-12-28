@@ -2,10 +2,11 @@ import { sankeyWords } from '../i18n/sankey.js';
 import { flows } from '../model/data/query.js';
 import type { Dataset } from '../model/data/types.js';
 import { SANKEY_LIMITS } from '../model/parts/sankey.js';
-import { PALETTE, isHexColor, isPaletteName } from '../specs/color.js';
+import { PALETTE, isPaletteName } from '../specs/color.js';
 import type { SankeySpec } from '../specs/sankey.js';
 import { dataBox, esc, legendHtml, r, svgDoc, text, type LegendItem } from '../svg.js';
 import type { RenderedDiagram } from '../types.js';
+import { paintHex } from './paint.js';
 import { colorClass, formatNumber, decimalsOf, withUnit } from './chart-common.js';
 import type { Datasets } from './chart-data.js';
 import {
@@ -66,7 +67,8 @@ const amount = (value: number, unit: string | undefined): string => withUnit(for
 
 const written = (color: string): string | undefined => {
   if (isPaletteName(color)) return `style="color:var(--c-${color},${PALETTE[color]})"`;
-  return isHexColor(color) ? `style="color:${color}"` : undefined;
+  const hex = paintHex(color);
+  return hex && `style="color:${hex}"`;
 };
 
 /** The colour of each node and band, as the attributes that set `currentColor`. */

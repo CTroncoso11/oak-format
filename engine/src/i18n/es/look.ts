@@ -11,6 +11,8 @@ export const lookEs = {
   order: 'order: un número entero',
   oneOf: (key: string, values: string) => `${key}: ${values}`,
   paint: 'color: teal, green, amber, red, gray, blue, #rrggbb o el nombre de un color del archivo',
+  solidPaint: 'este color no lleva transparencia: escríbelo como #rrggbb. Solo un fondo (fill, fillTo) y un borde (stroke) llevan #rrggbbaa',
+  solidName: (name: string) => `el color "${name}" tiene transparencia, y aquí se dibuja sólido: solo la llevan un fondo (fill, fillTo) y un borde (stroke)`,
   shapeFill: 'fill: en una forma libre es true o false; su color va en color',
   value: 'valor de estilo: un texto, un número, una lista de números, true o false',
   weight: (min: number, max: number) => `weight: thin, normal, thick o un número de ${min} a ${max}`,

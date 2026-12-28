@@ -4,7 +4,7 @@ import type { JsonObject } from '../model/model.js';
 import { ROWS_RADIUS } from '../render/geometry/paths.js';
 import { geometryParams } from '../render/shape-geometry.js';
 import { layoutLabelStack, type FittedLabel, type LabelBlock } from '../render/text-fit.js';
-import { SHAPE_TEXT, lineHeight, onHeader, textLook, type TextLook } from '../render/text-style.js';
+import { SHAPE_TEXT, headerInk, lineHeight, textLook, type TextLook } from '../render/text-style.js';
 import { measure, snap, wrap } from '../text.js';
 import type { ClassItem } from '../types.js';
 import { cornersField, fitEntry, labelBlock, roundedAs, roundedFigure, type Rounded } from './fit.js';
@@ -104,7 +104,7 @@ export interface ClassMetrics extends Rounded {
 const compartment = (n: number): number => (n > 0 ? 10 + n * LINE : 12);
 const memberWidth = (m: Member): number => measure(m.name + m.rest, MEMBER);
 
-export const classLook = (c: ClassItem): TextLook => textLook(onHeader(c), NAME.size);
+export const classLook = (c: ClassItem): TextLook => textLook(c, NAME.size, headerInk(c));
 
 const widest = (lines: readonly string[], style: Parameters<typeof measure>[1]): number => Math.max(0, ...lines.map((l) => measure(l, style)));
 

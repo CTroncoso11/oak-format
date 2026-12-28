@@ -171,7 +171,9 @@ export const OVER_LIGHT: Readonly<Record<string, readonly [overLight: string, us
 };
 
 /** Over a gradient that is not dark these would be lost, so the theme writes them in `--ink`. */
-export const LOST_ON_GRADIENT: readonly string[] = ['t-sm', 'oak-stereo', 'oak-shape-stereo'];
+export const LOST_ON_GRADIENT: readonly string[] = ['t-sm', 'oak-stereo', 'oak-shape-stereo', 't-white'];
+/** How the style of a box starts its background when that lets the paper through. */
+export const GLASS_FILL = '--nf:rgba(';
 
 /** What the group of a box says of its texts. Those of a state with others inside are on a band of the theme: they do not follow its colour. */
 export interface TextGround {
@@ -189,7 +191,8 @@ export function drawnText(classes: readonly string[], { classes: group, ink, sty
   // The letter of a history is a solid part of its figure.
   if (classes.includes('oak-bf')) return 'var(--nf)';
   if (style?.includes(`#${GRADIENT_ID}`) && LOST_ON_GRADIENT.some((name) => classes.includes(name))) return 'var(--ink)';
-  return ink === 'dark' && classes.includes('t-white') ? 'var(--navy)' : usual;
+  if (!classes.includes('t-white')) return usual;
+  return ink === 'dark' ? 'var(--navy)' : style?.includes(GLASS_FILL) ? 'var(--ink)' : usual;
 }
 
 /** What the classes of an element add up to, or undefined when none of them says anything. */

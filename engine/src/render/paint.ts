@@ -1,13 +1,13 @@
-import { HEX_COLOR, PALETTE, isPaletteName, longHex } from '../specs/color.js';
+import { HEX_COLOR, PALETTE, cssColor, isPaletteName, longHex } from '../specs/color.js';
 import type { EdgeKind, EdgeLine, EdgeStyle, EdgeWeight, EdgeWeightName, NodePaint, Paint } from '../specs/common.js';
 import { flowShift, ownDash } from './dash.js';
 import { r } from './geometry.js';
-import { gradientInk, gradientOf, inkOn, startOver } from './gradient.js';
+import { fillInk, gradientInk, gradientOf, startOver } from './gradient.js';
 import { idColor, idNumber } from './ids.js';
 
 export { PALETTE, isDark, isPaletteName, tint } from '../specs/color.js';
 
-/** `#rrggbb` (lower case) of a palette name or a free colour; undefined for anything else, so it never reaches the SVG unchecked. */
+/** `#rrggbb` (lower case) of a palette name or a free colour, or `#rrggbbaa` of one with transparency; undefined for anything else, so it never reaches the SVG unchecked. */
 export function paintHex(p: Paint | string | undefined): string | undefined {
   if (p === undefined) return undefined;
   if (isPaletteName(p)) return PALETTE[p];
@@ -68,13 +68,13 @@ export function nodeLook(n: NodePaint, opts: { ink?: boolean; usual?: string } =
   const own = paintHex(n.fill);
   const to = paintHex(n.fillTo);
   const from = own ?? opts.usual ?? 'var(--surface)';
-  const tone = opts.ink === false ? undefined : to ? gradientInk(from, to) : own && inkOn(own);
+  const tone = opts.ink === false ? undefined : to ? gradientInk(from, to) : own && fillInk(own);
   const gradient = to && gradientOf(startOver(from, tone || undefined), to, n.fillAngle);
-  const fill = gradient ? `url(#${gradient.id})` : own;
+  const fill = gradient ? `url(#${gradient.id})` : own && cssColor(own);
   const stroke = paintHex(n.stroke);
   const width = n.weight === undefined ? undefined : weightPx(n.weight, BORDER_WIDTH);
   const dash = borderDash(n);
-  const vars = [fill && `--nf:${fill}`, stroke && `--ns:${stroke}`, width && `--nw:${width}`, dash].filter(Boolean).join(';');
+  const vars = [fill && `--nf:${fill}`, stroke && `--ns:${cssColor(stroke)}`, width && `--nw:${width}`, dash].filter(Boolean).join(';');
   const border = [stroke && 'oak-bs', width && 'oak-bw', isWide(n.weight) && 'oak-wide', (n.line || n.dash) && 'oak-bd'];
   return {
     attrs: vars ? ` style="${vars}"${tone ? ` data-ink="${tone}"` : ''}` : '',

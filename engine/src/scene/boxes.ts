@@ -5,8 +5,8 @@ import { gradientOf } from '../render/gradient.js';
 import { CONTENT_PANEL } from '../render/nodes/content.js';
 import { CONTENT_TEXT } from '../render/nodes/content-text.js';
 import { ROW_TEXT } from '../render/nodes/endpoints.js';
-import { INK_HEX } from '../render/text-style.js';
-import { HEX_COLOR, PALETTE, tint } from '../specs/color.js';
+import { inkColor } from '../render/text-style.js';
+import { HEX_COLOR, PALETTE, cssColor, isSeeThrough, tint } from '../specs/color.js';
 import { SHADOW_PROPERTIES, castMoving } from './cast.js';
 import { roundestCorner } from './corners.js';
 import { dashMove } from './dashes.js';
@@ -71,9 +71,11 @@ function moveOwn(sheet: Sheet, piece: ScenePiece, moves: Moves, group: MarkupEle
   return own;
 }
 
-/** The body has a `fill` that hides what is under it. */
-const isOpaque = ({ role, rest }: ScenePiece, group: MarkupElement, { fill }: BodyParts): boolean =>
-  fill.length > 0 && (role === 'shape' ? hasClass(group, 'sh-fill') : rest.fill !== 'none' && !fill.some((el) => hasClass(el, 'sm-comp')));
+/** The body has a `fill` that hides what is under it, all the time. */
+const isOpaque = ({ role, rest }: ScenePiece, moves: Moves, group: MarkupElement, { fill }: BodyParts): boolean =>
+  fill.length > 0 && !(['fill', 'fillTo'] as const).some((key) => isSeeThrough(rest[key]) || moves.get(key)?.points.some(({ value }) => isSeeThrough(value))) && (role === 'shape' ? hasClass(group, 'sh-fill') : rest.fill !== 'none' && !fill.some((el) => hasClass(el, 'sm-comp')));
+
+const stopColor = (value: SceneValue): string => `stop-color:${cssColor(String(value))}`;
 
 /** Paints a body with two colours that may change. */
 function paintGradient(sheet: Sheet, { rest, look }: ScenePiece, moves: Moves, bodies: readonly MarkupElement[], group: MarkupElement): void {
@@ -86,8 +88,8 @@ function paintGradient(sheet: Sheet, { rest, look }: ScenePiece, moves: Moves, b
   const id = sheet.newId();
   setAttribute(gradient, 'id', id);
   const [first, last] = gradient.children.filter(isElement);
-  if (first) sheet.play([first], fill, (value) => `stop-color:${gradientStart(String(value))}`);
-  if (last) sheet.play([last], pointsBetween([fill, fillTo], [rest.fill, rest.fillTo], end), declares('stop-color'));
+  if (first) sheet.play([first], fill, (value) => stopColor(gradientStart(String(value))));
+  if (last) sheet.play([last], pointsBetween([fill, fillTo], [rest.fill, rest.fillTo], end), stopColor);
   // In its box, whose colours over a light one are those of the light theme.
   group.children.push(defsOf([gradient]));
   for (const el of bodies) addStyle(el, `fill:url(#${id})`);
@@ -103,7 +105,7 @@ function playBorder(sheet: Sheet, borders: readonly MarkupElement[], move: Move 
   }
   const name = property === 'weight' ? 'stroke-width' : property;
   for (const [own, els] of groups) {
-    const seen = (value: SceneValue): string => `${name}:${String(value === rest ? (own ?? value) : value)}`;
+    const seen = (value: SceneValue): string => `${name}:${cssColor(String(value === rest ? (own ?? value) : value))}`;
     if (move && property === 'weight') for (const el of els) addStyle(el, seen(rest ?? 0));
     sheet.play(els, move, seen);
   }
@@ -112,7 +114,7 @@ function playBorder(sheet: Sheet, borders: readonly MarkupElement[], move: Move 
 function paintBody(sheet: Sheet, piece: ScenePiece, moves: Moves, body: BodyParts, group: MarkupElement): void {
   const { rest, look } = piece;
   if (moves.has('fillTo') || (moves.has('fill') && rest.fillTo)) paintGradient(sheet, piece, moves, body.fill, group);
-  else sheet.play(body.fill, moves.get('fill'), (value) => `fill:${value === rest.fill && look.fill === undefined ? bandInPrint(String(value)) : String(value)}`);
+  else sheet.play(body.fill, moves.get('fill'), (value) => `fill:${value === rest.fill && look.fill === undefined ? bandInPrint(String(value)) : cssColor(String(value))}`);
   playBorder(sheet, body.stroke, moves.get('stroke'), ['stroke', 'oak-bs'], rest.stroke);
 }
 
@@ -143,8 +145,7 @@ function moveGround(sheet: Sheet, group: MarkupElement, move: Move | undefined):
 /** The path of an endpoint: the ink of the theme until its row has another colour. */
 function rowInk({ rest }: ScenePiece, ground: Ground, [ink, fill, fillTo]: readonly (SceneValue | undefined)[]): string {
   if (ink !== undefined && ink !== rest.textColor) return String(ink);
-  const tone = ground.ink(fill, fillTo);
-  return tone ? INK_HEX[tone] : 'var(--ink)';
+  return inkColor(ground.ink(fill, fillTo));
 }
 
 /** The texts, the icons and the rest of what has to be read over the background. */
@@ -245,7 +246,7 @@ export function moveBox(sheet: Sheet, piece: ScenePiece, moves: Moves, group: Ma
   const ground = new Ground(piece, group, body, type);
   const shadow = own.children.filter(isElement).find((child) => classesOf(child).some((name) => name.startsWith('oak-shadow-'))) ?? own;
   const still = childWith(shadow, 'oak-cast');
-  const casts = uses(moves, SHADOW_PROPERTIES) ? castMoving(sheet, piece, moves, shadow, isOpaque(piece, group, body)) : [];
+  const casts = uses(moves, SHADOW_PROPERTIES) ? castMoving(sheet, piece, moves, shadow, isOpaque(piece, moves, group, body)) : [];
   const turn = moves.get('rotate');
   if (turn) {
     const copies = casts.length > 0 || !still ? casts : [wrapChildren(still, 'oak-spin', (child) => child.name === 'defs' || hasClass(child, 'oak-cast-room'))];

@@ -5,7 +5,7 @@ import { drawLang } from '../words.js';
 import { ROWS_RADIUS } from '../render/geometry/paths.js';
 import { geometryParams } from '../render/shape-geometry.js';
 import type { FittedLabel, LabelBlock } from '../render/text-fit.js';
-import { SHAPE_TEXT, onHeader, textLook, type TextLook } from '../render/text-style.js';
+import { SHAPE_TEXT, headerInk, textLook, type TextLook } from '../render/text-style.js';
 import { measure, snap } from '../text.js';
 import type { ErColumn, ErEntity } from '../types.js';
 import { cornersField, fitEntry, labelBlock, roundedAs, roundedFigure, type Rounded } from './fit.js';
@@ -49,7 +49,7 @@ export interface EntityMetrics extends Rounded {
   };
 }
 
-export const erLook = (e: ErEntity): TextLook => textLook(onHeader(e), TITLE.size);
+export const erLook = (e: ErEntity): TextLook => textLook(e, TITLE.size, headerInk(e));
 const headHeight = (k: number): number => Math.max(HEAD, Math.round(TITLE.size * k + 14));
 
 export const rowHeight = (c: ErColumn): number => ROW + (c.note ? NOTE_H : 0);

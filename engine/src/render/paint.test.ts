@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { lookTexts } from '../i18n/look.js';
 import { ArchSpecSchema, FlowSpecSchema, StateSpecSchema } from '../types.js';
 import { parseDiagram, renderDiagram } from './index.js';
 import { edgeLook, isDark, nodeLook, paintHex, tint } from './paint.js';
@@ -9,10 +10,12 @@ describe('paintHex', () => {
     expect(paintHex('red')).toBe('#b23a48');
     expect(paintHex('#AABBCC')).toBe('#aabbcc');
     expect(paintHex(undefined)).toBeUndefined();
+    expect(paintHex('#2F6DB580')).toBe('#2f6db580');
+    expect(paintHex('#ABCF')).toBe('#aabbcc');
   });
 
   it('drops anything that is not a palette name or #rrggbb, so it never reaches the SVG', () => {
-    for (const bad of ['#ffff', 'red;stroke:url(x)', '"><script>', 'toString', 'constructor']) expect(paintHex(bad), bad).toBeUndefined();
+    for (const bad of ['#fffff', 'red;stroke:url(x)', '"><script>', 'toString', 'constructor']) expect(paintHex(bad), bad).toBeUndefined();
   });
 });
 
@@ -72,6 +75,17 @@ describe('nodeLook', () => {
     expect(dark.body('sm-outline', 'stroke')).toBe('sm-outline oak-bs');
     expect(nodeLook({ fill: '#fde68a' }).attrs).toContain('data-ink="dark"');
   });
+
+  it('writes a colour with transparency as rgba, with the text of the page when the paper is seen under it', () => {
+    expect(nodeLook({ fill: '#0B4F5933', stroke: '#b238' }).attrs).toBe(' style="--nf:rgba(11, 79, 89, 0.2);--ns:rgba(187, 34, 51, 0.533)"');
+    expect(nodeLook({ fill: '#0b4f59e6' }).attrs).toContain('data-ink="light"');
+    expect(nodeLook({ fill: '#00000000' }).attrs).toBe(' style="--nf:rgba(0, 0, 0, 0)"');
+  });
+
+  it('draws a colour that ends in ff as the one without it', () => {
+    expect(nodeLook({ fill: '#0B4F59FF', stroke: '#abcf' }).attrs).toBe(nodeLook({ fill: '#0b4f59', stroke: '#aabbcc' }).attrs);
+    expect(nodeLook({ fill: '#0b4f59ff', fillTo: '#ffff' })).toMatchObject({ attrs: nodeLook({ fill: '#0b4f59', fillTo: '#ffffff' }).attrs, defs: nodeLook({ fill: '#0b4f59', fillTo: '#ffffff' }).defs });
+  });
 });
 
 describe('rendered styles', () => {
@@ -118,8 +132,15 @@ describe('rendered styles', () => {
   });
 
   it('rejects a colour that is neither a palette name nor #rrggbb', () => {
-    const bad = FlowSpecSchema.safeParse({ type: 'flow', nodes: [{ id: 'a', fill: 'red' }], edges: [{ from: 'a', to: 'a', color: '#ffff' }] });
+    const bad = FlowSpecSchema.safeParse({ type: 'flow', nodes: [{ id: 'a', fill: 'red' }], edges: [{ from: 'a', to: 'a', color: '#fffff' }] });
     expect(bad.success).toBe(false);
     expect(bad.error?.issues.map((i) => i.path.join('.'))).toEqual(['nodes.0.fill', 'edges.0.color']);
+  });
+
+  it('takes transparency in the fill and the border of a JSON file, and in nothing else', async () => {
+    const doc = { type: 'flow', nodes: [{ id: 'a', fill: '#2F6DB580', stroke: '#abc8' }], edges: [{ from: 'a', to: 'a' }] };
+    expect((await renderDiagram(parseDiagram(doc))).svg).toContain('style="--nf:rgba(47, 109, 181, 0.502);--ns:rgba(170, 187, 204, 0.533)"');
+    const bad = FlowSpecSchema.safeParse({ type: 'flow', nodes: [{ id: 'a', textColor: '#2f6db580', shadowColor: '#0008' }], edges: [{ from: 'a', to: 'a', color: '#2f6db580' }], shapes: [{ id: 's', kind: 'rect', x: 0, y: 0, color: '#0008' }] });
+    expect(bad.error?.issues.map(({ path, message }) => [path.join('.'), message])).toEqual(['shapes.0.color', 'nodes.0.shadowColor', 'nodes.0.textColor', 'edges.0.color'].map((path) => [path, lookTexts().solidPaint]));
   });
 });

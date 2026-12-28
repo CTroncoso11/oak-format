@@ -43,6 +43,7 @@ const IDLE_BLOCKS: Record<string, RegExp> = {
   look: /\sclass="(?:[^"]*\s)?(?:oak-bw|oak-bd|oak-wide|ew-wide|sh-w-n|sh-wide)[\s"]|\sdata-format="\d/,
   own: /url\(#oak-(?:g|sh)-|var\(--cast|;--nc:|\sclass="(?:[^"]*\s)?(?:sh-dash|el-own)[\s"]/,
   ink: /\sdata-ink="light"/,
+  glass: /--nf:rgba\(\d/,
   chart: /\sclass="(?:[^"]*\s)?ch-(?:mark|radar|web|funnel|heat|heat-none|total-line)[\s"]/,
 };
 

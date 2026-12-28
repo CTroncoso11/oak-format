@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { theme } from '../theme.js';
 import { usualFill } from './body-paint.js';
-import { THEME_TONES, gradientInk, gradientOf } from './gradient.js';
+import { THEME_TONES, fillInk, gradientInk, gradientOf } from './gradient.js';
 import { nodeLook } from './paint.js';
 import { headFill } from './text-style.js';
 
@@ -28,6 +28,12 @@ describe('gradientOf', () => {
     expect(def).toContain('<stop offset="0" style="stop-color:var(--soft)"/>');
   });
 
+  it('has the transparency in the colour of each stop', () => {
+    const { id, def } = gradientOf('#2f6db580', '#ffd9a8');
+    expect(id).toBe('oak-g-2f6db580-ffd9a8-90');
+    expect(def).toContain('<stop offset="0" style="stop-color:rgba(47, 109, 181, 0.502)"/><stop offset="1" stop-color="#ffd9a8"/>');
+  });
+
   it('has another id for another colour or angle', () => {
     const ids = [gradientOf('#000000', '#ffffff'), gradientOf('#ffffff', '#000000'), gradientOf('#000000', '#ffffff', 9), gradientOf('#000000', '#ffffff', -9), gradientOf('#000000', '#ffffff', 0.9)].map(({ id }) => id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -47,6 +53,14 @@ describe('the text on a gradient', () => {
     expect(gradientInk('var(--surface)', '#000000')).toBe('light');
     expect(gradientInk('var(--navy)', '#000000')).toBe('light');
     expect(gradientInk('var(--nobody)', '#000000')).toBeUndefined();
+  });
+
+  it('is the one of each theme when the paper is seen under it', () => {
+    expect(gradientInk('#00000022', '#0b4f5922')).toBeUndefined();
+    expect(fillInk('#2f6db522')).toBeUndefined();
+    expect(fillInk('#0b4f59e6')).toBe('light');
+    expect(fillInk('#ffe9d6e6')).toBe('dark');
+    expect(fillInk('#ffe9d6')).toBe('dark');
   });
 
   it('knows the colours of the theme', () => {

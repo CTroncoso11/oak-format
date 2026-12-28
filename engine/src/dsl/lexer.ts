@@ -1,5 +1,5 @@
 import { dslTexts } from '../i18n/dsl.js';
-import { FORMAT_DATA } from '../model/look/rules.js';
+import { FORMAT_DATA, isHexColor } from '../model/look/rules.js';
 import type { Hint } from './hints.js';
 
 export type TokenKind = 'word' | 'str' | 'punct';
@@ -71,7 +71,7 @@ function readWord(raw: string, i: number): number {
 /** Where a `#` is the start of a colour and not of a comment: at a value inside brackets, which a comment would leave open. */
 const isValueStart = (last: Token | undefined, open: number): boolean => open > 0 && last?.kind === 'punct' && last.value !== ']' && last.value !== '}';
 const VALUE_WORD = /^#\w+(?=[\s,\]}]|$)/;
-const COLOR_WORD = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})(?=\s|$)/;
+const startsWithColor = (rest: string): boolean => isHexColor(rest.split(/\s/, 1)[0]);
 
 /** `end` is where the line stops being read: at its comment, or after its last character. */
 export function tokenize(raw: string): { tokens: Token[]; errors: LexError[]; end: number } {
@@ -86,7 +86,7 @@ export function tokenize(raw: string): { tokens: Token[]; errors: LexError[]; en
       continue;
     }
     if (c === '#') {
-      const isColor = isValueStart(tokens.at(-1), open) ? VALUE_WORD.test(raw.slice(i)) : tokens.length === 2 && tokens[0]?.value === COLOR_KEYWORD && COLOR_WORD.test(raw.slice(i));
+      const isColor = isValueStart(tokens.at(-1), open) ? VALUE_WORD.test(raw.slice(i)) : tokens.length === 2 && tokens[0]?.value === COLOR_KEYWORD && startsWithColor(raw.slice(i));
       if (!isColor) break;
     }
     const crow = CROW.exec(raw.slice(i));

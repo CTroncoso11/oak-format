@@ -25,7 +25,7 @@ import {
 } from '../limits.js';
 import { frameProblem, setProblem } from '../look/animated.js';
 import { isLookName, problem, type LookProblem } from '../look/rules.js';
-import { between, isBetween, paint, words } from '../look/table.js';
+import { between, isBetween, solidPaint, words } from '../look/table.js';
 import { amount, anyText, fieldProblems, isFields, isText, text, time, whole, within, yesNo, type Check, type Checks, type Fields } from './checks.js';
 
 /* The rules of the animations, the packets, the own icons and the actions. Without Zod, as those of the look: the text, the schemas and the commands share them. */
@@ -77,9 +77,9 @@ export function motionProblems(name: string, value: unknown): LookProblem[] {
 const PACKET: Checks = {
   label: text('label'),
   icon: text('icon'),
-  color: paint,
+  color: solidPaint,
   size: between('size', PACKET_SIZE_MIN, PACKET_SIZE_MAX),
-  textColor: paint,
+  textColor: solidPaint,
   shape: words('shape', PACKET_SHAPES),
   trail: yesNo('trail'),
   ...PACKET_DATA,

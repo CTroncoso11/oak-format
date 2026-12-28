@@ -3,7 +3,8 @@ import { BRAND_PREFIX, ICON_KEY_PATTERN, parseIconName, VENDOR_PREFIX } from './
 import type { IconEntry, IconShard } from './model/icons/shards.js';
 import { shardOf } from './model/icons/shards.js';
 
-const MAX_NAME_LENGTH = 64;
+/** Longer than the name of any icon. */
+export const MAX_NAME_LENGTH = 100;
 /** What an icon looks like while its file cannot be had. */
 const STAND_IN: ResolvedIcon = { kind: 'local', id: 'i-layers' };
 const BRAND_KEY_PATTERN = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/;

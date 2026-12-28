@@ -10,6 +10,7 @@ import { diagramsIn, issuesIn, type DataIssue, type DiagramAt, type Path } from 
 import { addsFormat, addsTitle, edgesOf, formatNeeded, isMissingPiece, makesDefinition, makesEdge, makesPiece, missingDefinition, type Maker, type Pair } from './made.js';
 import { knownNames } from './names.js';
 import { isAlike, nearest, suggestedIn } from '../near.js';
+import { opaqueHex } from '../specs/color.js';
 import { quotedIn, readText, type ReadText } from './reading.js';
 import type { Fix } from './types.js';
 
@@ -67,6 +68,7 @@ function meantFor(written: Written, { message, values }: Pick<DataIssue, 'messag
   const isNamed = quotedIn(message).some((name) => name === word || name === `.${word}`);
   const suggested = isNamed ? suggestedIn(message) : undefined;
   if (suggested !== undefined) return isAlike(word, suggested) ? suggested : undefined;
+  if (message === lookTexts().solidPaint) return opaqueHex(word);
   const pixels = /^(\d+(?:\.\d+)?)px$/.exec(word)?.[1];
   if (pixels !== undefined) return pixels;
   const names = known();

@@ -1,5 +1,5 @@
 import { GRADIENT_ANGLE } from '../model/limits.js';
-import { HEX_COLOR, average, isDark } from '../specs/color.js';
+import { DARK_PAPER, HEX_COLOR, PAPER, SOLID_HEX, average, cssColor, isDark, overPaper } from '../specs/color.js';
 import { idColor, idNumber } from './ids.js';
 import { esc } from './pen.js';
 
@@ -23,7 +23,7 @@ function ends(angle: number): string {
   return `x1="${at(-1, dx)}" y1="${at(-1, dy)}" x2="${at(1, dx)}" y2="${at(1, dy)}"`;
 }
 
-const stop = (offset: 0 | 1, color: string): string => `<stop offset="${offset}" ${HEX_COLOR.test(color) ? `stop-color="${color}"` : `style="stop-color:${esc(color)}"`}/>`;
+const stop = (offset: 0 | 1, color: string): string => `<stop offset="${offset}" ${SOLID_HEX.test(color) ? `stop-color="${color}"` : `style="stop-color:${esc(cssColor(color))}"`}/>`;
 
 /** The gradient of `fillTo`. `from` may be a `var(--…)` of the theme. */
 export function gradientOf(from: string, to: string, angle: number = GRADIENT_ANGLE): Gradient {
@@ -33,7 +33,7 @@ export function gradientOf(from: string, to: string, angle: number = GRADIENT_AN
 
 /** The colours of assets/theme.css that a body starts from, in the light theme and in the dark one. A test compares them. */
 export const THEME_TONES: Readonly<Record<string, readonly [light: string, dark: string]>> = {
-  'var(--paper)': ['#ffffff', '#15120f'],
+  'var(--paper)': [PAPER, DARK_PAPER],
   'var(--surface)': ['#ffffff', '#211c17'],
   'var(--soft)': ['#f7f2ec', '#2a231d'],
   'var(--prop-soft)': ['#fbf5dc', '#2e2810'],
@@ -52,10 +52,18 @@ export type Ink = 'light' | 'dark';
 
 export const inkOn = (hex: string): Ink => (isDark(hex) ? 'light' : 'dark');
 
+/** The tone that reads over the paper of both themes; undefined when each one needs its own, which is the one of the page. */
+const inBoth = (onLight: string, onDark: string): Ink | undefined => {
+  const ink = inkOn(onLight);
+  return ink === inkOn(onDark) ? ink : undefined;
+};
+
+/** The text that reads on a colour; undefined where the text of each theme already does, as over a colour that lets the paper through. */
+export const fillInk = (hex: string): Ink | undefined => inBoth(overPaper(hex), overPaper(hex, DARK_PAPER));
+
 /** The text that reads on a gradient, by the average of its colours; undefined where the text of each theme already does. */
 export function gradientInk(from: string, to: string): Ink | undefined {
   const [light, dark] = HEX_COLOR.test(from) ? [from, from] : (THEME_TONES[from] ?? []);
   if (light === undefined || dark === undefined) return undefined;
-  const ink = inkOn(average(light, to));
-  return ink === 'dark' && inkOn(average(dark, to)) === 'light' ? undefined : ink;
+  return inBoth(average(light, to), average(dark, to, DARK_PAPER));
 }
