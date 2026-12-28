@@ -143,7 +143,7 @@ export function caseData({ diagram }: Facts, scenario?: string): Cells {
 
 /** A name that nothing has yet. */
 export function fresh(base: string, taken: Iterable<string>): string {
-  const known = new Set(taken);
+  const known = taken instanceof Set ? taken : new Set(taken);
   if (!known.has(base)) return base;
   let n = 2;
   while (known.has(`${base}-${n}`)) n++;

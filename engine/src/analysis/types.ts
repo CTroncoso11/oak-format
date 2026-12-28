@@ -66,6 +66,62 @@ export interface Suggestion {
   more?: true;
 }
 
+/** What a person wants to do in an empty line of a diagram. */
+export type MenuAction = 'create' | 'connect' | 'change' | 'animate' | 'style' | 'data';
+
+/** What a choice of the menu writes. */
+export interface Writing {
+  /** What goes at the caret, in place of what is written there. */
+  insert: string;
+  /** How many letters before the end of what it writes the caret stays. */
+  back?: number;
+  /** How many letters before the caret are selected, to write over them. */
+  select?: number;
+  /** What it writes in other places of the file, by their offsets before it. */
+  also?: TextEdit[];
+  /** The caret goes to the first of the other places. */
+  isAway?: true;
+  more?: true;
+}
+
+/** One of the ways to do the same thing: a server with NestJS or with Python, to connect a box or to change it. */
+export interface MenuWay extends Writing {
+  label: string;
+  picture: Picture;
+}
+
+export interface MenuItem extends Suggestion, Writing {
+  /** What it is for a person, when the label is a word or a name of the file. */
+  title?: string;
+  /** The items of a group go together, under its title. An empty one has no title. */
+  group?: string;
+  /** Opens these things, or the rest of its group, and writes nothing. */
+  into?: MenuAction | 'all';
+  /** The first one is the item itself. */
+  ways?: MenuWay[];
+  /** The way that was looked for. */
+  way?: number;
+}
+
+export interface Menu {
+  from: number;
+  to: number;
+  prefix: string;
+  items: MenuItem[];
+  brands?: string;
+  /** What the items are for, once an action is chosen. */
+  action?: { name: MenuAction; title: string };
+}
+
+/** What a person asked the menu for, besides what is written at the caret. */
+export interface MenuAsked {
+  action?: MenuAction;
+  /** Looks for this and not for what is written. */
+  query?: string;
+  /** Also the long groups are whole. */
+  isWhole?: boolean;
+}
+
 export interface Suggestions {
   /** What a suggestion replaces. */
   from: number;

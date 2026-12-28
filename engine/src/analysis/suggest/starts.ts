@@ -33,7 +33,7 @@ const newBox = ({ facts }: Ctx): Option => {
 };
 
 /** The words of a box that is not a simple one: `decision`, `start`. */
-function kindLines({ facts }: Ctx): Option[] {
+export function kindLines({ facts }: Ctx): Option[] {
   const { type } = facts;
   const { samples } = suggestTexts();
   const sample = type === 'state' ? samples.state : samples.box;
@@ -43,7 +43,7 @@ function kindLines({ facts }: Ctx): Option[] {
 }
 
 /** What each type of diagram is made of. */
-function thingLines(ctx: Ctx): Option[] {
+export function thingLines(ctx: Ctx): Option[] {
   const { facts } = ctx;
   const { samples, words } = suggestTexts();
   const ends = endsIn(facts);
@@ -93,7 +93,7 @@ const dataLine = (facts: Facts): Option[] => (datasetsIn(facts).length > 0 && fa
 const gitLines = (ctx: Ctx): Option[] => [filled('commit', '"', '"', 'step'), line('branch', newBranch(ctx.facts), 'step'), ...gitWords(ctx).map((word) => line(word, '', 'step', { insert: `${word} `, more: true }))];
 
 /** The lines about the whole diagram that are not there yet. */
-function directiveLines({ diagram, type }: Facts): Option[] {
+export function directiveLines({ diagram, type }: Facts): Option[] {
   return Object.entries(directivesOf(type)).flatMap(([word, kind]): Option[] => {
     if (word === 'title' || Object.hasOwn(diagram, word)) return [];
     if (word === 'today') return [line(word, quote(dayText()), 'time')];
@@ -103,7 +103,7 @@ function directiveLines({ diagram, type }: Facts): Option[] {
 }
 
 /** The definitions of a file, each one whole. */
-function definitionLines(ctx: Ctx, words: readonly string[]): Option[] {
+export function definitionLines(ctx: Ctx, words: readonly string[]): Option[] {
   const { facts } = ctx;
   const LINES: Readonly<Record<string, () => Option[]>> = {
     color: () => [line('color', newColor(facts), 'word')],
@@ -201,6 +201,9 @@ const stepLine = (): Option => filled('step', ': "', '"', 'step');
 /** A block of messages has no lines about the whole diagram. */
 const blockLines = (ctx: Ctx): Option[] => [...joinLines(ctx.facts, endsIn(ctx.facts)), ...thingLines(ctx)];
 
+/** The lines that can go in a zone. */
+export const zoneLines = (ctx: Ctx): Option[] => (ctx.facts.type === 'class' ? thingLines(ctx).slice(0, 1) : ctx.facts.type === 'flow' ? [newBox(ctx), ...kindLines(ctx)] : thingLines(ctx));
+
 /** The lines that can go under each kind of line. */
 const UNDER: Partial<Record<LineKind, (ctx: Ctx) => Option[]>> = {
   motion: pointLines,
@@ -214,7 +217,7 @@ const UNDER: Partial<Record<LineKind, (ctx: Ctx) => Option[]>> = {
   trace: callLines,
   call: callLines,
   comment: () => [filled('reply', '"', '"', 'text')],
-  zone: (ctx) => (ctx.facts.type === 'class' ? thingLines(ctx).slice(0, 1) : ctx.facts.type === 'flow' ? [newBox(ctx), ...kindLines(ctx)] : thingLines(ctx)),
+  zone: zoneLines,
   box: (ctx) => (ctx.facts.type === 'architecture' && hasData(ctx.facts) ? endpointLine(ctx) : ctx.facts.type === 'state' ? kindLines(ctx) : []),
   entity: (ctx) => rowLines(ctx, 'column'),
   class: (ctx) => rowLines(ctx, 'member'),

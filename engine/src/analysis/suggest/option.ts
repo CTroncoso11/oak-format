@@ -29,14 +29,14 @@ const HELP_MAX = 30;
 const HELP_WORD_MIN = 5;
 const ITEMS_MAX = 60;
 
-const clip = (text: string): string => (text.length > HELP_MAX ? `${text.slice(0, HELP_MAX - 1).trimEnd()}…` : text);
-const plain = (text: string): string => stripMarks(text.toLowerCase());
+export const clip = (text: string): string => (text.length > HELP_MAX ? `${text.slice(0, HELP_MAX - 1).trimEnd()}…` : text);
+export const plain = (text: string): string => stripMarks(text.toLowerCase());
 const wordsIn = (text: string): string[] => plain(text).split(/[^\p{L}\p{N}]+/u);
 
 const withoutPrefix = (label: string): string => [OWN_PREFIX, BRAND_PREFIX].reduce((name, prefix) => (name.startsWith(prefix) ? name.slice(prefix.length) : name), label);
 
 /** 0 when it starts with the text, 1 when it has it inside, 2 when only its help or its other words do. */
-function rankOf({ label, help, search = '' }: Option, written: string): number | undefined {
+export function rankOf({ label, help, search = '' }: Option, written: string): number | undefined {
   const name = plain(label);
   if (name.startsWith(written) || withoutPrefix(name).startsWith(written)) return 0;
   if (name.includes(written)) return 1;

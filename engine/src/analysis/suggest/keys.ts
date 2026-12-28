@@ -20,7 +20,7 @@ export interface Line {
 }
 
 /** What each kind of line is asked for the most. The first ones are offered after its title too. */
-const FIRST: Readonly<Record<string, readonly string[]>> = {
+export const FIRST: Readonly<Record<string, readonly string[]>> = {
   box: ['tech', 'icon', 'fill', 'status'],
   edge: ['color', 'motion', 'kind', 'activate'],
   zone: ['kind', 'note'],

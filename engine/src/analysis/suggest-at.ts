@@ -83,7 +83,7 @@ function wordOptions(ctx: Ctx): Found | undefined {
 }
 
 /** The lines of a template take the indent of the line that they go in, also those after the caret. */
-function indented({ raw }: Spot, { insert, back = 0, ...item }: Suggestion): Suggestion {
+export function indented({ raw }: Spot, { insert, back = 0, ...item }: Suggestion): Suggestion {
   const indent = /^[ \t]*/.exec(raw)?.[0] ?? '';
   const under = (text: string): string => text.replaceAll('\n', `\n${indent}`);
   const end = insert.length - back;
@@ -91,8 +91,8 @@ function indented({ raw }: Spot, { insert, back = 0, ...item }: Suggestion): Sug
   return { ...item, insert: under(insert.slice(0, end)) + after, ...(back > 0 ? { back: after.length } : {}) };
 }
 
-/** What can go where the caret is, the best first. Undefined when there is nothing useful to say. */
-export function suggestAt(text: string, offset: number): Suggestions | undefined {
+/** What can go where the caret is, the best first. Undefined when there is nothing useful to say. `query` looks for something else than what is written. */
+export function suggestAt(text: string, offset: number, query?: string): Suggestions | undefined {
   const spot = spotAt(text, Math.max(0, Math.min(offset, text.length)));
   if (!spot) return undefined;
   const ctx: Ctx = { facts: factsOf(text, spot), spot, done: spot.before };
@@ -101,7 +101,7 @@ export function suggestAt(text: string, offset: number): Suggestions | undefined
   if (!place) return undefined;
   const { from, to, prefix, options, brands } = place;
   const written = spot.raw.slice(from, to);
-  const found = best(options, prefix).map((item) => indented(spot, item));
+  const found = best(options, query ?? prefix).map((item) => indented(spot, item));
   // After `si:` the logos of the brands go on, and the word itself is not one of them.
   const items = brands === undefined ? found : found.filter(({ insert }) => insert !== BRAND_PREFIX);
   const isDone = items.length === 0 || (items.length === 1 && items[0]?.insert === written);
