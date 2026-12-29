@@ -1,4 +1,4 @@
-# oak-format documentation
+# Oak documentation
 
 [Español](../es/README.md)
 
