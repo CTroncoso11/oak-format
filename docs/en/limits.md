@@ -148,7 +148,7 @@ a "Order"
 ```
 
 ```text
-1:13 This file uses format 9 and this program understands up to 4.
+1:13 This file uses format 9 and this program understands up to 5.
 ```
 
 These are the versions that read each one:
@@ -159,6 +159,7 @@ These are the versions that read each one:
 | `2` | names for colours and looks, packets and actions | `oak-format` 0.1.0 |
 | `3` | data, touch, scenarios, `sankey` and `topic` | `oak-format` 0.2.0 |
 | `4` | values, templates, chains, effects and packages | `oak-format` 0.8.0 |
+| `5` | the look of each piece in the thirteen types, the zones and the page | `oak-format` 0.9.0 |
 
 **A label without the colon.** Write `a -> b : pays`.
 

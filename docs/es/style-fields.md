@@ -40,17 +40,17 @@ La columna «Una pieza» es para piezas de flow, architecture o state, tablas de
 - En er y class, la línea y sus extremos dicen el tipo de la relación. Por eso `line`, `dash`, `start` y `end` son un error en una relación y en `style edge`. Si vienen de un `class`, no hacen nada.
 - En una forma libre, `fill` solo enciende o apaga el relleno. El color va en `color`. En la forma y en `style shape` también puedes escribir `fill` solo, `on` u `off`. En un estilo con nombre escribe `true` o `false`: ahí, `on` es el nombre de un color.
 - En un estilo con nombre, un campo que una pieza no acepta no hace nada. En `style node`, `style edge` y `style shape` es un error.
-- `status`, `z`, `rotate`, los tamaños y los íconos se escriben en cada pieza. Una [plantilla](format4.md#plantillas) los puede llevar, y un estilo no.
-- Las zonas, los carriles y los namespaces no aceptan [ninguno de estos campos](#zonas).
+- `status`, `z`, los tamaños y los íconos se escriben en cada pieza, y también `rotate` antes de `format 5`. Una [plantilla](format4.md#plantillas) los puede llevar, y un estilo no.
+- Con `format 5`, las zonas y las piezas de los otros tipos también aceptan un aspecto, y hay más campos: `figure`, `glow`, `labelFill`… Están en [El aspecto completo](full-look.md).
 
 ## Quién gana, y qué va en un estilo
 
 **Qué valor gana**, de menos a más: el tema, el `kind` y el `status`; después `style node`, `style edge` o `style shape`; después los estilos de `class`, en el orden de sus líneas en el archivo; después los campos de su [plantilla](format4.md#plantillas); y al final lo que dice la propia pieza.
 
-**Qué va en un estilo.** Todos los campos de la tabla [quién acepta qué](#quién-acepta-qué). Cada pieza toma solo lo que conoce, así que un estilo puede vestir una caja y una flecha. `rotate`, `z`, las posiciones, los tamaños, los íconos y los textos no van en un estilo.
+**Qué va en un estilo.** Todos los campos de la tabla [quién acepta qué](#quién-acepta-qué). Cada pieza toma solo lo que conoce, así que un estilo puede vestir una caja y una flecha. `z`, las posiciones, los tamaños, los íconos y los textos no van en un estilo. `rotate` va en uno con `format 5`.
 
 - Sin `format 2` nada cambia: una caja todavía puede llamarse `color` o `style`.
-- En gantt, sequence, mindmap, gitgraph, chart y wireframe, los estilos funcionan solo en las formas libres.
+- En gantt, sequence, mindmap, gitgraph, chart, wireframe, sankey y topic, los estilos funcionan solo en las formas libres, hasta [`format 5`](full-look.md#las-piezas-de-cada-tipo).
 - Un nombre que no existe no detiene el dibujo. `render` te avisa en [`warnings`](api.md#render), y `validate` lo da como un [problema](limits.md#errores-comunes) con su línea.
 - Varias [páginas](pages.md#estilos-para-todas-las-páginas) pueden compartir sus estilos.
 
@@ -58,7 +58,7 @@ La columna «Una pieza» es para piezas de flow, architecture o state, tablas de
 
 Dos dígitos más al final de un color dicen cuánto tapa: `00` es nada y `ff` es todo. `#rrggbbaa` es la forma larga y `#rgba` es la corta: `"#2f6db580"` es un azul que tapa la mitad.
 
-- Solo los llevan el interior y el borde: `fill`, `fillTo` y `stroke`. Los llevan en una pieza, en un [estilo](styles.md#tus-propios-colores-y-estilos), en un `set` y, sin `fillTo`, en los cuadros de [tus propias animaciones](scenes.md#tus-propias-animaciones).
+- Solo los llevan el interior y el borde: `fill`, `fillTo` y `stroke`, y en [`format 5`](full-look.md) también `titleFill`, `iconFill`, `labelFill`, `labelStroke`, `patternColor`, `aura`, `auraTo` y `surface`. Los llevan en una pieza, en un [estilo](styles.md#tus-propios-colores-y-estilos), en un `set` y, sin `fillTo`, en los cuadros de [tus propias animaciones](scenes.md#tus-propias-animaciones).
 - El texto, las conexiones, las formas libres, los paquetes y las sombras llevan solo colores sólidos. Con transparencia dan un [problema](limits.md#errores-comunes). El nombre de un color transparente se dibuja sólido ahí, con un aviso.
 - El texto de una caja transparente es oscuro o blanco según el color que se ve: el de la caja sobre el papel del tema. Si la caja está sobre otra cosa, como una zona oscura, escribe `textColor`.
 - `opacity` es otra cosa: vuelve pálida toda la pieza, con su texto. Los dos pueden ir juntos.
@@ -240,7 +240,7 @@ a -> b : cf-zero-many [start: cf-zero-many, end: cf-zero-many]
 
 ## Zonas
 
-Una zona es el lugar donde están las piezas. No tiene colores propios para escribir: eliges su `kind`, y los colores vienen con él.
+Una zona es el lugar donde están las piezas. Eliges su `kind`, y los colores vienen con él. Con [`format 5`](full-look.md#zonas) también puedes escribir los tuyos.
 
 ```oak
 architecture right format 4
@@ -262,7 +262,7 @@ api -> ship
 
 ![Cinco zonas, una de cada tipo: una sin color, una naranja, una arena, una verde y una con borde gris de guiones](../images/es/styles-zones.svg)
 
-- `fill`, `stroke`, `class` y los demás campos de esta página son un error en una zona, en un carril y en un namespace. Para dar a un área un color tuyo, pon detrás una [forma libre](shapes-and-comments.md#formas-libres) o [una caja con `z: -1`](looks.md#vidrio).
+- Antes de `format 5`, `fill`, `stroke`, `class` y los demás campos de esta página son un error en una zona, en un carril y en un namespace. Ahí, para dar a un área un color tuyo, pon detrás una [forma libre](shapes-and-comments.md#formas-libres) o [una caja con `z: -1`](looks.md#vidrio).
 - Los colores de una zona cambian con el tema, así que su título siempre se lee.
 - Una zona de architecture acepta `kind` y `note`, un texto pequeño debajo de su título. Todos los tipos están en [Architecture](types/architecture.md#zonas).
 - En una escena, una zona acepta `opacity` con [`set`](scenes.md#las-acciones-de-un-paso), para dejar pálida una parte del diagrama.

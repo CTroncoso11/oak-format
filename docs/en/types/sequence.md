@@ -88,6 +88,7 @@ Attributes: `tech`, `icon`, `status`.
 |---|---|
 | `activate` | starts the activity bar of the one who receives |
 | `deactivate` | ends the bar of the one who sends |
+| `labelAt` | where the text goes on the line, from `0` (start) to `1` (end). In a message to itself: `0` over, `0.5` beside and `1` under |
 | `status` | `prop` and `risk` change the line |
 | `body` | the data that the message carries; it needs `format 3` or higher: [Interaction](../interaction.md) |
 

@@ -13,13 +13,13 @@ Can Oak do it? Look for it here: each thing has its answer and a way to get the 
 
 | Can Oak…? | Answer | What to do |
 |---|---|---|
-| use a dark background | Yes | The dark theme is not in the text: you choose it when you draw. See [Theme and background](styles.md#theme-and-background). |
+| use a dark background | Yes | Write your own in the text with [`style page`](full-look.md#the-page), or choose the dark theme when you draw: see [Theme and background](styles.md#theme-and-background). |
 | show the logo of a company | Yes | Write `[icon: "si:github"]`, and `iconColor brand` for its own colours. If the logo is not in the [catalogue](icons.md#icons), bring its `.svg`, as in the next row. |
 | show an icon of my own | Yes | Put the text of an `.svg` file in a line `icon box "…"`, and use it with `[icon: own:box]`. See [Your own icons](icons.md#your-own-icons). |
 | show a photo, or a picture from another site | No | Put the photo in your page, beside the diagram. An icon of your own takes only drawn figures. |
 | use the font of my brand | No | Choose one of the [four fonts](style-fields.md#text): `sans`, `serif`, `mono` and `hand`. |
 | take CSS in the file | No | Use the [style fields](style-fields.md). |
-| colour a zone as I want | No | Choose the [`kind` of the zone](style-fields.md#zones), which brings its colours. Or give the zone `[kind: boundary]` and put a [free shape](shapes-and-comments.md#free-shapes) with `fill` and `z: -1` behind it. |
+| colour a zone as I want | Yes | With `format 5`, write `fill`, `stroke` and the other fields in the zone, or in `style zone`. See [The full look](full-look.md#zones). |
 
 ## Links, touch and code
 

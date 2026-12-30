@@ -221,7 +221,7 @@ app -> pay : quizás [class: despues]
 
 ![Cuatro tarjetas de papel, un poco giradas y con letras a mano; la primera es amarilla y la última tiene borde de guiones](../images/es/looks-sketch.svg)
 
-`rotate` se escribe en cada caja: un estilo no lo acepta, y todas las cajas con el mismo giro se verían mal.
+`rotate` se escribe en cada caja: un estilo lo acepta solo con [`format 5`](full-look.md), y todas las cajas con el mismo giro se verían mal.
 
 ## Mínimo, para papel
 

@@ -40,17 +40,17 @@ The column “A piece” is for pieces of flow, architecture or state, tables of
 - In er and class, the line and its ends say the kind of the relation. So `line`, `dash`, `start` and `end` are an error in a relation and in `style edge`. If they come from a `class`, they do nothing.
 - In a free shape, `fill` only turns the inside on or off. The colour goes in `color`. In the shape and in `style shape` you can also write `fill` alone, `on` or `off`. In a style with a name write `true` or `false`: there, `on` is the name of a colour.
 - In a style with a name, a field that a piece does not take does nothing. In `style node`, `style edge` and `style shape` it is an error.
-- `status`, `z`, `rotate`, the sizes and the icons are written in each piece. A [template](format4.md#templates) can carry them, and a style cannot.
-- Zones, lanes and namespaces take [none of these fields](#zones).
+- `status`, `z`, the sizes and the icons are written in each piece, and so is `rotate` before `format 5`. A [template](format4.md#templates) can carry them, and a style cannot.
+- With `format 5`, zones and the pieces of the other types take a look too, and there are more fields: `figure`, `glow`, `labelFill`… They are in [The full look](full-look.md).
 
 ## Who wins, and what goes in a style
 
 **Which value wins**, from the weakest to the strongest: the theme, the `kind` and the `status`; then `style node`, `style edge` or `style shape`; then the styles of `class`, in the order of their lines in the file; then the fields of its [template](format4.md#templates); then what the piece says itself.
 
-**What goes in a style.** All the fields of the table [who takes what](#who-takes-what). Each piece takes only what it knows, so one style can dress a box and an arrow. `rotate`, `z`, positions, sizes, icons and texts do not go in a style.
+**What goes in a style.** All the fields of the table [who takes what](#who-takes-what). Each piece takes only what it knows, so one style can dress a box and an arrow. `z`, positions, sizes, icons and texts do not go in a style. `rotate` goes in one with `format 5`.
 
 - Without `format 2` nothing changes: a box can still have the name `color` or `style`.
-- In gantt, sequence, mindmap, gitgraph, chart and wireframe, styles work only on the free shapes.
+- In gantt, sequence, mindmap, gitgraph, chart, wireframe, sankey and topic, styles work only on the free shapes, until [`format 5`](full-look.md#the-pieces-of-each-type).
 - A name that does not exist does not stop the drawing. `render` tells you in [`warnings`](api.md#render), and `validate` gives it as a [problem](limits.md#common-errors) with its line.
 - Several [pages](pages.md#styles-for-all-the-pages) can share their styles.
 
@@ -58,7 +58,7 @@ The column “A piece” is for pieces of flow, architecture or state, tables of
 
 Two more digits at the end of a colour say how much it covers: `00` is nothing and `ff` is all. `#rrggbbaa` is the long form and `#rgba` is the short one: `"#2f6db580"` is a blue that covers half.
 
-- Only the inside and the border take it: `fill`, `fillTo` and `stroke`. They take it in a piece, in a [style](styles.md#your-own-colours-and-styles), in a `set` and, without `fillTo`, in the frames of [your own animations](scenes.md#your-own-animations).
+- Only the inside and the border take it: `fill`, `fillTo` and `stroke`, and in [`format 5`](full-look.md) also `titleFill`, `iconFill`, `labelFill`, `labelStroke`, `patternColor`, `aura`, `auraTo` and `surface`. They take it in a piece, in a [style](styles.md#your-own-colours-and-styles), in a `set` and, without `fillTo`, in the frames of [your own animations](scenes.md#your-own-animations).
 - The text, the connections, the free shapes, the packets and the shadows take only solid colours. With transparency they give a [problem](limits.md#common-errors). A name of a transparent colour is drawn solid there, with a warning.
 - The text of a transparent box is dark or white by the colour that you see: the one of the box over the paper of the theme. If the box is over something else, such as a dark zone, write `textColor`.
 - `opacity` is another thing: it makes all the piece pale, with its text. The two can go together.
@@ -240,7 +240,7 @@ a -> b : cf-zero-many [start: cf-zero-many, end: cf-zero-many]
 
 ## Zones
 
-A zone is the place where the pieces are. It has no colours of its own to write: you choose its `kind`, and the colours come with it.
+A zone is the place where the pieces are. You choose its `kind`, and the colours come with it. With [`format 5`](full-look.md#zones) you can also write your own.
 
 ```oak
 architecture right format 4
@@ -262,7 +262,7 @@ api -> ship
 
 ![Five zones, one of each kind: one without colour, an orange one, a sand one, a green one and one with a dashed grey border](../images/en/styles-zones.svg)
 
-- `fill`, `stroke`, `class` and the other fields of this page are an error in a zone, in a lane and in a namespace. To give an area a colour of yours, put a [free shape](shapes-and-comments.md#free-shapes) behind it, or [a box with `z: -1`](looks.md#glass).
+- Before `format 5`, `fill`, `stroke`, `class` and the other fields of this page are an error in a zone, in a lane and in a namespace. There, to give an area a colour of yours, put a [free shape](shapes-and-comments.md#free-shapes) behind it, or [a box with `z: -1`](looks.md#glass).
 - The colours of a zone change with the theme, so its title can always be read.
 - A zone of architecture takes `kind` and `note`, a small text below its title. All the kinds are in [Architecture](types/architecture.md#zones).
 - In a scene, a zone can take `opacity` with [`set`](scenes.md#the-actions-of-a-step), to make a part of the diagram pale.

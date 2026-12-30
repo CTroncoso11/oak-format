@@ -221,7 +221,7 @@ app -> pay : maybe [class: later]
 
 ![Four paper cards, a little turned and with letters by hand; the first one is yellow and the last one has a dashed border](../images/en/looks-sketch.svg)
 
-`rotate` is written in each box: a style does not take it, and all the boxes with the same turn would look wrong.
+`rotate` is written in each box: a style takes it only with [`format 5`](full-look.md), and all the boxes with the same turn would look wrong.
 
 ## Minimal, for paper
 

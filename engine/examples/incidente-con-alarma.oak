@@ -7,7 +7,7 @@ color alerta "#b4232f"
 color rosa "#fdeaea"
 color calma "#2f7d4f"
 color menta "#e4f3e9"
-color tinta "#5c534b"
+color tinta "#857a6f"
 
 style node [radius: 12, shadow: soft]
 style .viva [stroke: calma, shadowColor: calma, shadowX: 0, shadowY: 0, shadowBlur: 14, shadowOpacity: 0.3]

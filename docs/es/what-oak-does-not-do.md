@@ -13,13 +13,13 @@
 
 | ¿Oak puede…? | Respuesta | Qué hacer |
 |---|---|---|
-| usar un fondo oscuro | Sí | El tema oscuro no va en el texto: lo eliges al dibujar. Mira [Tema y fondo](styles.md#tema-y-fondo). |
+| usar un fondo oscuro | Sí | Escribe el tuyo en el texto con [`style page`](full-look.md#la-página), o elige el tema oscuro al dibujar: mira [Tema y fondo](styles.md#tema-y-fondo). |
 | mostrar el logo de una empresa | Sí | Escribe `[icon: "si:github"]`, e `iconColor brand` para verlo con sus colores. Si el logo no está en el [catálogo](icons.md#íconos), trae su `.svg`, como en la fila que sigue. |
 | mostrar un ícono mío | Sí | Pon el texto de un archivo `.svg` en una línea `icon caja "…"`, y úsalo con `[icon: own:caja]`. Mira [Tus propios íconos](icons.md#tus-propios-íconos). |
 | mostrar una foto, o una imagen de otro sitio | No | Pon la foto en tu página, al lado del diagrama. Un ícono tuyo solo acepta figuras dibujadas. |
 | usar la fuente de mi marca | No | Elige una de las [cuatro fuentes](style-fields.md#texto): `sans`, `serif`, `mono` y `hand`. |
 | aceptar CSS en el archivo | No | Usa los [campos de estilo](style-fields.md). |
-| pintar una zona como yo quiera | No | Elige el [`kind` de la zona](style-fields.md#zonas), que trae sus colores. O ponle `[kind: boundary]` a la zona, y detrás una [forma libre](shapes-and-comments.md#formas-libres) con `fill` y `z: -1`. |
+| pintar una zona como yo quiera | Sí | Con `format 5`, escribe `fill`, `stroke` y los demás campos en la zona, o en `style zone`. Mira [El aspecto completo](full-look.md#zonas). |
 
 ## Enlaces, toques y código
 

@@ -2,7 +2,7 @@
 
 A diagram looks good without any style. Use styles to say something, not to decorate.
 
-This page has what you need every day. All the fields, with their values and limits, are in [Style fields](style-fields.md). If you want a finished look to copy, go to [Looks to copy](looks.md).
+This page has what you need every day. All the fields, with their values and limits, are in [Style fields](style-fields.md). To change the background, the zones, the outlines and the pieces of any type, read [The full look](full-look.md). If you want a finished look to copy, go to [Looks to copy](looks.md).
 
 - [Where to write a look](#where-to-write-a-look)
 - [Status](#status)
@@ -357,7 +357,7 @@ const { svg } = await render(text, { theme: 'dark', background: 'solid' });
 | `dark` | dark paper. What has no colour of its own changes; [your colours](#colours-for-light-and-dark) stay |
 | `print` | only greys, thin lines and no shadow, for a black and white printer |
 
-`background` is `solid` or `transparent`.
+`background` is `solid` or `transparent`. To write the background in the text, with its colours and its pattern, use [`style page`](full-look.md#the-page).
 
 A diagram in your page is solid, so it can be read on any colour. An SVG or a canvas with the light theme is transparent: on a dark page its dark letters cannot be read, so write `theme: 'dark'` or `background: 'solid'`. See the [API](api.md#options).
 

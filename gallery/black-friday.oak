@@ -7,7 +7,7 @@ color alarm "#b4232f"
 color rose "#fdeaea"
 color calm "#2f7d4f"
 color mint "#e4f3e9"
-color ink "#5c534b"
+color ink "#857a6f"
 
 style node [radius: 12, shadow: soft]
 style .live [stroke: calm, weight: 2]

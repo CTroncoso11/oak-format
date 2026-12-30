@@ -88,6 +88,7 @@ Atributos: `tech`, `icon`, `status`.
 |---|---|
 | `activate` | empieza la barra de actividad de quien recibe |
 | `deactivate` | termina la barra de quien envía |
+| `labelAt` | dónde va el texto en la línea, de `0` (inicio) a `1` (fin). En un mensaje a sí mismo: `0` arriba, `0.5` al lado y `1` abajo |
 | `status` | `prop` y `risk` cambian la línea |
 | `body` | los datos que lleva el mensaje; necesita `format 3` o superior: [Interacción](../interaction.md) |
 

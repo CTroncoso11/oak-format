@@ -222,7 +222,7 @@ Estas cinco líneas lo necesitan, y también:
 
 Si lo olvidas, el error dice: «esto necesita el formato 2». Todo lo demás funciona sin él, y un archivo que no lo tiene sigue igual que siempre.
 
-- Después de `2` viene [`3`](#format-3), que agrega datos y toques, y después [`4`](#format-4), que agrega valores, plantillas, cadenas y paquetes. [¿Qué formato escribo?](README.md#qué-formato-escribo) dice qué versión de `oak-format` pide cada uno.
+- Después de `2` viene [`3`](#format-3), que agrega datos y toques, después [`4`](#format-4), que agrega valores, plantillas, cadenas y paquetes, y después [`5`](#format-5), que agrega el aspecto de todo. [¿Qué formato escribo?](README.md#qué-formato-escribo) dice qué versión de `oak-format` pide cada uno.
 - En un archivo con varias [páginas](pages.md), el formato va una sola vez, en la línea `pages`: `pages "Tienda" [format: 4]`.
 - Un nombre lleva minúsculas sin tilde, números y `-`, y empieza con una letra. Un color y un paquete pueden llamarse igual.
 
@@ -281,6 +281,17 @@ web -> orders -> prices
 | `package acme/marca 1`, con líneas debajo | un aspecto y nombres para muchos archivos | [paquetes](packages.md) |
 
 También agrega `blur`, `glow`, `ripple`, `shine` y el color y la figura de las chispas. Todo lo que abre cada formato está en [Todo lo que puedes hacer](everything.md).
+
+## Format 5
+
+`format 5` tiene todo lo de `format 4`, y viste cada pieza de los trece tipos:
+
+| Línea | Qué es | Lee |
+|---|---|---|
+| `style page [fill: "#05080f", pattern: grid]` | el fondo y lo que todas las piezas toman de él | [la página](full-look.md#la-página) |
+| `style zone [radius: 18]` | el aspecto de zonas, carriles, bloques y secciones | [zonas](full-look.md#zonas) |
+| `[figure: hexagon, glow: 8]` | otra silueta, y luz | [la silueta y la luz](full-look.md#la-silueta-y-la-luz-de-una-pieza) |
+| `[corner: 18, labelFill: "#ffffff"]` | las esquinas de una línea, y su etiqueta | [las líneas](full-look.md#las-líneas-y-sus-etiquetas) |
 
 ## Ids y palabras reservadas
 

@@ -67,7 +67,7 @@ Y con un aspecto, una transición tuya y un efecto, puede contar [un cambio de v
 
 ## ¿Qué formato escribo?
 
-El número al final de la primera línea dice qué versión del lenguaje necesita el archivo. En un archivo nuevo, escribe `format 4`, como en `flow right format 4`: tiene todo lo de los otros. La tabla es para archivos viejos.
+El número al final de la primera línea dice qué versión del lenguaje necesita el archivo. En un archivo nuevo, escribe `format 4`, como en `flow right format 4`: tiene todo lo de los anteriores. Escribe `format 5` para [el aspecto completo](full-look.md). La tabla es para archivos viejos.
 
 | Formato | Agrega | Necesita |
 |---|---|---|
@@ -75,6 +75,7 @@ El número al final de la primera línea dice qué versión del lenguaje necesit
 | `2` | nombres para colores y aspectos, paquetes que viajan y acciones | `oak-format` 0.1.0 |
 | `3` | datos, toques, escenarios, `sankey` y `topic` | `oak-format` 0.2.0 |
 | `4` | valores, plantillas, cadenas, efectos y paquetes | `oak-format` 0.8.0 |
+| `5` | el aspecto de cada pieza en los trece tipos, las zonas y la página | `oak-format` 0.9.0 |
 
 El [editor](https://editor.openarchkit.dev) los lee todos. Un archivo viejo sigue igual: no tienes que cambiar su número. Si un programa dice que no entiende un formato, [actualízalo](limits.md#errores-comunes).
 
@@ -101,6 +102,7 @@ El [editor](https://editor.openarchkit.dev) los lee todos. Un archivo viejo sigu
 - [Estilos y colores](styles.md): estado, paleta, nombres para tus aspectos.
 - [Campos de estilo](style-fields.md): la referencia, con cada campo y sus valores.
 - [Aspectos para copiar](looks.md): once aspectos terminados.
+- [El aspecto completo](full-look.md): el fondo, las zonas, las siluetas y cada pieza, en todos los tipos.
 - [Íconos y tecnologías](icons.md): los logos, e íconos tuyos.
 - [Disposición](layout.md): dirección, orden, y posiciones y rutas a mano.
 - [Formas libres](shapes-and-comments.md): flechas, notas, tablas y comentarios, en cualquier lugar.
@@ -127,4 +129,5 @@ El [editor](https://editor.openarchkit.dev) los lee todos. Un archivo viejo sigu
 
 - [Recetas](recipes.md): sitios Markdown, CI, tus propios datos, texto en vivo, archivos SVG, escenas terminadas, agentes de IA.
 - [Referencia de la API](api.md): cada función y sus opciones.
+- [Revisión visual](review.md): lo que se ve mal en un dibujo, y cómo arreglarlo.
 - [Límites y errores](limits.md): qué quiere decir un mensaje, y qué tan grande puede ser un diagrama.

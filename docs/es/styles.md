@@ -2,7 +2,7 @@
 
 Un diagrama se ve bien sin ningún estilo. Usa los estilos para decir algo, no para adornar.
 
-Esta página tiene lo que necesitas todos los días. Todos los campos, con sus valores y límites, están en [Campos de estilo](style-fields.md). Si quieres un aspecto terminado para copiar, ve a [Aspectos para copiar](looks.md).
+Esta página tiene lo que necesitas todos los días. Todos los campos, con sus valores y límites, están en [Campos de estilo](style-fields.md). Para cambiar el fondo, las zonas, las siluetas y las piezas de cualquier tipo, lee [El aspecto completo](full-look.md). Si quieres un aspecto terminado para copiar, ve a [Aspectos para copiar](looks.md).
 
 - [Dónde escribir un aspecto](#dónde-escribir-un-aspecto)
 - [Estado](#estado)
@@ -357,7 +357,7 @@ const { svg } = await render(text, { theme: 'dark', background: 'solid' });
 | `dark` | papel oscuro. Lo que no tiene un color propio cambia; [tus colores](#colores-para-claro-y-oscuro) se quedan |
 | `print` | solo grises, líneas finas y ninguna sombra, para una impresora en blanco y negro |
 
-`background` es `solid` o `transparent`.
+`background` es `solid` o `transparent`. Para escribir el fondo en el texto, con sus colores y su dibujo, usa [`style page`](full-look.md#la-página).
 
 Un diagrama en tu página es sólido, así que se lee sobre cualquier color. Un SVG o un canvas con el tema light es transparente: en una página oscura sus letras oscuras no se leen, así que escribe `theme: 'dark'` o `background: 'solid'`. Mira la [API](api.md#opciones).
 

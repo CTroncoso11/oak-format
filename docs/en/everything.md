@@ -101,6 +101,7 @@ The chart kinds are `bar`, `hbar`, `stacked`, `line`, `area`, `pie`, `donut`, `c
 | dashes and arrow heads | `[dash: [8, 4], headSize: 1.6]` | 2 | [Lines and heads](style-fields.md#thick-lines-dashes-and-heads) |
 | out of focus, or lit | `set api [blur: 6]`, `[glow: 12]` | 4 | [Blur and glow](style-fields.md#blur-and-glow) |
 | a complete look, ready | `style .card [radius: 14, shadow: soft]` | 2 | [Looks to copy](looks.md) |
+| the background, the zones and the outlines, in any type | `style page [fill: "#05080f", pattern: grid]` | 5 | [The full look](full-look.md) |
 | dark or print | `render(text, { theme: 'dark' })` | — | [Theme](styles.md#theme-and-background) |
 | a colour for light and for dark | `palette teal "#d7eef2" "#0e3b45"`, in a package | 4 | [Two tones](style-fields.md#a-palette-with-two-tones) |
 

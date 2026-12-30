@@ -222,7 +222,7 @@ These five lines need it, and so do:
 
 If you forget it, the error says: “this needs format 2”. Everything else works without it, and a file that does not have it stays as it always was.
 
-- After `2` comes [`3`](#format-3), which adds data and touches, and then [`4`](#format-4), which adds values, templates, chains and packages. [Which format do I write?](README.md#which-format-do-i-write) says what version of `oak-format` each one needs.
+- After `2` comes [`3`](#format-3), which adds data and touches, then [`4`](#format-4), which adds values, templates, chains and packages, and then [`5`](#format-5), which adds the look of everything. [Which format do I write?](README.md#which-format-do-i-write) says what version of `oak-format` each one needs.
 - In a file with several [pages](pages.md), the format goes once, on the `pages` line: `pages "Shop" [format: 4]`.
 - A name has small letters without accents, numbers and `-`, and it starts with a letter. A colour and a packet can have the same name.
 
@@ -281,6 +281,17 @@ web -> orders -> prices
 | `package acme/brand 1`, with lines below | a look and names for many files | [packages](packages.md) |
 
 It also adds `blur`, `glow`, `ripple`, `shine` and the colour and figure of the sparks. All that each format opens is in [Everything you can do](everything.md).
+
+## Format 5
+
+`format 5` has all of `format 4`, and it dresses every piece of the thirteen types:
+
+| Line | What it is | Read |
+|---|---|---|
+| `style page [fill: "#05080f", pattern: grid]` | the background and what all the pieces take from it | [the page](full-look.md#the-page) |
+| `style zone [radius: 18]` | the look of zones, lanes, blocks and sections | [zones](full-look.md#zones) |
+| `[figure: hexagon, glow: 8]` | another outline, and light | [the outline and the light](full-look.md#the-outline-and-the-light-of-a-piece) |
+| `[corner: 18, labelFill: "#ffffff"]` | the corners of a line, and its label | [lines](full-look.md#lines-and-their-labels) |
 
 ## Ids and reserved words
 
