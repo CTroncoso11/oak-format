@@ -1,4 +1,6 @@
 import { isArrowMotion } from '../model/kinds.js';
+import { atEdge } from '../model/look/pieces.js';
+import { FORMAT_FIVE } from '../model/look/rules.js';
 import type { EdgeMarker, EdgePath, EdgeWeight } from '../specs/common.js';
 import type { DiagramSpec, Edge, EdgeKind } from '../types.js';
 import { bodyMark, bodyMarkSize, bodyOf } from './body-mark.js';
@@ -7,8 +9,9 @@ import { measure, wrap } from '../text.js';
 import { motionAttrs, opacityAttr, ownLayer } from './effects.js';
 import type { Box, Layout, LayoutEdgeIn, Size } from './graph.js';
 import { drawnMarkerId, markerDef, markerGlyph } from './markers.js';
-import { aheadGlyph, headLength, shortenLine, underHead, type HeadName } from './line-ends.js';
-import { HEAD, KIND_COLOR, KIND_LINE, WEIGHT_WIDTH, edgeLook, headScale, isWide, paintHex, sideOver, weightPx } from './paint.js';
+import { openHead, openMarker } from './open-head.js';
+import { aheadGlyph, headLength, shortenLine, underHead, wholeEnd, type HeadName } from './line-ends.js';
+import { HEAD, KIND_COLOR, KIND_LINE, KIND_WIDTH, WEIGHT_WIDTH, edgeLook, headScale, isWide, paintHex, sideOver, weightPx } from './paint.js';
 import type { RouteStyle } from './route.js';
 import { touchesBody, turnIn, type Turn } from './turn.js';
 
@@ -25,6 +28,10 @@ export interface PreparedEdge extends Edge, RowEnds {
   lines: string[];
   /** The body that it carries, which has a mark under its text. */
   mark?: NonNullable<ReturnType<typeof bodyOf>>;
+  /** The label as its look draws it, when it has one: all that its plate takes, and where its first line starts. */
+  dressed?: Size & { left: number; base: number };
+  /** The marks around its ends are seen whole: since `format 5`. */
+  isWhole?: true;
   /** Hover text, shown as the SVG <title>. */
   hint?: string;
   /** Laid from its target to its origin: what moves along it goes the other way. */
@@ -39,10 +46,25 @@ export function prepareEdges(edges: (Edge & RowEnds)[], formatLabel: (e: Edge) =
 }
 
 /** With the mark of the body that each one names. */
-export const withMarks = (edges: readonly PreparedEdge[], { bodies }: Pick<DiagramSpec, 'bodies'>): PreparedEdge[] =>
-  edges.map((e) => {
-    const mark = bodyOf(e.body, bodies);
+export const withMarks = (edges: readonly PreparedEdge[], { bodies, format = 1 }: Pick<DiagramSpec, 'bodies' | 'format'>): PreparedEdge[] =>
+  edges.map((edge) => {
+    const mark = bodyOf(edge.body, bodies);
+    const e: PreparedEdge = format >= FORMAT_FIVE ? { ...edge, isWhole: true } : edge;
     return mark ? { ...e, mark } : e;
+  });
+
+/** What the plate of a label leaves around its letters, with its border: `dressLabel` in dress.ts draws it so. */
+const PLATE = { side: 7.5, top: 4.5, bottom: 5.5 };
+
+/** With the size of the labels that have a look of their own, so that nothing is put under their plates. */
+export const withLabelLooks = (edges: readonly PreparedEdge[], { pieceLooks, pageLook }: Pick<DiagramSpec, 'pieceLooks' | 'pageLook'>): PreparedEdge[] =>
+  edges.map((e) => {
+    const { labelFill, labelStroke, labelSize: size = EDGE_TEXT.size, labelFont = pageLook?.font } = pieceLooks?.[atEdge(Number(e.id.slice(1)))] ?? {};
+    const hasPlate = labelFill !== undefined || labelStroke !== undefined;
+    if (e.lines.length === 0 || e.mark || (!hasPlate && size === EDGE_TEXT.size && labelFont === undefined)) return e;
+    const letters = Math.max(...e.lines.map((l) => measure(l, { ...EDGE_TEXT, size, mono: labelFont === 'mono' }))) * (labelFont === 'hand' ? 1.14 : 1);
+    const [side, top, bottom] = hasPlate ? [PLATE.side, PLATE.top, PLATE.bottom] : [2, 2, 2];
+    return { ...e, dressed: { width: Math.ceil(letters + 2 * side), height: Math.ceil(size + top + bottom + (e.lines.length - 1) * EDGE_LINE_H), left: side, base: top + 0.8 * size } };
   });
 
 /** The room around the text of a label: a wide line takes it of the gap that is counted from its middle. */
@@ -64,9 +86,10 @@ const textSize = ({ lines, weight }: PreparedEdge): Size => {
 };
 const isWideLabel = (weight: EdgeWeight | undefined): boolean => labelPad(weight) > 0;
 
-function labelSize(e: PreparedEdge): Size | undefined {
+export function labelSize(e: PreparedEdge): Size | undefined {
   if (e.lines.length === 0 && !e.mark) return undefined;
   const pad = 2 * labelPad(e.weight);
+  if (e.dressed) return { width: e.dressed.width + pad, height: e.dressed.height + pad };
   const text = textSize(e);
   if (!e.mark) return { width: text.width + pad, height: text.height + pad };
   const mark = bodyMarkSize(e.mark.format);
@@ -76,6 +99,7 @@ function labelSize(e: PreparedEdge): Size | undefined {
 /** The text of a connection over the mark of what it carries. */
 function drawLabel(e: PreparedEdge, box: Point & Size): string {
   const pad = labelPad(e.weight);
+  if (e.dressed) return edgeLabel(r(box.x + pad + e.dressed.left), r(box.y + pad + e.dressed.base), e.lines, 'start');
   if (!e.mark) return edgeLabel(box.x + pad + 2, box.y + pad + 10, e.lines, 'start');
   const { width, height } = bodyMarkSize(e.mark.format);
   const whole = labelSize(e) ?? box;
@@ -197,6 +221,9 @@ function headsOf(e: Edge): { start: HeadName | undefined; end: HeadName | undefi
   return { start: e.start ?? (e.kind === 'both' ? kind : undefined), end: e.end ?? (e.kind === 'message' ? 'open' : kind) };
 }
 
+/** From format 5 the kinds with an open head say it as an end of their own, to have the one of `open-head.ts`. */
+const ownOpen = (e: PreparedEdge): PreparedEdge => (e.isWhole && HEAD[e.kind] === 'open' && e.end === undefined ? { ...e, end: 'open' } : e);
+
 /** What the biggest end of a connection with its own `headSize` takes at each side beyond one of the usual size. */
 const HEAD_SIDE = 7;
 const headOver = (e: Edge): number => (e.headSize === undefined ? 0 : Math.max(0, HEAD_SIDE * (headScale(e.weight, e.headSize) - 1)));
@@ -207,14 +234,20 @@ export function renderEdges(edges: PreparedEdge[], layout: Layout): { lines: str
   let lines = '';
   let labels = '';
   const markers = new Map<string, string>();
-  for (const e of edges) {
-    const laid = layout.edges.get(e.id);
+  for (const edge of edges) {
+    const laid = layout.edges.get(edge.id);
     if (!laid) continue;
+    const e = ownOpen(edge);
     const index = e.id.slice(1);
     const d = roundedPathData(laid.points);
     const heads = headsOf(e);
-    const under = { start: underHead(heads.start, e.weight, e.headSize), end: underHead(heads.end, e.weight, e.headSize) };
-    const seen = shortenLine(laid.points, { back: borderOf(layout, e.from), under: under.start }, { back: borderOf(layout, e.to), under: under.end });
+    const width = e.weight === undefined ? KIND_WIDTH[e.kind] : weightPx(e.weight, WEIGHT_WIDTH);
+    const underOf = (head: HeadName | undefined): number => (e.isWhole && head === 'open' ? openHead(width, e.headSize).under : underHead(head, e.weight, e.headSize));
+    const under = { start: underOf(heads.start), end: underOf(heads.end) };
+    const drawnScale = headScale(e.weight, e.headSize);
+    const room = (head: HeadName | undefined): number => (e.isWhole ? wholeEnd(head, drawnScale) : 0);
+    const starts = e.start ?? (e.kind === 'message' ? 'circle' : undefined);
+    const seen = shortenLine(laid.points, { back: borderOf(layout, e.from) + room(starts), under: under.start }, { back: borderOf(layout, e.to) + room(heads.end), under: under.end });
     const drawn = seen.points === laid.points ? d : roundedPathData(seen.points);
     const look = edgeLook(e, seen.end);
     const fade = opacityAttr(e.opacity);
@@ -245,6 +278,12 @@ export function renderEdges(edges: PreparedEdge[], layout: Layout): { lines: str
         if (which === 'end' && !swapMarkers && e.end === undefined) continue;
         const marker = side(which);
         if (marker === undefined) continue;
+        if (e.isWhole && marker === 'open') {
+          const { id, svg } = openMarker('oak-ed', { width, headSize: e.headSize, color }, seen[which]);
+          markers.set(id, svg);
+          styles.push(`marker-${which}:url(#${id})`);
+          continue;
+        }
         const glyph = markerGlyph(marker);
         if (!glyph) {
           styles.push(`marker-${which}:none`);

@@ -3,7 +3,7 @@ import { partOf } from '../size/arch-content.js';
 import type { ArchMetrics } from '../size/arch.js';
 import type { ArchNode, Edge } from '../types.js';
 import type { PreparedEdge, RowEnds } from './edges.js';
-import { boxAround, center, grown, type Box, type Point } from './geometry.js';
+import { boxAround, center, grown, r, type Box, type Point } from './geometry.js';
 import { bounds, type Layout } from './graph.js';
 import { rowBoxes, rowId } from './nodes/endpoints.js';
 import { routeFromContext, type LaidEdge, type LayoutEdgeIn, type Side } from './route.js';
@@ -66,14 +66,17 @@ function placeOf(n: ArchNode, m: ArchMetrics, body: Box, row: Box, turn: Turn | 
   return { body, docks: { left: { leaf, side: 'left', ...own }, right: { leaf, side: 'right', ...own } } };
 }
 
-function rowPlaces(nodes: ReadonlyMap<string, ArchNode>, measured: ReadonlyMap<string, ArchMetrics>, layout: Layout): Map<string, RowPlace> {
+function rowPlaces(nodes: ReadonlyMap<string, ArchNode>, measured: ReadonlyMap<string, ArchMetrics>, layout: Layout, drawn: ReadonlyMap<string, Box>): Map<string, RowPlace> {
   return new Map(
     [...nodes].flatMap(([id, n]) => {
-      const [m, body] = [measured.get(id), layout.boxes.get(id)];
+      const [m, body, own] = [measured.get(id), layout.boxes.get(id), drawn.get(id)];
       const part = m?.content && partOf(m.content, 'endpoints');
-      if (!m?.content || !part || !body || !n.endpoints) return [];
-      const rows = rowBoxes(id, n.endpoints, { x: body.x, y: body.y + m.content.y + part.y, width: body.width });
-      return [...rows].map(([row, box]): [string, RowPlace] => [row, placeOf(n, m, body, box, turnIn(layout.route?.turns, id))]);
+      if (!m?.content || !part || !body || !own || !n.endpoints) return [];
+      const rows = rowBoxes(id, n.endpoints, { x: own.x, y: own.y + m.content.y + part.y, width: own.width });
+      // The look of a box may have moved it, and its rows with it.
+      const k = own.height > 0 ? body.height / own.height : 1;
+      const seen = (row: Box): Box => (body === own ? row : { ...row, y: r(body.y + (row.y - own.y) * k), height: r(row.height * k) });
+      return [...rows].map(([row, box]): [string, RowPlace] => [row, placeOf(n, m, body, seen(box), turnIn(layout.route?.turns, id))]);
     }),
   );
 }
@@ -141,13 +144,13 @@ function apart(edges: readonly LaidEdge[]): Map<string, LaidEdge> {
 /** What a line leaves free up to the edge of the drawing. */
 const LINE_ROOM = 10;
 
-/** The lines of a layout made with the boxes, with the ends of the rows in their place; the same layout without any of these ends. */
-export function reachRows(layout: Layout, edges: readonly PreparedEdge[], nodes: ReadonlyMap<string, ArchNode>, measured: ReadonlyMap<string, ArchMetrics>): Layout {
+/** `drawn`: the boxes before their looks move them, with which the rows were measured. The lines of a layout made with the boxes, with the ends of the rows in their place; the same layout without any of these ends. */
+export function reachRows(layout: Layout, edges: readonly PreparedEdge[], nodes: ReadonlyMap<string, ArchNode>, measured: ReadonlyMap<string, ArchMetrics>, drawn: ReadonlyMap<string, Box> = layout.boxes): Layout {
   const { route } = layout;
   // A line from a row to itself or to its own box is the loop of the box.
   const ended = new Map(edges.filter(({ from, to, fromRow, toRow }) => (fromRow !== undefined || toRow !== undefined) && (from !== to || (fromRow !== undefined && toRow !== undefined && fromRow !== toRow))).map((e) => [e.id, e]));
   if (!route || ended.size === 0) return layout;
-  const places = rowPlaces(nodes, measured, layout);
+  const places = rowPlaces(nodes, measured, layout, drawn);
   const leaves: Record<string, Box> = Object.create(null) as Record<string, Box>;
   const turns: Turns = Object.create(null) as Turns;
   Object.assign(leaves, route.leaves);

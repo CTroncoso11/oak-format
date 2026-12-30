@@ -1,5 +1,6 @@
 import { boxAround, center, type Box, type Size } from './geometry.js';
 import { LABEL_GAP } from './route-manual.js';
+import { tidiedLines } from './tidy.js';
 import { clearOfLoops, routeFromContext, type LaidEdge, type LayoutEdgeIn, type RouteContext } from './route.js';
 import { footprint, footprints, innerReach, landEnds, targetOf, turnIn, type Turn } from './turn.js';
 
@@ -91,5 +92,7 @@ export function withCornerLoops({ edges, leaves, turns }: RouteContext, laid: Re
 }
 
 /** The lines of a drawing as the server draws them: `kind` is its `data-oak`. */
-export const routeDrawing = (ctx: RouteContext, kind: string | null, hasFormat: boolean): Map<string, LaidEdge> =>
-  hasCornerLoops(kind) ? withCornerLoops(ctx, routeFromContext(ctx), hasFormat) : routeFromContext(ctx);
+export function routeDrawing(ctx: RouteContext, kind: string | null, hasFormat: boolean): ReadonlyMap<string, LaidEdge> {
+  const laid = hasCornerLoops(kind) ? withCornerLoops(ctx, routeFromContext(ctx), hasFormat) : routeFromContext(ctx);
+  return ctx.tidy ? tidiedLines(ctx, laid, ctx.tidy) : laid;
+}

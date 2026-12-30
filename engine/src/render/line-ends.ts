@@ -55,6 +55,11 @@ export interface Shortened {
   end: number;
 }
 
+/** The ends that are drawn around the tip of the line, and what each one goes past it. */
+const AROUND_TIP: Partial<Record<HeadName, number>> = { circle: 5.2, 'circle-filled': 4.5, cross: 4.5, slash: 4.5 };
+/** What a line gives up so that the box at its end does not cover half of its mark. */
+export const wholeEnd = (head: HeadName | undefined, scale: number): number => ((head && AROUND_TIP[head]) ?? 0) * scale;
+
 const toward = (from: Point, to: Point, by: number, length: number): Point => ({ x: from.x + ((to.x - from.x) * by) / length, y: from.y + ((to.y - from.y) * by) / length });
 
 /** The line without its ends. It keeps part of its first and last stretch, which give the heads their direction. */

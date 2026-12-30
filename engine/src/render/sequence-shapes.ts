@@ -180,6 +180,10 @@ export function connectionClass(kind: MessageKind, status: Status | undefined): 
   return kind === 'async' ? 'sq-line e-async' : 'sq-line e-sync';
 }
 
+/** The kind of connection of a message whose head is open. */
+export const openKind = (kind: MessageKind, status: Status | undefined): 'async' | 'ret' | undefined =>
+  HEAD_OF[kind] !== 'open' || status === 'prop' || status === 'risk' ? undefined : kind === 'reply' ? 'ret' : 'async';
+
 export function messageLegend(kind: MessageKind): LegendItem {
   const end = kind === 'destroy' ? 26 : 33;
   const glyph = `<path class="${LINE_CLASS[kind]}" d="M1 6H${end - 1}"/>${arrowHead(HEAD_OF[kind], end, 6, 1)}${kind === 'destroy' ? destroyMark(30, 6) : ''}`;

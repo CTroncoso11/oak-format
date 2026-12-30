@@ -16,6 +16,8 @@ import { boxesOf, edgeOf, overlaps, pathCrosses, routeMeta, svgFrame } from './t
 const LONG = 'una etiqueta larga que ocupa varias líneas';
 const USUAL = 1.4;
 const WIDTHS = [7, 14] as const;
+/** A label is at whole units, so over a line it can be half of one nearer, and half of one farther under it. */
+const ROUNDING = 1;
 
 const drawn = async (doc: JsonObject): Promise<string> => (await renderDiagram(readDiagram({ format: 2, ...doc }).spec, { editor: true })).svg;
 
@@ -80,7 +82,7 @@ describe.each(Object.keys(DOCS))('the labels of the connections of %s', (type) =
     const usual = gapsIn(await drawn(docWith(type, {}, { direction })), USUAL);
     expect(usual).toHaveLength(EDGES.length);
     for (const weight of WIDTHS) {
-      gapsIn(await drawn(docWith(type, { weight }, { direction })), weight).forEach((gap, i) => expect(gap).toBeGreaterThanOrEqual((usual[i] ?? 0) - 0.5));
+      gapsIn(await drawn(docWith(type, { weight }, { direction })), weight).forEach((gap, i) => expect(gap).toBeGreaterThanOrEqual((usual[i] ?? 0) - ROUNDING));
     }
   });
 

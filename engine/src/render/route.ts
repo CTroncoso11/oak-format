@@ -49,6 +49,19 @@ export interface RouteContext {
   centered: string[];
   /** The leaves that are turned; missing when none is. */
   turns?: Turns;
+  /** What the last look at the lines keeps in mind, for who lays them again. */
+  tidy?: TidyRoom;
+}
+
+export interface TidyRoom {
+  /** The boxes that hold others: a line crosses their borders and does not run along them. */
+  frames?: Box[];
+  /** The texts of those boxes. */
+  titles?: Box[];
+  /** Lines whose ends have a place of their own, such as the row of an endpoint. */
+  fixed?: string[];
+  /** The outlines of the pieces that are not boxes, for the ends that do not touch them. */
+  outlines?: Turns;
 }
 
 export interface Obstacle {
@@ -56,7 +69,7 @@ export interface Obstacle {
   members: Set<string>;
 }
 
-const CLEARANCE = 10;
+export const CLEARANCE = 10;
 const SELF_CLEARANCE = 3;
 const BEND_COST = 28;
 const HIT_COST = 10_000;
@@ -64,7 +77,7 @@ const NEAR_COST = 400;
 const HARD_MARGIN = 2;
 const ALIGN = 14;
 
-const OPPOSITE: Record<Side, Side> = { left: 'right', right: 'left', top: 'bottom', bottom: 'top' };
+export const OPPOSITE: Record<Side, Side> = { left: 'right', right: 'left', top: 'bottom', bottom: 'top' };
 
 /** The side of `s` that faces `t`; the editor uses it too, so its previews match the router. */
 export function facing(s: Box, t: Box): Side {
@@ -93,7 +106,7 @@ interface End {
 }
 
 /** What a side of a node offers to its lines: a box as long as the node, but along the side only as big as its figure, when its text goes under it. */
-interface Face extends Box {
+export interface Face extends Box {
   /** What the lines leave free at each end of the side when they look for a straight way. */
   free: number;
 }
@@ -101,13 +114,13 @@ type Faces = (node: string, side: Side) => Face | undefined;
 
 const SIDE_END = 6;
 
-function faceOf(b: Box, side: Side, turn: Turn | undefined): Face {
+export function faceOf(b: Box, side: Side, turn: Turn | undefined): Face {
   if (!turn?.figure || side === 'bottom') return { ...b, free: SIDE_END };
   const { x, y, width, height } = targetOf(b, turn);
   return horizontalSide(side) ? { ...b, y, height, free: height * FIGURE_END } : { ...b, x, width, free: width * FIGURE_END };
 }
 
-function sidePoint(b: Box, side: Side, offset: number): Point {
+export function sidePoint(b: Box, side: Side, offset: number): Point {
   const c = center(b);
   if (side === 'left') return { x: b.x, y: c.y + offset };
   if (side === 'right') return { x: b.x + b.width, y: c.y + offset };
@@ -422,7 +435,7 @@ function straightEnds(s: End, t: End, via: Point[], bodies: { s: Body; t: Body }
   return [end(s, bodies.s, aims.s, via[0] ?? aims.t), end(t, bodies.t, aims.t, via[via.length - 1] ?? aims.s)];
 }
 
-interface Segment {
+export interface Segment {
   a: Point;
   b: Point;
 }
@@ -430,7 +443,7 @@ interface Segment {
 const segLength = (g: Segment): number => Math.abs(g.b.x - g.a.x) + Math.abs(g.b.y - g.a.y);
 
 /** Where a label may go: beside the longest straight runs (or the middle of a curve), nearest spots first, then farther rings. */
-function* labelSpots(points: Point[], size: Size, route: RouteStyle, clearOf?: RouteStyle): Generator<{ spot: Point; seg: Segment }> {
+export function* labelSpots(points: Point[], size: Size, route: RouteStyle, clearOf?: RouteStyle): Generator<{ spot: Point; seg: Segment }> {
   const segs: Segment[] =
     route === 'curved' ? [{ a: pointAlong(points, 0.4), b: pointAlong(points, 0.6) }] : points.slice(1).map((b, i) => ({ a: points[i] as Point, b }));
   const sorted = [...segs].sort((x, y) => segLength(y) - segLength(x));
