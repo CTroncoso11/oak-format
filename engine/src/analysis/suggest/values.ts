@@ -165,6 +165,12 @@ const NUMBERS: Readonly<Record<string, readonly number[]>> = {
   z: [1, -1],
   fontSize: [14, 18],
   headSize: [1.5, 2],
+  corner: [12, 0, 24],
+  labelSize: [10, 12],
+  patternSize: [40, 24],
+  pad: [40, 80],
+  shiftX: [10, -10],
+  shiftY: [10, -10],
   labelAt: [0.3, 0.7],
   shadowX: [4, -4],
   shadowY: [4, 8],
@@ -301,7 +307,8 @@ export function valuesFor(slot: Slot, facts: Facts): Option[] {
   if (key === 'with' && (area === 'show' || area === 'hide')) return [...wordOptions('with', SHOW_WITHS, facts, area), ...transitionOptions(facts)];
   if (kind === 'ms') return timeOptions(key);
   if (kind === 'bool') return wordOptions('switch', key === 'travels' ? ['true'] : ['true', 'false'], facts, area);
-  if (isPaint(key)) return paintOptions(facts, slot);
+  // `iconColor` of a whole diagram says who chooses them, and not a colour.
+  if (isPaint(key) && area !== 'directive') return paintOptions(facts, slot);
   if (key === 'travel') return wordOptions(key, TRAVELS, facts, area);
   if (key === 'tech') return techOptions();
   if (key === 'icon') return iconOptions(facts);

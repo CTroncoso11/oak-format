@@ -67,14 +67,14 @@ svg .wf-t-ink { fill: var(--ink); }
 svg .wf-t-strong { font-size: 12px; font-weight: 700; fill: var(--ink); }
 svg .wf-t-bold { font-weight: 700; }
 svg .wf-t-brand { fill: var(--navy); }
-svg .wf-t-sm { font-size: 10.5px; fill: #80756A; }
+svg .wf-t-sm { font-size: 10.5px; fill: #766B61; }
 svg .wf-t-caps { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
 svg .wf-t-label { font-size: 11px; font-weight: 700; fill: #5C534B; }
-svg .wf-t-ph { font-size: 12px; fill: #A59B91; }
-svg .wf-t-muted { fill: #A2988E; }
+svg .wf-t-ph { font-size: 12px; fill: #756C63; }
+svg .wf-t-muted { fill: #756C63; }
 svg .wf-t-w { fill: #FFFFFF; }
-svg .wf-t-link { fill: var(--blue); text-decoration: underline; }
-svg .wf-t-link-plain { fill: var(--blue); }
+svg .wf-t-link { fill: var(--blue-text); text-decoration: underline; }
+svg .wf-t-link-plain { fill: var(--blue-text); }
 svg .wf-h1 { font-size: 22px; font-weight: 700; fill: var(--ink); }
 svg .wf-h1-sm { font-size: 18px; font-weight: 700; fill: var(--ink); }
 svg .wf-h2 { font-size: 15px; font-weight: 700; fill: var(--ink); }

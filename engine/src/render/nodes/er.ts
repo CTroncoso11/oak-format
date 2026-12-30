@@ -46,8 +46,8 @@ function drawTable(e: ErEntity, m: EntityMetrics, b: Box): string {
   const line = TITLE.size * tl.k;
   const base = tl.top(y + 4, y + m.head - 4, line, 'middle') + line * 0.86;
   out += text(block, base, m.title, 'er-title', 'start', false, tl.attr(TITLE.size));
-  if (m.phys) out += text(block + titleW + 8, base - 0.5, m.phys, 'er-phys', 'start', false, tl.attr(PHYS.size));
-  if (m.mark) out += text(right - markW, base - 0.5, m.mark, 'er-phys er-mark', 'start', false, tl.attr(PHYS.size));
+  if (m.phys) out += text(block + titleW + 8, base - 0.5, m.phys, `er-phys er-phys-${t}`, 'start', false, tl.attr(PHYS.size));
+  if (m.mark) out += text(right - markW, base - 0.5, m.mark, `er-phys er-phys-${t} er-mark`, 'start', false, tl.attr(PHYS.size));
   if (showTag(e.status)) out += statusTag(e.status, x + w - PAD - tagWidth(e.status), y + 8.5);
 
   let cy = y + m.head + 4;

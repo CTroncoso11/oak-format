@@ -63,9 +63,9 @@ function besideBar(s: Scale, g: BarGeom, content: string, style: TextStyle, bloc
   return { x: room.to - measure(short, style), content: short };
 }
 
-/** Text of a bar drawn inside it: white on solid fills, ink on light ones. */
+/** Text of a bar drawn inside it: white on solid fills, ink on light ones. Only the planned bar without a colour is as dark in the dark theme. */
 const insideClass = (status: GanttTaskStatus, colored: boolean): string =>
-  SOLID.has(status) && !(colored && status === 'done') ? 't-sm t-white' : 't-sm t-ink';
+  !SOLID.has(status) || (colored && status === 'done') ? 't-sm t-ink' : colored || status !== 'planned' ? 't-sm t-white g-on-bright' : 't-sm t-white';
 
 /** How a task is dressed beyond its status: hue, critical outline and the text on its bar. */
 export interface BarLook {
@@ -97,7 +97,7 @@ export function drawTask(s: Scale, row: TaskRow, blockers: Span[], look: BarLook
   const label = hidden ? undefined : `${Math.round(progress)} %`;
   const labelW = label === undefined ? 0 : measure(label, STYLE.sm);
   const labelInside = label !== undefined && labelW + 8 <= w && (SOLID.has(task.status) || task.status === 'prop');
-  const labelCls = SOLID.has(task.status) ? 't-sm t-white' : 't-sm';
+  const labelCls = SOLID.has(task.status) ? insideClass(task.status, colored) : 't-sm';
   const textInside = look.text !== undefined && measure(look.text, STYLE.sm) + 8 + (label === undefined ? 0 : labelW + 8) <= w && (label === undefined || labelInside);
 
   if (look.text !== undefined && textInside) {

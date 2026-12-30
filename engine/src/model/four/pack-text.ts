@@ -4,7 +4,8 @@ import { buildTree, NestingError } from '../../dsl/lexer.js';
 import { readDefinition, writableDefinitions, writeDefinitions } from '../../dsl/look.js';
 import { lookTexts } from '../../i18n/look.js';
 import { definitionsIn } from '../look/definitions.js';
-import { FORMAT_FOUR } from '../look/rules.js';
+import { FORMAT_FOUR, FORMAT_MAX } from '../look/rules.js';
+import { neededFormat } from '../look/format.js';
 import { PACKAGES_BYTES_MAX } from './limits.js';
 import { iconNotices } from './notices.js';
 import type { ReadPack } from './pack.js';
@@ -24,7 +25,7 @@ export function readPack(text: string): { pack: ReadPack } | { errors: string[] 
   }
   const [head] = lines;
   if (!head || lines.length > 1 || head.tokens[0]?.value !== 'package') return { errors: [texts.onePackage] };
-  const doc = new DocParser({}, FORMAT_FOUR);
+  const doc = new DocParser({}, FORMAT_MAX);
   readDefinition(doc, head);
   if (doc.errors.length > 0) return { errors: doc.errors.map(({ line, col, message }) => `${line}:${col} ${message}`) };
   const [found] = Object.entries(definitionsIn(doc.data).packages ?? {});
@@ -36,9 +37,9 @@ export function readPack(text: string): { pack: ReadPack } | { errors: string[] 
 
 /** The text of a package. What the lines cannot hold is refused, and nothing is lost in silence. */
 export function writePack({ name, copy }: ReadPack): string {
-  const { packages } = writableDefinitions({ packages: { [name]: copy } }, FORMAT_FOUR);
+  const { packages } = writableDefinitions({ packages: { [name]: copy } }, FORMAT_MAX);
   if (!packages) throw new Error(lookTexts().unwritablePackage(name));
-  const out = new Out(FORMAT_FOUR);
+  const out = new Out(Math.max(FORMAT_FOUR, neededFormat({ packages }) ?? 0));
   writeDefinitions(out, { packages });
   return out.toString();
 }

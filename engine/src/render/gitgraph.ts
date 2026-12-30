@@ -1,5 +1,6 @@
 import type { GitGraphSpec, RenderedDiagram } from '../types.js';
-import { dataBox, esc, legendHtml, path, r, svgDoc, text, type LegendItem } from '../svg.js';
+import type { PieceLooks } from '../specs/dress.js';
+import { dataBox, esc, legendHtml, path, r, svgDoc, text, type LegendItem, type Point } from '../svg.js';
 import { measure } from '../text.js';
 import type { CommitShape } from './gitgraph-sim.js';
 import {
@@ -14,9 +15,11 @@ import {
   TAG_H,
   layoutGitGraph,
   tagWidth,
+  type Bend,
   type GitLayout,
   type PlacedCommit,
 } from './gitgraph-layout.js';
+import { lookAt } from './place.js';
 
 const MARGIN = 12;
 const PALETTE_SIZE = 8;
@@ -90,14 +93,28 @@ function labelV(p: PlacedCommit, labelX: number): string {
   return out;
 }
 
-function draw(layout: GitLayout): string {
+/** The middle of a commit where its look puts it. */
+function seenAt(p: PlacedCommit, looks: PieceLooks | undefined): Point {
+  const { shiftX = 0, shiftY = 0 } = lookAt(looks, `actions.${p.commit.action}`) ?? {};
+  return { x: p.x + shiftX, y: p.y + shiftY };
+}
+
+/** A line with its two ends where their commits are seen; its bend stays between them. */
+function seenBend({ points, from, to }: Bend, isVertical: boolean, looks: PieceLooks | undefined): Point[] {
+  const [, out, into] = points;
+  const [a, b] = [seenAt(from, looks), seenAt(to, looks)];
+  if (!out || !into) return points;
+  return isVertical ? [a, { x: a.x, y: out.y }, { x: b.x, y: into.y }, b] : [a, { x: out.x, y: a.y }, { x: into.x, y: b.y }, b];
+}
+
+function draw(layout: GitLayout, looks: PieceLooks | undefined): string {
   const guides = layout.guides.map((g) => path(g.points, 'gg-guide', 0)).join('');
   const byId = new Map(layout.commits.map((p) => [p.commit.id, p]));
-  const bends = layout.connectors.map((c) => path(c.points, `gg-line ${laneClass(c.lane)}`, CORNER_R)).join('');
+  const bends = layout.connectors.map((c) => path(seenBend(c, layout.vertical, looks), `gg-line ${laneClass(c.lane)}`, CORNER_R)).join('');
   const straight = layout.commits
     .map((p) => {
       const parent = p.commit.parents[0] ? byId.get(p.commit.parents[0]) : undefined;
-      return parent && parent.lane === p.lane ? path([parent, p], `gg-line ${laneClass(p.lane)}`, 0) : '';
+      return parent && parent.lane === p.lane ? path([seenAt(parent, looks), seenAt(p, looks)], `gg-line ${laneClass(p.lane)}`, 0) : '';
     })
     .join('');
   const commits = layout.commits
@@ -133,6 +150,6 @@ export async function renderGitGraph(spec: GitGraphSpec): Promise<RenderedDiagra
   const { bounds } = layout;
   const width = Math.ceil(bounds.width + MARGIN * 2);
   const height = Math.ceil(bounds.height + MARGIN * 2);
-  const svg = svgDoc(width, height, draw(layout), { x: bounds.x - MARGIN, y: bounds.y - MARGIN, kind: 'gitgraph' });
+  const svg = svgDoc(width, height, draw(layout, spec.pieceLooks), { x: bounds.x - MARGIN, y: bounds.y - MARGIN, kind: 'gitgraph' });
   return { svg, width, height, legend: spec.legend ? legendHtml(legendItems(layout)) : '' };
 }

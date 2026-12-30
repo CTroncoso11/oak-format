@@ -14,7 +14,8 @@ import { definitionIssues, sceneIssues } from '../scene/names.js';
 import { firstMeant, firstUse } from './format.js';
 import { issueAt, paintIssue, type LookIssue } from './issues.js';
 import { classNames } from './resolve.js';
-import { FORMAT_DATA } from './rules.js';
+import { dressPieces } from './pieces.js';
+import { FORMAT_DATA, FORMAT_FIVE } from './rules.js';
 import { PAINT_KEYS, selectorKeys, takesLook } from './table.js';
 
 export { paintIssue, type LookIssue };
@@ -50,7 +51,9 @@ function useIssues(diagram: JsonObject, definitions: Definitions): LookIssue[] {
   // The root of a pages file only has definitions.
   if (isPagesDoc(diagram)) return definitionIssues(diagram, definitions);
   const { colors, styles } = definitions;
-  const inElements = lookElements(diagram).flatMap(({ role, element, path }) => [
+  const pieces = (definitions.format ?? 1) >= FORMAT_FIVE ? dressPieces(diagram) : [];
+  const found = new Map([...lookElements(diagram), ...pieces].map((item) => [item.element, item] as const));
+  const inElements = [...found.values()].flatMap(({ role, element, path }) => [
     ...classNames(element).flatMap((name, i) => issueAt([...path, 'class', ...(Array.isArray(element.class) ? [i] : [])], classIssue(name, styles))),
     ...PAINT_KEYS.flatMap((key) => {
       const value = element[key];
@@ -98,7 +101,7 @@ function nameIssues(diagram: JsonObject, shared: Definitions): LookIssue[] {
 /** What a diagram uses without its `format`. Only the first place: one number fixes all of them. */
 const missingFormat = (owner: JsonObject, known: number): LookIssue[] => {
   const use = firstUse(owner, known);
-  if (use) return issueAt(use.path, lookTexts().needsFormat(use.format));
+  if (use) return issueAt(use.path, lookTexts().needsFormat(use.format)).map((issue) => (use.isHint ? { ...issue, isHint: true } : issue));
   const meant = firstMeant(owner, known);
   // A box called `on` or `dataset` was right before these words meant something.
   return meant ? issueAt(meant.path, lookTexts().needsFormat(meant.format)).map((issue) => (meant.format < FORMAT_DATA ? issue : { ...issue, isHint: true })) : [];

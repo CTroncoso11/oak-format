@@ -20,7 +20,7 @@ function readMindNode(doc: DocParser, line: SourceLine, from: number, path: Path
   doc.consume(line);
   const node: JsonObject = {};
   doc.mark(path, line);
-  readDeclTail(doc, line, from, node, path, 'label', MIND_NODE, dslTexts().what.node);
+  readDeclTail(doc, line, from, node, path, 'label', doc.dress(MIND_NODE, 'piece'), dslTexts().what.node);
   for (const child of line.children) {
     const children = list(node, 'children');
     children.push(readMindNode(doc, child, bulletEnd(child), [...path, 'children', children.length]));
@@ -30,7 +30,7 @@ function readMindNode(doc: DocParser, line: SourceLine, from: number, path: Path
 
 function writeMindNode(w: DocWriter, n: Record<string, unknown>, depth: number, root: boolean): void {
   const label = typeof n.label === 'string' ? formatText(n.label) : undefined;
-  const attrs = writeAttrs(n, MIND_NODE, { skip: label ? ['label'] : [], structural: ['children'] });
+  const attrs = writeAttrs(n, w.dress(MIND_NODE, 'piece'), { skip: label ? ['label'] : [], structural: ['children'] });
   w.line(depth, join(root ? 'root' : undefined, label, attrs) || '[]');
   for (const c of asArray(n.children)) writeMindNode(w, asRecord(c), depth + 1, false);
 }
@@ -78,7 +78,7 @@ function readElement(doc: DocParser, line: SourceLine, path: Path): JsonObject {
   doc.mark(path, line);
   doc.mark([...path, 'kind'], line, kind);
   if (!kind || kind.kind === 'punct') doc.error(line, dslTexts().trees.expectedControl(WIRE_CONTROLS.slice(0, 8).join(', ')), kind);
-  readDeclTail(doc, line, 1, el, path, 'text', ELEMENT, dslTexts().what.control(kind?.value ?? ''));
+  readDeclTail(doc, line, 1, el, path, 'text', doc.dress(ELEMENT, 'piece'), dslTexts().what.control(kind?.value ?? ''));
   for (const child of line.children) {
     const children = list(el, 'children');
     children.push(readElement(doc, child, [...path, 'children', children.length]));
@@ -88,7 +88,7 @@ function readElement(doc: DocParser, line: SourceLine, path: Path): JsonObject {
 
 function writeElement(w: DocWriter, el: Record<string, unknown>, depth: number): void {
   const text = typeof el.text === 'string' ? formatText(el.text) : undefined;
-  const attrs = writeAttrs(el, ELEMENT, { skip: ['kind', ...(text ? ['text'] : [])], structural: ['children'] });
+  const attrs = writeAttrs(el, w.dress(ELEMENT, 'piece'), { skip: ['kind', ...(text ? ['text'] : [])], structural: ['children'] });
   w.line(depth, join(formatWord(String(el.kind)), text, attrs));
   for (const c of asArray(el.children)) writeElement(w, asRecord(c), depth + 1);
 }
@@ -108,7 +108,7 @@ export const wireframe: Family = {
       const path: Path = ['screens', screens.length];
       const screen: JsonObject = { elements: [] };
       doc.mark(path, line);
-      readDeclTail(doc, line, 1, screen, path, 'title', SCREEN, dslTexts().what.screen);
+      readDeclTail(doc, line, 1, screen, path, 'title', doc.dress(SCREEN, 'zone'), dslTexts().what.screen);
       screens.push(screen);
       const elements = list(screen, 'elements');
       for (const child of line.children) elements.push(readElement(doc, child, [...path, 'elements', elements.length]));
@@ -117,7 +117,7 @@ export const wireframe: Family = {
   write(w) {
     for (const raw of asArray(w.data.screens)) {
       const s = asRecord(raw);
-      w.line(0, declLine(['screen'], s.title, s, SCREEN, { labelKey: 'title', structural: ['elements'] }));
+      w.line(0, declLine(['screen'], s.title, s, w.dress(SCREEN, 'zone'), { labelKey: 'title', structural: ['elements'] }));
       for (const el of asArray(s.elements)) writeElement(w, asRecord(el), 1);
     }
   },

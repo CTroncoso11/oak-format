@@ -7,10 +7,13 @@ import { isObject } from '../model/model.js';
 import { lateSubtitles } from '../model/scene/late-subtitles.js';
 import { word } from './lang.js';
 import { holdShadows, layoutGraph, warningsOf, type Box, type LayoutItem } from './graph.js';
-import { edgeInputs, edgeLegend, prepareEdges, renderEdges, withMarks } from './edges.js';
+import { edgeInputs, edgeLegend, prepareEdges, renderEdges, withLabelLooks, withMarks } from './edges.js';
 import { nodeGroup } from './effects.js';
 import { betweenBoxes, reachRows, rowOwners } from './row-ends.js';
-import { turnOf } from './turned.js';
+import { tidied } from './tidy.js';
+import { outlinesOf, turnOf } from './turned.js';
+import { lookAt, placedLines } from './place.js';
+import { isTitleOut, titleBox } from './zone-title.js';
 import { drawGeometry, geometryMarkup } from './shape-geometry.js';
 import { drawLabelLines } from './shape-label.js';
 import { SHAPE_TEXT, TEXT_PAD, textLook } from './text-style.js';
@@ -21,8 +24,9 @@ import { refuseWrong } from '../analysis/names/refuse.js';
 
 const ZONE_TITLE = { size: 10, weight: 600, letterSpacing: 0.12, upper: true } as const;
 
-function zonePadTop(z: ArchZone): number {
-  return 38 + (z.note ? 14 : 0);
+/** `isOut`: its title is not inside, and leaves its room to the boxes. */
+function zonePadTop(z: ArchZone, isOut = false): number {
+  return (isOut ? 20 : 38) + (z.note ? 14 : 0);
 }
 
 const ZONE_CLASS: Record<ArchZone['kind'], string> = {
@@ -102,15 +106,15 @@ function drawDeploymentZone(z: ArchZone, b: Box): string {
   return out;
 }
 
-function drawZone(z: ArchZone, b: Box): string {
+function drawZone(z: ArchZone, b: Box, isOut: boolean): string {
   if (BOUNDARY_KINDS.has(z.kind)) return drawBoundaryZone(z, b);
   if (z.kind === 'deployment-node') return drawDeploymentZone(z, b);
   const band = zonePadTop(z) - 8;
   const { x, y, width: w } = b;
-  let out = `<path class="zb-${z.kind}" d="M${x} ${y + band}V${y + ZONE_RX}Q${x} ${y} ${x + ZONE_RX} ${y}H${x + w - ZONE_RX}Q${x + w} ${y} ${x + w} ${y + ZONE_RX}V${y + band}Z"/>`;
+  let out = isOut ? '' : `<path class="zb-${z.kind}" d="M${x} ${y + band}V${y + ZONE_RX}Q${x} ${y} ${x + ZONE_RX} ${y}H${x + w - ZONE_RX}Q${x + w} ${y} ${x + w} ${y + ZONE_RX}V${y + band}Z"/>`;
   out += `<rect class="${ZONE_CLASS[z.kind]}" x="${x}" y="${y}" width="${w}" height="${b.height}" rx="${ZONE_RX}"/>`;
   out += text(x + 14, y + 17, z.title, 't-zone');
-  if (z.note) out += text(x + 14, y + 31, z.note, 't-sm');
+  if (z.note) out += text(x + 14, y + (isOut ? 17 : 31), z.note, 't-sm');
   return out;
 }
 
@@ -127,6 +131,9 @@ export async function renderArch(spec: ArchSpec): Promise<RenderedDiagram> {
   const nodes = new Map<string, ArchNode>();
   const zones = new Map<string, ArchZone>();
   const measured = new Map<string, ArchMetrics>();
+  const lookOf = (id: string): ReturnType<typeof lookAt> => lookAt(spec.pieceLooks, id);
+  /** The zones of C4 write their title under them. */
+  const isOut = (z: ArchZone): boolean => !BOUNDARY_KINDS.has(z.kind) && z.kind !== 'deployment-node' && isTitleOut(lookOf(z.id));
   const late = isObject(spec) ? lateSubtitles(spec) : new Set<string>();
 
   const register = (raw: ArchNode): LayoutItem => {
@@ -149,7 +156,7 @@ export async function renderArch(spec: ArchSpec): Promise<RenderedDiagram> {
     return {
       kind: 'group',
       id: z.id,
-      padTop: zonePadTop(z),
+      padTop: zonePadTop(z, isOut(z)),
       ...(padBottom > 0 ? { padBottom } : {}),
       minWidth: minTitle,
       children,
@@ -158,15 +165,27 @@ export async function renderArch(spec: ArchSpec): Promise<RenderedDiagram> {
 
   const items = [...spec.nodes.map(register), ...spec.zones.map(registerZone)];
   const rows = rowOwners(nodes);
-  const edges = withMarks(prepareEdges(betweenBoxes(spec.edges, rows)), spec).map((e, i) => ({ ...e, hint: evidenceHint(spec.edges[i]?.evidence) }));
+  const edges = withLabelLooks(withMarks(prepareEdges(betweenBoxes(spec.edges, rows)), spec), spec).map((e, i) => ({ ...e, hint: evidenceHint(spec.edges[i]?.evidence) }));
   const between = holdShadows(await layoutGraph(items, edgeInputs(edges), spec.direction ?? 'right', spec.aspect, spec.positions), nodes.values());
-  const layout = reachRows(between, edges, nodes, measured);
+  const reached = reachRows(placedLines(between, spec.pieceLooks, 'architecture', spec.format !== undefined), edges, nodes, measured, between.boxes);
+  const frames = [...zones.values()].flatMap((z) => {
+    const box = between.boxes.get(z.id);
+    return box ? [{ box, title: titleBox(isOut(z) ? lookOf(z.id) : undefined, box, measure(z.title, ZONE_TITLE)) }] : [];
+  });
+  const lined = tidied(reached, {
+    frames: frames.map(({ box }) => box),
+    titles: frames.map(({ title }) => title),
+    outlines: outlinesOf(measured),
+    fixed: [...new Set(edges.flatMap((e) => (e.fromRow !== undefined || e.toRow !== undefined ? [e.id] : [])))],
+  });
+  // The boxes are drawn where the graph put them: their look moves them.
+  const layout = { ...lined, boxes: between.boxes };
 
   let zonesSvg = '';
   const drawZones = (list: ArchZone[]): void => {
     for (const z of list) {
       const b = layout.boxes.get(z.id);
-      if (b) zonesSvg += `<g class="oak-zone" data-id="${esc(z.id)}" ${dataBox(b)}>${drawZone(z, b)}</g>`;
+      if (b) zonesSvg += `<g class="oak-zone" data-id="${esc(z.id)}" ${dataBox(b)}>${drawZone(z, b, isOut(z))}</g>`;
       drawZones(z.zones);
     }
   };
@@ -180,7 +199,7 @@ export async function renderArch(spec: ArchSpec): Promise<RenderedDiagram> {
     if (b && m) nodesSvg += nodeGroup(n, b, archPaint(n), drawArchNode(n, m, b, ICONS, spec.iconColor === 'brand', spec.datasets), title);
   }
 
-  const { lines, labels } = renderEdges(edges, layout);
+  const { lines, labels } = renderEdges(edges, lined);
   const svg = svgDoc(layout.width, layout.height, zonesSvg + lines + nodesSvg + labels, { x: layout.x, y: layout.y, kind: 'architecture', route: layout.route });
 
   const variants = new Set([...nodes.values()].map((n) => n.variant));

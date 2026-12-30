@@ -3,10 +3,12 @@ import { CLASS_RELATION_LOOK, type RelationLook } from '../model/catalog.js';
 import type { ClassItem, ClassRelation, ClassRelationKind, ClassSpec, Namespace, RenderedDiagram } from '../types.js';
 import { dataBox, esc, legendBox, legendHtml, svgDoc, text, type LegendItem } from '../svg.js';
 import { measure } from '../text.js';
-import { edgeInputs, turnedBody } from './edges.js';
+import { edgeInputs, turnedBody, withLabelLooks } from './edges.js';
 import { holdShadows, warningsOf, type Box, type Layout, type LayoutItem } from './graph.js';
 import { nodeGroup, ownLayer } from './effects.js';
+import { tidied } from './tidy.js';
 import { turnOf } from './turned.js';
+import { placedLines } from './place.js';
 import { sideOver } from './paint.js';
 import { endText, layoutRelations, legendGlyph, markLook, ownDefs, placedMark, relationEdges, renderMarkedEdges, type EndMark } from './er-edges.js';
 import { markerDefs, markerGlyph, markerId } from './markers.js';
@@ -47,6 +49,8 @@ function markers(relations: ClassRelation[]): string {
     .join('');
 }
 
+const SHORT_LINE = 34;
+
 function cardinalities(relations: ClassRelation[], layout: Layout): string {
   let out = '';
   relations.forEach((rel, i) => {
@@ -62,10 +66,14 @@ function cardinalities(relations: ClassRelation[], layout: Layout): string {
       [rel.from, rel.fromCard, rel.fromRole, !lk.reversed],
       [rel.to, rel.toCard, rel.toRole, lk.reversed],
     ];
+    // In a line this short the mark of one end is beside the text of the other one.
+    const [a, b] = laid.points;
+    const isShort = laid.points.length === 2 && a !== undefined && b !== undefined && Math.hypot(b.x - a.x, b.y - a.y) < SHORT_LINE;
+    const both = Math.max(gap(lk.start), gap(lk.end));
     const parts: string[] = [];
     for (const [id, card, role, atStart] of ends) {
       const body = turnedBody(layout, id);
-      const aside = gap(atStart ? lk.start : lk.end);
+      const aside = isShort ? both : gap(atStart ? lk.start : lk.end);
       if (card !== undefined) parts.push(endText(laid.points, atStart, card, aside, 't-edge cls-mult', body));
       if (role !== undefined) parts.push(endText(laid.points, atStart, role, -(aside + 9), 't-edge cls-role', body));
     }
@@ -145,9 +153,14 @@ export async function renderClass(spec: ClassSpec): Promise<RenderedDiagram> {
     const labelled: ClassRelation = rel.label === undefined && lk.text !== undefined ? { ...rel, label: lk.text } : rel;
     return { ...(lk.reversed ? reversedRelation(labelled) : labelled), start: lk.start, end: lk.end };
   });
-  const edges = relationEdges(oriented);
+  const edges = withLabelLooks(relationEdges(oriented), spec);
   const inputs = edgeInputs(edges);
   const layout = holdShadows(await layoutRelations(items, inputs, spec.direction ?? 'down', spec), classes.values());
+  const frames = namespaces.flatMap((ns) => {
+    const box = layout.boxes.get(ns.id);
+    return box ? [{ box, title: { x: box.x + 14, y: box.y + 6, width: measure(ns.title, NS_TITLE), height: 14 } }] : [];
+  });
+  const lined = tidied(placedLines(layout, spec.pieceLooks, 'class', spec.format !== undefined), { frames: frames.map(({ box }) => box), titles: frames.map(({ title }) => title) });
 
   let zonesSvg = '';
   for (const ns of namespaces) {
@@ -168,7 +181,7 @@ export async function renderClass(spec: ClassSpec): Promise<RenderedDiagram> {
     const own = markLook(rel);
     return { marker, id: (px) => placedMark(ahead, markerId(marker, markerPrefix(own.suffix)), glyph, px, 'cls-tone', own) };
   };
-  const { lines, labels } = renderMarkedEdges(edges, layout, (i) => {
+  const { lines, labels } = renderMarkedEdges(edges, lined, (i) => {
     const rel = relations[i];
     const lk = rel ? relationLook(rel.kind) : CLASS_RELATION_LOOK.association;
     return {
@@ -178,8 +191,8 @@ export async function renderClass(spec: ClassSpec): Promise<RenderedDiagram> {
     };
   });
 
-  const body = markers(relations) + ownDefs(ahead) + zonesSvg + lines + nodesSvg + labels + cardinalities(relations, layout);
-  const svg = svgDoc(layout.width, layout.height, body, { x: layout.x, y: layout.y, kind: 'class', route: layout.route });
+  const body = markers(relations) + ownDefs(ahead) + zonesSvg + lines + nodesSvg + labels + cardinalities(relations, lined);
+  const svg = svgDoc(layout.width, layout.height, body, { x: layout.x, y: layout.y, kind: 'class', route: lined.route });
   const boxed = [...measured.values()].filter((m) => !m.label);
   return {
     svg,

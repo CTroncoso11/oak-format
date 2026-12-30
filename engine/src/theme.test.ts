@@ -53,6 +53,11 @@ describe('withoutIdleRules', () => {
     expect(withoutIdleRules(file('<path class="ch-bar"/>'))).not.toContain('chart:start');
   });
 
+  it('keeps the inks of a page only for a drawing with its own', () => {
+    expect(withoutIdleRules(file('<svg class="oak-page oak-page-light"/>'))).toContain('page:start');
+    expect(withoutIdleRules(file('<svg data-format="5"/>'))).not.toContain('page:start');
+  });
+
   it.each([
     ['a shadow', '<g style="filter:url(#oak-sh-c33c00-0-2-6-soft)"/>'],
     ['a gradient', '<g style="--nf:url(#oak-g-c33c00-ffffff-90)"/>'],
@@ -61,7 +66,7 @@ describe('withoutIdleRules', () => {
     ['the dash of a shape', '<g class="oak-shape sh-rect sh-dash"/>'],
     ['the dash of a line', '<path class="e-flow el-dashed el-own"/>'],
   ])('keeps all of them for %s with values of its own', (_what, drawing) => {
-    const whole = file(`<svg data-format="2"><g data-ink="light"/><g class="oak-node" style="--nf:rgba(15,118,110,.35)"/><path class="ch-mark" stroke="color-mix(in srgb, #7fd1de var(--oak-dark, 0%), #0b4f59)"/>${drawing}</svg>`);
+    const whole = file(`<svg class="oak-page" data-format="2"><g class="oak-screen-own"/><g data-ink="light"/><g class="oak-node" style="--nf:rgba(15,118,110,.35)"/><path class="ch-mark" stroke="color-mix(in srgb, #7fd1de var(--oak-dark, 0%), #0b4f59)"/>${drawing}</svg>`);
     expect(withoutIdleRules(whole)).toBe(whole);
   });
 });

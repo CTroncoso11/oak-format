@@ -1,4 +1,6 @@
 import { word } from './lang.js';
+import { lookAt, placedBox } from './place.js';
+import type { PieceLook, PieceLooks } from '../specs/dress.js';
 import type { GanttSpec, GanttTask, GanttTaskStatus, RenderedDiagram } from '../types.js';
 import { dataBox, legendBox, legendHtml, path, svgDoc, text, type Anchor, type LegendItem, type Point } from '../svg.js';
 import { measure, type TextStyle } from '../text.js';
@@ -276,11 +278,19 @@ interface DepLink {
  * One arrow per `after` link. A task of a collapsed section is stood in for by the section's summary bar: links inside
  * such a section are dropped, and links that end up joining the same two bars are drawn once.
  */
-function dependencies(scale: Scale, sections: readonly SectionRow[]): DepLink[] {
+function dependencies(scale: Scale, sections: readonly SectionRow[], looks: PieceLooks | undefined): DepLink[] {
+  /** The end of an arrow where the look of its task puts it. */
+  const seen = (end: DepEnd, look: PieceLook | undefined): DepEnd => {
+    const { g } = end;
+    const box = { x: g.left, y: g.yc - g.half, width: g.right - g.left, height: g.half * 2 };
+    const b = placedBox(look, box);
+    const down = look?.shiftY ?? 0;
+    return b === box ? end : { g: { ...g, left: b.x, right: b.x + b.width, yc: b.y + b.height / 2, half: b.height / 2 }, top: end.top + down, bottom: end.bottom + down };
+  };
   const ends = new Map<string, { row: TaskRow; end: DepEnd; key: string }>();
   for (const [i, sec] of sections.entries()) {
     const summary = sec.collapsed && sec.rows.length > 0 ? { g: summaryGeom(scale, sec.y, sec.rows), top: sec.y, bottom: sec.y + SEC_H } : undefined;
-    for (const row of sec.rows) ends.set(row.res.task.id, summary ? { row, end: summary, key: `sections.${i}` } : { row, end: rowEnd(scale, row), key: row.res.task.id });
+    for (const row of sec.rows) ends.set(row.res.task.id, summary ? { row, end: summary, key: `sections.${i}` } : { row, end: seen(rowEnd(scale, row), lookAt(looks, row.path)), key: row.res.task.id });
   }
   const links = new Map<string, DepLink>();
   for (const sec of sections) {
@@ -402,7 +412,7 @@ export function renderGantt(spec: GanttSpec): RenderedDiagram {
     if (withSummary(sec)) body += drawSummary(scale, sec.y, sec.path, sec.rows, spec.sections[i] ?? { title: '', collapsed: false, tasks: [] });
   });
 
-  const deps = dependencies(scale, sections);
+  const deps = dependencies(scale, sections, spec.pieceLooks);
   const depPaths: Point[][] = deps.map((d) => d.pts);
   body += [...deps.filter((d) => !d.crit), ...deps.filter((d) => d.crit)].map((d) => path(d.pts, d.cls)).join('');
   body += drawBaselines(scale, rows, base, cal, depPaths);

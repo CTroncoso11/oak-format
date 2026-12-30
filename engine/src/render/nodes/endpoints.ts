@@ -10,7 +10,7 @@ import { dataBox, esc } from '../pen.js';
 export const METHOD_COLOR: Readonly<Record<HttpMethod, string>> = {
   GET: '#2F6DB5',
   POST: '#3A7F2A',
-  PUT: '#8A6D00',
+  PUT: '#886B00',
   PATCH: '#A3560A',
   DELETE: '#B23A48',
   HEAD: '#576B6E',

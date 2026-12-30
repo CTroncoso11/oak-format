@@ -10,7 +10,7 @@ import { asArray, asRecord, declLine, idOf, join, readDeclTail, readLinkTail } f
 
 const PARTICIPANT: FieldTable = { label: 'str', kind: { enum: PARTICIPANT_KINDS }, tech: 'str', icon: 'str', status: { enum: STATUSES } };
 const PARTICIPANT_4: FieldTable = { ...PARTICIPANT, as: 'str' };
-const MESSAGE: FieldTable = { label: 'str', kind: { enum: MESSAGE_KINDS }, activate: 'bool', deactivate: 'bool', status: { enum: STATUSES } };
+const MESSAGE: FieldTable = { label: 'str', kind: { enum: MESSAGE_KINDS }, activate: 'bool', deactivate: 'bool', status: { enum: STATUSES }, labelAt: 'num' };
 const MESSAGE_3: FieldTable = { ...MESSAGE, body: 'str' };
 const NOTE: FieldTable = { note: 'str', over: 'strs', side: { enum: NOTE_SIDES } };
 const DIVIDER: FieldTable = { divider: 'str' };
@@ -34,7 +34,7 @@ function readParticipant(doc: DocParser, line: SourceLine, kw: string): void {
   if (kw !== 'participant') p.kind = kw;
   doc.mark(path, line);
   doc.mark([...path, 'id'], line, line.tokens[1]);
-  readDeclTail(doc, line, 2, p, path, 'label', doc.hasFour ? PARTICIPANT_4 : PARTICIPANT, dslTexts().what.participant);
+  readDeclTail(doc, line, 2, p, path, 'label', doc.dress(doc.hasFour ? PARTICIPANT_4 : PARTICIPANT, 'piece'), dslTexts().what.participant);
   participants.push(p);
 }
 
@@ -67,7 +67,7 @@ function readNote(doc: DocParser, line: SourceLine, obj: JsonObject, path: Path)
   const text = colon < tail.end ? doc.text(line, colon + 1, tail.end) : undefined;
   if (text === undefined) doc.error(line, dslTexts().sequence.missingNoteText, t[tail.end - 1]);
   obj.note = text ?? '';
-  doc.applyAttrs(line, tail.attrs, NOTE, obj, path, dslTexts().what.note);
+  doc.applyAttrs(line, tail.attrs, doc.dress(NOTE, 'piece'), obj, path, dslTexts().what.note);
 }
 
 function readMessage(doc: DocParser, line: SourceLine, steps: JsonValue[], stepPath: Path): void {
@@ -85,7 +85,7 @@ function readMessage(doc: DocParser, line: SourceLine, steps: JsonValue[], stepP
   doc.mark(stepPath, line);
   doc.mark([...stepPath, 'from'], line, t[0]);
   doc.mark([...stepPath, 'to'], line, t[2]);
-  readLinkTail(doc, line, 3, msg, stepPath, doc.hasData ? MESSAGE_3 : MESSAGE, dslTexts().what.message);
+  readLinkTail(doc, line, 3, msg, stepPath, doc.dress(doc.hasData ? MESSAGE_3 : MESSAGE, 'link'), dslTexts().what.message);
   steps.push(msg);
 }
 
@@ -104,7 +104,7 @@ function readSimple(doc: DocParser, line: SourceLine, steps: JsonValue[], path: 
   } else if (w === 'divider') {
     const div: JsonObject = {};
     doc.mark(stepPath, line);
-    readDeclTail(doc, line, 1, div, stepPath, 'divider', DIVIDER, dslTexts().what.divider);
+    readDeclTail(doc, line, 1, div, stepPath, 'divider', doc.dress(DIVIDER, 'piece'), dslTexts().what.divider);
     if (div.divider === undefined) {
       doc.error(line, dslTexts().sequence.missingDividerText, t[0]);
       div.divider = '';
@@ -150,7 +150,7 @@ function readBlock(doc: DocParser, lines: SourceLine[], i: number, steps: JsonVa
   const blockPath: Path = [...path, steps.length];
   const block: JsonObject = { block: line.tokens[0]?.value ?? '', steps: [] };
   doc.mark(blockPath, line);
-  readDeclTail(doc, line, 1, block, blockPath, 'label', BLOCK, dslTexts().what.block);
+  readDeclTail(doc, line, 1, block, blockPath, 'label', doc.dress(BLOCK, 'zone'), dslTexts().what.block);
   steps.push(block);
   let section = list(block, 'steps');
   let sectionPath: Path = [...blockPath, 'steps'];
@@ -175,7 +175,7 @@ function readBlock(doc: DocParser, lines: SourceLine[], i: number, steps: JsonVa
       const elsePath: Path = [...blockPath, 'else', elses.length];
       const branch: JsonObject = { steps: [] };
       doc.mark(elsePath, next);
-      readDeclTail(doc, next, 1, branch, elsePath, 'label', ELSE, dslTexts().what.elseBranch);
+      readDeclTail(doc, next, 1, branch, elsePath, 'label', doc.dress(ELSE, 'zone'), dslTexts().what.elseBranch);
       elses.push(branch);
       section = list(branch, 'steps');
       sectionPath = [...elsePath, 'steps'];
@@ -213,11 +213,11 @@ function writeStep(w: DocWriter, raw: unknown, depth: number): void {
   if (!isObject(raw)) return;
   if ('block' in raw) {
     const known = includes(BLOCK_KINDS, raw.block);
-    w.line(depth, declLine([known ? String(raw.block) : 'opt'], raw.label, raw, BLOCK, { labelKey: 'label', skip: known ? ['block'] : [], structural: ['steps', 'else'] }));
+    w.line(depth, declLine([known ? String(raw.block) : 'opt'], raw.label, raw, w.dress(BLOCK, 'zone'), { labelKey: 'label', skip: known ? ['block'] : [], structural: ['steps', 'else'] }));
     for (const s of asArray(raw.steps)) writeStep(w, s, depth + 1);
     for (const e of asArray(raw.else)) {
       const branch = asRecord(e);
-      w.line(depth, declLine(['else'], branch.label, branch, ELSE, { labelKey: 'label', structural: ['steps'] }));
+      w.line(depth, declLine(['else'], branch.label, branch, w.dress(ELSE, 'zone'), { labelKey: 'label', structural: ['steps'] }));
       for (const s of asArray(branch.steps)) writeStep(w, s, depth + 1);
     }
     w.line(depth, 'end');
@@ -228,15 +228,15 @@ function writeStep(w: DocWriter, raw: unknown, depth: number): void {
     const sidePart = side === undefined ? undefined : side === 'over' ? 'over' : `${side} of`;
     const text = typeof raw.note === 'string' ? `: ${formatText(raw.note)}` : undefined;
     const skip = [...(side ? ['side'] : []), ...(ids ? ['over'] : []), ...(text ? ['note'] : [])];
-    w.line(depth, join('note', sidePart, idText, text, writeAttrs(raw, NOTE, { skip })));
+    w.line(depth, join('note', sidePart, idText, text, writeAttrs(raw, w.dress(NOTE, 'piece'), { skip })));
   } else if ('divider' in raw) {
     const text = typeof raw.divider === 'string' ? formatText(raw.divider) : undefined;
-    w.line(depth, join('divider', text, writeAttrs(raw, DIVIDER, { skip: text ? ['divider'] : [] })));
+    w.line(depth, join('divider', text, writeAttrs(raw, w.dress(DIVIDER, 'piece'), { skip: text ? ['divider'] : [] })));
   } else {
     const arrow = raw.kind === undefined ? '->' : typeof raw.kind === 'string' && Object.hasOwn(KIND_ARROW, raw.kind) ? KIND_ARROW[raw.kind] : undefined;
     const label = typeof raw.label === 'string' ? `: ${formatText(raw.label)}` : undefined;
     const skip = ['from', 'to', ...(arrow && raw.kind !== undefined ? ['kind'] : []), ...(label ? ['label'] : [])];
-    w.line(depth, join(formatWord(String(raw.from)), arrow ?? '->', formatWord(String(raw.to)), label, writeAttrs(raw, w.hasData ? MESSAGE_3 : MESSAGE, { skip })));
+    w.line(depth, join(formatWord(String(raw.from)), arrow ?? '->', formatWord(String(raw.to)), label, writeAttrs(raw, w.dress(w.hasData ? MESSAGE_3 : MESSAGE, 'link'), { skip })));
   }
 }
 
@@ -252,7 +252,7 @@ export const sequence: Family = {
     for (const raw of asArray(w.data.participants)) {
       const p = asRecord(raw);
       const kw = includes(PARTICIPANT_KINDS, p.kind) && p.kind !== 'participant' ? p.kind : 'participant';
-      w.line(0, declLine([kw, formatWord(String(p.id))], p.label, p, w.hasFour ? PARTICIPANT_4 : PARTICIPANT, { labelKey: 'label', skip: kw === 'participant' ? ['id'] : ['id', 'kind'] }));
+      w.line(0, declLine([kw, formatWord(String(p.id))], p.label, p, w.dress(w.hasFour ? PARTICIPANT_4 : PARTICIPANT, 'piece'), { labelKey: 'label', skip: kw === 'participant' ? ['id'] : ['id', 'kind'] }));
     }
     w.blank();
     for (const s of asArray(w.data.steps)) writeStep(w, s, 0);

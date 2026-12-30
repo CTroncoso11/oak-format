@@ -27,10 +27,13 @@ svg .ch-axis { stroke: var(--steel); stroke-width: 1.3; }
 svg .ch-tick { font-size: 10px; fill: var(--muted); }
 svg .ch-cat { font-size: 11px; fill: var(--ink); }
 svg .ch-unit { font-size: 9.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; fill: var(--muted); }
-svg .ch-val { font-size: 9.5px; font-weight: 700; fill: var(--blue); }
+svg .ch-val { font-size: 9.5px; font-weight: 700; fill: var(--blue-text); }
 svg .ch-val-halo { paint-order: stroke; stroke: #FFFFFF; stroke-width: 3px; stroke-linejoin: round; }
 svg .ch-val-in { fill: #FFFFFF; }
 svg .ch-val-dark { fill: var(--ink); }
+/* On the middle of a heat map the same text reads in both themes; the print one is dark sooner. */
+svg .ch-on-heat { fill: #15120F; }
+.oak-theme-print .ch-on-gray { fill: #FFFFFF; }
 svg .ch-val-total { fill: var(--navy); }
 svg .ch-total { font-size: 22px; font-weight: 900; fill: var(--navy); }
 svg .ch-caption { font-size: 9.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; fill: var(--muted); }

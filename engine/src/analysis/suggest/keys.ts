@@ -76,7 +76,7 @@ function isOffered(key: string, kind: FieldKind | undefined, line: Line, written
   return !ALONE.some((group) => group.includes(key) && group.some((other) => used.has(other)));
 }
 
-const LISTS = ['show', 'steps', 'fromColumns', 'toColumns', 'sides'];
+const LISTS = ['show', 'steps', 'fromColumns', 'toColumns', 'sides', 'series'];
 const keyPicture = (key: string, kind: FieldKind | undefined): Option['picture'] => glyph(kind === 'ms' ? 'time' : key === 'motion' ? 'motion' : key === 'table' || key === DATA_WORD ? 'table' : 'key');
 
 function keyOption(key: string, kind: FieldKind | undefined, line: Line, facts: Facts): Option | undefined {

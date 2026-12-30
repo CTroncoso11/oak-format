@@ -129,7 +129,10 @@ function cornerOptions(direction: Direction, { right, up, bare }: CornerRoom, lo
 
 const roomOfLeaf = (item: LayoutLeaf): Size => (item.turn ? footprint({ x: 0, y: 0, width: Math.round(item.width), height: Math.round(item.height) }, item.turn) : item);
 
-function toElk(item: LayoutItem, spacing: LayoutOptions): ElkNode {
+/** As wide as the title of the group. ELK turns a drawing that goes down, but not the least size of its groups. */
+const atLeast = (width: number, direction: Direction): string => (direction === 'down' ? `(0, ${Math.ceil(width)})` : `(${Math.ceil(width)}, 0)`);
+
+function toElk(item: LayoutItem, spacing: LayoutOptions, direction: Direction): ElkNode {
   if (item.kind === 'leaf') {
     const { width, height } = roomOfLeaf(item);
     return { id: item.id, width, height };
@@ -139,8 +142,9 @@ function toElk(item: LayoutItem, spacing: LayoutOptions): ElkNode {
     layoutOptions: {
       ...spacing,
       'elk.padding': `[top=${item.padTop},left=${GROUP_PAD},bottom=${GROUP_PAD + (item.padBottom ?? 0)},right=${GROUP_PAD}]`,
+      ...(item.minWidth === undefined ? {} : { 'elk.nodeSize.constraints': 'MINIMUM_SIZE', 'elk.nodeSize.minimum': atLeast(item.minWidth, direction) }),
     },
-    children: item.children.map((child) => toElk(child, spacing)),
+    children: item.children.map((child) => toElk(child, spacing, direction)),
   };
 }
 
@@ -344,7 +348,7 @@ async function runElk(items: LayoutItem[], edges: LayoutEdgeIn[], direction: Dir
   });
   const layoutOptions = { ...rootOptions(direction, hasGroups ? undefined : aspect), ...spacing(LAYER_GAP, NODE_GAP), ...bigGraphOptions(leaves) };
   const inGroups = spacing(GROUP_GAP, GROUP_GAP);
-  const graph: ElkNode = { id: ROOT_ID, layoutOptions, children: items.map((item) => toElk(item, inGroups)), edges: elkEdges };
+  const graph: ElkNode = { id: ROOT_ID, layoutOptions, children: items.map((item) => toElk(item, inGroups, direction)), edges: elkEdges };
   const warned = (layout: Layout): Layout => (fast ? { ...layout, warnings: [serverTexts().render.fastLayout(leaves)] } : layout);
   const key = JSON.stringify(graph);
   const cached = layoutCache.get(key);

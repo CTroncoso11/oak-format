@@ -74,8 +74,10 @@ export function applyScene(svg: string, scene: Scene, { icons, palette, prefix =
     const piece = burst.piece === undefined ? undefined : byIndex.get(burst.piece);
     if (!piece) continue;
     const group = piece.ref.in === 'edge' || piece.role === 'arrow' ? undefined : parts.box(piece.ref.in, piece.ref.id);
-    if (group && burst.shine) addShine(sheet, piece, group, burst, scene.totalMs);
-    addRipples(sheet, drawing, piece, group, burst, scene.totalMs);
+    // A shine and the rings go with the figures of the box, inside the layer of its look.
+    const inside = group && piece.base ? { ...burst, box: piece.base } : burst;
+    if (group && burst.shine) addShine(sheet, piece, group, inside, scene.totalMs);
+    addRipples(sheet, drawing, piece, group, inside, scene.totalMs);
   }
   if (scene.camera) addCamera(sheet, drawing, firstDrawn(drawing), scene.camera, scene.totalMs);
   const { tones } = sheet;

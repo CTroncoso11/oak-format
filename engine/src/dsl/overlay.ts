@@ -126,7 +126,7 @@ function readShape(doc: DocParser, line: SourceLine): void {
   doc.mark([...path, 'kind'], line, kindTok);
   const rest = textFirst(kindTok.value === 'arrow' ? readEnd(doc, line, shape, path) : line, 3);
   if (kindTok.value === CHART) readChartShape(doc, rest, shape, path, SHAPE_3);
-  else readDeclTail(doc, rest, 3, shape, path, 'text', doc.hasData ? SHAPE_3 : SHAPE, dslTexts().what.shape, 'fields');
+  else readDeclTail(doc, rest, 3, shape, path, 'text', doc.dress(doc.hasData ? SHAPE_3 : SHAPE, 'shape'), dslTexts().what.shape, 'fields');
   if (doc.hasData) readShown(doc, shape, path);
   shapes.push(shape);
   for (const child of line.children) {
@@ -198,13 +198,14 @@ function placed(o: Record<string, unknown>): { pos: string; skip: string[] } {
   return { pos: `@ ${o.x},${o.y}${end}`, skip: end ? ['x', 'y', 'x2', 'y2'] : ['x', 'y'] };
 }
 
-function shapeLine(s: Record<string, unknown>, hasData: boolean): string {
+function shapeLine(w: DocWriter, s: Record<string, unknown>): string {
+  const { hasData } = w;
   const { pos, skip } = placed(s);
   const isChart = s.kind === CHART;
   const { tableRows, ...rest } = s;
   const written = hasData && tableRows !== undefined ? { ...rest, rows: tableRows } : s;
   const opts = { labelKey: 'text', skip: ['id', 'kind', ...skip, ...(isChart ? [CHART, 'data'] : [])], ...(isChart ? { first: chartItems(s) } : {}) };
-  return declLine(['shape', formatWord(String(s.id)), String(s.kind)], s.text, written, hasData ? SHAPE_3 : SHAPE, opts, pos);
+  return declLine(['shape', formatWord(String(s.id)), String(s.kind)], s.text, written, w.dress(hasData ? SHAPE_3 : SHAPE, 'shape'), opts, pos);
 }
 
 function writeComment(w: DocWriter, c: Record<string, unknown>): void {
@@ -219,7 +220,7 @@ export function writeOverlay(w: DocWriter): void {
   const keys = overlayKeys(w.data, w.format);
   if (keys.includes('shapes') && Array.isArray(w.data.shapes)) {
     w.blank();
-    for (const s of w.data.shapes) if (isObject(s)) w.line(0, shapeLine(s, w.hasData));
+    for (const s of w.data.shapes) if (isObject(s)) w.line(0, shapeLine(w, s));
   }
   if (keys.includes('comments') && Array.isArray(w.data.comments)) {
     w.blank();

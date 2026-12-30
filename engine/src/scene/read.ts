@@ -4,14 +4,18 @@ import type { Json } from '../model/model.js';
 import { motionGraph } from '../motion/graph.js';
 import { classList, tags, type Tag } from '../motion/markup.js';
 import type { MotionBox } from '../motion/types.js';
+import { MARK_COLORS, isBodyFigure } from '../render/dress.js';
 import { effectsOf } from '../render/effects.js';
 import { shapeTone } from '../render/nodes/shape.js';
 import { paintHex } from '../render/paint.js';
+import { placedBox } from '../render/place.js';
 import { dashArray } from '../render/shape-geometry.js';
 import { EdgeLineSchema, EdgeWeightSchema } from '../specs/style.js';
 import { withTexts } from './content/texts.js';
 import { linePoints } from './line.js';
+import { PlaceNames, isPlace, ownerOf } from './places.js';
 import { shadowValues } from './shadows.js';
+import { themeLook } from './theme-look.js';
 import type { SceneInput, ScenePiece, ScenePoint, SceneSource, SceneValues, SourcePiece } from './types.js';
 import { BANDS, MESSAGE } from './parts.js';
 import { ARROW_WIDTH, BODY_LOOKS, BODY_WIDTH, LINE_LOOKS, drawnText, usualLook, usualText, widthOf, type UsualLook } from './usual-look.js';
@@ -25,6 +29,10 @@ interface Drawn {
   /** Corners of a body that is a rectangle. */
   radius?: number;
   title?: string;
+  /** The colour of its series or its branch. */
+  tint?: string;
+  /** The body of a piece without a table of looks was found. */
+  isMarked?: true;
   /** The base line of its lowest text. */
   lowest?: number;
   band?: true;
@@ -42,6 +50,29 @@ const OWN_FILL = /(?:^|;)\s*fill:\s*(#[\da-f]{6}|var\(--ink\))/i;
 
 const has = (classes: readonly string[], some: readonly string[]): boolean => some.some((name) => classes.includes(name));
 
+/** The body of a piece of a type without boxes, whose look only the theme knows. */
+function readMark(drawn: Drawn, tag: Tag, classes: readonly string[]): void {
+  const group = classList(drawn.attrs);
+  const series = [...classes, ...group].find((name) => MARK_COLORS.test(name)) ?? classes.find((name) => /^mm-c\d+$/.test(name)) ?? group.find((name) => /^mm-c\d+$/.test(name));
+  if (series !== undefined) drawn.tint ??= themeLook([series]).color;
+  if (drawn.isMarked || !isBodyFigure(tag.name, classes) || tag.attrs.get('fill') === 'transparent') return;
+  drawn.isMarked = true;
+  if (tag.name === 'rect') drawn.radius ??= Number(tag.attrs.get('rx') ?? 0);
+  const { fill = tag.attrs.get('fill'), stroke, weight } = themeLook(classes, group);
+  const seen = (paint: string): string => (paint === 'currentColor' ? (drawn.tint ?? paint) : paint);
+  drawn.look = { ...(fill === undefined ? {} : { fill: seen(fill) }), stroke: stroke === undefined ? 'none' : seen(stroke), ...(weight === undefined ? {} : { weight }) };
+  // The line of a series has no background: what is painted of it is its colour.
+  if (drawn.tint !== undefined && !group.some((name) => name.startsWith('mm-'))) drawn.look.fill = drawn.tint;
+}
+
+/** A variable that only its group has is not known where the filters are. */
+const isKnownThere = (color: string): boolean => !color.startsWith('var(--gc');
+
+function lightOf({ stroke, fill }: SceneValues, { tint }: Drawn): Pick<ScenePiece, 'light'> {
+  const seen = tint ?? (stroke === 'none' ? fill : undefined);
+  return typeof seen === 'string' && isKnownThere(seen) && seen !== 'none' ? { light: seen } : {};
+}
+
 function readBody(drawn: Drawn, tag: Tag, classes: readonly string[]): void {
   const marked = IS_BODY.test(tag.raw);
   if ((marked || classes.includes('sm-comp')) && tag.name === 'rect') drawn.radius ??= Number(tag.attrs.get('rx') ?? 0);
@@ -49,7 +80,10 @@ function readBody(drawn: Drawn, tag: Tag, classes: readonly string[]): void {
   // The faces of a box in 3D are not its body.
   const isFace = tag.name === 'path' && classes.length === 1 && classes[0] === 'n-soft';
   const found = has(classes, NOT_BODY) || isFace ? undefined : usualLook(BODY_LOOKS, classes);
-  if (!found) return;
+  if (!found) {
+    if (drawn.attrs.has('data-path')) readMark(drawn, tag, classes);
+    return;
+  }
   const { fill, stroke, weight, line } = found;
   if (fill !== undefined) drawn.look.fill ??= fill;
   if (stroke === undefined || drawn.look.stroke !== undefined) return;
@@ -86,11 +120,19 @@ function readTitle(drawn: Drawn, tag: Tag, classes: readonly string[]): void {
 
 interface Drawing {
   byId: Map<string, Drawn>;
+  places: PlaceNames;
   edges: Map<number, Drawn>;
+}
+
+/** A bar of a series is a part of it, and not a piece. */
+function isPartOf({ attrs }: Tag, stack: readonly { drawn?: Drawn }[]): boolean {
+  const owner = ownerOf(attrs.get('data-path'));
+  return owner !== undefined && stack.some(({ drawn }) => drawn?.attrs.get('data-path') === owner);
 }
 
 function readDrawing(svg: string): Drawing {
   const byId = new Map<string, Drawn>();
+  const places = new PlaceNames();
   const edges = new Map<number, Drawn>();
   const stack: { name: string; legend: boolean; drawn?: Drawn; read: (drawn: Drawn, tag: Tag, classes: readonly string[]) => void }[] = [];
   for (const tag of tags(svg)) {
@@ -104,12 +146,14 @@ function readDrawing(svg: string): Drawing {
     const legend = (owner?.legend ?? false) || classes.includes('legend');
     let frame = { name: tag.name, legend, read: owner?.read ?? readBody, ...(owner?.drawn ? { drawn: owner.drawn } : {}) };
     const isEdge = tag.name === 'g' && (classes.includes('oak-edge') || classes.includes(MESSAGE));
-    if (!legend && tag.name === 'g' && (isEdge || has(classes, PIECE_CLASSES))) {
+    if (!legend && tag.name === 'g' && (isEdge || (has(classes, PIECE_CLASSES) && !isPartOf(tag, stack)))) {
       const drawn: Drawn = { attrs: tag.attrs, look: {} };
       const id = tag.attrs.get('data-id');
       const index = Number(tag.attrs.get('data-index'));
       if (isEdge && !edges.has(index)) edges.set(index, drawn);
       if (!isEdge && id !== undefined && !byId.has(id)) byId.set(id, drawn);
+      const place = isEdge ? undefined : places.next(tag.attrs.get('data-path'));
+      if (place !== undefined) byId.set(place, drawn);
       frame = { name: tag.name, legend, drawn, read: isEdge ? readLine : classes.includes('oak-shape') ? readShape : readBody };
     } else if (owner?.drawn) {
       owner.read(owner.drawn, tag, classes);
@@ -117,7 +161,7 @@ function readDrawing(svg: string): Drawing {
     }
     if (!tag.selfClose) stack.push(frame);
   }
-  return { byId, edges };
+  return { byId, places, edges };
 }
 
 function boxOf(attrs: ReadonlyMap<string, string>): MotionBox {
@@ -169,18 +213,25 @@ function restOf({ role, look }: SourcePiece, drawn: Drawn | undefined): SceneVal
 
 /** The pieces of a scene with the place they have in their drawing. */
 export function readScene(svg: string, source: SceneSource, preset?: MotionPreset): SceneInput {
-  const { byId, edges } = readDrawing(svg);
+  const { byId, places, edges } = readDrawing(svg);
   const graph = motionGraph(svg);
-  const pieces = source.pieces.map((piece, index): ScenePiece => {
+  // What only its place in the file names can be drawn in several groups, or in none.
+  const named = source.pieces.flatMap((piece) => (piece.ref.in === 'node' && isPlace(piece.ref.id) ? places.of(piece.ref.id).map((id, i, [first]) => ({ piece: { ...piece, ref: { in: 'node' as const, id } }, ...(i > 0 && first !== undefined ? { whole: first } : {}) })) : [{ piece }]));
+  const pieces = named.map(({ piece, whole }: { piece: SourcePiece; whole?: string }, index): ScenePiece => {
+    // The dots of a line grow around the middle of all of it, and so they stay on it.
+    const around = whole === undefined ? undefined : byId.get(whole);
     const drawn = piece.ref.in === 'edge' ? edges.get(piece.ref.index) : byId.get(piece.ref.id);
+    const rest = restOf(piece, drawn);
     const line = drawn && (piece.ref.in === 'edge' || piece.role === 'arrow') ? lineOf(piece, drawn) : [];
     return {
       ...piece,
       index,
-      box: drawn ? boxOf(drawn.attrs) : NO_BOX,
-      rest: restOf(piece, drawn),
+      box: drawn ? placedBox(piece.placed, boxOf((around ?? drawn).attrs)) : NO_BOX,
+      ...(drawn && (piece.placed || around) ? { base: boxOf(drawn.attrs) } : {}),
+      rest,
       ...(drawn && piece.ref.in !== 'edge' ? lowTextOf(boxOf(drawn.attrs), drawn) : {}),
       ...(line.length > 1 ? { line } : {}),
+      ...(drawn?.isMarked ? lightOf(rest, drawn) : {}),
       ...(drawn?.look.flat ? { flat: true } : {}),
       ...(drawn?.band ? { band: true } : {}),
       ...(piece.role === 'node' && drawn && !classList(drawn.attrs).includes('oak-node') ? { fixedInk: true } : {}),

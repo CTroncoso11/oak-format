@@ -19,7 +19,7 @@ svg .gg-pill { fill: currentColor; filter: url(#oak-shadow); }
 svg .gg-pill-t { font-size: 10px; font-weight: 700; fill: #FFFFFF; letter-spacing: .02em; }
 svg .gg-tag { fill: var(--lime); }
 svg .gg-tag-hole { fill: #FFFFFF; }
-svg .gg-tag-t { font-size: 8.5px; font-weight: 700; fill: var(--navy); }
+svg .gg-tag-t { font-size: 8.5px; font-weight: 700; fill: #1E1A16; }
 svg .gg-msg { font-size: 9.5px; fill: var(--ink); paint-order: stroke; stroke: #FFFFFF; stroke-width: 3px; stroke-linejoin: round; }
 svg .gg-msg-v { font-size: 10.5px; fill: var(--ink); }
 svg .gg-id { font-family: var(--mono); font-size: 8.5px; fill: var(--muted); paint-order: stroke; stroke: #FFFFFF; stroke-width: 3px; stroke-linejoin: round; }

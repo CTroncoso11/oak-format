@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Base, IconSchema, Id, StatusSchema, TECH, TechKeySchema } from './common.js';
+import { Base, IconSchema, Id, LabelAtSchema, StatusSchema, TECH, TechKeySchema } from './common.js';
 import { MessageDataShape } from './data.js';
 import { AsShape, TransitionsShape } from './four.js';
 
@@ -38,6 +38,8 @@ export interface SeqMessage {
   activate?: boolean;
   deactivate?: boolean;
   status?: z.infer<typeof StatusSchema>;
+  /** Where its label goes along the line, from its start (0) to its end (1); in the middle without it. */
+  labelAt?: number;
   /** What it carries: the name of a body of the file. */
   body?: string;
 }
@@ -68,6 +70,7 @@ const MessageSchema = z.object({
   activate: z.boolean().optional(),
   deactivate: z.boolean().optional(),
   status: StatusSchema.optional(),
+  labelAt: LabelAtSchema.optional(),
   ...MessageDataShape,
 });
 const NoteSchema = z.object({ note: z.string(), over: z.array(Id).min(1).max(2), side: z.enum(['over', 'left', 'right']).default('over') });

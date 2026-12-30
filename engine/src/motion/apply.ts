@@ -23,6 +23,9 @@ export interface MotionOptions {
 
 const EDGE_GROUP = /<g\b[^>]*\sclass="(?:[^"]*\s)?oak-edge(?:\s[^"]*)?"[^>]*>[\s\S]*?<\/g>/g;
 const LEADING = /^\s*(?:<metadata\b[\s\S]*?<\/metadata>|<style\b[\s\S]*?<\/style>|<defs\b[\s\S]*?<\/defs>|<defs\b[^>]*\/>|<rect\b[^>]*\sclass="oak-bg"[^>]*\/>)/;
+/** The background of a `style page`, whose pattern is a group inside it. It stays still, and it is under the texts of the steps too. */
+const PAGE_BACK = /^\s*<g class="oak-page-back"[^>]*>(?:<g\b[^>]*>(?:(?!<\/?g\b)[^])*<\/g>|(?!<\/?g\b)[^])*<\/g>/;
+const leadingOf = (svg: string): RegExpExecArray | null => LEADING.exec(svg) ?? PAGE_BACK.exec(svg);
 const DASHED_KIND = new Set(['e-ret', 'e-prop', 'cls-dash', 'er-nonid']);
 
 export const presetOf = (opts: MotionOptions): MotionPreset | undefined => opts.preset ?? presetIn(opts.spec);
@@ -102,7 +105,7 @@ function wrapCamera(svg: string): string {
   if (!at || svg.includes('class="oak-cam"')) return svg;
   let head = '';
   let rest = svg.slice(at.body, at.close);
-  for (let m = LEADING.exec(rest); m; m = LEADING.exec(rest)) {
+  for (let m = leadingOf(rest); m; m = leadingOf(rest)) {
     head += m[0];
     rest = rest.slice(m[0].length);
   }

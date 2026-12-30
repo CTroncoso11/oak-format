@@ -4,7 +4,7 @@ import { LOOK_NAME, isHexColor, isPaletteName } from '../../specs/color.js';
 import type { StyleSelector } from '../../specs/look.js';
 import { STYLE_LEVELS_MAX } from '../four/limits.js';
 import { wrongChains } from './chains.js';
-import { boxMotionProblem, isLookKey, isOwnMotion, isPackageRef, selectorKeys, takesLook, valueProblem } from './table.js';
+import { boxMotionProblem, isLookKey, isNewLookKey, isOwnMotion, isPackageRef, selectorKeys, takesLook, valueProblem } from './table.js';
 
 /* The rules of the format, the colours and the styles of a file. Without Zod: the text is also read in pages that do not carry it. The schemas of specs/look.ts use these same rules. */
 
@@ -13,8 +13,10 @@ export const FORMAT_STYLES = 2;
 export const FORMAT_DATA = 3;
 /** The first format with values, templates, transitions, effects and packages. */
 export const FORMAT_FOUR = 4;
+/** The first format that dresses every piece of every type, the zones and the page. */
+export const FORMAT_FIVE = 5;
 /** The highest format this program reads. */
-export const FORMAT_MAX = 4;
+export const FORMAT_MAX = 5;
 /** Most colours, most styles, most animations and most packets in a file. */
 export const LOOK_LIMIT = 100;
 
@@ -28,7 +30,12 @@ export const problem = (path: LookProblem['path'], message: string | undefined):
 
 export { isHexColor };
 export const isLookName = (v: string): boolean => LOOK_NAME.test(v);
-export const isStyleSelector = (v: string): v is StyleSelector => v === 'node' || v === 'edge' || v === 'shape' || (v.startsWith('.') && isLookName(v.slice(1)));
+/** The selectors that came with `format 5`. */
+export const isNewSelector = (v: string): v is 'zone' | 'page' => v === 'zone' || v === 'page';
+export const isStyleSelector = (v: string): v is StyleSelector => v === 'node' || v === 'edge' || v === 'shape' || isNewSelector(v) || (v.startsWith('.') && isLookName(v.slice(1)));
+
+/** The format that a style needs for its selector, or for one of its properties. */
+export const styleFormat = (selector: string, key?: string): number | undefined => (isNewSelector(selector) || (key !== undefined && isNewLookKey(key)) ? FORMAT_FIVE : undefined);
 
 export function formatProblem(format: unknown): string | undefined {
   if (typeof format !== 'number' || !Number.isSafeInteger(format) || format < FORMAT_STYLES) return lookTexts().formatNumber;
@@ -47,7 +54,7 @@ function propertyProblem(selector: StyleSelector, key: string, value: unknown): 
   const wrong = valueProblem(key, value);
   if (wrong === undefined && key === 'motion' && selector === 'node' && !isPackageRef(value)) return boxMotionProblem(value);
   if (wrong !== undefined || key !== 'fill') return wrong;
-  if (selector === 'node' && !takesLook('node', key, value)) return lookTexts().paint;
+  if ((selector === 'node' || isNewSelector(selector)) && !takesLook('node', key, value)) return lookTexts().paint;
   return selector === 'shape' && !takesLook('shape', key, value) ? lookTexts().shapeFill : undefined;
 }
 
@@ -112,10 +119,13 @@ const FOUR_SHAPES: Readonly<Record<string, RegExp>> = {
   run: /^[a-z][a-z\d-]*(?:\.[a-z][a-z\d-]*)?\s+on\s+\S+/i,
 };
 
+const FIVE_SHAPES: Readonly<Record<string, RegExp>> = { style: /^(?:zone|page)\s*\[/i };
+
 /** The format that a line without it was meant for: it has the exact shape of a definition, but it is read as a box. */
 export function meantFormat(word: string, rest: string): number | undefined {
   const isIn = (shapes: typeof DEFINITION_SHAPES): boolean => Object.hasOwn(shapes, word) && (shapes[word]?.test(rest.trim()) ?? false);
   if (isIn(DEFINITION_SHAPES)) return FORMAT_STYLES;
   if (isIn(DATA_SHAPES)) return FORMAT_DATA;
-  return isIn(FOUR_SHAPES) ? FORMAT_FOUR : undefined;
+  if (isIn(FOUR_SHAPES)) return FORMAT_FOUR;
+  return isIn(FIVE_SHAPES) ? FORMAT_FIVE : undefined;
 }

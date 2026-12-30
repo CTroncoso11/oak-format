@@ -5,7 +5,8 @@ import { FREE_SHAPE_KINDS } from '../model/kinds.js';
 import { effectsRoom } from './effects.js';
 import { roundedPathData, type Box, type Point } from './geometry.js';
 import { renderDiagram } from './index.js';
-import { routeFromContext, type RouteContext } from './route.js';
+import { routeDrawing } from './corner-loops.js';
+import type { RouteContext } from './route.js';
 import { bodyGap, boxesOf, contains, overlappingPairs, routeMeta, svgFrame } from './test-helpers.js';
 import { footprints, touchesBody } from './turn.js';
 
@@ -106,7 +107,7 @@ describe.each(FAMILIES)('%s with turned nodes', (family) => {
     const auto = await draw(specOf(45));
     const positions = Object.fromEntries([...boxesOf(auto.svg, 'oak-node')].map(([id, b]) => [id, { x: b.x, y: b.y }]));
     const { svg } = await draw({ ...specOf(45), positions } as DiagramSpecInput);
-    const laid = routeFromContext(contextOf(svg));
+    const laid = routeDrawing(contextOf(svg), family === 'lanes' ? 'flow' : family, false);
     const roomyLoops = family === 'er' || family === 'class';
     for (const line of linesOf(svg)) {
       if (roomyLoops && line.from === line.to) continue;

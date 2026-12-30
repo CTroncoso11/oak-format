@@ -70,7 +70,7 @@ function readErRelation(doc: DocParser, line: SourceLine): void {
   doc.mark(path, line);
   doc.mark([...path, 'from'], line, t[0]);
   doc.mark([...path, 'to'], line, t[2]);
-  readLinkTail(doc, line, 3, rel, path, ER_RELATION, dslTexts().what.relation);
+  readLinkTail(doc, line, 3, rel, path, doc.dress(ER_RELATION, 'relation'), dslTexts().what.relation);
   relations.push(rel);
 }
 
@@ -85,7 +85,7 @@ function readEntity(doc: DocParser, line: SourceLine): void {
   const entity: JsonObject = { id };
   doc.mark(path, line);
   doc.mark([...path, 'id'], line, line.tokens[1]);
-  readDeclTail(doc, line, 2, entity, path, 'label', doc.hasFour ? ENTITY_4 : ENTITY, dslTexts().what.entity, true);
+  readDeclTail(doc, line, 2, entity, path, 'label', doc.dress(doc.hasFour ? ENTITY_4 : ENTITY, 'node'), dslTexts().what.entity, true);
   entities.push(entity);
   for (const col of flatten(line.children)) {
     doc.consume(col);
@@ -130,7 +130,7 @@ export const er: Family = {
     for (const raw of asArray(w.data.entities)) {
       const e = asRecord(raw);
       const areNamed = asArray(e.columns).every((column) => typeof asRecord(column).name === 'string');
-      w.line(0, declLine(['entity', formatWord(String(e.id))], e.label, e, w.hasFour ? ENTITY_4 : ENTITY, { labelKey: 'label', skip: ['id'], structural: areNamed ? ['columns'] : [] }, w.pos(e.id)));
+      w.line(0, declLine(['entity', formatWord(String(e.id))], e.label, e, w.dress(w.hasFour ? ENTITY_4 : ENTITY, 'node'), { labelKey: 'label', skip: ['id'], structural: areNamed ? ['columns'] : [] }, w.pos(e.id)));
       for (const c of areNamed ? asArray(e.columns) : []) {
         const col = asRecord(c);
         const type = typeof col.type === 'string' ? formatText(col.type) : undefined;
@@ -139,7 +139,7 @@ export const er: Family = {
     }
     const rels = asArray(w.data.relations);
     if (rels.length > 0) w.blank();
-    writeLinks(w, rels.map((raw) => writtenRelation(asRecord(raw))), ER_RELATION);
+    writeLinks(w, rels.map((raw) => writtenRelation(asRecord(raw))), w.dress(ER_RELATION, 'relation'));
   },
 };
 
@@ -204,7 +204,7 @@ function readClassRelation(doc: DocParser, line: SourceLine): void {
   if (written !== arrow) ends.reverse();
   doc.mark([...path, 'from'], line, ends[0]);
   doc.mark([...path, 'to'], line, ends[1]);
-  readLinkTail(doc, line, hasToCard ? k + 3 : k + 2, rel, path, CLASS_RELATION, dslTexts().what.relation);
+  readLinkTail(doc, line, hasToCard ? k + 3 : k + 2, rel, path, doc.dress(CLASS_RELATION, 'relation'), dslTexts().what.relation);
   relations.push(rel);
 }
 
@@ -233,7 +233,7 @@ function readClass(doc: DocParser, line: SourceLine, ns: JsonObject | undefined)
   const cls: JsonObject = { id };
   doc.mark(path, line);
   doc.mark([...path, 'id'], line, line.tokens[1]);
-  readDeclTail(doc, line, 2, cls, path, 'label', doc.hasFour ? CLASS_4 : CLASS, dslTexts().what.class, true);
+  readDeclTail(doc, line, 2, cls, path, 'label', doc.dress(doc.hasFour ? CLASS_4 : CLASS, 'node'), dslTexts().what.class, true);
   classes.push(cls);
   if (ns) list(ns, 'classes').push(id);
   for (const member of flatten(line.children)) {
@@ -259,7 +259,7 @@ function classStatement(doc: DocParser, line: SourceLine, ns: JsonObject | undef
     const obj: JsonObject = { id: id ?? '', title: '', classes: [] };
     doc.mark(path, line);
     doc.mark([...path, 'id'], line, t[id === undefined ? 0 : 1]);
-    readDeclTail(doc, line, 2, obj, path, 'title', NAMESPACE, dslTexts().what.namespace, true);
+    readDeclTail(doc, line, 2, obj, path, 'title', doc.dress(NAMESPACE, 'zone'), dslTexts().what.namespace, true);
     namespaces.push(obj);
     for (const child of line.children) classStatement(doc, child, obj);
   } else doc.error(line, dslTexts().structured.expectedClass(t[0]?.value ?? ''), t[0], undefined, [], [nearHint(t[0], ['class', 'namespace'])]);
@@ -276,7 +276,7 @@ function writtenClassRelation(rel: Record<string, unknown>): WrittenLink {
 const memberSafe = (s: string): boolean => s !== '' && s === s.trim() && !/[#\n\r\t]/.test(s) && !/^(attr|method)\s/.test(s);
 
 function writeClass(w: DocWriter, c: Record<string, unknown>, depth: number): void {
-  w.line(depth, declLine(['class', formatWord(String(c.id))], c.label, c, w.hasFour ? CLASS_4 : CLASS, { labelKey: 'label', skip: ['id'], structural: ['attributes', 'methods'] }, w.pos(c.id)));
+  w.line(depth, declLine(['class', formatWord(String(c.id))], c.label, c, w.dress(w.hasFour ? CLASS_4 : CLASS, 'node'), { labelKey: 'label', skip: ['id'], structural: ['attributes', 'methods'] }, w.pos(c.id)));
   const write = (values: unknown, method: boolean): void => {
     for (const m of asArray(values)) {
       const text = typeof m === 'string' ? m : String(m);
@@ -300,7 +300,7 @@ export const classDiagram: Family = {
   },
   write(w) {
     const nsLine = (n: Record<string, unknown>, explicit: boolean): string =>
-      declLine(['namespace', formatWord(String(n.id))], n.title, n, NAMESPACE, { labelKey: 'title', skip: ['id', ...(explicit ? [] : ['classes'])] }, w.pos(n.id));
+      declLine(['namespace', formatWord(String(n.id))], n.title, n, w.dress(NAMESPACE, 'zone'), { labelKey: 'title', skip: ['id', ...(explicit ? [] : ['classes'])] }, w.pos(n.id));
     writeGrouped(
       asArray(w.data.classes),
       asArray(w.data.namespaces),
@@ -310,6 +310,6 @@ export const classDiagram: Family = {
     );
     const rels = asArray(w.data.relations);
     if (rels.length > 0) w.blank();
-    writeLinks(w, rels.map((raw) => writtenClassRelation(asRecord(raw))), CLASS_RELATION);
+    writeLinks(w, rels.map((raw) => writtenClassRelation(asRecord(raw))), w.dress(CLASS_RELATION, 'relation'));
   },
 };

@@ -52,6 +52,9 @@ export interface MindBox extends Box {
 }
 
 export interface MindLink {
+  /** The two ideas that it joins. */
+  parent: MindBox;
+  child: MindBox;
   from: Point;
   to: Point;
   depth: number;
@@ -115,6 +118,8 @@ function placeChildren(parent: MindBox, list: MindBox[], side: Side, out: MindBo
   for (const c of list) {
     place(c, side, edge + side * hGap, top, out, links);
     links.push({
+      parent,
+      child: c,
       from: { x: edge - side * inset, y: cy },
       to: { x: side > 0 ? c.x : c.x + c.width, y: c.y + c.height / 2 },
       depth: parent.depth,

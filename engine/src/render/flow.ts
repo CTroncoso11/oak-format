@@ -3,15 +3,19 @@ import { ICONS, dataBox, esc, legendHtml, r, svgDoc, text, type LegendItem, type
 import { measure } from '../text.js';
 import { allPinned, bounds, holdShadows, layoutGraph, linesRoom, pinned, routeContext, unplaced, warningsOf, type Box, type LaidEdge, type Layout, type LayoutItem, type Positions } from './graph.js';
 import { hasManualPath, routeFromContext, type Obstacle } from './route.js';
-import { edgeInputs, edgeLegend, prepareEdges, renderEdges, withMarks, type PreparedEdge } from './edges.js';
+import { edgeInputs, edgeLegend, labelSize, prepareEdges, renderEdges, withLabelLooks, withMarks, type PreparedEdge } from './edges.js';
 import { nodeGroup } from './effects.js';
+import { lookAt, placedLines } from './place.js';
+import { isTitleOut, titleBox, titleOver } from './zone-title.js';
 import { reachFigures, type FreeLine } from './figure-ends.js';
 import { footprint, footprints, landEnds, turnIn, type TurnedEnd, type Turns } from './turn.js';
-import { turnOf } from './turned.js';
+import { tidied } from './tidy.js';
+import { outlinesOf, turnOf } from './turned.js';
 import { drawFlowNode, flowPaint } from './nodes/flow.js';
 import { flowMetrics, type FlowMetrics } from '../size/flow.js';
 import { flowIssues } from '../analysis/names/graphs.js';
 import { refuseWrong } from '../analysis/names/refuse.js';
+import type { PieceLooks } from '../specs/dress.js';
 import { serverTexts } from '../i18n/server.js';
 import { latencySuffix, latencyText } from './latency.js';
 
@@ -59,9 +63,10 @@ function sideColumn(b: Box, y1: number, y2: number, obstacles: Box[]): number {
   return b.x + b.width + 14;
 }
 
-function crossRoute(s: Box, t: Box, sLane: Box, tLane: Box, sObs: Box[], tObs: Box[]): Point[] {
+/** `over`: what the title of the lane of the start takes over it. */
+function crossRoute(s: Box, t: Box, sLane: Box, tLane: Box, sObs: Box[], tObs: Box[], over: number): Point[] {
   const down = tLane.y > sLane.y;
-  const midY = down ? sLane.y + sLane.height + LANE_GAP / 2 : sLane.y - LANE_GAP / 2;
+  const midY = down ? sLane.y + sLane.height + LANE_GAP / 2 : sLane.y - over - LANE_GAP / 2;
   const sEdgeY = down ? s.y + s.height : s.y;
   const tEdgeY = down ? t.y : t.y + t.height;
   const pts: Point[] = [];
@@ -92,7 +97,9 @@ async function stackedLanes(
   leaf: (id: string) => LayoutItem,
   aspect: number | undefined,
   turns: Turns,
+  looks: PieceLooks | undefined,
 ): Promise<LaneLayout> {
+  const over = (id: string): number => titleOver(lookAt(looks, id));
   const laneOf = new Map<string, string>();
   for (const lane of lanes) for (const id of lane.nodes) laneOf.set(id, lane.id);
 
@@ -110,7 +117,8 @@ async function stackedLanes(
   const laneBoxes = new Map<string, Box>();
   let y = 0;
   for (const { lane, layout } of parts) {
-    const head = lane.title ? LANE_HEAD : 4;
+    y += lane.title ? over(lane.id) : 0;
+    const head = hasTitleInside(lane, looks) ? LANE_HEAD : 4;
     const laneBox: Box = { x: 0, y, width, height: layout.height + head + LANE_INSET };
     laneBoxes.set(lane.id, laneBox);
     const dx = LANE_INSET;
@@ -136,27 +144,30 @@ async function stackedLanes(
     const obstacles = (lane: string, self: string): Box[] =>
       [...laneOf.entries()].filter(([id, l]) => l === lane && id !== self).flatMap(([id]) => rooms.get(id) ?? []);
     const [from, to] = [{ box: s, turn: turnIn(turns, e.from) }, { box: t, turn: turnIn(turns, e.to) }];
-    const points = crossRoute(footprint(s, from.turn), footprint(t, to.turn), sLane, tLane, obstacles(sl, e.from), obstacles(tl, e.to));
+    const points = crossRoute(footprint(s, from.turn), footprint(t, to.turn), sLane, tLane, obstacles(sl, e.from), obstacles(tl, e.to), over(sl));
     crossing.set(e.id, { from: e.from, to: e.to, points, e, ends: [from, to], sLane });
   }
   const reached = reachFigures(crossing, boxes, turns);
   for (const [id, { e, ends, sLane, points: free }] of crossing) {
     const points = landEnds(reached.get(id) ?? free, ...ends);
     const knee = points.find((p, i) => i > 0 && (points[i - 1]?.x ?? p.x) === p.x && Math.abs(p.y - (sLane.y + sLane.height + LANE_GAP / 2)) < 1) ?? points[1];
-    const label = knee && (e.lines.length > 0 || e.mark) ? { x: knee.x + 6, y: knee.y - 8 - (e.lines.length - 1) * 12, width: 0, height: 0 } : undefined;
+    const size = labelSize(e);
+    const label = knee && size ? { x: knee.x + 6, y: knee.y - 8 - (e.lines.length - 1) * 12, ...size } : undefined;
     laid.set(id, { id, points, label });
   }
 
   return { layout: { x: 0, y: 0, width, height: Math.max(0, y - LANE_GAP), boxes, edges: laid }, laneBoxes };
 }
 
-function manualLanes(lanes: FlowLane[], boxes: Map<string, Box>, horizontal: boolean): Map<string, Box> {
+const hasTitleInside = (lane: FlowLane, looks: PieceLooks | undefined): boolean => Boolean(lane.title) && !isTitleOut(lookAt(looks, lane.id));
+
+function manualLanes(lanes: FlowLane[], boxes: Map<string, Box>, horizontal: boolean, looks: PieceLooks | undefined): Map<string, Box> {
   const all = bounds([...lanes.flatMap((l) => l.nodes)].flatMap((id) => boxes.get(id) ?? []), 0);
   const out = new Map<string, Box>();
   for (const lane of lanes) {
     const own = bounds(lane.nodes.flatMap((id) => boxes.get(id) ?? []), 0);
     if (lane.nodes.length === 0) continue;
-    const head = lane.title ? LANE_HEAD : LANE_INSET;
+    const head = hasTitleInside(lane, looks) ? LANE_HEAD : LANE_INSET * (lane.title ? 2 : 1);
     out.set(
       lane.id,
       horizontal
@@ -167,10 +178,12 @@ function manualLanes(lanes: FlowLane[], boxes: Map<string, Box>, horizontal: boo
   return out;
 }
 
-function laneTitles(lanes: FlowLane[], laneBoxes: Map<string, Box>): Obstacle[] {
+function laneTitles(lanes: FlowLane[], laneBoxes: Map<string, Box>, looks: PieceLooks | undefined): Obstacle[] {
   return lanes.flatMap((lane) => {
     const b = laneBoxes.get(lane.id);
-    return b && lane.title ? [{ box: { x: b.x, y: b.y, width: measure(lane.title, LANE_TITLE) + 30, height: LANE_HEAD - 4 }, members: new Set(lane.nodes) }] : [];
+    const width = measure(lane.title, LANE_TITLE);
+    if (b && lane.title && isTitleOut(lookAt(looks, lane.id))) return [{ box: titleBox(lookAt(looks, lane.id), b, width), members: new Set(lane.nodes) }];
+    return b && lane.title ? [{ box: { x: b.x, y: b.y, width: width + 30, height: LANE_HEAD - 4 }, members: new Set(lane.nodes) }] : [];
   });
 }
 
@@ -190,11 +203,11 @@ function withManualPaths(layout: Layout, ids: string[], edges: PreparedEdge[], t
   return { ...layout, edges: new Map([...layout.edges, ...routeFromContext({ ...route, edges: manual })]) };
 }
 
-function pinFlow(layout: Layout, lanes: FlowLane[], ids: string[], edges: PreparedEdge[], positions: Positions, horizontal: boolean, centered: Set<string>, turns: Turns): { layout: Layout; laneBoxes: Map<string, Box> } {
+function pinFlow(layout: Layout, lanes: FlowLane[], ids: string[], edges: PreparedEdge[], positions: Positions, horizontal: boolean, centered: Set<string>, turns: Turns, looks: PieceLooks | undefined): { layout: Layout; laneBoxes: Map<string, Box> } {
   const items = placedLeaves(ids, layout.boxes, turns);
   const first = pinned(items, layout, [], positions);
-  const laneBoxes = manualLanes(lanes, footprints(first.boxes, turns), horizontal);
-  const titles = laneTitles(lanes, laneBoxes);
+  const laneBoxes = manualLanes(lanes, footprints(first.boxes, turns), horizontal, looks);
+  const titles = laneTitles(lanes, laneBoxes, looks);
   const routed = pinned(items, layout, edgeInputs(edges), positions, titles, centered);
   const frame = bounds([...footprints(routed.boxes, turns).values(), ...laneBoxes.values(), ...linesRoom(routed.edges, turns)]);
   return { layout: { ...routed, ...frame }, laneBoxes };
@@ -220,29 +233,30 @@ export async function renderFlow(spec: FlowSpec): Promise<RenderedDiagram> {
   const inLane = new Set((spec.lanes ?? []).flatMap((lane) => lane.nodes));
   const loose = spec.nodes.filter((n) => !inLane.has(n.id)).map((n) => n.id);
   const annotationEdge = (e: Edge): boolean => nodes.get(e.from)?.kind === 'annotation' || nodes.get(e.to)?.kind === 'annotation';
-  const edges = withMarks(
+  const edges = withLabelLooks(withMarks(
     prepareEdges(
       spec.edges.map((e) => (annotationEdge(e) ? { ...e, kind: 'plain', line: 'dashed', start: 'none', end: 'none' } : e)),
       (e) => guard(e, nodes),
     ),
     spec,
-  );
+  ), spec);
 
   let layout: Layout;
   let laneBoxes = new Map<string, Box>();
   const lanesIn = spec.lanes ?? [];
+  const looks = spec.pieceLooks;
   const ids = spec.nodes.map((n) => n.id);
   const centered = new Set(spec.nodes.filter((n) => n.kind === 'decision' || n.kind === 'start' || n.kind === 'end').map((n) => n.id));
   const leaves = ids.map(leaf);
   if (allPinned(leaves, spec.positions)) layout = unplaced(leaves);
   else if (lanesIn.length > 0 && horizontal) {
     const all: FlowLane[] = loose.length > 0 ? [{ id: '__loose', title: '', nodes: loose }, ...lanesIn] : lanesIn;
-    ({ layout, laneBoxes } = await stackedLanes(all, edges, leaf, spec.aspect, turns));
-    layout = withManualPaths(layout, ids, edges, laneTitles(lanesIn, laneBoxes), centered, turns);
+    ({ layout, laneBoxes } = await stackedLanes(all, edges, leaf, spec.aspect, turns, looks));
+    layout = withManualPaths(layout, ids, edges, laneTitles(lanesIn, laneBoxes, looks), centered, turns);
   } else {
     const items: LayoutItem[] = [
       ...loose.map(leaf),
-      ...lanesIn.map((lane): LayoutItem => ({ kind: 'group', id: `lane__${lane.id}`, padTop: 34, children: lane.nodes.map(leaf) })),
+      ...lanesIn.map((lane): LayoutItem => ({ kind: 'group', id: `lane__${lane.id}`, padTop: isTitleOut(lookAt(looks, lane.id)) ? 18 : 34, children: lane.nodes.map(leaf) })),
     ];
     layout = await layoutGraph(items, edgeInputs(edges), horizontal ? 'right' : 'down', spec.aspect);
     for (const lane of lanesIn) {
@@ -251,7 +265,7 @@ export async function renderFlow(spec: FlowSpec): Promise<RenderedDiagram> {
     }
   }
   if (spec.positions && Object.keys(spec.positions).length > 0) {
-    ({ layout, laneBoxes } = pinFlow(layout, lanesIn, ids, edges, spec.positions, horizontal, centered, turns));
+    ({ layout, laneBoxes } = pinFlow(layout, lanesIn, ids, edges, spec.positions, horizontal, centered, turns, looks));
   }
   layout = holdShadows(layout, nodes.values());
 
@@ -269,8 +283,17 @@ export async function renderFlow(spec: FlowSpec): Promise<RenderedDiagram> {
     const m = measured.get(id);
     if (b && m) shapes += nodeGroup(n, b, flowPaint(n, m.geom), drawFlowNode(n, m, b, ICONS, spec.iconColor === 'brand'));
   }
-  const { lines, labels } = renderEdges(edges, layout);
-  const route = routeContext(placedLeaves(ids, layout.boxes, turns), layout.boxes, edgeInputs(edges), laneTitles(lanesIn, laneBoxes), centered);
+  const route = routeContext(placedLeaves(ids, layout.boxes, turns), layout.boxes, edgeInputs(edges), laneTitles(lanesIn, laneBoxes, looks), centered);
+  const lined = tidied(placedLines({ ...layout, route }, spec.pieceLooks, 'flow', spec.format !== undefined), {
+    frames: [...laneBoxes.values()],
+    outlines: outlinesOf(measured),
+    titles: lanesIn.flatMap((lane) => {
+      const b = lane.title ? laneBoxes.get(lane.id) : undefined;
+      const [look, width] = [lookAt(looks, lane.id), measure(lane.title, LANE_TITLE)];
+      return b ? [isTitleOut(look) ? titleBox(look, b, width) : { x: b.x + 8, y: b.y + 8, width: width + 12, height: 17 }] : [];
+    }),
+  });
+  const { lines, labels } = renderEdges(edges, lined);
 
   const kinds = new Set(spec.nodes.map((n) => n.kind));
   const legend: LegendItem[] = [
@@ -282,7 +305,7 @@ export async function renderFlow(spec: FlowSpec): Promise<RenderedDiagram> {
   if (spec.edges.some((e) => nodes.get(e.from)?.kind === 'decision' && e.label)) legend.push({ html: '', label: '[guarda] condición de salida' });
 
   return {
-    svg: svgDoc(layout.width, layout.height, lanes + lines + titles + shapes + labels, { x: layout.x, y: layout.y, kind: 'flow', route }),
+    svg: svgDoc(layout.width, layout.height, lanes + lines + titles + shapes + labels, { x: layout.x, y: layout.y, kind: 'flow', route: lined.route }),
     width: layout.width,
     height: layout.height,
     legend: spec.legend ? legendHtml(legend) : '',

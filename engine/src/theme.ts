@@ -45,6 +45,8 @@ const IDLE_BLOCKS: Record<string, RegExp> = {
   ink: /\sdata-ink="light"/,
   glass: /--nf:rgba\(\d/,
   palette: /var\(--oak-dark/,
+  screen: /\sclass="(?:[^"]*\s)?oak-screen-own[\s"]/,
+  page: /\sclass="(?:[^"]*\s)?oak-page[\s"]/,
   chart: /\sclass="(?:[^"]*\s)?ch-(?:mark|radar|web|funnel|heat|heat-none|total-line)[\s"]/,
 };
 

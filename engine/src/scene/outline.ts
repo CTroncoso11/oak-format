@@ -8,7 +8,7 @@ import { hundredths } from './values.js';
 
 /* The outline of a piece, for what follows its shape: its shadow, its rings and its light. */
 
-const LAYERS: readonly string[] = ['oak-ground', 'oak-own', 'oak-fx', 'oak-spin', 'oak-rot'];
+const LAYERS: readonly string[] = ['oak-ground', 'oak-own', 'oak-dress', 'oak-fx', 'oak-spin', 'oak-rot'];
 const isLayer = (name: string): boolean => LAYERS.includes(name) || name.startsWith('oak-shadow-');
 
 /** The layers of a piece, from its group to the one that holds its drawing, inside all those that move it and turn it. */
@@ -45,7 +45,8 @@ export function figureBox(el: MarkupElement): Box {
 export const placeOf = ({ x, y, width, height }: Box): string => `x="${hundredths(x)}" y="${hundredths(y)}" width="${hundredths(width)}" height="${hundredths(height)}"`;
 
 /** The colour of the border of a piece, or of its line; the one of the theme when it has none. */
-export function edgeColor({ role, rest }: ScenePiece): string {
+export function edgeColor({ role, rest, light }: ScenePiece): string {
+  if (light !== undefined) return light;
   const color = role === 'node' ? rest.stroke : rest.color;
   return typeof color === 'string' && color !== 'none' ? color : 'var(--accent)';
 }

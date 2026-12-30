@@ -10,7 +10,7 @@ import { tailOf, type Row } from './rows.js';
 
 const THEMES: Readonly<Record<'paint' | 'form' | 'motion' | 'data', readonly string[]>> = {
   paint: ['fill', 'fillTo', 'fillAngle', 'stroke', 'textColor', 'color', 'weight', 'line', 'dash', 'dashed', 'thick', 'opacity', 'shadow', 'shadowColor', 'shadowX', 'shadowY', 'shadowBlur', 'shadowOpacity', 'class', 'iconColor'],
-  form: ['radius', 'rotate', 'font', 'fontSize', 'align', 'valign', 'variant', 'box3d', 'width', 'height', 'w', 'h', 'route', 'curved', 'start', 'end', 'headSize', 'exit', 'enter', 'labelAt', 'z', 'shape', 'sides'],
+  form: ['radius', 'rotate', 'font', 'fontSize', 'align', 'valign', 'variant', 'box3d', 'figure', 'titleCase', 'titlePlace', 'corner', 'scale', 'shiftX', 'shiftY', 'labelFont', 'labelSize', 'pattern', 'patternSize', 'pad', 'width', 'height', 'w', 'h', 'route', 'curved', 'start', 'end', 'headSize', 'exit', 'enter', 'labelAt', 'z', 'shape', 'sides'],
   motion: ['motion', 'speed', 'travel', 'carry', 'every'],
   data: ['table', 'show', 'rows', 'data', 'meter', 'meterAs', 'value', 'warn', 'crit', 'max', 'unit', 'latency', 'body'],
 };

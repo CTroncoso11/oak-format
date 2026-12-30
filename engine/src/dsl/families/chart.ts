@@ -7,6 +7,8 @@ import { DATA_WORD, readQuery, writeQuery } from '../query.js';
 import { splitAtCommas } from '../cells.js';
 import { formatAny, isObject, list, type FieldTable, type JsonObject, type JsonValue } from '../values.js';
 import { CHART_KINDS, NEW_CHART_KINDS, STATUSES } from '../vocab.js';
+import { FORMAT_FIVE } from '../../model/look/rules.js';
+import { withLook } from './dress.js';
 import { asArray, asRecord, idOf, join } from './shared.js';
 
 const DIRECTIVES: FieldTable = { kind: { enum: CHART_KINDS }, unit: 'str', yMin: 'num', yMax: 'num', showValues: 'bool', categories: 'strs' };
@@ -37,7 +39,7 @@ function readSeries(doc: DocParser, line: SourceLine, series: JsonValue[]): void
   const obj: JsonObject = { name, values };
   doc.mark(path, line);
   doc.mark([...path, 'name'], line, t[1]);
-  doc.applyAttrs(line, tail.attrs, SERIES, obj, path, dslTexts().what.series);
+  doc.applyAttrs(line, tail.attrs, doc.dress(SERIES, 'piece'), obj, path, dslTexts().what.series);
   series.push(obj);
 }
 
@@ -61,11 +63,11 @@ function readPoint(doc: DocParser, line: SourceLine): void {
     point.group = first === last ? first.value : line.raw.slice(first.start, last.end);
     doc.mark([...path, 'group'], line, first, last);
   }
-  doc.applyAttrs(line, tail.attrs, POINT, point, path, dslTexts().data.points);
+  doc.applyAttrs(line, tail.attrs, doc.dress(POINT, 'piece'), point, path, dslTexts().data.points);
   points.push(point);
 }
 
-const POINT_KEYS = ['x', 'y', 'group', ...Object.keys(POINT)];
+const POINT_KEYS = ['x', 'y', 'group', ...Object.keys(withLook(POINT, 'piece', FORMAT_FIVE))];
 const isPoint = (v: unknown): v is Record<string, unknown> =>
   isObject(v) && Number.isFinite(v.x) && Number.isFinite(v.y) && (v.group === undefined || typeof v.group === 'string') && Object.keys(v).every((key) => POINT_KEYS.includes(key));
 const arePoints = (v: unknown): v is Record<string, unknown>[] => Array.isArray(v) && v.length > 0 && v.every(isPoint);
@@ -93,7 +95,7 @@ function writeSeries(w: DocWriter): void {
     const s = asRecord(raw);
     const values = Array.isArray(s.values) && s.values.every((v) => typeof v === 'number') ? s.values.map(formatAny).join(', ') : undefined;
     const name = typeof s.name === 'string' ? formatWord(s.name) : '""';
-    w.line(0, join('series', name, values, writeAttrs(s, SERIES, { skip: [...(typeof s.name === 'string' ? ['name'] : []), ...(values !== undefined ? ['values'] : [])] })));
+    w.line(0, join('series', name, values, writeAttrs(s, w.dress(SERIES, 'piece'), { skip: [...(typeof s.name === 'string' ? ['name'] : []), ...(values !== undefined ? ['values'] : [])] })));
   }
 }
 
@@ -114,7 +116,7 @@ export const chart: Family = {
     writeQuery(w, w.data.data);
     const { points } = w.data;
     for (const { x, y, group, ...rest } of arePoints(points) ? points : []) {
-      w.line(0, POINTS_WORD, [x, y, ...(typeof group === 'string' ? [formatWord(group)] : [])].join(', '), writeAttrs(rest, POINT));
+      w.line(0, POINTS_WORD, [x, y, ...(typeof group === 'string' ? [formatWord(group)] : [])].join(', '), writeAttrs(rest, w.dress(POINT, 'piece')));
     }
   },
 };

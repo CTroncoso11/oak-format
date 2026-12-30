@@ -55,6 +55,12 @@ export interface Connector {
   lane: number;
 }
 
+/** A line from a commit to another one, with a bend. */
+export interface Bend extends Connector {
+  from: PlacedCommit;
+  to: PlacedCommit;
+}
+
 export interface PlacedBranch {
   name: string;
   lane: number;
@@ -66,7 +72,7 @@ export interface PlacedBranch {
 export interface GitLayout {
   vertical: boolean;
   commits: PlacedCommit[];
-  connectors: Connector[];
+  connectors: Bend[];
   branches: PlacedBranch[];
   guides: Connector[];
   labelX: number;
@@ -142,7 +148,7 @@ function layoutHorizontal(commits: GitCommit[], laneOf: Map<string, number>, nam
   const extents: Extent[] = [];
   const regions: Region[] = [];
   const forkMid = new Map<string, number>();
-  const connectors: Connector[] = [];
+  const connectors: Bend[] = [];
   const lastOnLane = new Map<number, PlacedCommit>();
   let prevX = x0;
 
@@ -163,6 +169,7 @@ function layoutHorizontal(commits: GitCommit[], laneOf: Map<string, number>, nam
     for (const g of regions) if (overlaps(g.y0, g.y1, ext.y0, ext.y1)) x = Math.max(x, g.x1 + half + 6);
 
     const src = c.parents[1] ? placed.get(c.parents[1]) : undefined;
+    const joins: Omit<Bend, 'to'>[] = [];
     if (src) {
       const y0 = Math.min(y, src.y);
       const y1 = Math.max(y, src.y);
@@ -170,14 +177,15 @@ function layoutHorizontal(commits: GitCommit[], laneOf: Map<string, number>, nam
       for (const g of regions) if (overlaps(g.y0, g.y1, y0, y1)) x = Math.max(x, g.x1 + 4 + BEND + 4 + half);
       const mid = x - half - 4 - BEND / 2;
       regions.push({ x0: mid - BEND / 2, x1: mid + BEND / 2, y0, y1 });
-      connectors.push({ points: bend({ x: src.x, y: src.y }, mid, { x, y }, false), lane: src.lane });
+      joins.push({ points: bend({ x: src.x, y: src.y }, mid, { x, y }, false), lane: src.lane, from: src });
     }
 
     const parent = c.parents[0] ? placed.get(c.parents[0]) : undefined;
     const mid = c.parents[0] ? forkMid.get(`${c.parents[0]}>${lane}`) : undefined;
-    if (parent && mid !== undefined) connectors.push({ points: bend({ x: parent.x, y: parent.y }, mid, { x, y }, false), lane });
+    if (parent && mid !== undefined) joins.push({ points: bend({ x: parent.x, y: parent.y }, mid, { x, y }, false), lane, from: parent });
 
     const pc: PlacedCommit = { commit: c, lane, x, y, half, label };
+    connectors.push(...joins.map((join) => ({ ...join, to: pc })));
     placed.set(c.id, pc);
     lastOnLane.set(lane, pc);
     extents.push({ ...ext, x0: x - half, x1: x + half });
@@ -218,7 +226,7 @@ function layoutVertical(commits: GitCommit[], laneOf: Map<string, number>, names
   const top = rows.length * (PILL_H + 6) + 14;
   const labelX = laneX(names.length - 1) + 30;
   const placed = new Map<string, PlacedCommit>();
-  const connectors: Connector[] = [];
+  const connectors: Bend[] = [];
   const rowY: number[] = [];
   let y = top + R;
   let prevH = 0;
@@ -230,14 +238,15 @@ function layoutVertical(commits: GitCommit[], laneOf: Map<string, number>, names
     rowY.push(y);
     const lane = laneOf.get(c.branch) ?? 0;
     const x = laneX(lane);
+    const to: PlacedCommit = { commit: c, lane, x, y, half: R, label };
     const src = c.parents[1] ? placed.get(c.parents[1]) : undefined;
-    if (src) connectors.push({ points: bend({ x: src.x, y: src.y }, y - (y - prevY) * BEND_AT, { x, y }, true), lane: src.lane });
+    if (src) connectors.push({ points: bend({ x: src.x, y: src.y }, y - (y - prevY) * BEND_AT, { x, y }, true), lane: src.lane, from: src, to });
     const parent = c.parents[0] ? placed.get(c.parents[0]) : undefined;
     if (parent && parent.lane !== lane) {
       const next = rowY[parent.commit.seq + 1] ?? y;
-      connectors.push({ points: bend({ x: parent.x, y: parent.y }, parent.y + (next - parent.y) * BEND_AT, { x, y }, true), lane });
+      connectors.push({ points: bend({ x: parent.x, y: parent.y }, parent.y + (next - parent.y) * BEND_AT, { x, y }, true), lane, from: parent, to });
     }
-    placed.set(c.id, { commit: c, lane, x, y, half: R, label });
+    placed.set(c.id, to);
     prevH = h;
   });
 

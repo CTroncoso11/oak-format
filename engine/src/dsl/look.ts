@@ -5,7 +5,7 @@ import type { PackageCopy } from '../model/four/types.js';
 import { ALL_DEFINITION_KEYS, inOrder } from '../model/look/definitions.js';
 import { firstUse } from '../model/look/format.js';
 import { isObject as isJsonObject } from '../model/model.js';
-import { FORMAT_DATA, FORMAT_FOUR, FORMAT_MAX, FORMAT_STYLES, colorProblems, formatProblem, isLookName, isStyleSelector, meantFormat, styleProblems, type LookProblem } from '../model/look/rules.js';
+import { FORMAT_DATA, FORMAT_FIVE, FORMAT_FOUR, FORMAT_MAX, FORMAT_STYLES, colorProblems, formatProblem, isLookName, isStyleSelector, meantFormat, styleFormat, styleProblems, type LookProblem } from '../model/look/rules.js';
 import { bodyProblems } from '../model/data/body-rules.js';
 import { datasetProblems } from '../model/data/dataset-rules.js';
 import { iconProblems, motionProblems, packetProblems } from '../model/scene/rules.js';
@@ -21,6 +21,7 @@ import { isArrowTok, suggest, writeAttrs, type Out, type Path } from './context.
 import type { DocParser } from './document.js';
 import { isObject, record, type FieldTable, type JsonObject, type JsonValue } from './values.js';
 import { EDGE_MARKERS, EDGE_ROUTES, SHAPE_COLORS, includes } from './vocab.js';
+import { NEW_LOOK_FIELDS } from './families/dress.js';
 import { CARGO_FIELDS, MOTION_FIELDS, SHADOW_FIELDS, STROKE_FIELDS, TEXT_FIELDS, idOf } from './families/shared.js';
 import { FOUR_READERS, FOUR_WORDS, PACKAGE_HEAD_FIELDS, PACKAGE_WORDS, readPackage } from './four.js';
 import { isWritableEffect, isWritableTemplate, writeEffect, writeTemplate, writeValue } from './four-write.js';
@@ -61,6 +62,14 @@ const STYLE: FieldTable = {
 const SHAPE_STYLE: FieldTable = { ...STYLE, fill: 'bool' };
 const STYLE_4: FieldTable = { class: 'str', ...STYLE };
 const SHAPE_STYLE_4: FieldTable = { class: 'str', ...SHAPE_STYLE };
+const STYLE_5: FieldTable = { ...STYLE_4, ...NEW_LOOK_FIELDS };
+const SHAPE_STYLE_5: FieldTable = { ...SHAPE_STYLE_4, ...NEW_LOOK_FIELDS };
+
+/** What the brackets of a style take. */
+function styleFields(selector: string, format: number): FieldTable {
+  if (selector === 'shape') return format >= FORMAT_FIVE ? SHAPE_STYLE_5 : format >= FORMAT_FOUR ? SHAPE_STYLE_4 : SHAPE_STYLE;
+  return format >= FORMAT_FIVE ? STYLE_5 : format >= FORMAT_FOUR ? STYLE_4 : STYLE;
+}
 
 export { formatProblem as formatIssue };
 /** A file for a newer program: the rest of it is not read. */
@@ -134,13 +143,18 @@ function readStyle(doc: DocParser, line: SourceLine): void {
     doc.error(line, dslTexts().look.badStyle, t[tail.end > 2 ? 2 : 0]);
     return;
   }
+  const needed = styleFormat(selector);
+  if (needed !== undefined && doc.format < needed) {
+    doc.error(line, lookTexts().needsFormat(needed), t[1]);
+    return;
+  }
   if (!isFree(doc, line, 'styles', selector, t[1])) return;
   const path: Path = ['styles', selector];
   doc.mark(path, line, t[1]);
   const rule: JsonObject = { order: doc.nextOrder() };
-  const table = doc.hasFour ? (selector === 'shape' ? SHAPE_STYLE_4 : STYLE_4) : selector === 'shape' ? SHAPE_STYLE : STYLE;
+  const table = styleFields(selector, doc.format);
   applyKnown(doc, line, tail.attrs, table, rule, path, dslTexts().look.style, (key) =>
-    !doc.hasFour && key === 'class' ? lookTexts().needsFormat(FORMAT_FOUR) : lookTexts().unknownProperty(key, suggest(key, Object.keys(table))),
+    !doc.hasFour && key === 'class' ? lookTexts().needsFormat(FORMAT_FOUR) : !doc.hasFive && styleFormat(selector, key) !== undefined ? lookTexts().needsFormat(FORMAT_FIVE) : lookTexts().unknownProperty(key, suggest(key, Object.keys(table))),
   );
   if (isStyleSelector(selector)) record(doc.data, 'styles')[selector] = rule;
   report(doc, line, path, styleProblems(selector, rule));
@@ -188,7 +202,7 @@ const hasNo =
 function isWritablePackage(name: string, copy: unknown): boolean {
   if (!isObject(copy) || packageProblems(name, copy).length > 0) return false;
   const { version: _version, order: _order, title: _title, author: _author, license: _license, hash: _hash, palette, ...content } = copy;
-  const written = writableDefinitions(content, FORMAT_FOUR);
+  const written = writableDefinitions(content, FORMAT_FIVE);
   return (palette === undefined || (isObject(palette) && Object.keys(palette).length > 0)) && Object.keys(content).every((key) => Object.hasOwn(written, key));
 }
 
@@ -249,7 +263,7 @@ export function writeDefinitions(
   gap();
   for (const [name, value] of byName(colors)) out.line(depth, 'color', name, quote(value));
   gap();
-  inOrder(styles).forEach(([selector, { order, ...look }], i) => out.line(depth, 'style', selector, writeAttrs(order === i + 1 ? look : { order, ...look }, STYLE_4)));
+  inOrder(styles).forEach(([selector, { order, ...look }], i) => out.line(depth, 'style', selector, writeAttrs(order === i + 1 ? look : { order, ...look }, styleFields(selector, FORMAT_FIVE))));
   gap();
   for (const [name, motion] of byName(motions)) writeMoves(out, 'motion', name, motion, depth);
   gap();

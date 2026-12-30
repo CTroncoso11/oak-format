@@ -5,8 +5,11 @@ import { CHART_TEXT, baseline, drawCategories, ellipsize, formatNumber, decimals
 import { WIDTH, box, categoriesFor, padOf, rect, type ChartBox, type Drawing, type HeldSpec } from './chart-frame.js';
 
 /** One hue, from light to dark: the opacity of each level. */
-const LEVELS = [0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 1];
-const DARK_FROM = 4;
+export const LEVELS = [0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 1];
+/** The middle of the scale that a narrow legend names. */
+const MIDDLE = 3;
+/** The text that reads on each level: the one before the last is a middle tone in both themes, and the print one is dark sooner. */
+export const VALUE_CLASS = ['ch-val-dark', 'ch-val-dark', 'ch-val-dark', 'ch-val-dark', 'ch-val-dark ch-on-gray', 'ch-on-heat ch-on-gray', 'ch-val-in'];
 const ROW = 34;
 const SCALE_H = 28;
 
@@ -62,7 +65,7 @@ export function drawHeatmap(spec: HeldSpec, size?: ChartBox): Drawing {
       if (v !== null && spec.showValues) {
         const label = fmt(v);
         if (measure(label, CHART_TEXT.val) <= area.width - 3 && area.height >= 11) {
-          inner += text(x + wide / 2, baseline(y + tall / 2, CHART_TEXT.val), label, level >= DARK_FROM ? 'ch-val ch-val-in' : 'ch-val ch-val-dark', 'middle');
+          inner += text(x + wide / 2, baseline(y + tall / 2, CHART_TEXT.val), label, `ch-val ${VALUE_CLASS[level] ?? 'ch-val-in'}`, 'middle');
         }
       }
       body += spec.matrix ? inner : part(`series.${row}.values.${col}`, area, inner);
@@ -81,7 +84,7 @@ export function drawHeatmap(spec: HeldSpec, size?: ChartBox): Drawing {
       const value = min + ((max - min) * i) / LEVELS.length;
       return formatNumber(value, Math.min(1, decimalsOf(Math.round(value * 10) / 10)));
     };
-    const marks = step >= measure(mark(LEVELS.length), CHART_TEXT.tick) + 4 ? LEVELS.map((_, i) => i) : [0, DARK_FROM - 1];
+    const marks = step >= measure(mark(LEVELS.length), CHART_TEXT.tick) + 4 ? LEVELS.map((_, i) => i) : [0, MIDDLE];
     for (const i of [...marks, LEVELS.length]) {
       const label = mark(i);
       body += text(r(left + step * i), y + 19, i === LEVELS.length ? withUnit(label, spec.unit) : label, 'ch-tick', 'middle');

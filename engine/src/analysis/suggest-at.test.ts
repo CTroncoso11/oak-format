@@ -23,10 +23,10 @@ afterEach(() => langFrom(() => 'es'));
 describe('suggestAt', () => {
   it('starts an empty file with the types of diagram, and says what each one is', () => {
     expect(offered('|')).toEqual([...DIAGRAM_TYPES, 'pages']);
-    expect(itemAt('|', 'flow')).toMatchObject({ insert: 'flow right format 4\n', help: 'los pasos de un proceso' });
+    expect(itemAt('|', 'flow')).toMatchObject({ insert: 'flow right format 5\n', help: 'los pasos de un proceso' });
     langFrom(() => 'en');
     expect(itemAt('|', 'flow')?.help).toMatch(/^[a-z ]+$/);
-    expect(offered('flow right |')).toEqual(['format 4']);
+    expect(offered('flow right |')).toEqual(['format 5']);
   });
 
   it('says what can go in a line, with help', () => {

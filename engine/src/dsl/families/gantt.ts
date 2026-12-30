@@ -38,7 +38,7 @@ function readTask(doc: DocParser, line: SourceLine, section: JsonObject, section
   const task: JsonObject = { id };
   doc.mark(path, line);
   doc.mark([...path, 'id'], line, line.tokens[0]);
-  readDeclTail(doc, line, 1, task, path, 'name', TASK, dslTexts().what.task);
+  readDeclTail(doc, line, 1, task, path, 'name', doc.dress(TASK, 'piece'), dslTexts().what.task);
   tasks.push(task);
   for (const child of line.children) readTask(doc, child, section, sectionPath);
 }
@@ -98,7 +98,7 @@ export const gantt: Family = {
         const path: Path = ['markers', markers.length];
         const obj: JsonObject = {};
         doc.mark(path, line);
-        readDeclTail(doc, line, 1, obj, path, 'label', MARKER, dslTexts().what.marker);
+        readDeclTail(doc, line, 1, obj, path, 'label', doc.dress(MARKER, 'piece'), dslTexts().what.marker);
         markers.push(obj);
         if (line.children.length > 0) doc.error(line.children[0] ?? line, dslTexts().gantt.markerWithChildren);
       } else if (first?.kind === 'word' && first.value === 'baseline') readBaseline(doc, line);
@@ -107,7 +107,7 @@ export const gantt: Family = {
         const path: Path = ['sections', sections.length];
         const obj: JsonObject = { title: '', tasks: [] };
         doc.mark(path, line);
-        readDeclTail(doc, line, 1, obj, path, 'title', SECTION, dslTexts().what.section);
+        readDeclTail(doc, line, 1, obj, path, 'title', doc.dress(SECTION, 'zone'), dslTexts().what.section);
         sections.push(obj);
         current = { obj, path };
         for (const child of line.children) readTask(doc, child, obj, path);
@@ -121,14 +121,14 @@ export const gantt: Family = {
   write(w) {
     for (const raw of asArray(w.data.markers)) {
       const m = asRecord(raw);
-      w.line(0, declLine(['marker'], m.label, m, MARKER, { labelKey: 'label' }));
+      w.line(0, declLine(['marker'], m.label, m, w.dress(MARKER, 'piece'), { labelKey: 'label' }));
     }
     for (const raw of asArray(w.data.sections)) {
       const s = asRecord(raw);
-      w.line(0, declLine(['section'], s.title, s, SECTION, { labelKey: 'title', structural: ['tasks'] }));
+      w.line(0, declLine(['section'], s.title, s, w.dress(SECTION, 'zone'), { labelKey: 'title', structural: ['tasks'] }));
       for (const t of asArray(s.tasks)) {
         const task = asRecord(t);
-        w.line(1, declLine([formatWord(String(task.id))], task.name, task, TASK, { labelKey: 'name', skip: ['id'] }));
+        w.line(1, declLine([formatWord(String(task.id))], task.name, task, w.dress(TASK, 'piece'), { labelKey: 'name', skip: ['id'] }));
       }
     }
     writeBaseline(w);

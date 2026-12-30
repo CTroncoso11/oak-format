@@ -1,6 +1,8 @@
+import type { PieceLooks } from '../specs/dress.js';
 import type { MindmapSpec, RenderedDiagram } from '../types.js';
 import { dataBox, esc, icon, iconTileClass, legendBox, legendHtml, r, statusTag, svgDoc, text, type LegendItem, type Point } from '../svg.js';
 import { NOTE, NOTE_GAP, NOTE_LINE_H, TAG_GAP, TILE_GAP, hasTag, layoutMindmap, levelStyle, type MindBox, type MindLink } from './mindmap-layout.js';
+import { lookAt, placedPoint } from './place.js';
 
 const MARGIN = 14;
 const PALETTE_SIZE = 6;
@@ -62,6 +64,13 @@ function drawNode(b: MindBox, brand: boolean): string {
 /** JSON path of a node in the spec: layout path `0.1.2` → `root.children.1.children.2`. */
 export const specPath = (layoutPath: string): string => ['root', ...layoutPath.split('.').slice(1).map((i) => `children.${i}`)].join('.');
 
+/** The branch with its ends where the look of each idea takes them. */
+const placedLink = (l: MindLink, looks: PieceLooks | undefined): MindLink => ({
+  ...l,
+  from: placedPoint(lookAt(looks, specPath(l.parent.path)), l.parent, l.from),
+  to: placedPoint(lookAt(looks, specPath(l.child.path)), l.child, l.to),
+});
+
 const RIBBON_STEPS = 32;
 
 /** A filled ribbon along the cubic from parent to child, thick at the parent and thin at the child. */
@@ -101,7 +110,7 @@ export async function renderMindmap(spec: MindmapSpec): Promise<RenderedDiagram>
     .join('');
   const width = bounds.width + MARGIN * 2;
   const height = bounds.height + MARGIN * 2;
-  const svg = svgDoc(width, height, links.map(drawLink).join('') + nodes, { x: bounds.x - MARGIN, y: bounds.y - MARGIN, kind: 'mindmap' });
+  const svg = svgDoc(width, height, links.map((l) => drawLink(placedLink(l, spec.pieceLooks))).join('') + nodes, { x: bounds.x - MARGIN, y: bounds.y - MARGIN, kind: 'mindmap' });
 
   const statuses = new Set(boxes.map((b) => b.node.status));
   const legend: LegendItem[] = [];

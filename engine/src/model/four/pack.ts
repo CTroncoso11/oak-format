@@ -1,5 +1,5 @@
 import { isObject, type Json, type JsonObject } from '../model.js';
-import { withFormat } from '../look/format.js';
+import { neededFormat, withFormat } from '../look/format.js';
 import { FORMAT_FOUR } from '../look/rules.js';
 import type { PackageContent, PackageCopy } from './types.js';
 
@@ -29,7 +29,9 @@ const orderOf = (copy: Json | undefined): number => (isObject(copy) && typeof co
 export function withPackage(file: JsonObject, { name, copy }: ReadPack): JsonObject {
   const packages = isObject(file.packages) ? file.packages : {};
   const order = Object.hasOwn(packages, name) ? orderOf(packages[name]) : Math.max(0, ...Object.values(packages).map(orderOf)) + 1;
-  return { ...withFormat(file, FORMAT_FOUR), packages: { ...packages, [name]: { ...copy, order } } };
+  // The styles of a package can dress what only a later format has.
+  const needed = Math.max(FORMAT_FOUR, neededFormat({ packages: { [name]: { ...copy } } }) ?? 0);
+  return { ...withFormat(file, needed), packages: { ...packages, [name]: { ...copy, order } } };
 }
 
 /** The same file when it does not have the package. */

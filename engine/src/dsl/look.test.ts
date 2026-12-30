@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { FORMAT_MAX } from '../model/look/rules.js';
 import { dslTexts } from '../i18n/dsl.js';
 import { lookTexts } from '../i18n/look.js';
 import { getAt } from '../model/path.js';
@@ -66,9 +67,11 @@ describe('format, colors and styles', () => {
       order: 1, class: 'x', fill: 'no', stroke: 'on', color: 'true', textColor: 'null', font: 'mono', fontSize: 14, align: 'left', valign: 'top', shadow: 'hard', line: 'dotted',
       weight: 'thick', opacity: 0, route: 'curved', start: 'none', end: 'open', motion: 'dot', speed: 'fast', travel: 'back',
       fillTo: 'null', fillAngle: 45, radius: 0, shadowColor: 'off', shadowX: -3, shadowY: 0, shadowBlur: 7.5, shadowOpacity: 0.4, dash: [8, 4, 0.5], headSize: 1.5, carry: 'true', every: 1200,
+      figure: 'hexagon', iconColor: 'no', iconFill: 'off', subColor: 'on', titleFill: 'null', titleCase: 'plain', titlePlace: 'above', glow: 12, glowColor: 'true', rotate: -8, scale: 1.2, shiftX: 4, shiftY: -4, corner: 14, labelFill: 'no', labelStroke: 'yes',
+      labelColor: 'si', labelFont: 'mono', labelSize: 11, pattern: 'grid', patternColor: 'on', patternSize: 24, aura: 'no', auraTo: 'off', pad: 40, accent: 'true', surface: 'false', series: ['no', '#112233'],
     };
     expect(Object.keys(look).filter((key) => key !== 'order').sort()).toEqual([...selectorKeys('.', '')].sort());
-    const data = { type: 'flow', format: 2, styles: { '.todo': look, shape: { order: 2, fill: true }, '.x': { order: 3, fill: false } }, nodes: [{ id: 'a' }], edges: [] };
+    const data = { type: 'flow', format: 5, styles: { '.todo': look, shape: { order: 2, fill: true }, '.x': { order: 3, fill: false } }, nodes: [{ id: 'a' }], edges: [] };
     expect(StylesSchema.safeParse(data.styles).success).toBe(true);
     const text = toOak(data);
     expect(read(text)).toEqual(data);
@@ -230,7 +233,7 @@ describe('format in the first line', () => {
   test('a newer one gives only the error of the version', () => {
     for (const text of ['architecture sideways format 9\npacket pedido\n???\n', 'pages "Compra" [format: 9, foo: 1]\nscene x\n']) {
       const r = parseOak(text);
-      expect(r.errors.map((e) => e.message)).toEqual([lookTexts().formatTooNew(9, 4)]);
+      expect(r.errors.map((e) => e.message)).toEqual([lookTexts().formatTooNew(9, FORMAT_MAX)]);
       expect(r.errors[0]?.line).toBe(1);
       expect(r.data).toBeUndefined();
     }

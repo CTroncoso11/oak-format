@@ -47,8 +47,13 @@ describe('renderFlow', () => {
       const e = ingest.edges[index];
       expect(e).toBeDefined();
       if (!e) continue;
-      expect(onBorder(start, nodes.get(e.from) as Box, 2), `e${index} start`).toBe(true);
-      expect(onBorder(end, nodes.get(e.to) as Box, 2), `e${index} end`).toBe(true);
+      for (const [id, p] of [[e.from, start], [e.to, end]] as const) {
+        const b = nodes.get(id) as Box;
+        const kind = ingest.nodes.find((n) => n.id === id)?.kind;
+        // A diamond is not its box: its border is where the shares of the way from its middle add up to one.
+        const off = Math.abs((2 * (p.x - b.x)) / b.width - 1) + Math.abs((2 * (p.y - b.y)) / b.height - 1);
+        expect(kind === 'decision' ? Math.abs(off - 1) < 0.05 : onBorder(p, b, 2), `e${index} at ${id}`).toBe(true);
+      }
     }
   });
 
@@ -98,7 +103,7 @@ describe('renderFlow', () => {
       spec({ type: 'flow', nodes: [{ id: 'd', kind: 'decision', label: '?' }, { id: 'a', label: 'A' }], edges: [{ from: 'd', to: 'a', label: '[x > 1]' }] }),
     );
     expect(already.svg).toContain('>[x &gt; 1]</text>');
-    expect(already.svg).not.toContain('[[');
+    expect(already.svg).not.toContain('>[[');
   });
 
   it('shows status tags for existing and open steps and recolours proposed and risky ones', async () => {
@@ -284,10 +289,12 @@ describe('renderFlow with lanes and manual paths', () => {
     expect(labelBox(out.svg, 1)).toEqual(laid?.label);
   });
 
-  it('draws edges without manual data exactly as before', async () => {
+  it('draws an edge without manual data as before, or out of the way of the manual one', async () => {
     const before = await renderFlow(laned(plain));
     const after = await renderFlow(laned([plain[0], { ...plain[1], via: [{ x: 700, y: 500 }], labelAt: 0.5 }, plain[2]]));
-    for (const index of [0, 2]) expect(edgeGroup(after.svg, index)).toBe(edgeGroup(before.svg, index));
+    expect(edgeGroup(after.svg, 0)).toBe(edgeGroup(before.svg, 0));
+    const [manual, other] = [1, 2].map((index) => drawnEdges(after.svg).find((e) => e.index === index));
+    expect(Math.abs((manual?.end.y ?? 0) - (other?.start.y ?? 0))).toBeGreaterThanOrEqual(12);
     expect(edgeGroup(after.svg, 1)).not.toBe(edgeGroup(before.svg, 1));
   });
 });

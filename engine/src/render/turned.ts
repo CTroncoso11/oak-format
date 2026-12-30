@@ -54,6 +54,19 @@ export function turnOf(e: Effects, size: Size, figure: TurnedFigure = {}): Turn 
   return { angle, outline: [...lines, boxLine({ x: 0, y, width, height: height - y })].map((line) => line.map(inShares)), figure: { ...inShares(around), width: share(around.width, width), height: share(around.height, height) } };
 }
 
+/** The outline of an element that is not a box, as a diamond, when `turnOf` gives none: a line that ends off the middle of its side stops before it. */
+function outlineTurn({ width, height }: Size, { geom, params, fit }: TurnedFigure): Turn | undefined {
+  if (!geom || BOX_GEOMETRIES.has(geom) || width <= 0 || height <= 0) return undefined;
+  const lines = outlineLines(drawGeometry(geom, fit?.figure ?? { x: 0, y: 0, width, height }, { params }).outline);
+  return lines.length > 0 && lines.every(isClosed) ? { angle: 0, outline: lines.map((line) => line.map((p) => ({ x: share(p.x, width), y: share(p.y, height) }))) } : undefined;
+}
+
+export const outlinesOf = (metrics: ReadonlyMap<string, Size & TurnedFigure>): Turns =>
+  Object.fromEntries([...metrics].flatMap(([id, m]) => {
+    const turn = outlineTurn(m, m);
+    return turn ? [[id, turn]] : [];
+  }));
+
 const PointSchema = z.object({ x: z.number(), y: z.number() });
 
 export const TurnsSchema = z.record(

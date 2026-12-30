@@ -32,7 +32,7 @@ svg .sq-tab { fill: var(--blue); }
 svg .sq-warn .sq-frame-box { fill: rgba(252, 235, 240, .55); stroke: #E39BB0; }
 svg .sq-warn .sq-tab { fill: var(--risk); }
 svg .sq-tab-t { font-size: 9px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; fill: #FFFFFF; }
-svg .sq-guard { font-size: 9.5px; font-weight: 600; fill: var(--blue); }
+svg .sq-guard { font-size: 9.5px; font-weight: 600; fill: var(--blue-text); }
 svg .sq-else { fill: none; stroke: var(--steel); stroke-width: 1; stroke-dasharray: 5 3; }
 svg .sq-div-line { fill: none; stroke: var(--line); stroke-width: 1; }
 svg .sq-div-t { font-size: 9.5px; font-weight: 600; fill: var(--navy); }

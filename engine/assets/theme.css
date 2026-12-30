@@ -5,18 +5,22 @@
   --brand: #ED5119;
   --navy: #1E1A16;
   --blue: #7A3B1C;
+  /* The accent as a text: the dark theme needs a lighter one than for its lines and its heads. */
+  --blue-text: var(--blue);
+  /* The quiet text on the head of a table or of a class. */
+  --on-head: #EBC9AE;
   --accent: #C33C00;
-  --steel: #A3978A;
+  --steel: #968A7D;
   --ink: #1E1A16;
   --muted: #655F59;
   --line: #E3DFDA;
   --soft: #F7F2EC;
   --white: #FFFFFF;
-  --prop: #8A6D00;
+  --prop: #886B00;
   --prop-soft: #FBF5DC;
   --risk: #B5123E;
   --risk-soft: #FCEBF0;
-  --ok: #3E8A2C;
+  --ok: #327E1F;
   --ok-soft: #EFF7EA;
   --zone-gcp: #FFF5EC;
   --zone-gcp-line: #E3A277;
@@ -30,13 +34,13 @@
   --tile: #FBEADC;
   /* Colours picked by name (specs/color.ts): they never follow the theme's own. */
   --c-teal: #0B4F59; --c-teal-soft: #EEF5F5;
-  --c-green: #3E8A2C; --c-green-soft: #EFF7EA;
-  --c-amber: #B07D00; --c-amber-soft: #FBF6E6;
+  --c-green: #327E1F; --c-green-soft: #EFF7EA;
+  --c-amber: #926700; --c-amber-soft: #FBF6E6;
   --c-red: #B23A48; --c-red-soft: #FBEFF1;
   --c-gray: #576B6E; --c-gray-soft: #F3F7F7;
   --c-blue: #2F6DB5; --c-blue-soft: #EAF1FA;
   /* Series of charts, mind maps and git branches, in this order: checked for colour blindness and contrast. */
-  --s0: #D0440F; --s1: #007E9A; --s2: #A67700; --s3: #8A4B9E; --s4: #5C8A2E; --s5: #B0406A; --s6: #3F68B0; --s7: #985618;
+  --s0: #D0440F; --s1: #007E9A; --s2: #9A6E03; --s3: #8A4B9E; --s4: #558225; --s5: #B0406A; --s6: #3F68B0; --s7: #985618;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -57,8 +61,8 @@ html, body {
 .page-header h1 { font-size: 19pt; font-weight: 600; color: var(--navy); letter-spacing: -.01em; }
 .page-header .lead { font-size: 10pt; color: var(--muted); max-width: 230mm; }
 
-h2 { font-size: 11pt; font-weight: 600; color: var(--blue); margin-bottom: 1.5mm; }
-h3 { font-size: 9.5pt; font-weight: 600; color: var(--blue); margin-bottom: 1mm; text-transform: uppercase; letter-spacing: .06em; }
+h2 { font-size: 11pt; font-weight: 600; color: var(--blue-text); margin-bottom: 1.5mm; }
+h3 { font-size: 9.5pt; font-weight: 600; color: var(--blue-text); margin-bottom: 1mm; text-transform: uppercase; letter-spacing: .06em; }
 p { margin-bottom: 1.5mm; }
 ul { padding-left: 4.5mm; }
 li { margin-bottom: .8mm; }
@@ -83,9 +87,9 @@ svg text { font-family: "Lato", "Segoe UI", Arial, sans-serif; fill: var(--ink);
 svg .t-title { font-size: 13px; font-weight: 600; fill: var(--navy); }
 svg .t-lbl { font-size: 11.5px; fill: var(--ink); }
 svg .t-sm { font-size: 9.5px; fill: var(--muted); }
-svg .t-mono { font-family: "Cascadia Mono", Consolas, monospace; font-size: 9.5px; fill: var(--blue); }
+svg .t-mono { font-family: "Cascadia Mono", Consolas, monospace; font-size: 9.5px; fill: var(--blue-text); }
 svg .t-zone { font-size: 10px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; fill: var(--muted); }
-svg .t-edge { font-size: 9.5px; fill: var(--blue); }
+svg .t-edge { font-size: 9.5px; fill: var(--blue-text); }
 svg .t-white { fill: #FFFFFF; }
 
 svg .n { fill: var(--surface); stroke: var(--blue); stroke-width: 1.25; }
@@ -171,7 +175,7 @@ svg .g-ms { fill: var(--navy); }
 svg .g-ms-prop { fill: var(--prop); }
 svg .g-dep { fill: none; stroke: var(--muted); stroke-width: 1.1; marker-end: url(#arr-open-muted); }
 svg .g-today { stroke: var(--risk); stroke-width: 1.4; stroke-dasharray: 4 3; }
-svg .t-today { font-size: 9px; font-weight: 700; fill: var(--risk); }
+svg .t-today { font-size: 9px; font-weight: 700; fill: var(--risk); paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; }
 
 /* Standalone diagram page (export) */
 body.oak-diagram { background: var(--paper); }
@@ -236,6 +240,8 @@ svg .oak-bg { fill: var(--paper); }
   --white: #211C17;
   --navy: #B85A30;
   --blue: #B85A30;
+  --blue-text: #D6754B;
+  --on-head: #FFFFFF;
   --accent: #FF7A45;
   --brand: #FF6937;
   --steel: #8A7C6E;
@@ -258,7 +264,7 @@ svg .oak-bg { fill: var(--paper); }
   color: var(--ink);
   --tile: #3A2A1E;
   /* Colours picked by name (specs/color.ts): they never follow the theme's own. */
-  --c-teal: #3A8592; --c-teal-soft: #132A2E;
+  --c-teal: #4E98A5; --c-teal-soft: #132A2E;
   --c-green: #6CC04F; --c-green-soft: #1C3320;
   --c-amber: #E0B23A; --c-amber-soft: #33291A;
   --c-red: #E06A79; --c-red-soft: #3A1E23;
@@ -268,12 +274,15 @@ svg .oak-bg { fill: var(--paper); }
   --s0: #F0703C; --s1: #1FA3C0; --s2: #B98A12; --s3: #A874C4; --s4: #6FA544; --s5: #DB6590; --s6: #6A92DB; --s7: #BF7F3E;
 }
 .oak-theme-dark :is(.page-header h1, strong, .stat .v) { color: var(--ink); }
-.oak-theme-dark :is(.t-title, .sm-name, .sm-hist-t, .mm-t2, .ch-name, .ch-total, .ch-val-total, .er-col-pk, .cls-name-interface, .sq-div-t, .gg-tag-t, .wf-screen-title) { fill: var(--ink); }
+.oak-theme-dark :is(.t-title, .sm-name, .sm-hist-t, .mm-t2, .ch-name, .ch-total, .ch-val-total, .er-col-pk, .sq-div-t, .wf-screen-title) { fill: var(--ink); }
 .oak-theme-dark :is(.cls-card, .er-card, .sm-state, .sm-hist, .sq-actor, .mm-n2, .ch-dot, .gg-ring, .gg-tag-hole, .oak-mk-ring, .oak-mk-hollow) { fill: var(--surface); }
 .oak-theme-dark :is(.sm-comp, .sq-frame-box) { fill: rgba(255, 255, 255, .04); }
 .oak-theme-dark :is(.ic-tile-ext) { fill: var(--soft); }
 .oak-theme-dark :is(.ch-seg, .ch-slice, .gg-dot, .sq-num, .ch-val-halo, .gg-msg, .gg-id, .sq-guard) { stroke: var(--paper); }
 .oak-theme-dark :is(.ch-val-in, .mm-t1, .gg-pill-t) { fill: #15120F; }
+/* The colours of a state are light here: what is written on them is dark. */
+.oak-theme-dark :is(.g-on-bright, .sq-prop .sq-num-t, .sq-risk .sq-num-t, .sq-warn .sq-tab-t) { fill: #15120F; }
+.oak-theme-dark .t-title.t-white { fill: #FFFFFF; }
 .oak-theme-dark :is(.g-hdr, .pill-dark, .mm-root) { fill: #5A2E18; }
 .oak-theme-dark .mm-dark { fill: var(--ink); }
 .oak-theme-dark :is(#oak-shadow-soft, #oak-shadow-deep) feDropShadow { flood-color: #000000; flood-opacity: .6; }
@@ -281,17 +290,18 @@ svg .oak-bg { fill: var(--paper); }
 .oak-theme-dark .cls-ns { fill: rgba(255, 255, 255, .04); }
 .oak-theme-dark .cls-ns-tab { fill: var(--tile); }
 .oak-theme-dark :is(.er-zebra-prop, .er-zebra-risk) { fill: rgba(255, 255, 255, .08); }
-.oak-theme-dark :is(.er-hdr-prop, .er-head-prop, .cls-head-prop) { fill: #8A6D00; }
+.oak-theme-dark :is(.er-hdr-prop, .er-head-prop, .cls-head-prop) { fill: #886B00; }
 .oak-theme-dark :is(.er-head-risk, .cls-head-risk) { fill: #B5123E; }
 /* A wireframe draws screens, which stay white: what is on them keeps the light inks. */
-.oak-theme-dark svg[data-oak="wireframe"], svg.oak-theme-dark[data-oak="wireframe"] { --ink: #1E1A16; --navy: #1E1A16; --blue: #7A3B1C; --accent: #C33C00; --muted: #655F59; --soft: #F7F2EC; --line: #E3DFDA; --prop: #8A6D00; --prop-soft: #FBF5DC; --risk: #B5123E; --risk-soft: #FCEBF0; --ok: #3E8A2C; --ok-soft: #EFF7EA; --zone-gcp: #FFF5EC; }
+.oak-theme-dark svg[data-oak="wireframe"], svg.oak-theme-dark[data-oak="wireframe"] { --ink: #1E1A16; --navy: #1E1A16; --blue: #7A3B1C; --blue-text: #7A3B1C; --accent: #C33C00; --muted: #655F59; --soft: #F7F2EC; --line: #E3DFDA; --prop: #886B00; --prop-soft: #FBF5DC; --risk: #B5123E; --risk-soft: #FCEBF0; --ok: #327E1F; --ok-soft: #EFF7EA; --zone-gcp: #FFF5EC; }
 .oak-theme-dark .wf-screen-title { fill: #F6F3EF !important; }
+.oak-theme-dark .wf-screen-sub { fill: #B9B1A8 !important; }
 /* own:start */
 .oak-theme-dark { --cast: #000000; --cast-hard: var(--steel); --cast-soft: .6; --cast-deep: .6; }
 /* own:end */
 /* look:start */
 /* In a file with a format, what is on a light colour of its own keeps the light inks: a box by its fill, a free shape by its `#rrggbb`. The title of a group is on a band of the theme. */
-:is(.oak-theme-dark svg, svg.oak-theme-dark)[data-format] :is([data-ink="dark"]:not(.oak-zone), .sh-fill[style*="--sh-soft"]) { --ink: #1E1A16; --navy: #1E1A16; --blue: #7A3B1C; --accent: #C33C00; --steel: #A3978A; --muted: #655F59; --soft: #F7F2EC; --line: #E3DFDA; --prop: #8A6D00; --prop-soft: #FBF5DC; --risk: #B5123E; --risk-soft: #FCEBF0; --ok: #3E8A2C; --ok-soft: #EFF7EA; --tile: #FBEADC; }
+:is(.oak-theme-dark svg, svg.oak-theme-dark)[data-format] :is([data-ink="dark"]:not(.oak-zone), .sh-fill[style*="--sh-soft"]) { --ink: #1E1A16; --navy: #1E1A16; --blue: #7A3B1C; --blue-text: #7A3B1C; --accent: #C33C00; --steel: #968A7D; --muted: #655F59; --soft: #F7F2EC; --line: #E3DFDA; --prop: #886B00; --prop-soft: #FBF5DC; --risk: #B5123E; --risk-soft: #FCEBF0; --ok: #327E1F; --ok-soft: #EFF7EA; --tile: #FBEADC; }
 /* look:end */
 /* palette:start: the palette of a package has another colour in the dark theme (src/render/palette.ts), which can need another ink: data-ink="light-dark" is light in the light theme */
 .oak-theme-dark { --oak-dark: 100%; }
@@ -299,12 +309,76 @@ svg .oak-bg { fill: var(--paper); }
 :is(svg:not(.oak-theme-dark, .oak-theme-dark *) g.oak-node[data-ink="light-dark"], :is(.oak-theme-dark svg, svg.oak-theme-dark) g.oak-node[data-ink="dark-light"]) :is(.ic, .ic-muted) { color: #FFFFFF; }
 :is(svg:not(.oak-theme-dark, .oak-theme-dark *) g.oak-node[data-ink="light-dark"], :is(.oak-theme-dark svg, svg.oak-theme-dark) g.oak-node[data-ink="dark-light"]) :is(.ic-tile, .ic-tile-ext) { fill: rgba(255, 255, 255, .14); }
 :is(svg:not(.oak-theme-dark, .oak-theme-dark *) g.oak-node[data-ink="dark-light"], :is(.oak-theme-dark svg, svg.oak-theme-dark) g.oak-node[data-ink="light-dark"]) .t-white { fill: var(--navy); }
-:is(.oak-theme-dark svg, svg.oak-theme-dark)[data-format] [data-ink="light-dark"]:not(.oak-zone) { --ink: #1E1A16; --navy: #1E1A16; --blue: #7A3B1C; --accent: #C33C00; --steel: #A3978A; --muted: #655F59; --soft: #F7F2EC; --line: #E3DFDA; --prop: #8A6D00; --prop-soft: #FBF5DC; --risk: #B5123E; --risk-soft: #FCEBF0; --ok: #3E8A2C; --ok-soft: #EFF7EA; --tile: #FBEADC; }
+:is(.oak-theme-dark svg, svg.oak-theme-dark)[data-format] [data-ink="light-dark"]:not(.oak-zone) { --ink: #1E1A16; --navy: #1E1A16; --blue: #7A3B1C; --blue-text: #7A3B1C; --accent: #C33C00; --steel: #968A7D; --muted: #655F59; --soft: #F7F2EC; --line: #E3DFDA; --prop: #886B00; --prop-soft: #FBF5DC; --risk: #B5123E; --risk-soft: #FCEBF0; --ok: #327E1F; --ok-soft: #EFF7EA; --tile: #FBEADC; }
 /* palette:end */
+/* page:start: a page with its own background (src/render/page-look.ts) reads the same in every theme: its root has the class of the inks that go on it. This block takes back the light ones inside a dark theme. */
+:is(.oak-theme-dark svg, svg.oak-theme-dark).oak-page-light {
+  --lime: #FF883D;
+  --brand: #ED5119;
+  --navy: #1E1A16;
+  --blue: #7A3B1C;
+  --blue-text: var(--blue);
+  --on-head: #EBC9AE;
+  --accent: #C33C00;
+  --steel: #968A7D;
+  --ink: #1E1A16;
+  --muted: #655F59;
+  --line: #E3DFDA;
+  --soft: #F7F2EC;
+  --white: #FFFFFF;
+  --prop: #886B00;
+  --prop-soft: #FBF5DC;
+  --risk: #B5123E;
+  --risk-soft: #FCEBF0;
+  --ok: #327E1F;
+  --ok-soft: #EFF7EA;
+  --zone-gcp: #FFF5EC;
+  --zone-gcp-line: #E3A277;
+  --zone-country: #F6F4EF;
+  --zone-country-line: #BFB59E;
+  --zone-store: #F1F8EC;
+  --zone-store-line: #A6D18F;
+  --paper: #FFFFFF;
+  --surface: #FFFFFF;
+  --tile: #FBEADC;
+  --c-teal: #0B4F59; --c-teal-soft: #EEF5F5;
+  --c-green: #327E1F; --c-green-soft: #EFF7EA;
+  --c-amber: #926700; --c-amber-soft: #FBF6E6;
+  --c-red: #B23A48; --c-red-soft: #FBEFF1;
+  --c-gray: #576B6E; --c-gray-soft: #F3F7F7;
+  --c-blue: #2F6DB5; --c-blue-soft: #EAF1FA;
+  --s0: #D0440F; --s1: #007E9A; --s2: #9A6E03; --s3: #8A4B9E; --s4: #558225; --s5: #B0406A; --s6: #3F68B0; --s7: #985618;
+  color: var(--ink);
+}
+svg.oak-page { color: var(--ink); }
+svg.oak-page .edge-bg { fill: var(--paper); }
+svg.oak-page :is(.cls-card, .er-card, .sm-state, .sm-hist, .sq-actor, .mm-n2, .ch-dot, .gg-ring, .gg-tag-hole, .oak-mk-ring, .oak-mk-hollow) { fill: var(--surface); }
+svg.oak-page :is(.ch-seg, .ch-slice, .ch-mark, .gg-dot, .sq-num, .ch-val-halo, .gg-msg, .gg-id, .sq-guard) { stroke: var(--paper); }
+:is(.oak-theme-dark svg, svg.oak-theme-dark).oak-page-light :is(.ch-val-in, .mm-t1, .gg-pill-t) { fill: #FFFFFF; }
+:is(.oak-theme-dark svg, svg.oak-theme-dark).oak-page-light :is(.g-on-bright, .sq-prop .sq-num-t, .sq-risk .sq-num-t, .sq-warn .sq-tab-t) { fill: #FFFFFF; }
+svg.oak-page :is(.g-hdr, .pill-dark, .mm-root, .sq-num, .sq-tab, .er-head-base, .cls-head-class, .cls-head-abstract, .cls-head-interface, .cls-head-enum) { fill: var(--page-head, #5A2E18); }
+svg.oak-page[data-oak="wireframe"] .wf-screen-title { fill: var(--page-ink, var(--ink)) !important; }
+svg.oak-page[data-oak="wireframe"] .wf-screen-sub { fill: var(--page-muted, var(--muted)) !important; }
+/* page:end */
+/* screen:start: a screen with its own background: what is on it takes its tones from its ink (src/render/dress.ts) */
+.oak-screen-own :is(.wf-chrome, .wf-side, .wf-fill, .wf-table-hdr, .wf-btn-default, .wf-img, .wf-badge-default) { fill: color-mix(in srgb, var(--ink) 8%, var(--wf)); }
+.oak-screen-own :is(.wf-card, .wf-field, .wf-url, .wf-btn-secondary, .wf-step-next, .wf-badge-ghost, .wf-alert-ghost) { fill: color-mix(in srgb, var(--ink) 4%, var(--wf)); }
+.oak-screen-own :is(.wf-fill-2, .wf-bar, .wf-off, .wf-avatar) { fill: color-mix(in srgb, var(--ink) 18%, var(--wf)); }
+.oak-screen-own .wf-active-bg { fill: color-mix(in srgb, var(--accent) 20%, var(--wf)); }
+.oak-screen-own :is(.wf-window, .wf-url, .wf-card, .wf-field, .wf-line, .wf-frame-line, .wf-img, .wf-img-x, .wf-img-frame, .wf-btn-default, .wf-step-line, .wf-step-next, .wf-badge-ghost, .wf-alert-ghost) { stroke: color-mix(in srgb, var(--ink) 24%, var(--wf)); }
+.oak-screen-own :is(.wf-stroke, .wf-stroke-strong, .wf-glyph) { stroke: var(--muted); }
+.oak-screen-own :is(.wf-t, .wf-t-sm, .wf-t-label, .wf-t-ph, .wf-t-muted) { fill: var(--muted); }
+.oak-screen-own :is(.wf-t-link, .wf-t-link-plain) { fill: var(--accent); }
+.oak-screen-own .wf-ic { color: var(--muted); }
+.oak-screen-own :is(.wf-sb, .wf-sb-t, .wf-home) { fill: var(--ink); }
+.oak-screen-own .wf-sb-outline { stroke: var(--ink); }
+.oak-screen-own :is(.wf-box-on, .wf-step-cur) { fill: var(--accent); }
+/* screen:end */
 
 .oak-theme-print {
   --navy: #111111;
   --blue: #333333;
+  --blue-text: var(--blue);
   --accent: #222222;
   --brand: #444444;
   --lime: #888888;

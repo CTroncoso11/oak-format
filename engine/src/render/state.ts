@@ -3,11 +3,13 @@ import { dataBox, esc, legendHtml, r, svgDoc, type LegendItem, type Point } from
 import { measure } from '../text.js';
 import { holdShadows, layoutGraph, warningsOf, type Box, type LayoutEdgeIn, type LayoutItem } from './graph.js';
 import { routeContext, routeFromContext, type Obstacle } from './route.js';
-import { edgeInputs, edgeLegend, prepareEdges, renderEdges, withMarks } from './edges.js';
+import { edgeInputs, edgeLegend, prepareEdges, renderEdges, withLabelLooks, withMarks } from './edges.js';
 import { nodeGroup, withEffects } from './effects.js';
 import { center } from './geometry.js';
 import { straightLanding, targetOf, turnIn, type Turns } from './turn.js';
-import { turnOf } from './turned.js';
+import { tidied } from './tidy.js';
+import { outlinesOf, turnOf } from './turned.js';
+import { placedLines } from './place.js';
 import { drawState, statePaint } from './nodes/state.js';
 import { drawComposite, drawNote, noteMetrics } from './state-shapes.js';
 import { compositePadTop, stateMetrics, stateTitleStyle, type StateMetrics } from '../size/state.js';
@@ -88,7 +90,7 @@ export async function renderState(spec: StateSpec): Promise<RenderedDiagram> {
   };
 
   const items = spec.states.flatMap(register);
-  const edges = withMarks(prepareEdges(spec.transitions), spec);
+  const edges = withLabelLooks(withMarks(prepareEdges(spec.transitions), spec), spec);
   const inputs = edgeInputs(edges);
   const pinnedMode = !!spec.positions && Object.keys(spec.positions).length > 0;
   const placed = await layoutGraph(items, [...inputs, ...noteEdges], horizontal ? 'right' : 'down', spec.aspect, spec.positions);
@@ -110,7 +112,7 @@ export async function renderState(spec: StateSpec): Promise<RenderedDiagram> {
   }
   const centered = new Set([...reg.states.values()].filter((s) => CENTERED.has(s.kind)).map((s) => s.id));
   const route = routeContext(inputs, leaves, obstacles, centered, turns);
-  const routed = pinnedMode ? { ...layout, edges: routeFromContext(route) } : layout;
+  const lined = tidied(placedLines({ ...layout, route, ...(pinnedMode ? { edges: routeFromContext(route) } : {}) }, spec.pieceLooks, 'state', spec.format !== undefined), { frames: [...reg.composites.keys()].flatMap((id) => layout.boxes.get(id) ?? []), outlines: outlinesOf(reg.metrics) });
 
   let zones = '';
   const drawZones = (list: StateNode[]): void => {
@@ -133,7 +135,7 @@ export async function renderState(spec: StateSpec): Promise<RenderedDiagram> {
   let links = '';
   for (const [noteId, s] of reg.notes) {
     const b = layout.boxes.get(noteId);
-    const owner = layout.boxes.get(s.id);
+    const owner = lined.boxes.get(s.id);
     if (!b || !owner || !s.note) continue;
     const turn = turnIn(turns, s.id);
     const a = turn ? straightLanding(center(b), center(targetOf(owner, turn)), owner, turn) : clip(owner, center(b));
@@ -142,11 +144,11 @@ export async function renderState(spec: StateSpec): Promise<RenderedDiagram> {
     nodes += `<g class="oak-node" data-id="${esc(noteId)}" ${dataBox(b)}>${drawNote(s.note, b)}</g>`;
   }
 
-  const { lines, labels } = renderEdges(edges, routed);
+  const { lines, labels } = renderEdges(edges, lined);
   const width = Math.ceil(layout.width);
   const height = Math.ceil(layout.height);
   return {
-    svg: svgDoc(width, height, zones + links + lines + nodes + labels, { x: layout.x, y: layout.y, kind: 'state', route }),
+    svg: svgDoc(width, height, zones + links + lines + nodes + labels, { x: layout.x, y: layout.y, kind: 'state', route: lined.route }),
     width,
     height,
     legend: spec.legend ? legendHtml(legend(spec, reg)) : '',

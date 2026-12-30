@@ -134,7 +134,7 @@ describe('the paint of a box', () => {
 
   it('starts each text of a class in its colour, and its title white over the band', async () => {
     const start = await startOf({ type: 'class', edges: undefined, relations: [], classes: [{ id: 'a', label: 'Pago', stereotype: 'service' }], ...set({ fill: '#88ccee' }) });
-    expect(start).toMatchObject({ 'cls-stereo': '#EBC9AE', 'cls-name': '#FFFFFF' });
+    expect(start).toMatchObject({ 'cls-stereo': 'var(--on-head)', 'cls-name': '#FFFFFF' });
   });
 
   it('starts the small texts of a dark box white, and those over a gradient in the colour of the theme for them', async () => {

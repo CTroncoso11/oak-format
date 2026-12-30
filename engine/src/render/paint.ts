@@ -106,11 +106,11 @@ const KIND_HEX: Record<EdgeKind, string> = {
   sync: '#c33c00',
   async: '#c33c00',
   ret: '#655f59',
-  prop: '#8a6d00',
+  prop: '#886b00',
   risk: '#b5123e',
-  plain: '#a3978a',
+  plain: '#968a7d',
   message: '#c33c00',
-  association: '#a3978a',
+  association: '#968a7d',
 };
 /** The colour of the line of each kind, in every theme. */
 export const KIND_COLOR: Record<EdgeKind, string> = {
@@ -127,7 +127,7 @@ export const KIND_COLOR: Record<EdgeKind, string> = {
 };
 /** The line of the kinds that have none in their class. */
 export const KIND_LINE: Partial<Record<EdgeKind, EdgeLine>> = { message: 'dashed', association: 'dotted' };
-const KIND_WIDTH: Record<EdgeKind, number> = {
+export const KIND_WIDTH: Record<EdgeKind, number> = {
   flow: 1.4,
   both: 1.4,
   sync: 1.4,

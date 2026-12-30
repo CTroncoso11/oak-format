@@ -134,9 +134,15 @@ export function viewBoxOf(svg: string): Frame | undefined {
   return { x: Number(m[1]), y: Number(m[2]), width: Number(m[3]), height: Number(m[4]) };
 }
 
+/** A rectangle that fills the frame of the drawing: a layer of its `style page`. */
+export const pageRect = (f: Frame, fill: string): string => `<rect class="oak-page-fill" x="${r(f.x)}" y="${r(f.y)}" width="${r(f.width)}" height="${r(f.height)}" fill="${fill}"/>`;
+
+/** The background of a page grows with the frame, so a text or a move that needs more room stays over it. */
+const growPage = (svg: string, f: Frame): string => svg.replace(/<rect class="oak-page-fill" x="[^"]*" y="[^"]*" width="[^"]*" height="[^"]*" fill="([^"]*)"/g, (_rect, fill: string) => pageRect(f, fill).slice(0, -2));
+
 /** Rewrites the viewBox, width and height of the root `<svg>` (1 user unit = 1 px). */
 export function reframe(svg: string, f: Frame): string {
-  return svg.replace(/^<svg\b[^>]*>/, (open) =>
+  return growPage(svg, f).replace(/^<svg\b[^>]*>/, (open) =>
     open
       .replace(/\sviewBox="[^"]*"/, ` viewBox="${r(f.x)} ${r(f.y)} ${r(f.width)} ${r(f.height)}"`)
       .replace(/\swidth="[^"]*"/, ` width="${r(f.width)}"`)

@@ -42,13 +42,13 @@ export const BODY_LOOKS: readonly (readonly [classes: readonly string[], look: U
   [['cls-frame-prop'], { stroke: 'var(--prop)', line: '5 3' }],
   [['cls-frame-risk'], { stroke: 'var(--risk)' }],
   [['cls-head'], { fill: 'var(--blue)' }],
-  [['cls-head-prop'], { fill: '#8A6D00' }],
+  [['cls-head-prop'], { fill: '#886B00' }],
   [['cls-head-risk'], { fill: '#B5123E' }],
   [['er-frame'], { stroke: 'var(--blue)', weight: 1.25 }],
   [['er-frame-prop'], { stroke: 'var(--prop)', line: '5 3' }],
   [['er-frame-risk'], { stroke: 'var(--risk)' }],
   [['er-head'], { fill: 'var(--blue)' }],
-  [['er-head-prop'], { fill: '#8A6D00' }],
+  [['er-head-prop'], { fill: '#886B00' }],
   [['er-head-risk'], { fill: '#B5123E' }],
   [['oak-solid'], { fill: 'var(--blue)' }],
   [['dec'], { fill: 'var(--surface)', stroke: 'var(--blue)', weight: 1.25 }],
@@ -115,12 +115,12 @@ export interface UsualText {
 const WHITE: UsualText = { usual: '#FFFFFF' };
 const PLAIN: UsualText = { usual: 'var(--ink)' };
 const MUTED: UsualText = { usual: 'var(--muted)', quiet: true };
-const ON_BAND: UsualText = { usual: '#EBC9AE', quiet: true };
+const ON_BAND: UsualText = { usual: 'var(--on-head)', quiet: true };
 
 /** The texts that are not in `--ink`, in the order of the CSS: a later one wins. A title in `--navy` is not here: that is the same colour in the light theme, and the dark one uses `--ink` for it. */
 export const TEXT_LOOKS: readonly (readonly [className: string, look: UsualText])[] = [
   ['t-sm', MUTED],
-  ['t-mono', { usual: 'var(--blue)', quiet: true }],
+  ['t-mono', { usual: 'var(--blue-text)', quiet: true }],
   ['t-white', WHITE],
   ['cls-name', WHITE],
   ['cls-stereo', ON_BAND],
@@ -128,13 +128,15 @@ export const TEXT_LOOKS: readonly (readonly [className: string, look: UsualText]
   ['cls-stereo-risk', { ...WHITE, quiet: true }],
   ['er-title', WHITE],
   ['er-phys', ON_BAND],
+  ['er-phys-prop', { ...WHITE, quiet: true }],
+  ['er-phys-risk', { ...WHITE, quiet: true }],
   ['oak-shape-stereo', MUTED],
   ['oak-stereo', MUTED],
   ['c4-title', WHITE],
   ['c4-stereo', { ...WHITE, quiet: true }],
   ['c4-desc', { ...WHITE, quiet: true }],
   ['sm-act', { ...PLAIN, quiet: true }],
-  ['sm-comp-t', { usual: 'var(--blue)' }],
+  ['sm-comp-t', { usual: 'var(--blue-text)' }],
 ];
 
 export const usualText = (classes: readonly string[]): UsualText => TEXT_LOOKS.filter(([name]) => classes.includes(name)).at(-1)?.[1] ?? PLAIN;
@@ -156,16 +158,17 @@ export const OVER_LIGHT: Readonly<Record<string, readonly [overLight: string, us
   '--ink': ['#1E1A16', '#F6F3EF'],
   '--navy': ['#1E1A16', '#B85A30'],
   '--blue': ['#7A3B1C', '#B85A30'],
+  '--blue-text': ['#7A3B1C', '#D6754B'],
   '--accent': ['#C33C00', '#FF7A45'],
-  '--steel': ['#A3978A', '#8A7C6E'],
+  '--steel': ['#968A7D', '#8A7C6E'],
   '--muted': ['#655F59', '#B9B1A8'],
   '--soft': ['#F7F2EC', '#2A231D'],
   '--line': ['#E3DFDA', '#3A342E'],
-  '--prop': ['#8A6D00', '#E3C341'],
+  '--prop': ['#886B00', '#E3C341'],
   '--prop-soft': ['#FBF5DC', '#2E2810'],
   '--risk': ['#B5123E', '#F0708E'],
   '--risk-soft': ['#FCEBF0', '#3A1823'],
-  '--ok': ['#3E8A2C', '#6CC04F'],
+  '--ok': ['#327E1F', '#6CC04F'],
   '--ok-soft': ['#EFF7EA', '#1C3320'],
   '--tile': ['#FBEADC', '#3A2A1E'],
 };
@@ -215,7 +218,7 @@ export const THIN_IN_PRINT: readonly string[] = ['n', 'n-soft', 'n-prop', 'n-ext
 /** What a scene takes from the print theme: its width, and the colours of a band that the dark theme leaves as in the light one. */
 export const PRINT_RULE = '.oak-theme-print{--oak-w:.75;--oak-prop:var(--prop);--oak-risk:var(--risk)}';
 export const thinInPrint = (width: SceneValue | undefined): string => `var(--oak-w,${String(width)})`;
-const BANDS_IN_PRINT: Readonly<Record<string, string>> = { '#8A6D00': 'var(--oak-prop,#8A6D00)', '#B5123E': 'var(--oak-risk,#B5123E)' };
+const BANDS_IN_PRINT: Readonly<Record<string, string>> = { '#886B00': 'var(--oak-prop,#886B00)', '#B5123E': 'var(--oak-risk,#B5123E)' };
 export const bandInPrint = (fill: string): string => BANDS_IN_PRINT[fill] ?? fill;
 
 /** The dashes of a connection that is thick by its name. */

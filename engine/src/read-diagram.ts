@@ -6,13 +6,14 @@ import { ALL_DEFINITION_KEYS, DATA_KEYS, DEFINITION_KEYS, SCENE_KEYS, definition
 import { expandFour, fourNotices } from './model/four/expand.js';
 import { writtenPath } from './model/four/places.js';
 import { STATE_TRANSITIONS } from './model/four/types.js';
-import { boxesIn, inlinePages } from './model/look/elements.js';
+import { boxesIn, inlinePages, lookElements } from './model/look/elements.js';
 import { DEFINITION_LIMITS } from './model/look/limits.js';
 import { formatIssue, lookIssues, type LookIssue } from './model/look/names.js';
 import { withoutData } from './model/look/newer.js';
-import { resolveLook } from './model/look/resolve.js';
-import { FORMAT_FOUR } from './model/look/rules.js';
-import { isNameRef } from './model/look/table.js';
+import { DRAWN_KEYS, resolveLook } from './model/look/resolve.js';
+import { dressPieces, newKeysOf } from './model/look/pieces.js';
+import { FORMAT_FIVE, FORMAT_FOUR } from './model/look/rules.js';
+import { TITLE_KEYS, isNameRef, lookKeys, valueProblem } from './model/look/table.js';
 import { pageTransitionProblem } from './model/scene/rules.js';
 import { pathText } from './path-text.js';
 import { BodiesSchema, DatasetsSchema } from './specs/data.js';
@@ -75,7 +76,26 @@ const isDefinition = (owner: JsonObject, key: DefinitionKey): boolean => key !==
 
 function definitionIssues(owner: JsonObject, format: number, at: LookIssue['path'] = []): Issue[] {
   const found = keysOf(format).flatMap((key) => (isDefinition(owner, key) ? issuesAt([...at, key], DEFINITIONS[key], owner[key]) : []));
-  return format < FORMAT_FOUR ? found : [...found, ...fourFieldIssues(owner).map((issue) => asIssue({ ...issue, path: [...at, ...issue.path] }))];
+  if (format < FORMAT_FOUR) return found;
+  const fields = [...fourFieldIssues(owner), ...(format < FORMAT_FIVE ? [] : fiveFieldIssues(owner))];
+  return [...found, ...fields.map((issue) => asIssue({ ...issue, path: [...at, ...issue.path] }))];
+}
+
+/** The looks written on the pieces, which the schema of each type does not know. */
+function fiveFieldIssues(owner: JsonObject): LookIssue[] {
+  const isState = owner.type === 'state';
+  const items = [
+    ...lookElements(owner).map(({ role, element, path }) => ({ element, path, keys: newKeysOf(role) })),
+    ...dressPieces(owner).map(({ role, element, path }) => ({ element, path, keys: isState ? [...TITLE_KEYS] : ['class', ...lookKeys(role)] })),
+  ];
+  return items.flatMap(({ element, path, keys }) =>
+    keys.flatMap((key) => {
+      const value = element[key];
+      if (value === undefined) return [];
+      const message = typeof value === 'boolean' ? lookTexts().paint : valueProblem(key, value);
+      return message === undefined ? [] : [{ path: [...path, key], message }];
+    }),
+  );
 }
 
 /** The fields of `format 4` that are not definitions. A file of before can say something else with these words. */
@@ -100,7 +120,7 @@ function looked(diagram: JsonObject, shared?: Definitions): JsonObject {
 /** A diagram that does not read a look: what it calls `motions`, `packets` or `icons` does nothing, as before they existed. */
 function plain(raw: JsonObject): JsonObject {
   const diagram = withoutData(raw);
-  const idle = [...SCENE_KEYS, 'palette', STATE_TRANSITIONS] as const;
+  const idle = [...SCENE_KEYS, 'palette', STATE_TRANSITIONS, ...DRAWN_KEYS] as const;
   if (idle.every((key) => diagram[key] === undefined)) return diagram;
   const out = { ...diagram };
   for (const key of idle) delete out[key];

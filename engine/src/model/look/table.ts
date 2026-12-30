@@ -3,7 +3,7 @@ import { dslTexts } from '../../i18n/dsl.js';
 import { LOOK_NAME, isSeeThrough, isWrittenColor } from '../../specs/color.js';
 import { FONT_SIZE_MAX, FONT_SIZE_MIN } from '../../specs/font-size.js';
 import { suggest } from '../../suggest.js';
-import { ARROW_MOTIONS, ARROW_SPEEDS, EDGE_LINES, EDGE_MARKERS, EDGE_ROUTES, EDGE_WEIGHTS, FONTS, SHADOWS, TEXT_ALIGNS, TEXT_VALIGNS, TRAVELS, WEIGHT_MAX, WEIGHT_MIN, isArrowMotion } from '../kinds.js';
+import { ARROW_MOTIONS, ARROW_SPEEDS, EDGE_LINES, EDGE_MARKERS, EDGE_ROUTES, EDGE_WEIGHTS, FIGURES, FONTS, PATTERNS, SHADOWS, TEXT_ALIGNS, TEXT_VALIGNS, TITLE_CASES, TITLE_PLACES, TRAVELS, WEIGHT_MAX, WEIGHT_MIN, isArrowMotion } from '../kinds.js';
 import {
   CARRY_EVERY_MAX_MS,
   CARRY_EVERY_MIN_MS,
@@ -14,7 +14,17 @@ import {
   GRADIENT_ANGLE_MAX,
   HEAD_SIZE_MAX,
   HEAD_SIZE_MIN,
+  CORNER_MAX,
+  PAGE_PAD_MAX,
+  PATTERN_SIZE_MAX,
+  PATTERN_SIZE_MIN,
+  PIECE_GLOW_MAX,
+  PIECE_SCALE_MAX,
+  PIECE_SCALE_MIN,
+  PIECE_SHIFT_MAX,
+  PIECE_TURN_MAX,
   RADIUS_MAX,
+  SERIES_COLORS_MAX,
   SHADOW_BLUR_MAX,
   SHADOW_SHIFT_MAX,
 } from '../limits.js';
@@ -24,8 +34,16 @@ import {
 /** `relation` is a connection of er and class, whose line and ends are part of the notation; `arrow` is a free arrow. */
 export type LookRole = 'node' | 'edge' | 'relation' | 'shape' | 'arrow';
 
+/**
+ * Those that came with `format 5`: `piece` is a part of a type that is not a graph (a participant, a task, a bar), `link` one of its
+ * connections, `zone` what goes around others (zones, lanes, namespaces, composites, sections, frames) and `page` the whole drawing.
+ */
+export type DressRole = LookRole | 'zone' | 'piece' | 'link' | 'page';
+
+/** The colours that came with `format 5`. */
+const NEW_PAINT_KEYS = ['glowColor', 'iconColor', 'iconFill', 'subColor', 'titleFill', 'labelFill', 'labelStroke', 'labelColor', 'patternColor', 'aura', 'auraTo', 'accent', 'surface'] as const;
 /** The colours of a piece. */
-export const PAINT_KEYS = ['fill', 'fillTo', 'stroke', 'color', 'textColor', 'shadowColor'] as const;
+export const PAINT_KEYS = ['fill', 'fillTo', 'stroke', 'color', 'textColor', 'shadowColor', ...NEW_PAINT_KEYS] as const;
 
 const TEXT = ['textColor', 'font', 'fontSize', 'align', 'valign'] as const;
 /** What needs a `shadow` under it: without one it starts from `soft`. */
@@ -36,13 +54,28 @@ const PATH = ['route', 'motion', 'speed', 'travel'] as const;
 const CARGO = ['carry', 'every'] as const;
 const ENDS = ['start', 'end'] as const;
 
-const ROLE_KEYS: Record<LookRole, readonly string[]> = {
-  node: ['fill', 'fillTo', 'fillAngle', 'stroke', 'radius', ...TEXT, ...CAST, ...STROKE, 'motion'],
-  edge: ['color', ...STROKE, ...ENDS, 'headSize', ...PATH, ...CARGO],
-  relation: ['color', 'weight', 'opacity', 'headSize', ...PATH, ...CARGO],
-  shape: ['fill', 'color', 'radius', ...TEXT, ...CAST, ...STROKE, 'motion'],
-  arrow: ['color', ...TEXT, ...STROKE, ...ENDS, 'headSize', ...PATH],
+const GLOW = ['glow', 'glowColor'] as const;
+const PLACE = ['rotate', 'scale', 'shiftX', 'shiftY'] as const;
+const NEW_IN_BOX = ['figure', 'iconColor', 'iconFill', 'subColor', ...GLOW, ...PLACE] as const;
+const NEW_IN_LINE = ['corner', 'labelFill', 'labelStroke', 'labelColor', 'labelFont', 'labelSize', ...GLOW] as const;
+/** The title of what goes around others. */
+export const TITLE_KEYS = ['titleFill', 'titleCase', 'titlePlace'] as const;
+const BODY = ['fill', 'fillTo', 'fillAngle', 'stroke', 'radius'] as const;
+
+const ROLE_KEYS: Record<DressRole, readonly string[]> = {
+  node: [...BODY, ...TEXT, ...CAST, ...STROKE, 'motion', ...NEW_IN_BOX],
+  edge: ['color', ...STROKE, ...ENDS, 'headSize', ...PATH, ...CARGO, ...NEW_IN_LINE],
+  relation: ['color', 'weight', 'opacity', 'headSize', ...PATH, ...CARGO, ...NEW_IN_LINE],
+  shape: ['fill', 'color', 'radius', ...TEXT, ...CAST, ...STROKE, 'motion', ...GLOW],
+  arrow: ['color', ...TEXT, ...STROKE, ...ENDS, 'headSize', ...PATH, ...GLOW],
+  zone: [...BODY, 'textColor', 'font', 'fontSize', ...CAST, ...STROKE, ...TITLE_KEYS, 'subColor', 'figure', ...GLOW],
+  piece: [...BODY, ...TEXT, ...CAST, ...STROKE, 'motion', ...NEW_IN_BOX],
+  link: ['color', ...STROKE, ...NEW_IN_LINE],
+  page: ['fill', 'fillTo', 'fillAngle', 'pattern', 'patternColor', 'patternSize', 'aura', 'auraTo', 'pad', 'textColor', 'subColor', 'font', 'accent', 'surface', 'stroke', 'series'],
 };
+/** What only `format 5` understands, in any style. */
+const NEW_KEYS: ReadonlySet<string> = new Set([...NEW_IN_BOX, ...NEW_IN_LINE, ...TITLE_KEYS, 'pattern', 'patternColor', 'patternSize', 'aura', 'auraTo', 'pad', 'accent', 'surface', 'series']);
+export const isNewLookKey = (key: string): boolean => NEW_KEYS.has(key);
 
 const isOneOf = (values: readonly string[], v: unknown): boolean => values.some((known) => known === v);
 export const isBetween = (min: number, max: number, v: unknown): boolean => typeof v === 'number' && v >= min && v <= max;
@@ -59,8 +92,9 @@ export const isPackageRef = (v: unknown): v is string => isNameRef(v) && v.inclu
 
 export const paint: Check = (v) => (isWrittenColor(v) || isPackageRef(v) ? undefined : lookTexts().paint);
 export const solidPaint: Check = (v) => (isSeeThrough(v) ? lookTexts().solidPaint : paint(v));
+const SEE_THROUGH: ReadonlySet<string> = new Set(['fill', 'fillTo', 'stroke', 'iconFill', 'titleFill', 'labelFill', 'labelStroke', 'patternColor', 'aura', 'auraTo', 'surface']);
 /** Whether the colour of a property can have transparency: a background or a border, and not a text, a line or a shadow. */
-export const takesAlpha = (key: string): boolean => key === 'fill' || key === 'fillTo' || key === 'stroke';
+export const takesAlpha = (key: string): boolean => SEE_THROUGH.has(key);
 
 export const isDash = (v: unknown): v is number[] => Array.isArray(v) && v.length >= DASH_PARTS_MIN && v.length <= DASH_PARTS_MAX && v.every((part) => isBetween(DASH_MIN, DASH_MAX, part));
 export const dashProblem: Check = (v) => (isDash(v) ? undefined : lookTexts().dash(`${DASH_PARTS_MIN}-${DASH_PARTS_MAX}`, DASH_MIN, DASH_MAX));
@@ -116,18 +150,46 @@ const VALUES: Record<string, Check> = {
   travel: words('travel', TRAVELS),
   carry: orOfPackage(carryProblem),
   every: everyProblem,
+  glow: between('glow', 0, PIECE_GLOW_MAX),
+  glowColor: solidPaint,
+  figure: words('figure', FIGURES),
+  iconColor: solidPaint,
+  iconFill: paint,
+  subColor: solidPaint,
+  rotate: between('rotate', -PIECE_TURN_MAX, PIECE_TURN_MAX),
+  scale: between('scale', PIECE_SCALE_MIN, PIECE_SCALE_MAX),
+  shiftX: between('shiftX', -PIECE_SHIFT_MAX, PIECE_SHIFT_MAX),
+  shiftY: between('shiftY', -PIECE_SHIFT_MAX, PIECE_SHIFT_MAX),
+  titleFill: paint,
+  titleCase: words('titleCase', TITLE_CASES),
+  titlePlace: words('titlePlace', TITLE_PLACES),
+  corner: between('corner', 0, CORNER_MAX),
+  labelFill: paint,
+  labelStroke: paint,
+  labelColor: solidPaint,
+  labelFont: words('labelFont', FONTS),
+  labelSize: between('labelSize', FONT_SIZE_MIN, FONT_SIZE_MAX),
+  pattern: words('pattern', PATTERNS),
+  patternColor: paint,
+  patternSize: between('patternSize', PATTERN_SIZE_MIN, PATTERN_SIZE_MAX),
+  aura: paint,
+  auraTo: paint,
+  pad: between('pad', 0, PAGE_PAD_MAX),
+  accent: solidPaint,
+  surface: paint,
+  series: (v) => (Array.isArray(v) && v.length > 0 && v.length <= SERIES_COLORS_MAX && v.every((color) => solidPaint(color) === undefined) ? undefined : lookTexts().series(SERIES_COLORS_MAX)),
 };
 const ALL_KEYS: readonly string[] = Object.keys(VALUES);
 const SHAPE_KEYS: readonly string[] = [...new Set([...ROLE_KEYS.shape, ...ROLE_KEYS.arrow])];
 
-export const lookKeys = (role: LookRole): readonly string[] => ROLE_KEYS[role];
+export const lookKeys = (role: DressRole): readonly string[] => ROLE_KEYS[role];
 
 /** The role of the connections of a diagram type. */
 export const edgeRole = (kind: string): LookRole => (kind === 'er' || kind === 'class' ? 'relation' : 'edge');
 
 export function selectorKeys(selector: string, kind: string): readonly string[] {
   if (selector.startsWith('.')) return ALL_KEYS;
-  if (selector === 'node') return ROLE_KEYS.node;
+  if (selector === 'node' || selector === 'zone' || selector === 'page') return ROLE_KEYS[selector];
   if (selector === 'edge') return ROLE_KEYS[edgeRole(kind)];
   return selector === 'shape' ? SHAPE_KEYS : [];
 }
@@ -139,9 +201,12 @@ export const unknownProperty = (key: string): string => lookTexts().unknownPrope
 /** What is wrong with a property of a style and its value, or undefined. */
 export const valueProblem = (key: string, value: unknown): string | undefined => (isLookKey(key) ? VALUES[key]?.(value) : unknownProperty(key));
 
+/** The roles that an animation moves as a box, and not along a line. */
+const BOXES: ReadonlySet<DressRole> = new Set(['node', 'shape', 'piece']);
+
 /** Whether an element takes this value: `fill` is a colour in a box, and whether it is filled in a free shape; the movements of a line are not for them. */
-export function takesLook(role: LookRole, key: string, value: unknown): boolean {
+export function takesLook(role: DressRole, key: string, value: unknown): boolean {
   if (!ROLE_KEYS[role].includes(key)) return false;
   if (key === 'fill') return (typeof value === 'boolean') === (role === 'shape');
-  return key !== 'motion' || (role !== 'node' && role !== 'shape') || isBoxMotion(value);
+  return key !== 'motion' || !BOXES.has(role) || isBoxMotion(value);
 }

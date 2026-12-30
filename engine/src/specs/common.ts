@@ -125,12 +125,15 @@ export const RelationLookShape = {
 export const PathPointSchema = z.object({ x: z.number(), y: z.number() });
 export type PathPoint = z.infer<typeof PathPointSchema>;
 
+/** The place of a label along its line. */
+export const LabelAtSchema = z.number().min(0, { error: () => dslTexts().spec.labelAtRange }).max(1, { error: () => dslTexts().spec.labelAtRange });
+
 /** Manual routing set in the editor; without it the edge is routed automatically. */
 export const EdgePathShape = {
   via: z.array(PathPointSchema).max(64, { error: () => dslTexts().spec.tooManyPoints }).optional(),
   exit: EdgeSideSchema.optional(),
   enter: EdgeSideSchema.optional(),
-  labelAt: z.number().min(0, { error: () => dslTexts().spec.labelAtRange }).max(1, { error: () => dslTexts().spec.labelAtRange }).optional(),
+  labelAt: LabelAtSchema.optional(),
 };
 export interface EdgePath {
   via?: PathPoint[];

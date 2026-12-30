@@ -19,7 +19,7 @@ export const FormatSchema = z.custom<number>().superRefine((format, ctx) => {
   if (message !== undefined) ctx.addIssue({ code: 'custom', message });
 });
 
-export type StyleSelector = 'node' | 'edge' | 'shape' | `.${string}`;
+export type StyleSelector = 'node' | 'edge' | 'shape' | 'zone' | 'page' | `.${string}`;
 /** `order` is the place of the style in the file: a later one wins. */
 export interface StyleRule {
   order: number;

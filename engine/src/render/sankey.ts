@@ -7,6 +7,7 @@ import type { SankeySpec } from '../specs/sankey.js';
 import { dataBox, esc, legendHtml, r, svgDoc, text, type LegendItem } from '../svg.js';
 import type { RenderedDiagram } from '../types.js';
 import { paintHex } from './paint.js';
+import { lookAt, placedPoint } from './place.js';
 import { colorClass, formatNumber, decimalsOf, withUnit } from './chart-common.js';
 import type { Datasets } from './chart-data.js';
 import {
@@ -134,10 +135,15 @@ export async function renderSankey(spec: SankeySpec & { datasets?: Datasets }): 
   if (nodeIds(content.nodes, content.links).length > SANKEY_LIMITS.nodes) return notice(words.tooManyNodes(SANKEY_LIMITS.nodes));
   if (content.links.length > SANKEY_LIMITS.links) return notice(words.tooManyLinks(SANKEY_LIMITS.links));
   const direction = spec.direction ?? 'right';
-  const layout = layoutSankey({ ...content, direction, detail: (value, share) => `${amount(value, spec.unit)} · ${percent(share)} %` });
+  const index = new Map(spec.data ? [] : spec.nodes.map((n, i) => [n.id, i]));
+  const layout = layoutSankey({
+    ...content,
+    direction,
+    seen: (id, box, p) => placedPoint(lookAt(spec.pieceLooks, `nodes.${index.get(id) ?? -1}`), box, p),
+    detail: (value, share) => `${amount(value, spec.unit)} · ${percent(share)} %`,
+  });
   const paint = paints(spec, content);
   const titles = new Map(layout.nodes.map((n) => [n.id, n.title]));
-  const index = new Map(spec.data ? [] : spec.nodes.map((n, i) => [n.id, i]));
   const bands = layout.bands
     .map((b) => {
       const from = titles.get(b.from) ?? b.from;

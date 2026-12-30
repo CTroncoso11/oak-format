@@ -50,7 +50,7 @@ function readEvent(doc: DocParser, line: SourceLine, events: JsonValue[]): void 
   doc.mark(path, line);
   if (!isOne) doc.mark([...path, 'key'], line, first);
   doc.mark([...path, 'label'], line, label);
-  doc.applyAttrs(line, tail.attrs, EVENT, event, path, texts.what.event);
+  doc.applyAttrs(line, tail.attrs, doc.dress(EVENT, 'piece'), event, path, texts.what.event);
   events.push(event);
 }
 
@@ -65,7 +65,7 @@ function readGroup(doc: DocParser, line: SourceLine, groups: JsonValue[]): void 
   const read: JsonObject = { id };
   doc.mark(path, line);
   doc.mark([...path, 'id'], line, line.tokens[1]);
-  readDeclTail(doc, line, 2, read, path, 'title', GROUP, texts.what.group);
+  readDeclTail(doc, line, 2, read, path, 'title', doc.dress(GROUP, 'piece'), texts.what.group);
   for (const [word, field] of Object.entries(TIMES)) {
     const value = read[word];
     if (value === undefined) continue;
@@ -84,7 +84,7 @@ function writeGroup(w: DocWriter, raw: unknown): void {
   for (const [word, field] of Object.entries(TIMES)) if (isTime(rest[field])) fields[word] = rest[field];
   for (const [key, value] of Object.entries(rest)) if (!Object.values(TIMES).some((field) => field === key && isTime(value))) fields[key] = value;
   const isText = typeof title === 'string';
-  const attrs = writeAttrs({ ...fields, ...(isText ? {} : { title }) }, GROUP);
+  const attrs = writeAttrs({ ...fields, ...(isText ? {} : { title }) }, w.dress(GROUP, 'piece'));
   w.line(0, join('group', formatWord(String(id)), isText ? quote(title) : undefined, attrs));
 }
 
@@ -119,7 +119,7 @@ export const topic: Family = {
     if (events.length > 0) w.blank();
     for (const raw of events) {
       const { key, label, ...rest } = asRecord(raw);
-      w.line(0, join('event', key === undefined ? undefined : formatWord(String(key)), quote(String(label)), writeAttrs(rest, EVENT)));
+      w.line(0, join('event', key === undefined ? undefined : formatWord(String(key)), quote(String(label)), writeAttrs(rest, w.dress(EVENT, 'piece'))));
     }
     if (groups.length > 0) w.blank();
     for (const raw of groups) writeGroup(w, raw);

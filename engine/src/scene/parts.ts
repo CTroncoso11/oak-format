@@ -1,6 +1,8 @@
 import { attributeOf, classesOf, elementsIn, hasClass, isElement, type MarkupElement } from '../motion/markup.js';
+import { isBodyShape } from '../render/dress.js';
 import type { Box } from '../render/geometry.js';
 import { outlineLines } from '../render/geometry/outline.js';
+import { PlaceNames } from './places.js';
 import type { PieceRef } from './types.js';
 import { BODY_LOOKS, usualLook } from './usual-look.js';
 
@@ -25,6 +27,7 @@ export class Parts {
   private readonly boxes = new Map<string, MarkupElement>();
   private readonly lines = new Map<number, MarkupElement>();
   private readonly labels = new Map<number, MarkupElement[]>();
+  private readonly places = new PlaceNames();
   private readonly lives = new Map<string, MarkupElement>();
   /** What holds the last connection, and that connection. */
   lastLine?: { parent: MarkupElement; line: MarkupElement };
@@ -33,17 +36,18 @@ export class Parts {
     this.read(svg);
   }
 
-  private read(parent: MarkupElement, holder = parent): void {
+  private read(parent: MarkupElement, holder = parent, around: readonly string[] = []): void {
     for (const el of parent.children) {
       if (!isElement(el)) continue;
       const classes = classesOf(el);
       if (classes.includes('legend')) continue;
-      if (el.name === 'g') this.keep(el, classes, parent, holder);
-      this.read(el, parent);
+      if (el.name === 'g') this.keep(el, classes, parent, holder, around);
+      const path = attributeOf(el, 'data-path');
+      this.read(el, parent, path === undefined ? around : [...around, path]);
     }
   }
 
-  private keep(el: MarkupElement, classes: readonly string[], parent: MarkupElement, holder: MarkupElement): void {
+  private keep(el: MarkupElement, classes: readonly string[], parent: MarkupElement, holder: MarkupElement, around: readonly string[]): void {
     const index = Number(attributeOf(el, 'data-index'));
     if (classes.includes('oak-edge')) {
       if (!this.lines.has(index)) this.lines.set(index, el);
@@ -65,9 +69,11 @@ export class Parts {
     }
     const id = attributeOf(el, 'data-id');
     const place = classes.map((name) => (Object.hasOwn(PLACES, name) ? PLACES[name] : undefined)).find((found) => found !== undefined);
-    if (id === undefined || place === undefined) return;
-    const key = `${place} ${id}`;
-    if (!this.boxes.has(key)) this.boxes.set(key, el);
+    if (place === undefined) return;
+    const named = this.places.next(attributeOf(el, 'data-path'), around);
+    if (named !== undefined) this.boxes.set(`${place} ${named}`, el);
+    const key = `${place} ${id ?? ''}`;
+    if (id !== undefined && !this.boxes.has(key)) this.boxes.set(key, el);
   }
 
   /** The groups that have some of these boxes right inside. */
@@ -91,6 +97,9 @@ export class Parts {
 }
 
 export const childWith = (el: MarkupElement, name: string): MarkupElement | undefined => el.children.find((child): child is MarkupElement => isElement(child) && hasClass(child, name));
+
+/** What a look moved and grew: inside it the drawing is where it was laid out. */
+export const dressLayer = (el: MarkupElement): MarkupElement => childWith(el, 'oak-dress') ?? el;
 
 /** The data of a case on a box. */
 export const TAGS = 'oak-tags';
@@ -146,6 +155,9 @@ export function bodyParts(drawing: MarkupElement): BodyParts {
     });
   const marked = (names: readonly string[], among = all): MarkupElement[] => among.flatMap(({ el, classes }) => (names.some((name) => classes.includes(name)) ? [el] : []));
   const body = all.flatMap(({ el, classes }) => (isBody(el) && !isArea(classes) ? [el] : []));
+  // In a type without boxes nothing says which is the body.
+  const mark = attributeOf(drawing, 'data-path') === undefined ? undefined : drawn.find(({ el }) => isBodyShape(el) && !hasClass(el, 'oak-fx-room'))?.el;
+  if (body.length === 0 && mark) body.push(mark);
   const corners = isCaption(drawing) ? [] : [...body, ...marked(FRAMES)].filter(({ name }) => name === 'rect');
   const first = (...lists: MarkupElement[][]): MarkupElement[] => lists.find((list) => list.length > 0) ?? [];
   return {

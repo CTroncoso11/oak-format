@@ -110,6 +110,21 @@ export const FONTS = ['sans', 'serif', 'mono', 'hand'] as const;
 export const TEXT_ALIGNS = ['left', 'center', 'right'] as const;
 export const TEXT_VALIGNS = ['top', 'middle', 'bottom'] as const;
 
+/** Outlines that a style gives to a box, whatever the one of its type is. */
+export const FIGURES = ['rect', 'pill', 'ellipse', 'cut', 'hexagon', 'slant', 'tag', 'ticket', 'diamond'] as const;
+export type Figure = (typeof FIGURES)[number];
+
+/** How the title of a zone is written: all in capitals, or as the file says it. */
+export const TITLE_CASES = ['upper', 'plain'] as const;
+export type TitleCase = (typeof TITLE_CASES)[number];
+/** Where the title of a zone goes: inside it, over its top border, or above it. */
+export const TITLE_PLACES = ['inside', 'border', 'above'] as const;
+export type TitlePlace = (typeof TITLE_PLACES)[number];
+
+/** What is drawn over the background of the page. */
+export const PATTERNS = ['none', 'grid', 'dots', 'lines', 'cross', 'diagonal'] as const;
+export type Pattern = (typeof PATTERNS)[number];
+
 /** Shadow under a box; `none` also takes away the one the theme gives it. */
 export const SHADOWS = ['none', 'soft', 'deep', 'hard'] as const;
 export type Shadow = (typeof SHADOWS)[number];

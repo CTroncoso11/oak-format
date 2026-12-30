@@ -69,7 +69,7 @@ describe('a fix is tried before it is shown', () => {
 
   it('does not take the place of another number', () => {
     const [problem] = analyze('flow right format 1\na "A" [fill: red]').problems;
-    expect(problem?.fixes[0] && applyFix('flow right format 1\na "A" [fill: red]', problem.fixes[0])).toMatch(/^flow right format [234]\n/);
+    expect(problem?.fixes[0] && applyFix('flow right format 1\na "A" [fill: red]', problem.fixes[0])).toMatch(/^flow right format [2345]\n/);
   });
 });
 

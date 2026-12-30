@@ -37,6 +37,8 @@ export interface SankeyInput {
   direction?: SankeyDirection;
   /** The second line of the label of a node; its width counts in the layout. */
   detail?: (value: number, share: number) => string;
+  /** Where a point of a node is seen, with the look of that one. */
+  seen?: (id: string, box: Rect, p: Point) => Point;
 }
 export interface Point {
   x: number;
@@ -253,7 +255,7 @@ function labelLines(title: string): string[] {
 const round = (n: number): number => Math.round(n * 100) / 100;
 
 export function layoutSankey(input: SankeyInput): SankeyLayout {
-  const { nodes, links, direction = 'right', detail = () => '' } = input;
+  const { nodes, links, direction = 'right', detail = () => '', seen = (_id, _box, p) => p } = input;
   const right = direction === 'right';
   const level = sankeyLevels(nodes, links);
   const ids = [...level.keys()];
@@ -320,10 +322,12 @@ export function layoutSankey(input: SankeyInput): SankeyLayout {
     const labels = right ? (widest[l - 1] ?? 0) + (l === depth ? (widest[l] ?? 0) : 0) : (highest[l - 1] ?? 0);
     along.push((along[l - 1] ?? 0) + BAR + labels + RUN);
   }
-  const at = (u: number, v: number): string => (right ? `${round(u)} ${round(v)}` : `${round(v)} ${round(u)}`);
-  const curve = (u1: number, v1: number, u2: number, v2: number): string => {
-    const mid = (u1 + u2) / 2;
-    return `C${at(mid, v1)} ${at(mid, v2)} ${at(u2, v2)}`;
+  const spot = (u: number, v: number): Point => (right ? { x: u, y: v } : { x: v, y: u });
+  const at = ({ x, y }: Point): string => `${round(x)} ${round(y)}`;
+  const curve = (a: Point, b: Point): string => {
+    const mid = right ? (a.x + b.x) / 2 : (a.y + b.y) / 2;
+    const [leaves, arrives] = right ? [{ x: mid, y: a.y }, { x: mid, y: b.y }] : [{ x: a.x, y: mid }, { x: b.x, y: mid }];
+    return `C${at(leaves)} ${at(arrives)} ${at(b)}`;
   };
 
   const placedNodes = ids.map((id): PlacedNode => {
@@ -352,20 +356,25 @@ export function layoutSankey(input: SankeyInput): SankeyLayout {
     };
   });
 
+  const boxOf = new Map(placedNodes.map(({ id, box }) => [id, box]));
   const bands = links.map((link, index): PlacedBand => {
     const chain = chains[index] ?? [];
     const thickness = thick(link.value);
     const first = level.get(link.from) ?? 0;
-    const joints = chain.map((s, i) => ({ u1: (along[first + i] ?? 0) + BAR, u2: along[first + i + 1] ?? 0, v1: s.start, v2: s.end }));
-    let path = `M${at(joints[0]?.u1 ?? 0, joints[0]?.v1 ?? 0)}`;
-    joints.forEach((j, i) => {
-      if (i > 0) path += `L${at(j.u1, j.v1)}`;
-      path += curve(j.u1, j.v1, j.u2, j.v2);
+    const [start, end] = [boxOf.get(link.from), boxOf.get(link.to)];
+    /** Its ends go with the nodes that they touch, when their look moves them. */
+    const joints = chain.map((s, i) => {
+      const [u1, u2] = [(along[first + i] ?? 0) + BAR, along[first + i + 1] ?? 0];
+      const from = (v: number): Point => (i === 0 && start ? seen(link.from, start, spot(u1, v)) : spot(u1, v));
+      const to = (v: number): Point => (i === chain.length - 1 && end ? seen(link.to, end, spot(u2, v)) : spot(u2, v));
+      return { from: from(s.start), to: to(s.end), fromUnder: from(s.start + thickness), toUnder: to(s.end + thickness) };
     });
-    for (let i = joints.length - 1; i >= 0; i--) {
-      const j = joints[i] as (typeof joints)[number];
-      path += `L${at(j.u2, j.v2 + thickness)}${curve(j.u2, j.v2 + thickness, j.u1, j.v1 + thickness)}`;
-    }
+    let path = `M${at(joints[0]?.from ?? { x: 0, y: 0 })}`;
+    joints.forEach((j, i) => {
+      if (i > 0) path += `L${at(j.from)}`;
+      path += curve(j.from, j.to);
+    });
+    for (const j of [...joints].reverse()) path += `L${at(j.toUnder)}${curve(j.toUnder, j.fromUnder)}`;
     return { index, from: link.from, to: link.to, value: link.value, group: link.group, thickness, path: `${path}Z` };
   });
 

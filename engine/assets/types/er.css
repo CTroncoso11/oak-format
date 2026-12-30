@@ -24,7 +24,8 @@ svg .er-zebra-prop { fill: #F5EBC0; opacity: .6; }
 svg .er-zebra-risk { fill: #F9DCE4; opacity: .6; }
 
 svg .er-title { font-size: 12.5px; font-weight: 600; fill: #FFFFFF; }
-svg .er-phys { font-family: var(--mono); font-size: 9px; fill: #EBC9AE; }
+svg .er-phys { font-family: var(--mono); font-size: 9px; fill: var(--on-head); }
+svg .er-phys-prop, svg .er-phys-risk { fill: #FFFFFF; }
 svg .er-col { font-size: 10.5px; fill: var(--ink); }
 svg .er-col-pk { font-weight: 600; fill: var(--navy); }
 svg .er-col-null { fill: var(--muted); }
@@ -38,5 +39,5 @@ svg .er-key-fk { fill: var(--zone-gcp); stroke: var(--steel); }
 svg .er-key-uk { fill: var(--ok-soft); stroke: #A6D18F; }
 svg .er-key-t { font-size: 7px; font-weight: 700; letter-spacing: .06em; }
 svg .er-key-t-pk { fill: #8A6200; }
-svg .er-key-t-fk { fill: var(--blue); }
+svg .er-key-t-fk { fill: var(--blue-text); }
 svg .er-key-t-uk { fill: var(--accent); }

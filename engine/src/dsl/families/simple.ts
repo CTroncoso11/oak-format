@@ -15,6 +15,8 @@ const ACTIONS: Record<string, { head: 'name' | 'id' | 'message'; table: FieldTab
   'cherry-pick': { head: 'id', table: { id: 'str', tag: 'str' } },
 };
 
+const DO: FieldTable = { do: 'str' };
+
 export const gitgraph: Family = {
   directives: { mainBranch: 'str' },
   bodyKeys: ['actions'],
@@ -31,14 +33,14 @@ export const gitgraph: Family = {
       if (verb === 'do' && t[1] && t[1].kind !== 'punct') {
         const action: JsonObject = { do: t[1].value };
         doc.mark(path, line);
-        readDeclTail(doc, line, 2, action, path, undefined, { do: 'str' }, dslTexts().what.action(t[1].value));
+        readDeclTail(doc, line, 2, action, path, undefined, doc.dress(DO, 'piece'), dslTexts().what.action(t[1].value));
         actions.push(action);
       } else if (!spec) {
         doc.error(line, dslTexts().simple.expectedAction(t[0]?.value ?? ''), t[0], undefined, [], [nearHint(t[0], Object.keys(ACTIONS))]);
       } else {
         const action: JsonObject = { do: verb };
         doc.mark(path, line);
-        if (spec.head === 'message') readDeclTail(doc, line, 1, action, path, 'message', spec.table, dslTexts().what.commit);
+        if (spec.head === 'message') readDeclTail(doc, line, 1, action, path, 'message', doc.dress(spec.table, 'piece'), dslTexts().what.commit);
         else {
           const value = idOf(t[1]);
           if (value === undefined) doc.error(line, spec.head === 'name' ? dslTexts().simple.missingBranch(verb) : dslTexts().simple.missingCommitId(verb), t[0]);
@@ -46,7 +48,7 @@ export const gitgraph: Family = {
             action[spec.head] = value;
             doc.mark([...path, spec.head], line, t[1]);
           }
-          readDeclTail(doc, line, value === undefined ? 1 : 2, action, path, undefined, spec.table, dslTexts().what.verb(verb));
+          readDeclTail(doc, line, value === undefined ? 1 : 2, action, path, undefined, doc.dress(spec.table, 'piece'), dslTexts().what.verb(verb));
         }
         actions.push(action);
       }
@@ -59,12 +61,12 @@ export const gitgraph: Family = {
       const a = asRecord(raw);
       const spec = typeof a.do === 'string' && Object.hasOwn(ACTIONS, a.do) ? ACTIONS[a.do] : undefined;
       if (!spec) {
-        w.line(0, join('do', formatWord(String(a.do)), writeAttrs(a, { do: 'str' }, { skip: ['do'] })));
+        w.line(0, join('do', formatWord(String(a.do)), writeAttrs(a, w.dress(DO, 'piece'), { skip: ['do'] })));
         continue;
       }
       const head = a[spec.head];
       const headText = typeof head === 'string' ? (spec.head === 'message' ? formatText(head) : formatWord(head)) : undefined;
-      w.line(0, join(String(a.do), headText, writeAttrs(a, spec.table, { skip: ['do', ...(headText ? [spec.head] : [])] })));
+      w.line(0, join(String(a.do), headText, writeAttrs(a, w.dress(spec.table, 'piece'), { skip: ['do', ...(headText ? [spec.head] : [])] })));
     }
   },
 };

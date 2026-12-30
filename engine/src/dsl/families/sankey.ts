@@ -8,6 +8,7 @@ import { formatAny, list, type FieldTable, type JsonObject, type JsonValue } fro
 import { asArray, asRecord, idOf, join, readDeclTail } from './shared.js';
 
 const NODE: FieldTable = { title: 'str', color: 'str' };
+const LINK: FieldTable = {};
 const PREFIX = 'node';
 const DATA = 'data';
 
@@ -23,7 +24,7 @@ function readNode(doc: DocParser, line: SourceLine, nodes: JsonValue[]): void {
   const node: JsonObject = { id };
   doc.mark(path, line);
   doc.mark([...path, 'id'], line, t[from]);
-  readDeclTail(doc, line, from + 1, node, path, 'title', NODE, id);
+  readDeclTail(doc, line, from + 1, node, path, 'title', doc.dress(NODE, 'piece'), id);
   nodes.push(node);
 }
 
@@ -51,7 +52,7 @@ function readLink(doc: DocParser, line: SourceLine, links: JsonValue[]): void {
   doc.mark([...path, 'from'], line, first);
   doc.mark([...path, 'to'], line, second);
   doc.mark([...path, 'value'], line, amount);
-  doc.applyAttrs(line, tail.attrs, {}, link, path, 'link');
+  doc.applyAttrs(line, tail.attrs, doc.dress(LINK, 'link'), link, path, 'link');
   links.push(link);
 }
 
@@ -90,12 +91,12 @@ export const sankey: Family = {
       const n = asRecord(raw);
       const id = String(n.id);
       const title = typeof n.title === 'string' ? formatText(n.title) : undefined;
-      const attrs = writeAttrs(n, NODE, { skip: ['id', ...(title === undefined ? [] : ['title'])] });
+      const attrs = writeAttrs(n, w.dress(NODE, 'piece'), { skip: ['id', ...(title === undefined ? [] : ['title'])] });
       w.line(0, join(w.isReserved(id) ? PREFIX : undefined, formatWord(id), title, attrs));
     }
     for (const raw of asArray(w.data.links)) {
       const l = asRecord(raw);
-      const attrs = writeAttrs(l, {}, { skip: ['from', 'to', 'value'] });
+      const attrs = writeAttrs(l, w.dress(LINK, 'link'), { skip: ['from', 'to', 'value'] });
       w.line(0, join(formatWord(String(l.from)), '->', formatWord(String(l.to)), ':', formatAny(l.value), attrs));
     }
     writeQuery(w, w.data.data);

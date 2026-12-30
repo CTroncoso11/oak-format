@@ -4,6 +4,8 @@ import type { JsonObject } from '../../model/model.js';
 import { objects } from '../../model/parts/common.js';
 import type { Action, SetLook } from '../../model/scene/data.js';
 import { topicProblems, type TopicTimeline } from '../../model/data/topic/index.js';
+import { atPath } from '../../model/look/pieces.js';
+import { isPlace } from '../places.js';
 import { num, str } from '../../size/read.js';
 import { langOf } from '../../size/node.js';
 import { wordsIn } from '../../words.js';
@@ -181,18 +183,21 @@ export function withTopicScene(diagram: JsonObject, source: SceneSource | undefi
     const { layout, at, endMs } = play;
     const still = layout.rows.map(({ index }) => stillMoment(spec, topicTimeline(spec, layout.placed), index));
     const contents = [...rowsOf(play, still), ...chipsOf(play)];
+    // What the look of a card or a group says goes with the piece that the log moves.
+    const written = new Map((source?.pieces ?? []).map((piece) => [piece.ref.in === 'node' ? piece.ref.id : '', piece]));
+    const logged = (id: string): SourcePiece => ({ ...pieceOf(id), ...written.get(atPath([id])), ref: { in: 'node', id } });
     const pieces = [
       ...layout.lanes.flatMap(({ cards, chip, partition }) => [
-        ...cards.map(({ index }) => pieceOf(eventId(index))),
+        ...cards.map(({ index }) => logged(eventId(index))),
         ...(chip ? [pieceOf(chipId(partition))] : []),
         ...still.map(({ isOff }, i) => pieceOf(markId(i, partition), isOff ? { opacity: OFF_OPACITY } : {})),
       ]),
-      ...layout.rows.map(({ index }) => pieceOf(groupId(index))),
+      ...layout.rows.map(({ index }) => logged(groupId(index))),
     ];
     const actions = [...flights(play), ...marks(play, still), ...contents.flatMap((content) => content.actions)];
     const { steps: _steps, ...animate } = animateIn(diagram);
     return {
-      pieces: [...(source?.pieces ?? []), ...pieces],
+      pieces: [...(source?.pieces ?? []).filter(({ ref }) => ref.in !== 'node' || !isPlace(ref.id)), ...pieces],
       animate: { preset: 'scene', ...animate, steps: [{ actions, holdMs: Math.round(at(endMs) + HOLD_MS) }] },
       definitions: source?.definitions ?? {},
       data: {

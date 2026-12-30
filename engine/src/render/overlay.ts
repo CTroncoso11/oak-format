@@ -10,12 +10,18 @@ import { boxesFromSvg } from './boxes.js';
 import { labelClear, labelPad } from './edges.js';
 import { effectsRoom, motionAttrs, opacityAttr, ownLayer, rotateAttr, withEffects } from './effects.js';
 import { grown, type Box, type Point } from './geometry.js';
+import { openHead, openMarker } from './open-head.js';
 import { aheadGlyph, shortenLine, underHead } from './line-ends.js';
-import { routeContext, routeEdges, routeFromContext, type LaidEdge, type LayoutEdgeIn, type RouteContext, type RouteStyle } from './route.js';
+import { routeDrawing } from './corner-loops.js';
+import { routeContext, routeEdges, type LaidEdge, type LayoutEdgeIn, type RouteContext, type RouteStyle } from './route.js';
 import type { Turns } from './turn.js';
 import { turnOf, turnsIn } from './turned.js';
+import { lookAt, placedBox } from './place.js';
+import { normalizeAngle } from '../geometry-rotation.js';
+import type { PieceLooks } from '../specs/dress.js';
 import { measure, wrap } from '../text.js';
-import { headScale, isWide } from './paint.js';
+import { SHAPE_WIDTH, headScale, isWide, weightPx } from './paint.js';
+import { FORMAT_FIVE } from '../model/look/rules.js';
 import { geometryParams } from './shape-geometry.js';
 import { drawFittedLabel, type FittedLabel, type LabelBlock } from './text-fit.js';
 import { SHAPE_TEXT, textLook, type TextLook } from './text-style.js';
@@ -236,19 +242,28 @@ export function layShape(s: Shape): { box: Frame; lines: string[] } {
 
 const arrowCorners = (a: NonNullable<Laid['arrow']>): Point[] => (a.route === 'curved' || a.route === 'ortho' ? a.points : [{ x: a.x, y: a.y }, { x: a.x2, y: a.y2 }]);
 
-function arrowBody(s: Shape, a: NonNullable<Laid['arrow']>, hasFormat: boolean): string {
+function arrowBody(s: Shape, a: NonNullable<Laid['arrow']>, hasFormat: boolean, isFive: boolean): string {
   const tl = look(s);
   const scale = headScale(s.weight, s.headSize);
   const stroke = arrowStroke(s, a.dash, hasFormat);
   const width = (stroke.width === undefined ? '' : ` stroke-width="${stroke.width}"`) + (stroke.style.length > 0 ? ` style="${stroke.style.join(';')}"` : '');
   const dash = stroke.dash ? ` stroke-dasharray="${stroke.dash}"` : '';
-  const line = shortenLine(arrowCorners(a), { back: 0, under: underHead(a.start, s.weight, s.headSize) }, { back: 0, under: underHead(a.end, s.weight, s.headSize) });
+  const px = weightPx(s.weight ?? 'normal', SHAPE_WIDTH);
+  const underOf = (marker: EdgeMarker): number => (isFive && marker === 'open' ? openHead(px, s.headSize).under : underHead(marker, s.weight, s.headSize));
+  const line = shortenLine(arrowCorners(a), { back: 0, under: underOf(a.start) }, { back: 0, under: underOf(a.end) });
   const defs = new Map<string, string>();
   // The arrows of a file with a `format` share their heads, out of their groups.
-  const color = `color:${hasFormat ? shapeTone(s.color) : 'var(--sh)'}`;
+  const tone = hasFormat ? shapeTone(s.color) : 'var(--sh)';
+  const color = `color:${tone}`;
   const marks: string[] = [];
   for (const which of ['start', 'end'] as const) {
     const marker = which === 'start' ? a.start : a.end;
+    if (isFive && marker === 'open') {
+      const { id, svg } = openMarker('shm', { width: px, headSize: s.headSize, color: tone, name: s.color ?? 'base' }, line[which]);
+      defs.set(id, svg);
+      marks.push(`marker-${which}="url(#${id})"`);
+      continue;
+    }
     const glyph = markerGlyph(marker);
     if (!glyph) continue;
     const id = drawnMarkerId('shm', marker, s.color, scale, line[which], s.headSize);
@@ -294,16 +309,28 @@ function shapeBody(s: Shape, laid: Laid, datasets: DiagramSpec['datasets']): str
 
 const frameOf = (b: { x: number; y: number; w: number; h: number }): Frame => ({ x: b.x, y: b.y, width: b.w, height: b.h });
 
+/** The path that a piece says beside its id, in the types whose pieces have one; its id in the others. */
+function pathOf(svg: string, id: string): string {
+  const at = svg.indexOf(` data-id="${esc(id)}"`);
+  return (at < 0 ? undefined : / data-path="([^"]*)"/.exec(svg.slice(at, svg.indexOf('>', at)))?.[1]) ?? id;
+}
+
 /**
  * The routing of the arrows tied to elements (`from`, `to`), whatever the diagram type: a tied end goes to the side of
  * its element (a node, a zone, another shape), a loose one to its own point. An element that is gone leaves the end loose.
  */
-function tiesOf(shapes: readonly Shape[], svg: string): RouteContext | undefined {
+function tiesOf(shapes: readonly Shape[], svg: string, looks: PieceLooks | undefined): RouteContext | undefined {
   const arrows = shapes.filter((s) => s.kind === 'arrow' && (s.from !== undefined || s.to !== undefined));
   if (arrows.length === 0) return undefined;
   const { nodes, groups } = boxesFromSvg(svg);
-  const leaves = new Map<string, Box>(Object.entries(nodes).map(([id, b]) => [id, frameOf(b)]));
+  const leaves = new Map<string, Box>(Object.entries(nodes).map(([id, b]) => [id, placedBox(lookAt(looks, id), frameOf(b))]));
   const turns: Turns = turnsIn(svg);
+  /** A piece is drawn in its place and its look moves it after: an arrow goes to where it is seen. */
+  const seen = (id: string, box: Box): Box => {
+    const look = lookAt(looks, id) ?? lookAt(looks, pathOf(svg, id));
+    if (look?.rotate !== undefined && !Object.hasOwn(turns, id)) turns[id] = { angle: normalizeAngle(look.rotate) };
+    return placedBox(look, box);
+  };
   const find = (id: string): Box | undefined => {
     const other = shapes.find((s) => s.id === id);
     if (other?.kind === 'arrow') return undefined;
@@ -314,7 +341,8 @@ function tiesOf(shapes: readonly Shape[], svg: string): RouteContext | undefined
       return laid.box;
     }
     const b = [nodes, groups].find((boxes) => Object.hasOwn(boxes, id))?.[id];
-    return b ? frameOf(b) : boxOf(svg, id);
+    const box = b ? frameOf(b) : boxOf(svg, id);
+    return box && looks ? seen(id, box) : box;
   };
   const end = (id: string | undefined, free: string, at: Point): string => {
     const box = id === undefined ? undefined : find(id);
@@ -332,7 +360,7 @@ function tiesOf(shapes: readonly Shape[], svg: string): RouteContext | undefined
   });
   /** On an outline that is not a box, only the middle of each side touches it. */
   const centered = shapes.filter((s) => !BOXY_SHAPES.has(s.kind) && leaves.has(s.id)).map((s) => s.id);
-  return routeContext(edges, leaves, [], new Set(centered), turns);
+  return { ...routeContext(edges, leaves, [], new Set(centered), turns), ...(edges.some(({ route }) => route === 'ortho') ? { tidy: {} } : {}) };
 }
 
 /** What the widest head takes at each side of its line. */
@@ -351,7 +379,7 @@ function drawShape(s: Shape, tie: LaidEdge | undefined, hasFormat: boolean, diag
   const tied = (s.from === undefined ? '' : ` data-from="${esc(s.from)}"`) + (s.to === undefined ? '' : ` data-to="${esc(s.to)}"`);
   const ends = a ? ` data-ends="${r(a.x)},${r(a.y)},${r(a.x2)},${r(a.y2)}"${tied}${motionAttrs(s)}` : '';
   return {
-    svg: `<g class="${cls}" data-id="${esc(s.id)}" ${dataBox(laid.box)}${rotateAttr(s)} data-kind="${s.kind}"${group}${ends}${style}>${a ? arrowBody(s, a, hasFormat) : withEffects(s, laid.box, chart?.svg ?? shapeBody(s, laid, definitionsIn(diagram).datasets))}</g>`,
+    svg: `<g class="${cls}" data-id="${esc(s.id)}" ${dataBox(laid.box)}${rotateAttr(s)} data-kind="${s.kind}"${group}${ends}${style}>${a ? arrowBody(s, a, hasFormat, Number(diagram.format) >= FORMAT_FIVE) : withEffects(s, laid.box, chart?.svg ?? shapeBody(s, laid, definitionsIn(diagram).datasets))}</g>`,
     warnings: chart?.warnings ?? [],
     box: effectsRoom(s, grown(laid.box, a ? arrowRoom(s) : isWide(s.weight) ? s.weight / 2 : 0)),
   };
@@ -368,7 +396,7 @@ const union = (a: Frame, b: Frame): Frame => {
  * `diagram`: the one of the shapes, which has the datasets that its charts read.
  */
 export function renderShapes(shapes: readonly Shape[], ties?: RouteContext, hasFormat = false, diagram: JsonObject = {}): { svg: string; bounds?: Frame; warnings?: string[] } {
-  const routes = ties && routeFromContext(ties);
+  const routes = ties && routeDrawing(ties, null, hasFormat);
   const drawn = shapes.map((s) => drawShape(s, routes?.get(s.id), hasFormat, diagram));
   const warnings = drawn.flatMap((d) => d.warnings);
   const bounds = drawn.map((d) => d.box).reduce<Frame | undefined>((acc, b) => (acc ? union(acc, b) : b), undefined);
@@ -389,7 +417,7 @@ export function withOverlay(spec: DiagramSpec, out: RenderedDiagram): RenderedDi
   const end = out.svg.lastIndexOf('</svg>');
   const frame = viewBoxOf(out.svg);
   if (shapes.length === 0 || end < 0 || !frame) return out;
-  const ties = tiesOf(shapes, out.svg);
+  const ties = tiesOf(shapes, out.svg, spec.pieceLooks);
   const diagram: unknown = spec;
   const { svg, bounds, warnings } = renderShapes(shapes, ties, spec.format !== undefined, isObject(diagram) ? diagram : {});
   const noted = warnings ? { ...out, warnings: [...(out.warnings ?? []), ...warnings] } : out;

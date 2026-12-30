@@ -13,10 +13,12 @@ import { dashMove } from './dashes.js';
 import { addFilters } from './filters.js';
 import { Ground } from './ground.js';
 import { pointsBetween } from './join.js';
+import { paintMark } from './marks.js';
 import type { Move, Moves } from './moves.js';
-import { bodyParts, childWith, drawnIn, insetOf, isBody, textsIn, type BodyParts } from './parts.js';
+import { bodyParts, childWith, dressLayer, drawnIn, insetOf, isBody, textsIn, type BodyParts } from './parts.js';
+import { isPlace } from './places.js';
 import type { Sheet } from './sheet.js';
-import type { SceneProperty, ScenePiece, SceneValue } from './types.js';
+import { inLayer, type SceneProperty, type ScenePiece, type SceneValue } from './types.js';
 import { INNER_LOOKS, OVER_DARK, OVER_LIGHT, THIN_IN_PRINT, bandInPrint, thinInPrint, usualLook } from './usual-look.js';
 
 /*
@@ -245,8 +247,9 @@ function roundCorners(sheet: Sheet, piece: ScenePiece, moves: Moves, { corners, 
 const uses = (moves: Moves, properties: readonly SceneProperty[]): boolean => properties.some((property) => moves.has(property));
 
 /** `type`: the one of the diagram. Gives whether `GROUND_RULE` has something to do. */
-export function moveBox(sheet: Sheet, piece: ScenePiece, moves: Moves, group: MarkupElement, type: string | undefined): boolean {
-  const own = moveOwn(sheet, piece, moves, group);
+export function moveBox(sheet: Sheet, seen: ScenePiece, moves: Moves, group: MarkupElement, type: string | undefined): boolean {
+  const own = dressLayer(moveOwn(sheet, seen, moves, group));
+  const piece = inLayer(seen);
   if (piece.role === 'zone') return false;
   const body = bodyParts(group);
   const ground = new Ground(piece, group, body, type, sheet.tones);
@@ -261,11 +264,15 @@ export function moveBox(sheet: Sheet, piece: ScenePiece, moves: Moves, group: Ma
     sheet.play(spun, turn, declares('rotate', 'deg'));
   }
   const bodies: BodyParts = piece.role === 'shape' ? { ...body, stroke: [...drawnIn(group)].filter((el) => hasClass(el, 'sh-body') || hasClass(el, 'sh-detail')), bands: [...drawnIn(group)].filter((el) => hasClass(el, 'sh-band')) } : body;
-  if (piece.role === 'node') paintBody(sheet, piece, moves, bodies, group);
+  const isMark = piece.ref.in === 'node' && isPlace(piece.ref.id);
+  if (isMark) {
+    paintMark(sheet, piece, moves, group);
+    playBorder(sheet, bodies.stroke, moves.get('stroke'), ['stroke', 'oak-bs'], piece.rest.stroke);
+  } else if (piece.role === 'node') paintBody(sheet, piece, moves, bodies, group);
   drawBorder(sheet, piece, moves, bodies.stroke, casts);
   roundCorners(sheet, piece, moves, bodies, casts.length > 0 || !still ? casts : [still], group);
   // The last one, so all that is drawn goes in its ground.
-  const groundMoves = piece.role === 'node' ? paintOver(sheet, piece, moves, group, ground) : paintShape(sheet, piece, moves, group);
+  const groundMoves = isMark ? false : piece.role === 'node' ? paintOver(sheet, piece, moves, group, ground) : paintShape(sheet, piece, moves, group);
   addFilters(sheet, piece, moves, own);
   return groundMoves;
 }

@@ -96,7 +96,7 @@ export const INK_HEX: Record<Ink, string> = { light: '#ffffff', dark: '#1e1a16' 
 export const inkColor = (ink: Ink | undefined): string => (ink ? INK_HEX[ink] : 'var(--ink)');
 
 /** The fill of the head of a table or of a class in the theme. */
-export const headFill = (status: Status | undefined): string => (status === 'prop' ? '#8a6d00' : status === 'risk' ? '#b5123e' : 'var(--blue)');
+export const headFill = (status: Status | undefined): string => (status === 'prop' ? '#886b00' : status === 'risk' ? '#b5123e' : 'var(--blue)');
 
 /** For boxes whose fill covers only a header: the title keeps reading on that fill unless it has its own colour. */
 export function headerInk(n: NodePaint & { status?: Status | undefined }): string | undefined {

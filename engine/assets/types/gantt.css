@@ -31,7 +31,7 @@ svg .g-sum { fill: var(--navy); }
 svg .gc .g-sum { fill: var(--gc); }
 svg .g-hit { fill: transparent; stroke: none; }
 svg .g-marker { stroke: var(--gc); stroke-width: 1.3; stroke-dasharray: 4 3; }
-svg .t-marker { font-size: 9px; font-weight: 700; fill: var(--gc); }
+svg .t-marker { font-size: 9px; font-weight: 700; fill: var(--gc); paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; }
 svg .t-ink { fill: var(--ink); }
 svg .g-caret { fill: var(--muted); }
 

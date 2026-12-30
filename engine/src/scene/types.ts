@@ -9,6 +9,7 @@ import type { BurstFigure } from '../model/four/limits.js';
 import type { FrameLook, PacketDefinition } from '../model/scene/data.js';
 import type { ActionPath } from '../model/scene/walk.js';
 import type { AnimateSpec, MotionBox, MotionGraph, Timeline, TimelineStep } from '../motion/types.js';
+import type { PieceLook } from '../specs/dress.js';
 import type { Definitions, SceneDefinitions } from '../specs/look.js';
 
 /*
@@ -44,6 +45,8 @@ export interface SourcePiece {
   everyMs?: number;
   speed?: ArrowSpeed;
   travel?: Travel;
+  /** What its look moves and grows after it is drawn. */
+  placed?: Pick<PieceLook, 'scale' | 'shiftX' | 'shiftY'>;
   /** The keys of its element in the diagram, for the messages. */
   path?: readonly (string | number)[];
 }
@@ -66,16 +69,23 @@ export type SceneValue = string | number | readonly number[];
 /** What is seen of each property that a piece can change. */
 export type SceneValues = Partial<Record<SetKey, SceneValue>>;
 
+/** The piece as what is inside the layer of its look sees it. */
+export const inLayer = (piece: ScenePiece): ScenePiece => (piece.base ? { ...piece, box: piece.base } : piece);
+
 /** A piece with its place in the drawing. */
 export interface ScenePiece extends SourcePiece {
   /** Its number in the scene: it is what the SVG and the CSS say, never its id or a name of the file. */
   index: number;
-  /** The box without its turn. */
+  /** The box without its turn, where it is seen. */
   box: MotionBox;
+  /** Where it was laid out, when its look takes it to another place: what is inside its `oak-dress` is there. */
+  base?: MotionBox;
   /** The drawn line of a connection or a free arrow, from its origin to its target. */
   line?: readonly ScenePoint[];
   /** What is seen before anything moves, with the usual look of its kind. */
   rest: SceneValues;
+  /** The colour of its light, when its border has none that is seen: a bar has that of its series. */
+  light?: string;
   /** The dashes that it has without a `line` of its own end flat. */
   flat?: true;
   /** Its colour fills only the band of its title, as in the tables of er and class: a text colour is for the texts of that band. */

@@ -5,7 +5,7 @@ import { ACTION_KINDS, EASES } from '../model/kinds.js';
 import { ACTIONS_MAX, ACTION_LEVELS_MAX, FRAMES_MAX, ICON_BYTES_MAX, SCENE_MAX_MS } from '../model/limits.js';
 import { FRAME_KEYS, SUDDEN_KEYS } from '../model/look/animated.js';
 import { definitionsIn } from '../model/look/definitions.js';
-import { LOOK_LIMIT } from '../model/look/rules.js';
+import { FORMAT_MAX, LOOK_LIMIT } from '../model/look/rules.js';
 import { lookKeys, type LookRole } from '../model/look/table.js';
 import type { Json, JsonObject } from '../model/model.js';
 import { canRead, checkDiagram, readDiagram } from '../read-diagram.js';
@@ -23,8 +23,8 @@ const PACKET: Path = ['packets', 'pedido'];
 const TEXTS: readonly unknown[] = [...HOSTILE_TEXTS, ...ODD_TEXTS];
 const longWord = 'x'.repeat(1_000_000);
 
-function refusesAll(path: Path, values: readonly unknown[]): void {
-  for (const value of values) expectRefused(withValue(everything(), path, value), path.join('.'), `${path.join('.')} = ${String(JSON.stringify(value)).slice(0, 80)}`);
+function refusesAll(path: Path, values: readonly unknown[], file = everything): void {
+  for (const value of values) expectRefused(withValue(file(), path, value), path.join('.'), `${path.join('.')} = ${String(JSON.stringify(value)).slice(0, 80)}`);
 }
 
 it('takes the file that has everything, and gives it back the same from its text', () => {
@@ -114,12 +114,13 @@ describe('a word, a colour or a number that is not one is refused in its place',
 
   it('the text of an own icon', () => refusesAll(['icons', 'caja'], [...NOT_A_TEXT, '', 'M0 0h8', 'javascript:alert(1)', `<svg>${' '.repeat(ICON_BYTES_MAX)}</svg>`]));
 
+  const newest = (): JsonObject => ({ ...everything(), format: FORMAT_MAX });
   const ROLES: readonly [LookRole, Path][] = [['node', ['nodes', 1]], ['edge', ['edges', 0]], ['shape', ['shapes', 0]]];
   it.each(ROLES)('each property of the look of a piece: %s', (role, path) => {
     const objects: readonly unknown[] = [null, {}, { toString: 1, valueOf: 1 }, [[]], [{}]];
     for (const key of lookKeys(role)) {
-      refusesAll([...path, key], objects);
-      refusesAll(['styles', '.pago', key], objects);
+      refusesAll([...path, key], objects, newest);
+      refusesAll(['styles', '.pago', key], objects, newest);
     }
   });
 });

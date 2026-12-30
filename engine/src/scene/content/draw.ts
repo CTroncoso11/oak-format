@@ -2,7 +2,7 @@ import { addStyle, groupOf, isElement, readMarkup, setAttribute, type MarkupElem
 import { isAlways, type Curve } from '../curve.js';
 import type { Parts } from '../parts.js';
 import type { Sheet } from '../sheet.js';
-import type { Scene, ScenePiece, TrackPoint } from '../types.js';
+import { inLayer, type Scene, type ScenePiece, type TrackPoint } from '../types.js';
 import { shownAt, trackOf } from './moments.js';
 import { dataSlot, textLines, textSlot, type TextSlot } from './slots.js';
 import type { Content, ContentFrame, SceneContent } from './types.js';
@@ -90,7 +90,7 @@ function rollPoints({ atMs, overMs = 0 }: ContentFrame, shift: number, totalMs: 
 }
 
 function drawContent(sheet: Sheet, group: MarkupElement, piece: ScenePiece, { slot, frames, isStillWhenCalm }: SceneContent, totalMs: number): void {
-  const place = placeOf(sheet, group, slot, piece);
+  const place = placeOf(sheet, group, slot, inLayer(piece));
   if (!place || frames.length === 0) return;
   const drawn = frames.map((frame) => {
     const { el, wheel } = place.draw(frame.content);

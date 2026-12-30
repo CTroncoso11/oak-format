@@ -65,8 +65,8 @@ describe('lookIssues', () => {
   });
 
   it('says only that the format is too new', () => {
-    expect(lookIssues(flow({ class: 'nada' }, { format: 5 }))).toEqual([{ path: ['format'], message: 'Este archivo usa el formato 5 y este programa entiende hasta el 4.' }]);
-    expect(paths(pages(old({ class: 'nada' }), { format: 5 }))).toEqual(['format']);
+    expect(lookIssues(flow({ class: 'nada' }, { format: 6 }))).toEqual([{ path: ['format'], message: 'Este archivo usa el formato 6 y este programa entiende hasta el 5.' }]);
+    expect(paths(pages(old({ class: 'nada' }), { format: 6 }))).toEqual(['format']);
   });
 
   it('looks at one page with the definitions of its file', () => {

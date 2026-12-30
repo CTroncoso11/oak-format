@@ -11,7 +11,7 @@ svg .sm-comp { fill: rgba(247, 242, 236, .7); stroke: var(--blue); stroke-width:
 svg .sm-comp.n-prop { fill: rgba(251, 245, 220, .6); stroke: var(--prop); stroke-dasharray: 5 3; }
 svg .sm-comp.n-risk { fill: rgba(252, 235, 240, .6); stroke: var(--risk); }
 svg .sm-band { fill: var(--zone-gcp); }
-svg .sm-comp-t { fill: var(--blue); }
+svg .sm-comp-t { fill: var(--blue-text); }
 svg .sm-note-link { fill: none; stroke: var(--steel); stroke-width: 1; stroke-dasharray: 3 3; }
 .legend svg .sm-state { filter: none; }
 svg .sm-outline { fill: none; }

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { PageLook, PieceLooks } from './dress.js';
 import { lookTexts } from '../i18n/look.js';
 import { PACKAGES_BYTES_MAX, PACKAGES_MAX } from '../model/four/limits.js';
 import { effectProblems, jsonBytes, packageProblems, templateProblems, transitionProblems, valueProblems } from '../model/four/rules.js';
@@ -27,6 +28,9 @@ export const FourBaseShape = {
   packages: PackagesSchema.optional().catch(undefined),
   /** What `resolveLook` leaves: the colours of the packages for the names of the palette. */
   palette: z.custom<PackagePalette>().optional().catch(undefined),
+  /** And what `format 5` draws over each piece and behind all of them. */
+  pieceLooks: z.custom<PieceLooks>().optional().catch(undefined),
+  pageLook: z.custom<PageLook>().optional().catch(undefined),
 };
 export const FourDefinitionsShape = { ...FourBaseShape, ...TransitionsShape };
 

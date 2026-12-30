@@ -7,12 +7,16 @@ import { coerce, formatAny, formatValue, isObject, plain, put, record, ValueRead
 import { DIAGRAM_TYPES, DIRECTIONS, includes } from './vocab.js';
 import { ANIMATE_KEYWORD, animateKeys, isAnimateLine, readAnimate, writeAnimate } from './animate.js';
 import { FORMAT_KEYWORD, definitionWords, explainDefinitions, formatIssue, isDefinitionLine, isTooNew, isWritableFormat, readDefinition, writableDefinitions, writeDefinitions } from './look.js';
-import { FORMAT_DATA, FORMAT_FOUR, FORMAT_MAX, FORMAT_STYLES } from '../model/look/rules.js';
+import type { DressRole } from '../model/look/table.js';
+import { isLookOf, withLook } from './families/dress.js';
+import { FORMAT_DATA, FORMAT_FIVE, FORMAT_FOUR, FORMAT_MAX, FORMAT_STYLES } from '../model/look/rules.js';
 import { sceneBlocks, writeSceneBlocks } from './scene-blocks.js';
 import { OVERLAY_KEYWORDS, isOverlayLine, overlayKeys, readOverlay, writeOverlay } from './overlay.js';
 
 export class DocParser extends ParseContext {
   private lastOrder: number | undefined;
+  /** What the line that is being read would take with `format 5`. */
+  private isLater: (key: string) => boolean = () => false;
   private readonly prefix: Path;
 
   /** `format` is the one of the file, 1 without it: some words exist only from one on. */
@@ -43,7 +47,19 @@ export class DocParser extends ParseContext {
   }
 
   override unknownField(key: string, what: string, hint: string): string {
+    if (!this.hasFive && this.isLater(key)) return lookTexts().needsFormat(FORMAT_FIVE);
     return !this.hasFour && key === 'as' ? lookTexts().needsFormat(FORMAT_FOUR) : super.unknownField(key, what, hint);
+  }
+
+  /** The fields of the next line, with the look that its element takes. */
+  dress(table: FieldTable, role: DressRole): FieldTable {
+    this.isLater = (key) => isLookOf(table, role, key);
+    return withLook(table, role, this.format);
+  }
+
+  override applyAttrs(...args: Parameters<ParseContext['applyAttrs']>): void {
+    super.applyAttrs(...args);
+    this.isLater = () => false;
   }
 
   /** The reader of the lines under one: they fill `data`, that is the value of `path`. */
@@ -59,6 +75,11 @@ export class DocParser extends ParseContext {
   /** Whether the words of `format 4` exist here. */
   get hasFour(): boolean {
     return this.format >= FORMAT_FOUR;
+  }
+
+  /** Whether every piece takes a look here. */
+  get hasFive(): boolean {
+    return this.format >= FORMAT_FIVE;
   }
 
   /** The place of the next style of the file. */
@@ -102,6 +123,11 @@ export class DocWriter extends Out {
 
   get hasFour(): boolean {
     return this.format >= FORMAT_FOUR;
+  }
+
+  /** The fields of a line, with the look that its element takes. */
+  dress(table: FieldTable, role: DressRole): FieldTable {
+    return withLook(table, role, this.format);
   }
 
   /** `@ x,y` for the first declaration of `id` that has a plain position. */

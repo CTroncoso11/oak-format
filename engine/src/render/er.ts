@@ -1,10 +1,12 @@
 import type { EdgeMarker } from '../model/kinds.js';
 import type { Cardinality, ColumnKey, ErEntity, ErRelation, ErSpec, RenderedDiagram } from '../types.js';
 import { legendBox, legendHtml, svgDoc, type LegendItem } from '../svg.js';
-import { edgeInputs, markShift, turnedBody } from './edges.js';
+import { edgeInputs, markShift, turnedBody, withLabelLooks } from './edges.js';
 import { holdShadows, warningsOf, type LayoutItem } from './graph.js';
 import { nodeGroup } from './effects.js';
+import { tidied } from './tidy.js';
 import { turnOf } from './turned.js';
+import { placedLines } from './place.js';
 import { word } from './lang.js';
 import { layoutRelations, legendGlyph, markLook, markerDef, ownDefs, placedMark, relationEdges, renderMarkedEdges, type EndMark, type Glyph } from './er-edges.js';
 import { markerGlyph } from './markers.js';
@@ -90,9 +92,10 @@ export async function renderEr(spec: ErSpec): Promise<RenderedDiagram> {
     return { kind: 'leaf', id: e.id, width: m.width, height: m.height, turn: turnOf(e, m, m.chen ?? m) };
   });
   const relations = spec.relations;
-  const edges = relationEdges(relations.map((rel) => ({ ...rel, start: cardMarker(rel.fromCard), end: cardMarker(rel.toCard) })));
+  const edges = withLabelLooks(relationEdges(relations.map((rel) => ({ ...rel, start: cardMarker(rel.fromCard), end: cardMarker(rel.toCard) }))), spec);
   const inputs = edgeInputs(edges);
   const layout = holdShadows(await layoutRelations(items, inputs, spec.direction ?? 'right', spec), entities.values());
+  const lined = tidied(placedLines(layout, spec.pieceLooks, 'er', spec.format !== undefined));
 
   let nodesSvg = '';
   for (const [id, e] of entities) {
@@ -109,16 +112,16 @@ export async function renderEr(spec: ErSpec): Promise<RenderedDiagram> {
     if (!glyph || card === 'none') return undefined;
     const t = tone(rel.status);
     const own = markLook(rel);
-    const body = turnedBody(layout, id);
-    const shift = body ? markShift(layout.edges.get(`e${index}`)?.points ?? [], atStart, (glyph.h / 2) * own.scale, body) : 0;
+    const body = turnedBody(lined, id);
+    const shift = body ? markShift(lined.edges.get(`e${index}`)?.points ?? [], atStart, (glyph.h / 2) * own.scale, body) : 0;
     return { marker: CARD_MARKER[card], id: (ahead) => placedMark(setBack, markerId(card, t, own.suffix), glyph, ahead - shift, `er-tone-${t}`, own) };
   };
-  const { lines, labels } = renderMarkedEdges(edges, layout, (i) => {
+  const { lines, labels } = renderMarkedEdges(edges, lined, (i) => {
     const rel = relations[i];
     if (!rel) return { cls: 'er-line er-tone-base' };
     return { cls: relationClass(rel), start: mark(i, rel, true), end: mark(i, rel, false) };
   });
 
-  const svg = svgDoc(layout.width, layout.height, markers(relations) + ownDefs(setBack) + lines + nodesSvg + labels, { x: layout.x, y: layout.y, kind: 'er', route: layout.route });
+  const svg = svgDoc(layout.width, layout.height, markers(relations) + ownDefs(setBack) + lines + nodesSvg + labels, { x: layout.x, y: layout.y, kind: 'er', route: lined.route });
   return { svg, width: layout.width, height: layout.height, legend: spec.legend ? legendHtml(legend(spec)) : '', ...warningsOf(layout) };
 }

@@ -4,9 +4,10 @@ import { OWN_PREFIX, isOwnIcon } from '../icons/own.js';
 import { isObject, type Json, type JsonObject } from '../model.js';
 import { DEFINITION_KEYS } from './definitions.js';
 import { firstDataUse } from './newer.js';
-import { FORMAT_DATA, FORMAT_FOUR, FORMAT_STYLES, meantFormat } from './rules.js';
+import { FORMAT_DATA, FORMAT_FIVE, FORMAT_FOUR, FORMAT_STYLES, isNewSelector, meantFormat } from './rules.js';
+import { firstDressed, firstNewInElements } from './pieces.js';
 import { boxesIn, inlinePages, lookElements, type LookElement } from './elements.js';
-import { SHADOW_DETAILS, isOwnMotion, isPackageRef, type LookRole } from './table.js';
+import { SHADOW_DETAILS, isNewLookKey, isOwnMotion, isPackageRef, type LookRole } from './table.js';
 import { definitionRefs, diagramRefs, type Ref } from '../four/refs.js';
 import { FOUR_KEYS } from '../four/types.js';
 import { stepsWithActions } from '../scene/groups.js';
@@ -45,6 +46,8 @@ function newInAnimate({ animate }: JsonObject): LookElement['path'] | undefined 
 export interface FormatUse {
   path: LookElement['path'];
   format: number;
+  /** A word that a file of before could have for nothing: it is told, and the file is not wrong. */
+  isHint?: true;
 }
 
 /** The first box that was meant as a definition of a format after `known`. The file may be right, so it is told and never changed. */
@@ -142,8 +145,40 @@ function firstFour(file: JsonObject): LookElement['path'] | undefined {
   return undefined;
 }
 
+/** The first new selector or property of the styles of a file, of its packages and of its templates. */
+function newInStyles(owner: JsonObject): LookElement['path'] | undefined {
+  for (const [selector, rule] of entriesOf(owner.styles)) {
+    if (isNewSelector(selector)) return ['styles', selector];
+    const key = isObject(rule) ? Object.keys(rule).find(isNewLookKey) : undefined;
+    if (key !== undefined) return ['styles', selector, key];
+  }
+  for (const [name, template] of entriesOf(owner.templates)) {
+    const key = isObject(template) ? Object.keys(template).find((field) => field !== 'rotate' && isNewLookKey(field)) : undefined;
+    if (key !== undefined) return ['templates', name, key];
+  }
+  for (const [name, copy] of entriesOf(owner.packages)) {
+    const use = isObject(copy) ? newInStyles(copy) : undefined;
+    if (use) return ['packages', name, ...use];
+  }
+  return undefined;
+}
+
+function firstFive(file: JsonObject): FormatUse | undefined {
+  const sure = newInStyles(file);
+  if (sure) return { path: sure, format: FORMAT_FIVE };
+  const own = firstNewInElements(file) ?? firstDressed(file);
+  if (own) return { path: own, format: FORMAT_FIVE, isHint: true };
+  for (const page of inlinePages(file)) {
+    const use = firstFive(page.diagram);
+    if (use) return { ...use, path: [...page.path, ...use.path] };
+  }
+  return undefined;
+}
+
 /** The first thing that needs the highest format of all that a diagram or a pages file uses after `known`; undefined when it has none. */
 export function firstUse(file: JsonObject, known = 1): FormatUse | undefined {
+  const five = known < FORMAT_FIVE ? firstFive(file) : undefined;
+  if (five) return five;
   const four = known < FORMAT_FOUR ? firstFour(file) : undefined;
   if (four) return { path: four, format: FORMAT_FOUR };
   const data = known < FORMAT_DATA ? firstData(file) : undefined;

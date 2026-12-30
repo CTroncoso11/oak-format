@@ -138,7 +138,7 @@ describe('format 3 in .oak', () => {
     expect(offered(`${DATA3}heat latency [data: pedidos, on: |]`)).toEqual(['id', 'producto', 'estado', 'total']);
     expect(offered(`${DATA3}heat latency [data: pedidos, time: |]`)).toEqual(['id', 'producto', 'estado', 'total']);
 
-    expect(offered('chart |')).toEqual([...CHART_KINDS, 'format 4']);
+    expect(offered('chart |')).toEqual([...CHART_KINDS, 'format 5']);
     expect(offered('chart | format 2')).toEqual(CHART_KINDS.filter((kind) => !NEW_CHART_KINDS.some((fresh) => fresh === kind)));
     expect(offered(`${CHART}data pedidos [|`)).toEqual(Object.keys(QUERY_FIELDS).map((key) => key));
     expect(offered(`${CHART}data pedidos [by: |`)).toEqual(['id', 'producto', 'estado', 'total']);

@@ -75,3 +75,20 @@ export const ICONS_BYTES_MAX = 256 * 1024;
 /** Elements inside its `<svg>`, and how deep they go. */
 export const ICON_ELEMENTS_MAX = 500;
 export const ICON_LEVELS_MAX = 16;
+
+/* What came with `format 5`. */
+/** How far the light around a piece reaches. */
+export const PIECE_GLOW_MAX = 40;
+export const PIECE_SCALE_MIN = 0.25;
+export const PIECE_SCALE_MAX = 4;
+export const PIECE_SHIFT_MAX = 400;
+export const PIECE_TURN_MAX = 360;
+/** How much a connection rounds its corners. */
+export const CORNER_MAX = 64;
+export const PATTERN_SIZE_MIN = 6;
+export const PATTERN_SIZE_MAX = 200;
+export const PATTERN_SIZE = 40;
+/** The most room that a page adds around the drawing. */
+export const PAGE_PAD_MAX = 200;
+/** The colours of the series of a chart, of the branches of a map and of the lanes of a git graph. */
+export const SERIES_COLORS_MAX = 8;

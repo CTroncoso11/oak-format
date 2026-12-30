@@ -7,8 +7,9 @@ import { lookElements, type LookElement } from './elements.js';
 import { fitRowAction } from '../data/fit.js';
 import { settledData } from '../data/settled.js';
 import { over, settled } from './over.js';
-import { FORMAT_DATA } from './rules.js';
-import { PAINT_KEYS, isPackageRef, lookKeys, takesAlpha, takesLook, type LookRole } from './table.js';
+import { FORMAT_DATA, FORMAT_FIVE } from './rules.js';
+import { dressPieces, newKeysOf, placeOfElement } from './pieces.js';
+import { PAINT_KEYS, isNewLookKey, isPackageRef, lookKeys, takesAlpha, takesLook, type DressRole, type LookRole } from './table.js';
 import { expandFour, expansionOf } from '../four/expand.js';
 import { FOUR_KEYS, STATE_TRANSITIONS, type FourOrigin, type PackagePalette } from '../four/types.js';
 
@@ -40,7 +41,8 @@ export function paintOf(key: string, value: string, colors: Definitions['colors'
 }
 
 /** What a piece takes of a property, with its colour final. The theme draws the free shapes by the name of their colour. */
-function finalValue(role: LookRole, key: string, value: Json, { colors, palette }: Pick<Definitions, 'colors' | 'palette'>): Json | undefined {
+function finalValue(role: DressRole, key: string, value: Json, { colors, palette }: Pick<Definitions, 'colors' | 'palette'>): Json | undefined {
+  if (key === 'series' && Array.isArray(value)) return value.flatMap((color) => (typeof color === 'string' ? (paintOf('accent', color, colors, palette) ?? []) : []));
   if (typeof value !== 'string' || !isPaintKey(key)) return value;
   return key === 'color' && isPaletteName(value) && (role === 'shape' || role === 'arrow') ? value : paintOf(key, value, colors, palette);
 }
@@ -48,7 +50,7 @@ function finalValue(role: LookRole, key: string, value: Json, { colors, palette 
 export const classNames = (element: JsonObject): Json[] => (element.class === undefined ? [] : Array.isArray(element.class) ? element.class : [element.class]);
 
 /** The style that all the pieces of a role have. */
-export const BASE_STYLE: Record<LookRole, 'node' | 'edge' | 'shape'> = { node: 'node', edge: 'edge', relation: 'edge', shape: 'shape', arrow: 'shape' };
+export const BASE_STYLE: Record<DressRole, 'node' | 'edge' | 'shape' | 'zone' | 'page'> = { node: 'node', edge: 'edge', relation: 'edge', shape: 'shape', arrow: 'shape', piece: 'node', link: 'edge', zone: 'zone', page: 'page' };
 
 /** The same object with all its colours as hex ones, without the ones that do not exist: what moves goes from one number to another. */
 function inHex(look: JsonObject, { colors, palette }: Pick<Definitions, 'colors' | 'palette'>): JsonObject {
@@ -101,18 +103,19 @@ interface Sheet {
   /** The number of the format, with all that the diagram sees. */
   definitions: Definitions & { format: number };
   /** The styles of an element, from the weakest to the strongest. */
-  selectors: (role: LookRole, element: JsonObject) => string[];
+  selectors: (role: DressRole, element: JsonObject) => string[];
   /** What a style gives to a kind of element, with its colours final. */
-  look: (role: LookRole, selector: string) => JsonObject;
+  look: (role: DressRole, selector: string) => JsonObject;
 }
 
 function buildSheet(diagram: JsonObject, shared: Definitions | undefined): Sheet {
   const joined = readsLook(diagram, shared) ? joinDefinitions(shared ?? NO_DEFINITIONS, definitionsIn(diagram)) : NO_DEFINITIONS;
   const { styles } = joined;
+  const format = formatOf(diagram, shared);
   const place = new Map(inOrder(styles).map(([selector], i) => [selector, i]));
   const looks = new Map<string, JsonObject>();
   return {
-    definitions: { ...joined, format: formatOf(diagram, shared) },
+    definitions: { ...joined, format },
     selectors: (role, element) => {
       const classes = [...new Set(classNames(element).flatMap((name) => (typeof name === 'string' ? [`.${name}`] : [])))].filter((selector) => place.has(selector));
       return [...(place.has(BASE_STYLE[role]) ? [BASE_STYLE[role]] : []), ...classes.sort((a, b) => (place.get(a) ?? 0) - (place.get(b) ?? 0))];
@@ -122,7 +125,7 @@ function buildSheet(diagram: JsonObject, shared: Definitions | undefined): Sheet
       const known = looks.get(id);
       if (known) return known;
       const taken = Object.entries(styles[selector] ?? {}).flatMap(([key, value]): [string, Json][] => {
-        const final = takesLook(role, key, value) ? finalValue(role, key, value, joined) : undefined;
+        const final = takesLook(role, key, value) && (format >= FORMAT_FIVE || !isNewLookKey(key)) ? finalValue(role, key, value, joined) : undefined;
         return final === undefined ? [] : [[key, final]];
       });
       const made = settled(Object.fromEntries(taken), true);
@@ -147,7 +150,7 @@ function remembered<T>(make: (diagram: JsonObject, shared: Definitions | undefin
 const sheetOf = remembered(buildSheet);
 
 /** The element with its final look, or the same one when no style and no colour name touches it. */
-function dressed({ role, element }: LookElement, sheet: Sheet): JsonObject {
+function dressed({ role, element }: { role: DressRole; element: JsonObject }, sheet: Sheet): JsonObject {
   const styled = sheet.selectors(role, element).reduce<JsonObject>((look, selector) => over(look, sheet.look(role, selector)), {});
   const { class: classes, ...own } = element;
   let changed = classes !== undefined;
@@ -190,6 +193,41 @@ function putElement(root: JsonObject, path: LookElement['path'], element: JsonOb
   copies.add(element);
 }
 
+const picked = (element: JsonObject, keys: readonly string[]): JsonObject => Object.fromEntries(keys.flatMap((key): [string, Json][] => (element[key] === undefined ? [] : [[key, element[key]]])));
+
+/** What the page says of the whole drawing. */
+export const pageLookOf = (sheet: Sheet): JsonObject => picked(dressed({ role: 'page', element: {} }, sheet), lookKeys('page'));
+
+/**
+ * What `format 5` draws over the pieces, by the place of each one (`pieces.ts`): the whole look of those that had none before, and
+ * the new properties of the others. It goes apart from the elements, so the schema of each type stays as it was.
+ */
+function looksOf(diagram: JsonObject, sheet: Sheet): JsonObject {
+  const looks: JsonObject = {};
+  const add = (at: string | undefined, look: JsonObject): void => {
+    const known = at === undefined ? undefined : looks[at];
+    if (at !== undefined && Object.keys(look).length > 0) looks[at] = { ...(isObject(known) ? known : {}), ...look };
+  };
+  const pieces = dressPieces(diagram);
+  const around = new Set(pieces.map(({ element }) => element));
+  for (const item of lookElements(diagram)) {
+    // A state with others inside is dressed as a zone: of a box it has only what is written on it.
+    const keys = newKeysOf(item.role).filter((key) => !around.has(item.element) || item.element[key] !== undefined);
+    add(placeOfElement(item), picked(dressed(item, sheet), keys));
+  }
+  for (const { role, element, at } of pieces) add(at, picked(dressed({ role, element }, sheet), lookKeys(role)));
+  return looks;
+}
+
+/** What only `resolveLook` writes, for the drawing. */
+export const DRAWN_KEYS = ['pieceLooks', 'pageLook'] as const;
+
+function finalLooks(diagram: JsonObject, sheet: Sheet): JsonObject {
+  if (sheet.definitions.format < FORMAT_FIVE) return {};
+  const [pieceLooks, pageLook] = [looksOf(diagram, sheet), pageLookOf(sheet)];
+  return { ...(Object.keys(pieceLooks).length > 0 ? { pieceLooks } : {}), ...(Object.keys(pageLook).length > 0 ? { pageLook } : {}) };
+}
+
 /** What only `expandFour` writes: in a file of a person these words do nothing. */
 const OF_OPENED = ['palette', STATE_TRANSITIONS] as const;
 
@@ -200,6 +238,7 @@ const resolved = remembered((diagram, shared): ResolvedDoc => {
   const { colors, palette } = definitions;
   const hasData = definitions.format >= FORMAT_DATA;
   for (const key of [...SCENE_KEYS, ...(hasData ? DATA_KEYS : [])]) delete rest[key];
+  for (const key of DRAWN_KEYS) delete rest[key];
   if (!expansionOf(diagram)) for (const key of OF_OPENED) delete rest[key];
   for (const key of ['transitions', STATE_TRANSITIONS] as const) {
     const transitions = rest[key];
@@ -212,10 +251,14 @@ const resolved = remembered((diagram, shared): ResolvedDoc => {
     ...sceneOf(definitions),
     ...(hasData ? finalData(diagram, definitions) : {}),
     ...(palette ? { palette } : {}),
+    ...finalLooks(diagram, sheet),
   };
+  const { font } = pageLookOf(sheet);
   const copies = new Set<Branch>();
   for (const item of lookElements(diagram)) {
-    const element = dressed(item, sheet);
+    const own = dressed(item, sheet);
+    // A box is measured with the letter of the page, so its text fits.
+    const element = font !== undefined && item.role === 'node' && own.font === undefined ? { ...own, font } : own;
     if (element !== item.element) putElement(out, item.path, element, copies);
   }
   if (hasData) for (const { path, element } of settledData(out, definitions)) putElement(out, path, element, copies);
@@ -251,7 +294,7 @@ export function lookAlone(diagram: JsonObject, list: string, element: JsonObject
 }
 
 /** Each property that an element has, with the value that is drawn and who gives it. */
-export function lookOrigins(diagram: JsonObject, element: JsonObject, role: LookRole, shared?: Definitions): Record<string, Origin & { value: Json }> {
+export function lookOrigins(diagram: JsonObject, element: JsonObject, role: DressRole, shared?: Definitions): Record<string, Origin & { value: Json }> {
   const doc = readsLook(diagram, shared) ? expandFour(diagram, shared) : diagram;
   const expansion = expansionOf(doc);
   const sheet = sheetOf(doc, expansion?.shared ?? shared);
@@ -268,7 +311,7 @@ export function lookOrigins(diagram: JsonObject, element: JsonObject, role: Look
     const template = from.get(key);
     if (value !== undefined) out[key] = { ...(template === undefined ? { from: 'own' } : { from: 'template', name: template }), value };
   }
-  const drawn = dressed({ role, element: opened, path: [] }, sheet);
+  const drawn = dressed({ role, element: opened }, sheet);
   for (const key of Object.keys(out)) if (drawn[key] === undefined) delete out[key];
   return out;
 }

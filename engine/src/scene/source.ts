@@ -4,8 +4,10 @@ import { isPalettePair } from '../model/four/rules.js';
 import type { PackagePalette } from '../model/four/types.js';
 import { definitionsIn } from '../model/look/definitions.js';
 import { lookElements, type LookElement } from '../model/look/elements.js';
+import { atId, atPath, atShape, dressPieces, type DressPiece } from '../model/look/pieces.js';
 import type { ResolvedDoc } from '../model/look/resolve.js';
 import { isOwnMotion, lookKeys, type LookRole } from '../model/look/table.js';
+import { isGraphKind } from '../model/graph-keys.js';
 import { isObject, type Json, type JsonObject } from '../model/model.js';
 import { messagesIn } from '../model/scene/messages.js';
 import { isPieceSequence, pieceIndex, type PieceTarget } from '../model/scene/targets.js';
@@ -22,7 +24,7 @@ const MOVEMENT: readonly string[] = ['motion', 'speed', 'travel', 'carry', 'ever
 
 /** `rotate` is not in the table of the looks, but what moves turns over it. */
 function lookOf(role: LookRole, element: JsonObject): Record<string, Json> {
-  const keys = [...lookKeys(role).filter((key) => !MOVEMENT.includes(key)), 'rotate'];
+  const keys = [...new Set([...lookKeys(role).filter((key) => !MOVEMENT.includes(key)), 'rotate'])];
   return Object.fromEntries(keys.flatMap((key): [string, Json][] => (element[key] === undefined ? [] : [[key, element[key]]])));
 }
 
@@ -63,6 +65,36 @@ function piecesOf(diagram: JsonObject, elements: readonly LookElement[]): Source
   return [...named, ...lines, ...messages];
 }
 
+/** What the look of `format 5` says of the pieces: where it takes each one, and the movement of those of the types without boxes. */
+function withDressed(diagram: JsonObject, pieces: readonly SourcePiece[]): SourcePiece[] {
+  const looks = looksIn(diagram);
+  if (Object.keys(looks).length === 0) return [...pieces];
+  const lookFor = ({ ref, path }: SourcePiece): JsonObject | undefined => (ref.in === 'edge' ? undefined : ((path && looks[atPath(path)]) ?? looks[ref.in === 'shape' ? atShape(ref.id) : atId(ref.id)]));
+  const known = new Set(pieces.map(({ path }) => path && atPath(path)));
+  const own = movingPieces(diagram).filter(({ at }) => !known.has(at)).map(({ at, path }): SourcePiece => ({ ref: { in: 'node', id: at }, role: 'node', path, look: {} }));
+  return [...pieces, ...own].map((piece) => {
+    const look = lookFor(piece);
+    if (!look || piece.role === 'arrow' || piece.role === 'zone') return piece;
+    const placed = Object.fromEntries((['scale', 'shiftX', 'shiftY'] as const).flatMap((key) => (typeof look[key] === 'number' ? [[key, look[key]]] : [])));
+    return {
+      ...piece,
+      ...(isPieceOnly(diagram) && piece.role === 'node' ? { look: lookOf('node', look), ...(isOwnMotion(look.motion) ? { motion: look.motion } : {}) } : {}),
+      ...(Object.keys(placed).length > 0 ? { placed } : {}),
+    };
+  });
+}
+
+const looksIn = ({ pieceLooks }: JsonObject): Readonly<Record<string, JsonObject>> => (isObject(pieceLooks) ? Object.fromEntries(Object.entries(pieceLooks).filter((entry): entry is [string, JsonObject] => isObject(entry[1]))) : {});
+
+/** A type whose boxes had no look before `format 5`. */
+const isPieceOnly = ({ type }: JsonObject): boolean => typeof type === 'string' && !isGraphKind(type);
+
+/** The pieces of the types without boxes that move by themselves. */
+function movingPieces(diagram: JsonObject): DressPiece[] {
+  const looks = looksIn(diagram);
+  return dressPieces(diagram).filter(({ role, at }) => role === 'piece' && isOwnMotion(looks[at]?.motion));
+}
+
 const movesAlone = ({ role, element }: LookElement): boolean => isOwnMotion(element.motion) || (isLine(role) && typeof element.carry === 'string');
 
 const hasActions = (animate: unknown): boolean => isObject(animate) && Array.isArray(animate.steps) && animate.steps.some((step) => isObject(step) && Array.isArray(step.actions) && step.actions.length > 0);
@@ -79,13 +111,13 @@ const paletteIn = ({ palette }: JsonObject): PackagePalette => (isObject(palette
 function writtenSource(diagram: JsonObject): SceneSource | undefined {
   const elements = lookElements(diagram);
   const [taps, scenarios] = [tapsIn(diagram), scenariosIn(diagram)];
-  if (!hasActions(diagram.animate) && !elements.some(movesAlone) && taps.length === 0 && scenarios.length === 0) return undefined;
+  if (!hasActions(diagram.animate) && !elements.some(movesAlone) && movingPieces(diagram).length === 0 && taps.length === 0 && scenarios.length === 0) return undefined;
   const { motions, packets, icons, bodies, transitions } = definitionsIn(diagram);
   const own = animateIn(diagram);
   const palette = paletteIn(diagram);
   const data = startDataOf(diagram, [...(own.steps ?? []), ...taps, ...scenarios.flatMap(({ steps }) => steps)]);
   return {
-    pieces: piecesOf(diagram, elements),
+    pieces: withDressed(diagram, piecesOf(diagram, elements)),
     animate: own,
     definitions: { ...(motions ? { motions } : {}), ...(packets ? { packets } : {}), ...(icons ? { icons } : {}), ...(transitions ? { transitions } : {}), ...(Object.keys(palette).length > 0 ? { palette } : {}) },
     ...(bodies ? { bodyTypes: new Map(Object.entries(bodies).map(([name, body]) => [name, contentTypeOf(body)])) } : {}),
