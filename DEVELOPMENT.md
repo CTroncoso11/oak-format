@@ -10,7 +10,7 @@ npm run check
 
 `npm run engine:watch -- <folder>` watches the engine and writes its build into `<folder>/node_modules/oak-format`, for a checkout that uses the package.
 
-`oak-format/engine/*` is for the Oak editor. It has no promise to stay equal between versions.
+`oak-format/engine/*` is for the Oak editor. It has no promise to stay equal between versions. The plugins of code editors use `oak-format/editor`, which is public: its types are in `src/editor-types.ts`, and `src/editor-platform.ts` takes the place of the engine's Node platform.
 
 ## Commands
 

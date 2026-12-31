@@ -100,7 +100,7 @@ oak-format is the engine of all of them: the same text draws the same picture ev
 | Notion | **Ready** from the [editor](https://editor.openarchkit.dev): you paste the link of the diagram with `/embed` |
 | Confluence and Jira | Planned. They need a build without the pieces that come from draw.io, because its licence does not allow them there |
 
-How to set up each one: [Integrations](https://openarchkit.dev/docs/integrations/). Do you need another one? [Open an issue](https://github.com/CTroncoso11/oak-format/issues). To make your own, start with [a plugin of one file](https://openarchkit.dev/docs/recipes/#put-oak-inside-a-plugin-of-one-file).
+How to set up each one: [Integrations](https://openarchkit.dev/docs/integrations/). Do you need another one? [Open an issue](https://github.com/CTroncoso11/oak-format/issues). To make your own, start with [a plugin of one file](https://openarchkit.dev/docs/recipes/#put-oak-inside-a-plugin-of-one-file). For errors, suggestions and colours while a person writes, use [`oak-format/editor`](https://openarchkit.dev/docs/recipes/#help-people-write-oak-in-your-editor).
 
 ## Quick start
 

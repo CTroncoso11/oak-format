@@ -13,6 +13,7 @@ Ready code for common jobs: a Markdown site, your CI, your own data, a live edit
 - [Change a version without a cut](#change-a-version-without-a-cut)
 - [Tell an incident on a dark look](#tell-an-incident-on-a-dark-look)
 - [Put Oak inside a plugin of one file](#put-oak-inside-a-plugin-of-one-file)
+- [Help people write .oak in your editor](#help-people-write-oak-in-your-editor)
 - [Let an AI agent write .oak](#let-an-ai-agent-write-oak)
 
 ## Show every .oak block of a Markdown site
@@ -428,6 +429,34 @@ export const switchOff = (): void => close();
 - It is 3.4 MB, so do not use it in a web page: `oak-format` only downloads what each diagram needs.
 - The icons come from jsDelivr when a diagram needs them. Each file is checked with its SHA-256 and is read as data. If one does not come, the drawing has a generic icon and says so in `warnings`.
 - `loadIconsWith` changes where the icons come from, and `iconFiles` lists them all. With both, your app can keep them and work without a connection.
+
+## Help people write .oak in your editor
+
+`oak-format/editor` has what a plugin of a code editor needs: errors with their fixes, suggestions and colours. It draws nothing. It works in a page, in a worker and in Node.
+
+```ts
+import { analyze, brandSuggestions, fixLabel, langFrom, opensAlone, suggestAt, tonesOf } from 'oak-format/editor';
+
+langFrom(() => 'en');
+
+export const colours = (text: string) => tonesOf(text);
+
+export const errors = (text: string) =>
+  analyze(text).problems.map(({ line, col, message, fixes }) => ({ line, col, message, buttons: fixes.map(fixLabel) }));
+
+export function suggestions(text: string, caret: number, isAsked: boolean) {
+  const found = suggestAt(text, caret);
+  if (!found || !(isAsked || opensAlone(text, caret, found))) return [];
+  return [...found.items, ...brandSuggestions(found)];
+}
+```
+
+- `langFrom` says the language of the messages, the helps and the labels. Without it, they are in the one of the page, else in Spanish.
+- `analyze` also gives `drawable`, the part of the text without errors. `toOak(drawable)` writes it, so you can draw it while a person writes.
+- `opensAlone` says if the list opens without being asked for. Add `{ whileWriting: true }` to open it also in the middle of a word.
+- `readBlock`, `isOakText` and `isOakFence` read an `oak` block of a note: its own text, or `file: maps/shop.oak` and maybe `page: plan`.
+- `pagesOf` lists the pages of the data that `parseOak` or `analyze` gives. `searchBrands` looks for a logo. `knownNames` gives the names that a field can have.
+- It is 1.1 MB, 0.3 MB compressed, because it knows the name of every icon. It downloads nothing.
 
 ## Let an AI agent write .oak
 

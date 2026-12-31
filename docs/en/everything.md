@@ -256,6 +256,7 @@ These lines go without indentation, before you use the name.
 | a React component | `<OakDiagram text={text} />` | [React](getting-started.md#react) |
 | files and checks in Node | `validate(text, { lang: 'en' })` | [Check in CI](recipes.md#check-your-oak-files-in-ci) |
 | one file with everything | `oak-format/embedded` | [Plugins](recipes.md#put-oak-inside-a-plugin-of-one-file) |
+| help while people write `.oak` | `oak-format/editor` | [Editors](recipes.md#help-people-write-oak-in-your-editor) |
 | an AI that writes diagrams | the cheat sheet, as context | [AI agents](recipes.md#let-an-ai-agent-write-oak) |
 
 ### Texts and files

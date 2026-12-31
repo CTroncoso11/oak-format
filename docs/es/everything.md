@@ -256,6 +256,7 @@ Estas líneas van sin indentación, antes de usar el nombre.
 | un componente de React | `<OakDiagram text={text} />` | [React](getting-started.md#react) |
 | archivos y revisiones en Node | `validate(text, { lang: 'es' })` | [Revisar en CI](recipes.md#revisar-tus-archivos-oak-en-ci) |
 | un solo archivo con todo | `oak-format/embedded` | [Plugins](recipes.md#poner-oak-dentro-de-un-plugin-de-un-solo-archivo) |
+| ayuda mientras alguien escribe `.oak` | `oak-format/editor` | [Editores](recipes.md#ayudar-a-escribir-oak-en-tu-editor) |
 | una IA que escriba diagramas | la hoja de referencia, como contexto | [Agentes de IA](recipes.md#dejar-que-un-agente-de-ia-escriba-oak) |
 
 ### Textos y archivos
