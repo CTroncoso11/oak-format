@@ -3,7 +3,7 @@ import { esc } from '../../render/pen.js';
 import { measure } from '../../text.js';
 import type { SceneEase } from '../types.js';
 import { fitText, textElement, type TextSlot } from './slots.js';
-import { hundredths } from '../values.js';
+import { hundredths } from '../../round.js';
 
 /* The digits that turn like those of an old counter. */
 

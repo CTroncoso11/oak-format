@@ -16,14 +16,14 @@ import { classMetrics, type BoxKind, type ClassMetrics, type Member, type Visibi
 import { classPaint, drawClass } from './nodes/class.js';
 import { classIssues } from '../analysis/names/class.js';
 import { refuseWrong } from '../analysis/names/refuse.js';
+import { COMPOSITE_TITLE } from '../size/state.js';
 
-const NS_TITLE = { size: 10, weight: 600, letterSpacing: 0.12, upper: true } as const;
 const NS_TAB = 20;
 const NS_PAD_TOP = NS_TAB + 16;
 
 const VIS_LABEL: Record<Visibility, string> = { '+': 'público', '-': 'privado', '#': 'protegido', '~': 'paquete' };
 function drawNamespace(ns: Namespace, b: Box): string {
-  const tabW = Math.min(b.width, measure(ns.title, NS_TITLE) + 26);
+  const tabW = Math.min(b.width, measure(ns.title, COMPOSITE_TITLE) + 26);
   const top = b.y + NS_TAB - 2;
   return (
     `<path class="cls-ns-tab" d="M${b.x} ${top}V${b.y + 4}Q${b.x} ${b.y} ${b.x + 4} ${b.y}H${b.x + tabW - 4}Q${b.x + tabW} ${b.y} ${b.x + tabW} ${b.y + 4}V${top}Z"/>` +
@@ -140,11 +140,11 @@ export async function renderClass(spec: ClassSpec): Promise<RenderedDiagram> {
     if (!ns) items.push(leaf(c.id));
     else if (!placed.has(ns.id)) {
       placed.add(ns.id);
-      items.push({ kind: 'group', id: ns.id, padTop: NS_PAD_TOP, minWidth: measure(ns.title, NS_TITLE) + 40, children: ns.classes.map(leaf) });
+      items.push({ kind: 'group', id: ns.id, padTop: NS_PAD_TOP, minWidth: measure(ns.title, COMPOSITE_TITLE) + 40, children: ns.classes.map(leaf) });
     }
   }
   for (const ns of namespaces) {
-    if (ns.classes.length === 0) items.push({ kind: 'group', id: ns.id, padTop: NS_PAD_TOP, minWidth: measure(ns.title, NS_TITLE) + 40, children: [{ kind: 'leaf', id: `${ns.id}__empty`, width: 80, height: 20 }] });
+    if (ns.classes.length === 0) items.push({ kind: 'group', id: ns.id, padTop: NS_PAD_TOP, minWidth: measure(ns.title, COMPOSITE_TITLE) + 40, children: [{ kind: 'leaf', id: `${ns.id}__empty`, width: 80, height: 20 }] });
   }
 
   const relations = spec.relations;
@@ -158,7 +158,7 @@ export async function renderClass(spec: ClassSpec): Promise<RenderedDiagram> {
   const layout = holdShadows(await layoutRelations(items, inputs, spec.direction ?? 'down', spec), classes.values());
   const frames = namespaces.flatMap((ns) => {
     const box = layout.boxes.get(ns.id);
-    return box ? [{ box, title: { x: box.x + 14, y: box.y + 6, width: measure(ns.title, NS_TITLE), height: 14 } }] : [];
+    return box ? [{ box, title: { x: box.x + 14, y: box.y + 6, width: measure(ns.title, COMPOSITE_TITLE), height: 14 } }] : [];
   });
   const lined = tidied(placedLines(layout, spec.pieceLooks, 'class', spec.format !== undefined), { frames: frames.map(({ box }) => box), titles: frames.map(({ title }) => title) });
 

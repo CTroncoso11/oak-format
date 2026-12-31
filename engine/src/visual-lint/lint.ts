@@ -22,6 +22,7 @@ import { checkThemes } from './rules/color-rules.js';
 import { STILL_RULES } from './rules/index.js';
 import { snapshotOf, type SnapshotOptions } from './snapshot.js';
 import type { Exception, Pending, Profile, Report, RuleId, Snapshot, SourceSpot } from './types.js';
+import type { TextFormat } from '../text-format.js';
 
 export interface LintOptions {
   profile?: Profile;
@@ -33,7 +34,7 @@ export interface LintOptions {
   today?: string;
   limits?: Partial<Limits>;
   uri?: string;
-  format?: 'json' | 'oak';
+  format?: TextFormat;
   /** The id of the only page to look at. */
   page?: string;
   indexing?: Indexing;
@@ -120,7 +121,7 @@ function lookAt(drawn: RenderedDiagram, spec: DiagramSpec, options: DrawingOptio
 export const revisionOf = (text: string): string => sha256(text);
 
 /** From a path of the data to its place in the text, or the one of the nearest thing that holds it. */
-export function locatorOf(text: string, format: 'json' | 'oak', uri?: string): (path: readonly (string | number)[]) => SourceSpot | undefined {
+export function locatorOf(text: string, format: TextFormat, uri?: string): (path: readonly (string | number)[]) => SourceSpot | undefined {
   const own = withoutBom(text);
   const by = text.length - own.length;
   const index = new LineIndex(own);

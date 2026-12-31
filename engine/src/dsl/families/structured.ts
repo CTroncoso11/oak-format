@@ -6,7 +6,8 @@ import type { DocParser, DocWriter, Family } from '../document.js';
 import { list, type FieldTable, type JsonObject } from '../values.js';
 import { CARDINALITIES, CLASS_KINDS, CLASS_RELATION_KINDS, COLUMN_KEYS, COMPONENT_PORTS, EDGE_ROUTES, EDGE_SIDES, EDGE_WEIGHTS, ER_KINDS, SHAPE_COLORS, STATUSES } from '../vocab.js';
 import { readLinks, writeLinks, type WrittenLink } from './links.js';
-import { CARGO_FIELDS, MOTION_FIELDS, PAINT_FIELDS, TEXT_FIELDS, asArray, asRecord, declLine, idOf, join, readDeclTail, readLinkTail, writeGrouped } from './shared.js';
+import { CARGO_FIELDS, MOTION_FIELDS, PAINT_FIELDS, TEXT_FIELDS, asRecord, declLine, idOf, join, readDeclTail, readLinkTail, writeGrouped } from './shared.js';
+import { listOf } from '../../model/read-json.js';
 
 /* ---------- er ---------- */
 
@@ -127,17 +128,17 @@ export const er: Family = {
     for (const line of lines) erStatement(doc, line);
   },
   write(w) {
-    for (const raw of asArray(w.data.entities)) {
+    for (const raw of listOf(w.data.entities)) {
       const e = asRecord(raw);
-      const areNamed = asArray(e.columns).every((column) => typeof asRecord(column).name === 'string');
+      const areNamed = listOf(e.columns).every((column) => typeof asRecord(column).name === 'string');
       w.line(0, declLine(['entity', formatWord(String(e.id))], e.label, e, w.dress(w.hasFour ? ENTITY_4 : ENTITY, 'node'), { labelKey: 'label', skip: ['id'], structural: areNamed ? ['columns'] : [] }, w.pos(e.id)));
-      for (const c of areNamed ? asArray(e.columns) : []) {
+      for (const c of areNamed ? listOf(e.columns) : []) {
         const col = asRecord(c);
         const type = typeof col.type === 'string' ? formatText(col.type) : undefined;
         w.line(1, join(formatWord(String(col.name)), type, writeAttrs(col, COLUMN, { skip: ['name', ...(type ? ['type'] : [])] })));
       }
     }
-    const rels = asArray(w.data.relations);
+    const rels = listOf(w.data.relations);
     if (rels.length > 0) w.blank();
     writeLinks(w, rels.map((raw) => writtenRelation(asRecord(raw))), w.dress(ER_RELATION, 'relation'));
   },
@@ -278,7 +279,7 @@ const memberSafe = (s: string): boolean => s !== '' && s === s.trim() && !/[#\n\
 function writeClass(w: DocWriter, c: Record<string, unknown>, depth: number): void {
   w.line(depth, declLine(['class', formatWord(String(c.id))], c.label, c, w.dress(w.hasFour ? CLASS_4 : CLASS, 'node'), { labelKey: 'label', skip: ['id'], structural: ['attributes', 'methods'] }, w.pos(c.id)));
   const write = (values: unknown, method: boolean): void => {
-    for (const m of asArray(values)) {
+    for (const m of listOf(values)) {
       const text = typeof m === 'string' ? m : String(m);
       const raw = typeof m === 'string' && memberSafe(m) && text.includes('(') === method;
       w.line(depth + 1, raw ? text : `${method ? 'method' : 'attr'} ${quote(text)}`);
@@ -302,13 +303,13 @@ export const classDiagram: Family = {
     const nsLine = (n: Record<string, unknown>, explicit: boolean): string =>
       declLine(['namespace', formatWord(String(n.id))], n.title, n, w.dress(NAMESPACE, 'zone'), { labelKey: 'title', skip: ['id', ...(explicit ? [] : ['classes'])] }, w.pos(n.id));
     writeGrouped(
-      asArray(w.data.classes),
-      asArray(w.data.namespaces),
+      listOf(w.data.classes),
+      listOf(w.data.namespaces),
       'classes',
       (c, depth) => writeClass(w, c, depth),
       (n, explicit) => w.line(0, nsLine(n, explicit)),
     );
-    const rels = asArray(w.data.relations);
+    const rels = listOf(w.data.relations);
     if (rels.length > 0) w.blank();
     writeLinks(w, rels.map((raw) => writtenClassRelation(asRecord(raw))), w.dress(CLASS_RELATION, 'relation'));
   },

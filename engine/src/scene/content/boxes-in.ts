@@ -5,8 +5,8 @@ import { langOf } from '../../size/node.js';
 import { readArchNode } from '../../size/read.js';
 import type { ArchNode } from '../../types.js';
 import { wordsIn } from '../../words.js';
+import { objects } from '../../model/read-json.js';
 
-const objects = (list: unknown): JsonObject[] => (Array.isArray(list) ? list.filter(isObject) : []);
 /** Those of its zones too. */
 export const nodesIn = (owner: JsonObject): JsonObject[] => [...objects(owner.nodes), ...objects(owner.zones).flatMap(nodesIn)];
 

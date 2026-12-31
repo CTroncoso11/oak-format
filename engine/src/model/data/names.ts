@@ -45,7 +45,7 @@ function queryIssues(at: Path, query: DataQuery, set: Dataset, use: Pick<NameUse
   });
 }
 
-const isQuery = (v: unknown): v is DataQuery => queryRuleProblems(v).length === 0;
+export const isQuery = (v: unknown): v is DataQuery => queryRuleProblems(v).length === 0;
 
 function tableUseIssues(diagram: JsonObject, definitions: Definitions): LookIssue[] {
   return tableUses(diagram)

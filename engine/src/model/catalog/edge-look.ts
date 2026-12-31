@@ -3,6 +3,7 @@ import type { PartDash, ShapeRole } from '../../render/geometry/types.js';
 import { drawGeometry, geometryMarkup } from '../../render/shape-geometry.js';
 import type { CatalogEntry, EdgePreset } from './types.js';
 import { CLASS_RELATION_LOOK } from './uml-structure.js';
+import type { LineEnd } from '../../render/geometry.js';
 
 export interface EdgeLook {
   line: EdgeLine;
@@ -59,7 +60,7 @@ export function entryDash(entry: CatalogEntry): PartDash | undefined {
   return line === 'dashed' || line === 'dotted' ? line : undefined;
 }
 
-export function markerOf(entry: CatalogEntry, side: 'start' | 'end'): EdgeMarker {
+export function markerOf(entry: CatalogEntry, side: LineEnd): EdgeMarker {
   const explicit = fieldString(entry, side);
   if (explicit && (EDGE_MARKERS as readonly string[]).includes(explicit)) return explicit as EdgeMarker;
   if (side === 'end' && fieldString(entry, 'kind') === 'arrow') return 'arrow';

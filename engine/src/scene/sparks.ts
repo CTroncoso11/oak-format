@@ -6,7 +6,7 @@ import { easeAt } from './easing.js';
 import type { Channel } from './keyframes.js';
 import type { Sheet } from './sheet.js';
 import type { SceneBurst } from './types.js';
-import { hundredths } from './values.js';
+import { hundredths } from '../round.js';
 
 /* The sparks that a piece throws from its centre. Nothing here is by chance: the same scene throws the same ones. */
 

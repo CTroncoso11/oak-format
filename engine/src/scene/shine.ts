@@ -4,7 +4,7 @@ import type { Channel } from './keyframes.js';
 import { edgeColor, figuresOf, layersOf, placeOf } from './outline.js';
 import type { Sheet } from './sheet.js';
 import type { SceneBurst, ScenePiece } from './types.js';
-import { hundredths } from './values.js';
+import { hundredths } from '../round.js';
 
 /* A band of light that crosses a piece once in each round, cut by its shape. */
 

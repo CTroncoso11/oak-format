@@ -1,9 +1,10 @@
 import type { Box, Point } from '../../render/geometry.js';
 import { isOver, isSeen, type Check } from '../check.js';
-import { apart, bottom, boxOf, centroid, contains, middle, regionArea, regionOfBox, right, strokeParts, touching, unionOf, type Region } from '../geometry.js';
+import { apart, bottom, boxOf, centroid, contains, regionArea, regionOfBox, right, strokeParts, touching, unionOf, type Region } from '../geometry.js';
 import { luminance, over, type Rgba } from '../color.js';
 import type { LabelItem, NodeItem, Snapshot } from '../types.js';
 import type { Rule } from './index.js';
+import { center } from '../../geometry-rotation.js';
 
 /*
  * How the pieces are put on the page. All of it is advice: a drawing without symmetry can say more than one that has it, so what is
@@ -106,7 +107,7 @@ function alignment(check: Check): void {
           on: [node.id],
           anchor: way,
           measurement: { value: Math.abs(off), unit: 'u', operator: '<=', threshold: ALIGNED, line: best.line, others: group.filter((p) => p.node !== node).map((p) => p.node.name) },
-          at: middle(node.box),
+          at: center(node.box),
           box: node.box,
           say: (t) => t.misaligned(node.name, way, Math.abs(off), group.length - 1),
           suggestions: [{ kind: 'move', candidate: move }],
@@ -158,7 +159,7 @@ function inconsistentSpacing(check: Check): void {
           severity: 'medium',
           on: [a.node.id, b.node.id],
           measurement: { value: Math.abs(off), unit: 'u', operator: '<=', threshold: own.most, gap, usual: own.usual },
-          at: middle(room),
+          at: center(room),
           box: room,
           say: (t) => t.unevenGap(a.node.name, b.node.name, gap, own.usual),
           suggestions: [{ kind: 'move', candidate: way === 'row' ? [-off, 0] : [0, -off] }],
@@ -323,7 +324,7 @@ function visualDensity(check: Check): void {
         const share = mask.share(box);
         if (!isOver(share, limits.density)) continue;
         // What only shows a corner there is not one more thing to look at.
-        const on = things.filter((t) => isIn(middle(t.box), box)).map((t) => t.id);
+        const on = things.filter((t) => isIn(center(t.box), box)).map((t) => t.id);
         if (on.length >= CROWD) full.push({ box, share, on });
       }
     }
@@ -340,7 +341,7 @@ function visualDensity(check: Check): void {
       severity: 'medium',
       on,
       measurement: { value: share, unit: 'ratio', operator: '<=', threshold: limits.density, things: on.length, windowPx: check.px(box.width), cell: mask.cell },
-      at: middle(box),
+      at: center(box),
       box,
       confidence: 'estimated',
       say: (t) => t.dense(share, on.length, limits.density),
@@ -406,7 +407,7 @@ function hole(check: Check, ink: readonly Region[], solid: readonly NodeItem[]):
     on: ['drawing'],
     anchor: 'hole',
     measurement: { value: share, unit: 'ratio', operator: '<=', threshold: HOLE },
-    at: middle(found),
+    at: center(found),
     box: found,
     confidence: 'estimated',
     say: (t) => t.hole(share, check.nameOf(route.id)),
@@ -419,7 +420,7 @@ export interface Weight {
 }
 
 /** How far the middle of the weight is from where it should be, as a part of half of the diagonal. */
-export function balanceOf(weights: readonly Weight[], page: Box, target: Point = middle(page)): { off: number; at: Point } | undefined {
+export function balanceOf(weights: readonly Weight[], page: Box, target: Point = center(page)): { off: number; at: Point } | undefined {
   const total = weights.reduce((sum, w) => sum + w.weight, 0);
   if (total <= 0) return undefined;
   const at = { x: weights.reduce((sum, w) => sum + w.weight * w.at.x, 0) / total, y: weights.reduce((sum, w) => sum + w.weight * w.at.y, 0) / total };
@@ -449,7 +450,7 @@ function visualBalance(check: Check): void {
   check.metric('imbalance', off);
   if (!isOver(off, TILT)) return check.pass();
   const heavy = things.map(({ id, weights }) => ({ id, weight: weights.reduce((sum, w) => sum + w.weight, 0) })).sort((a, b) => b.weight - a.weight || (a.id < b.id ? -1 : 1)).slice(0, 3);
-  const target = middle(page);
+  const target = center(page);
   check.fail({
     severity: 'info',
     on: ['drawing'],

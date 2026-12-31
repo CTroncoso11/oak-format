@@ -4,7 +4,8 @@ import { esc, text, type Point } from '../svg.js';
 import { measure } from '../text.js';
 import { blockersAt } from './gantt-bars.js';
 import { countDays, parseDay, type Calendar } from './gantt-calendar.js';
-import { ROW_H, STYLE, barGeom, baseline, diamond, rect, sideSpot, xAt, type BarGeom, type Scale, type Span, type TaskRow } from './gantt-draw.js';
+import { ROW_H, STYLE, barGeom, diamond, rect, sideSpot, xAt, type BarGeom, type Scale, type Span, type TaskRow } from './gantt-draw.js';
+import { baseline } from './chart-common.js';
 
 /** How much higher the bars sit when a baseline is drawn, to free the bottom of each row for its track. */
 export const BASE_LIFT = 3;

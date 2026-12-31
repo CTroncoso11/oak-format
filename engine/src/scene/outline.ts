@@ -1,10 +1,10 @@
-import { attributeOf, classesOf, elementsOf, isElement, setAttribute, writeMarkup, type MarkupElement } from '../motion/markup.js';
+import { attributeOf, classesOf, elementsOf, isElement, setAttribute, writeMarkup, type MarkupElement, numberOf } from '../motion/markup.js';
 import { boxAround, type Box } from '../render/geometry.js';
 import { outlineLines } from '../render/geometry/outline.js';
 import { bodyCast } from '../render/shadow.js';
 import { rectOf } from './parts.js';
 import type { ScenePiece } from './types.js';
-import { hundredths } from './values.js';
+import { hundredths } from '../round.js';
 
 /* The outline of a piece, for what follows its shape: its shadow, its rings and its light. */
 
@@ -30,8 +30,6 @@ export function figuresOf(layer: MarkupElement): MarkupElement[] {
   for (const el of figures) setAttribute(el, 'class', undefined);
   return figures;
 }
-
-const numberOf = (el: MarkupElement, name: string): number => Number(attributeOf(el, name) ?? 0);
 
 /** The place of a figure. */
 export function figureBox(el: MarkupElement): Box {

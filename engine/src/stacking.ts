@@ -1,3 +1,4 @@
+import { listOf } from './model/read-json.js';
 /**
  * Layer order shared by the editor, the renderer and the MCP `order` tool. Free of Node-only imports on purpose:
  * the web bundle imports it as a value.
@@ -99,7 +100,6 @@ export function stackChanges(entries: readonly StackEntry[], selected: ReadonlyS
 type Plain = Readonly<Record<string, unknown>>;
 
 const isPlain = (v: unknown): v is Plain => typeof v === 'object' && v !== null && !Array.isArray(v);
-const listOf = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const idsOf = (v: unknown): string[] => listOf(v).flatMap((item) => (isPlain(item) && typeof item.id === 'string' ? [item.id] : []));
 
 export const zOf = (obj: { readonly z?: unknown } | undefined): number => (typeof obj?.z === 'number' ? obj.z : 0);

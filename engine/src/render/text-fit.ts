@@ -15,6 +15,7 @@ import {
   lineHeight,
   type TextLook,
 } from './text-style.js';
+import { tenths } from '../round.js';
 
 export interface LabelBlock {
   text: string;
@@ -581,8 +582,6 @@ function fitBand(
   };
 }
 
-const round = (v: number): number => Math.round(v * 10) / 10;
-
 export function drawFittedLabel(
   fit: FittedLabel,
   blocks: readonly LabelBlock[],
@@ -623,7 +622,7 @@ export function drawFittedLabel(
     for (const line of lines) {
       const baseline = y + pitch / 2 + drawSize * 0.35;
       const anchor = anchorAt.anchor === 'start' ? '' : ` text-anchor="${anchorAt.anchor}"`;
-      out += `<text x="${round(anchorAt.x)}" y="${round(baseline)}" class="${esc(b.cls)}"${anchor}${attrs}>${esc(line)}</text>`;
+      out += `<text x="${tenths(anchorAt.x)}" y="${tenths(baseline)}" class="${esc(b.cls)}"${anchor}${attrs}>${esc(line)}</text>`;
       y += pitch;
     }
     prev = true;

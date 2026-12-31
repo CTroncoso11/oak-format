@@ -1,3 +1,10 @@
+import { tenths } from '../round.js';
+/** A way to measure along a drawing. */
+export type Axis = 'x' | 'y';
+
+/** An end of a line. */
+export type LineEnd = 'start' | 'end';
+
 export { center } from '../geometry-rotation.js';
 
 export interface Point {
@@ -38,7 +45,7 @@ export const grown = (b: Box, by: number): Box => (by === 0 ? b : { x: b.x - by,
 
 export const overlaps = (a: Box, b: Box): boolean => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 
-export const r = (v: number): number => Math.round(v * 10) / 10;
+export const r = tenths;
 
 /** Radius of the rounded corners of a line. */
 export const CORNER = 6;

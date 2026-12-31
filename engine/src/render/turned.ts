@@ -10,6 +10,7 @@ import { rectD } from './geometry/paths.js';
 import { drawGeometry } from './shape-geometry.js';
 import type { FittedLabel } from './text-fit.js';
 import type { Turn, Turns } from './turn.js';
+import { PathPointSchema } from '../specs/common.js';
 
 /** What draws the outline of an element, as its metrics hold it. */
 export interface TurnedFigure {
@@ -67,11 +68,9 @@ export const outlinesOf = (metrics: ReadonlyMap<string, Size & TurnedFigure>): T
     return turn ? [[id, turn]] : [];
   }));
 
-const PointSchema = z.object({ x: z.number(), y: z.number() });
-
 export const TurnsSchema = z.record(
   z.string(),
-  z.object({ angle: z.number(), outline: z.array(z.array(PointSchema)).optional(), figure: PointSchema.extend({ width: z.number(), height: z.number() }).optional() }),
+  z.object({ angle: z.number(), outline: z.array(z.array(PathPointSchema)).optional(), figure: PathPointSchema.extend({ width: z.number(), height: z.number() }).optional() }),
 ) satisfies z.ZodType<Turns>;
 
 const ROUTE_META = /<metadata class="oak-route">([^<]*)<\/metadata>/;

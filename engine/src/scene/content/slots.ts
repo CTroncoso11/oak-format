@@ -1,11 +1,12 @@
-import { addStyle, attributeOf, classesOf, elementsIn, readMarkup, type MarkupElement, isElement, unescapeXml } from '../../motion/markup.js';
+import { addStyle, attributeOf, classesOf, elementsIn, readMarkup, type MarkupElement, isElement, unescapeXml, numberOf } from '../../motion/markup.js';
 import { SMALL, TITLE } from '../../size/arch.js';
 import { SHAPE_TEXT } from '../../render/text-style.js';
-import { esc } from '../../render/pen.js';
+import { esc, type Anchor } from '../../render/pen.js';
 import { measure, wrap, type TextStyle } from '../../text.js';
 import { textsIn } from '../parts.js';
 import type { ScenePiece } from '../types.js';
 import { usualText } from '../usual-look.js';
+import { tenths } from '../../round.js';
 
 /* The texts of a piece as a place where others can go. */
 
@@ -15,7 +16,7 @@ export interface TextSlot {
   lines: readonly MarkupElement[];
   className: string;
   style: string | undefined;
-  anchor: 'start' | 'middle' | 'end';
+  anchor: Anchor;
   x: number;
   /** Base line of the first one. */
   y: number;
@@ -39,7 +40,6 @@ const SIZES: readonly (readonly [className: string, style: TextStyle])[] = [
   ['er-title', { size: 12.5, weight: 600 }],
 ];
 
-const numberOf = (el: MarkupElement, name: string): number => Number(attributeOf(el, name) ?? 0);
 const anchorOf = (el: MarkupElement): TextSlot['anchor'] => {
   const written = attributeOf(el, 'text-anchor');
   return written === 'middle' || written === 'end' ? written : 'start';
@@ -124,8 +124,6 @@ export function fitText(slot: TextSlot, text: string): Fitted {
   const shift = anchor === 'middle' && slot.lines.length > 0 ? ((slot.lines.length - lines.length) * pitch) / 2 : 0;
   return { lines: lines.map((line) => cutTo(line, width, style)), k, y: slot.y + shift };
 }
-
-const tenths = (v: number): number => Math.round(v * 10) / 10;
 
 /** An empty text of this slot, to put letters or lines inside. */
 export function textElement({ className, style, anchor, letters }: TextSlot, inside: string, attributes: string, k = 1): MarkupElement {

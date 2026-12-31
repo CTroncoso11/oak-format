@@ -5,6 +5,9 @@ import { r } from './geometry.js';
 import { fillInk, gradientInk, gradientOf, startOver } from './gradient.js';
 import { idColor, idNumber } from './ids.js';
 
+/** The two parts of a shape that take a colour. */
+export type Inked = 'fill' | 'stroke';
+
 export { PALETTE, isDark, isPaletteName, tint } from '../specs/color.js';
 
 /** `#rrggbb` (lower case) of a palette name or a free colour, or `#rrggbbaa` of one with transparency; undefined for anything else, so it never reaches the SVG unchecked. */
@@ -48,7 +51,7 @@ export interface NodeLook {
   /** The `<defs>` of its gradient, to go with the drawing in the same group, or ''. */
   defs: string;
   /** Adds the classes that read those variables to a body class (`act` → `act oak-bf oak-bs`); `parts` limits them, and the border goes with the stroke. */
-  body: (cls: string, parts?: 'fill' | 'stroke') => string;
+  body: (cls: string, parts?: Inked) => string;
 }
 
 export const BORDER_DASH: Record<EdgeLine, string> = { solid: 'none', dashed: '6 4', dotted: '0.1 3.6' };

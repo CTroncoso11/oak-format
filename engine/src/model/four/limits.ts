@@ -17,4 +17,3 @@ export type BurstFigure = (typeof BURST_FIGURES)[number];
 export const PACKAGE_NAME = /^[a-z][a-z\d-]{1,39}\/[a-z][a-z\d-]{1,39}$/;
 export const PACKAGE_VERSION_MAX = 9999;
 export const PACKAGE_LICENSES = ['CC0-1.0', 'CC-BY-4.0', 'CC-BY-SA-4.0', 'MIT', 'Apache-2.0', 'all-rights-reserved'] as const;
-export type PackageLicense = (typeof PACKAGE_LICENSES)[number];

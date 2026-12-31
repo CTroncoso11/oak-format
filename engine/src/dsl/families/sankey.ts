@@ -5,7 +5,8 @@ import type { DocParser, Family } from '../document.js';
 import { addsAfter } from '../hints.js';
 import { readQuery, writeQuery } from '../query.js';
 import { formatAny, list, type FieldTable, type JsonObject, type JsonValue } from '../values.js';
-import { asArray, asRecord, idOf, join, readDeclTail } from './shared.js';
+import { asRecord, idOf, join, readDeclTail } from './shared.js';
+import { listOf } from '../../model/read-json.js';
 
 const NODE: FieldTable = { title: 'str', color: 'str' };
 const LINK: FieldTable = {};
@@ -87,14 +88,14 @@ export const sankey: Family = {
     }
   },
   write(w) {
-    for (const raw of asArray(w.data.nodes)) {
+    for (const raw of listOf(w.data.nodes)) {
       const n = asRecord(raw);
       const id = String(n.id);
       const title = typeof n.title === 'string' ? formatText(n.title) : undefined;
       const attrs = writeAttrs(n, w.dress(NODE, 'piece'), { skip: ['id', ...(title === undefined ? [] : ['title'])] });
       w.line(0, join(w.isReserved(id) ? PREFIX : undefined, formatWord(id), title, attrs));
     }
-    for (const raw of asArray(w.data.links)) {
+    for (const raw of listOf(w.data.links)) {
       const l = asRecord(raw);
       const attrs = writeAttrs(l, w.dress(LINK, 'link'), { skip: ['from', 'to', 'value'] });
       w.line(0, join(formatWord(String(l.from)), '->', formatWord(String(l.to)), ':', formatAny(l.value), attrs));

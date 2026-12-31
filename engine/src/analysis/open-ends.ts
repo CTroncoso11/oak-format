@@ -3,6 +3,7 @@ import { analysisTexts } from '../i18n/analysis.js';
 import { dslTexts } from '../i18n/dsl.js';
 import { FORMAT_DATA } from '../model/look/rules.js';
 import { isHexColor } from '../specs/color.js';
+import { isPunct } from '../dsl/context.js';
 
 /* What a person leaves open while writing: quotes, brackets, a colour without quotes and a body. The text is read as if it was closed, so the rest of the line, and of the file, still says what it says. */
 
@@ -36,8 +37,6 @@ export interface Closed {
 /** A colour that has only its second quote. */
 const HALF_QUOTED = /^(#[\da-f]+)"/i;
 const CLOSERS: Readonly<Record<string, string>> = { '[': ']', '{': '}' };
-
-const isPunct = (tok: Token | undefined, value: string): boolean => tok?.kind === 'punct' && tok.value === value;
 
 /** The brackets that nothing closes, from the outside in; undefined when they do not match, which the reader tells better. */
 function openBrackets(tokens: readonly Token[]): Token[] | undefined {

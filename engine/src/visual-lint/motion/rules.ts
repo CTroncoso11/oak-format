@@ -7,12 +7,13 @@ import { pointsAt } from '../../scene/content/data.js';
 import type { Scene, ScenePiece } from '../../scene/types.js';
 import type { Check, Fault } from '../check.js';
 import { contrast, faded, over, type Rgba } from '../color.js';
-import { boxGap, contains, middle, regionArea, regionOfBox, type Region } from '../geometry.js';
+import { boxGap, contains, regionArea, regionOfBox, type Region } from '../geometry.js';
 import type { NodeItem, Snapshot } from '../types.js';
 import { Budget, coveredSpans, endOf, joined, lengthOfSpans, placeAt, startOf, touches, without, worstOf, type Mover, type Shape, type Span } from './contact.js';
 import { causesOf, waitFault } from './events.js';
 import { FLASHES_MAX, flashesOf, type Sample } from './flashes.js';
 import type { Packet, Round } from './rounds.js';
+import { center } from '../../geometry-rotation.js';
 
 /** A round with what the rules of time read of it. */
 export interface Played {
@@ -500,7 +501,7 @@ export function flashRisk(check: Check, { round: { scene }, colours }: Played): 
       severity: 'critical',
       on: [node?.id ?? id],
       measurement: { value: flashes, unit: 'flashes/s', operator: '<=', threshold: FLASHES_MAX, ...spanOf(from, to), red: isRed, area },
-      at: middle(piece.box),
+      at: center(piece.box),
       box: piece.box,
       say: (t) => t.flashes(id, flashes, isRed),
       suggestions: [{ kind: 'slow' }],

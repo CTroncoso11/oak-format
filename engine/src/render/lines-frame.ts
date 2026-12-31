@@ -4,7 +4,7 @@ import { EDGE_TEXT, reframe, viewBoxOf } from '../svg.js';
 import { measure } from '../text.js';
 import type { RenderedDiagram } from '../types.js';
 import { TEXT_OVER } from './edges.js';
-import { boxAround, grown, wholeBox, type Box, type Point, type Size } from './geometry.js';
+import { boxAround, grown, wholeBox, type Box, type Point, type Size, type LineEnd } from './geometry.js';
 import { bounds } from './graph.js';
 import { WEIGHT_WIDTH } from './paint.js';
 
@@ -14,7 +14,7 @@ const strokeOf = ({ attrs }: Tag): number => {
 };
 
 /** The ids of the heads that a line says, its own ones before the one of its look. */
-function headIds({ raw, attrs }: Tag): Record<'start' | 'end', string | undefined> {
+function headIds({ raw, attrs }: Tag): Record<LineEnd, string | undefined> {
   const own = new Map([...raw.matchAll(/marker-(start|end)(?:="|:)(?:url\(#([^)]+)\)|none)/g)].map(([, at = '', id]) => [at, id]));
   const usual = /--em:url\(#([^)]+)\)/.exec(raw)?.[1];
   return { start: own.has('start') ? own.get('start') : classList(attrs).includes('e-both') ? usual : undefined, end: own.has('end') ? own.get('end') : usual };

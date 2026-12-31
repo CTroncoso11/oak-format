@@ -5,7 +5,8 @@ import { isArrowTok, writeAttrs } from '../context.js';
 import type { DocParser, DocWriter } from '../document.js';
 import { formatText, formatWord, quote, type SourceLine, type Token } from '../lexer.js';
 import { isObject, type FieldTable } from '../values.js';
-import { asArray, join } from './shared.js';
+import { join } from './shared.js';
+import { listOf } from '../../model/read-json.js';
 
 /* The connections of a diagram, one in a line or several in a chain: `a -> b -> c : text [attrs]`. */
 
@@ -54,9 +55,9 @@ export function readLinks(doc: DocParser, line: SourceLine, key: string, readOne
   }
   const before = doc.errors.length;
   for (const { line: own, arrow } of links) {
-    const at = asArray(doc.data[key]).length;
+    const at = listOf(doc.data[key]).length;
     readOne(own);
-    if (asArray(doc.data[key]).length > at) doc.mark([key, at], own, arrow);
+    if (listOf(doc.data[key]).length > at) doc.mark([key, at], own, arrow);
   }
   const found = doc.errors.splice(before);
   const placeOf = (i: number): string => [found[i]?.line, found[i]?.col, found[i]?.message].join('\0');

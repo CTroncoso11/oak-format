@@ -19,6 +19,7 @@ import type { HeldSpec, ScaleHold, Span } from './chart-frame.js';
 import type { Box } from './geometry.js';
 import { drawLang, wordsIn } from '../words.js';
 import { chartBackdrop, chartFrame } from './nodes/shape.js';
+import { isQuery } from '../model/data/names.js';
 
 /* The chart of a free shape: its drawing, and what keeps it comparable while a scene changes its rows. */
 
@@ -49,7 +50,6 @@ export interface ChartPlan {
   resolve: (set: Dataset | undefined) => ResolvedChart & { spec: HeldSpec };
 }
 
-const isQuery = (v: unknown): v is DataQuery => queryRuleProblems(v).length === 0;
 const WEIGHTS = ['thin', 'normal', 'thick'] as const;
 
 function readShape({ chart, data, text, fill, radius, weight }: JsonObject): ChartShape {

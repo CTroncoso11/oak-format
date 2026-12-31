@@ -1,6 +1,7 @@
 import { measure, wrap, type TextStyle } from '../text.js';
 import { findLoop } from '../model/parts/sankey.js';
 import { ellipsize } from './chart-common.js';
+import type { Anchor } from './pen.js';
 
 export const BAR = 14;
 export const TITLE_STYLE = { size: 12, weight: 600 } satisfies TextStyle;
@@ -58,7 +59,7 @@ export interface PlacedNode {
   box: Rect;
   lines: string[];
   detail: string;
-  label: Point & { anchor: 'start' | 'middle' | 'end'; box: Rect };
+  label: Point & { anchor: Anchor; box: Rect };
 }
 export interface PlacedBand {
   index: number;

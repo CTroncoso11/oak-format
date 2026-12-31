@@ -1,4 +1,4 @@
-import type { Box, Point } from '../render/geometry.js';
+import type { Box, Point, Axis } from '../render/geometry.js';
 import { bottom, right, segments, simplified } from './geometry.js';
 
 /*
@@ -164,7 +164,7 @@ export function findRoute({ from, to, obstacles, others: drawn, via = [], gap, n
   const must = [a, ...stops];
   xs.push((a.x + b.x) / 2);
   ys.push((a.y + b.y) / 2);
-  const span = (key: 'x' | 'y'): [number, number] => [Math.min(...must.map((p) => p[key])), Math.max(...must.map((p) => p[key]))];
+  const span = (key: Axis): [number, number] => [Math.min(...must.map((p) => p[key])), Math.max(...must.map((p) => p[key]))];
   const X = lanes(xs, must.map((p) => p.x), ...span('x'));
   const Y = lanes(ys, must.map((p) => p.y), ...span('y'));
   const [w, h] = [X.length, Y.length];

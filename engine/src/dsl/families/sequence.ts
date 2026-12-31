@@ -6,7 +6,8 @@ import type { DocParser, DocWriter, Family } from '../document.js';
 import { isObject, list, type FieldTable, type JsonObject, type JsonValue } from '../values.js';
 import { BLOCK_KINDS, MESSAGE_KINDS, NOTE_SIDES, PARTICIPANT_KINDS, STATUSES, includes } from '../vocab.js';
 import { readOnlyLink } from './links.js';
-import { asArray, asRecord, declLine, idOf, join, readDeclTail, readLinkTail } from './shared.js';
+import { asRecord, declLine, idOf, join, readDeclTail, readLinkTail } from './shared.js';
+import { listOf } from '../../model/read-json.js';
 
 const PARTICIPANT: FieldTable = { label: 'str', kind: { enum: PARTICIPANT_KINDS }, tech: 'str', icon: 'str', status: { enum: STATUSES } };
 const PARTICIPANT_4: FieldTable = { ...PARTICIPANT, as: 'str' };
@@ -214,11 +215,11 @@ function writeStep(w: DocWriter, raw: unknown, depth: number): void {
   if ('block' in raw) {
     const known = includes(BLOCK_KINDS, raw.block);
     w.line(depth, declLine([known ? String(raw.block) : 'opt'], raw.label, raw, w.dress(BLOCK, 'zone'), { labelKey: 'label', skip: known ? ['block'] : [], structural: ['steps', 'else'] }));
-    for (const s of asArray(raw.steps)) writeStep(w, s, depth + 1);
-    for (const e of asArray(raw.else)) {
+    for (const s of listOf(raw.steps)) writeStep(w, s, depth + 1);
+    for (const e of listOf(raw.else)) {
       const branch = asRecord(e);
       w.line(depth, declLine(['else'], branch.label, branch, w.dress(ELSE, 'zone'), { labelKey: 'label', structural: ['steps'] }));
-      for (const s of asArray(branch.steps)) writeStep(w, s, depth + 1);
+      for (const s of listOf(branch.steps)) writeStep(w, s, depth + 1);
     }
     w.line(depth, 'end');
   } else if ('note' in raw) {
@@ -249,12 +250,12 @@ export const sequence: Family = {
     readSteps(doc, lines, list(doc.data, 'steps'), ['steps']);
   },
   write(w) {
-    for (const raw of asArray(w.data.participants)) {
+    for (const raw of listOf(w.data.participants)) {
       const p = asRecord(raw);
       const kw = includes(PARTICIPANT_KINDS, p.kind) && p.kind !== 'participant' ? p.kind : 'participant';
       w.line(0, declLine([kw, formatWord(String(p.id))], p.label, p, w.dress(w.hasFour ? PARTICIPANT_4 : PARTICIPANT, 'piece'), { labelKey: 'label', skip: kw === 'participant' ? ['id'] : ['id', 'kind'] }));
     }
     w.blank();
-    for (const s of asArray(w.data.steps)) writeStep(w, s, 0);
+    for (const s of listOf(w.data.steps)) writeStep(w, s, 0);
   },
 };

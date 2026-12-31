@@ -9,7 +9,8 @@ import type { DocParser, DocWriter, Family } from '../document.js';
 import { list, type FieldTable, type JsonObject } from '../values.js';
 import { ARCH_KINDS, ARCH_VARIANTS, BPMN_MARKERS, EDGE_KINDS, EDGE_MARKERS, EDGE_ROUTES, EDGE_SIDES, FLOW_NODE_KINDS, SHAPE_COLORS, STATE_KINDS, STATUSES, ZONE_KINDS, includes } from '../vocab.js';
 import { readLinks, writeLinks, type WrittenLink } from './links.js';
-import { CARGO_FIELDS, MOTION_FIELDS, PAINT_FIELDS, STROKE_FIELDS, TEXT_FIELDS, asArray, asRecord, declLine, idOf, join, readDeclTail, readLinkTail, writeGrouped } from './shared.js';
+import { CARGO_FIELDS, MOTION_FIELDS, PAINT_FIELDS, STROKE_FIELDS, TEXT_FIELDS, asRecord, declLine, idOf, join, readDeclTail, readLinkTail, writeGrouped } from './shared.js';
+import { listOf } from '../../model/read-json.js';
 
 /** `color` also takes a free `"#rrggbb"`. */
 const EDGE: FieldTable = {
@@ -67,7 +68,7 @@ function readEdge(doc: DocParser, line: SourceLine, key: string, what: string, f
 const readEdges = (doc: DocParser, line: SourceLine, key: string, what: string, fields: FieldTable = EDGE): void => readLinks(doc, line, key, (own) => readEdge(doc, own, key, what, fields));
 
 function writeEdges(w: DocWriter, key: string, fields: FieldTable = EDGE): void {
-  const edges = asArray(w.data[key]);
+  const edges = listOf(w.data[key]);
   if (edges.length === 0) return;
   w.blank();
   const links = edges.map((e): WrittenLink => {
@@ -177,8 +178,8 @@ export const flow: Family = {
     const laneLine = (l: Record<string, unknown>, explicit: boolean): string =>
       join('lane', formatWord(String(l.id)), declLine([], l.title, l, w.dress(LANE, 'zone'), { labelKey: 'title', skip: ['id', ...(explicit ? [] : ['nodes'])] }), w.pos(l.id));
     writeGrouped(
-      asArray(w.data.nodes),
-      asArray(w.data.lanes),
+      listOf(w.data.nodes),
+      listOf(w.data.lanes),
       'nodes',
       (n, depth) => w.line(depth, flowNodeLine(w, n)),
       (l, explicit) => w.line(0, laneLine(l, explicit)),
@@ -269,7 +270,7 @@ function archStatement(doc: DocParser, line: SourceLine, owner: JsonObject, owne
 }
 
 function writeArchLevel(w: DocWriter, owner: Record<string, unknown>, depth: number): void {
-  for (const raw of asArray(owner.nodes)) {
+  for (const raw of listOf(owner.nodes)) {
     const n = asRecord(raw);
     const id = typeof n.id === 'string' ? n.id : '';
     const prefix = w.isReserved(id) || typeof n.id !== 'string' || (w.hasData && id === ENDPOINT_WORD) ? 'node' : undefined;
@@ -278,7 +279,7 @@ function writeArchLevel(w: DocWriter, owner: Record<string, unknown>, depth: num
     w.line(depth, declLine([prefix, formatWord(id)], n.title, n, table, { labelKey: 'title', skip: ['id', ...(endpoints.length > 0 ? ['endpoints'] : [])] }, w.pos(n.id)));
     writeEndpoints(w, endpoints, depth + 1);
   }
-  for (const raw of asArray(owner.zones)) {
+  for (const raw of listOf(owner.zones)) {
     const z = asRecord(raw);
     w.line(depth, declLine(['zone', formatWord(String(z.id))], z.title, z, w.dress(ZONE, 'zone'), { labelKey: 'title', skip: ['id'], structural: ['nodes', 'zones'] }, w.pos(z.id)));
     writeArchLevel(w, z, depth + 1);
@@ -358,7 +359,7 @@ function stateStatement(doc: DocParser, line: SourceLine, owner: JsonObject, own
 }
 
 function writeStates(w: DocWriter, owner: Record<string, unknown>, depth: number): void {
-  for (const raw of asArray(owner.states)) {
+  for (const raw of listOf(owner.states)) {
     const s = asRecord(raw);
     const id = String(s.id);
     const kind = includes(STATE_KEYWORDS, s.kind) && !readsAsLabel(id, s.label) ? s.kind : undefined;

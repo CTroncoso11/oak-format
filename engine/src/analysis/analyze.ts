@@ -7,10 +7,11 @@ import { drawableOf } from './drawable.js';
 import { findIn } from './found.js';
 import { toldIn } from './told.js';
 import type { Analysis, Fix } from './types.js';
+import type { TextFormat } from '../text-format.js';
 
 const moved = (fix: Fix, by: number): Fix => ({ ...fix, edits: fix.edits.map(({ from, to, insert }) => ({ from: from + by, to: to + by, insert })) });
 
-function analyzeText(text: string, format: 'json' | 'oak'): Analysis {
+function analyzeText(text: string, format: TextFormat): Analysis {
   const found = findIn(text, format);
   const { read } = found;
   const drawable = isObject(read.data) ? drawableOf(read.data, found.found.issues) : undefined;
@@ -21,7 +22,7 @@ function analyzeText(text: string, format: 'json' | 'oak'): Analysis {
  * All that is wrong in a text, each thing on its word and with what puts it right, and the part of it that can be drawn.
  * It never throws: a person is writing, so most of the times the text is half done.
  */
-export function analyze(text: string, format: 'json' | 'oak' = 'oak'): Analysis {
+export function analyze(text: string, format: TextFormat = 'oak'): Analysis {
   const own = withoutBom(text);
   const by = text.length - own.length;
   try {

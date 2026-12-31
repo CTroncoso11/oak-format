@@ -1,9 +1,10 @@
 import { rotatedCorners } from '../geometry-rotation.js';
 import { fanOf, FIGURE_END } from './figure-ends.js';
-import { center, grown, overlaps, type Box, type Point, type Size } from './geometry.js';
+import { center, grown, overlaps, type Box, type Point, type Size, type Axis } from './geometry.js';
 import { BoxGrid, spanOf } from './grid.js';
 import { footprints, innerReach, landEnds, landing, straightLanding, targetOf, turnIn, type Turn, type Turns } from './turn.js';
-import { clean, horizontalSide, LABEL_GAP, labelBoxAt, labelSides, manualPoints, NORMAL, pointAlong, r1, STUB } from './route-manual.js';
+import { clean, horizontalSide, LABEL_GAP, labelBoxAt, labelSides, manualPoints, NORMAL, pointAlong, STUB } from './route-manual.js';
+import { tenths } from '../round.js';
 
 /** Same values as `EdgeRoute` in the spec; kept local so the browser can import the router alone. */
 export type RouteStyle = 'ortho' | 'curved' | 'straight';
@@ -175,7 +176,6 @@ function length(points: Point[]): number {
   return total;
 }
 
-type Axis = 'x' | 'y';
 const CROSS = { x: 'y', y: 'x' } as const;
 const SIZE = { x: 'width', y: 'height' } as const;
 
@@ -356,7 +356,7 @@ function routeOne(s: End, t: End, lanes: Lanes): Route {
   return best;
 }
 
-const SIDES: Side[] = ['left', 'right', 'top', 'bottom'];
+export const SIDES: Side[] = ['left', 'right', 'top', 'bottom'];
 
 /**
  * Orthogonal route; when its sides force it through a node, every other pair of sides is tried from the side centres.
@@ -398,7 +398,7 @@ function curveRoute(s: End, t: End): Point[] {
     const b = 3 * v * v * u;
     const c = 3 * v * u * u;
     const d = u * u * u;
-    out.push({ x: r1(a * p.x + b * c1.x + c * c2.x + d * q.x), y: r1(a * p.y + b * c1.y + c * c2.y + d * q.y) });
+    out.push({ x: tenths(a * p.x + b * c1.x + c * c2.x + d * q.x), y: tenths(a * p.y + b * c1.y + c * c2.y + d * q.y) });
   }
   return out;
 }

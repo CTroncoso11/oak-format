@@ -2,6 +2,7 @@ import type { MindNode, MindmapSpec } from '../types.js';
 import { TAG_HEIGHT, tagWidth } from '../size/tag.js';
 import { measure, wrap, type TextStyle } from '../text.js';
 import type { Box, Point } from './geometry.js';
+import { evenUp } from '../round.js';
 
 export type Side = 1 | -1;
 
@@ -67,8 +68,6 @@ export interface MindLayout {
   bounds: Box;
 }
 
-const even = (v: number): number => Math.ceil(v / 2) * 2;
-
 function measureNode(node: MindNode, depth: number, path: string, color: number): MindBox {
   const st = levelStyle(depth);
   const tileW = node.icon ? st.tile + TILE_GAP : 0;
@@ -83,8 +82,8 @@ function measureNode(node: MindNode, depth: number, path: string, color: number)
   );
   const textH =
     lines.length * st.lineH + (noteLines.length > 0 ? NOTE_GAP + noteLines.length * NOTE_LINE_H : 0) + (tagged ? TAG_GAP + TAG_HEIGHT : 0);
-  const naturalW = even(Math.max(st.minW, st.padX * 2 + tileW + textW));
-  const naturalH = even(st.padY * 2 + Math.max(node.icon ? st.tile : 0, textH));
+  const naturalW = evenUp(Math.max(st.minW, st.padX * 2 + tileW + textW));
+  const naturalH = evenUp(st.padY * 2 + Math.max(node.icon ? st.tile : 0, textH));
   const width = Math.max(naturalW, node.w ?? 0);
   const height = Math.max(naturalH, node.h ?? 0);
   const children = node.children.map((c, i) => measureNode(c, depth + 1, `${path}.${i}`, depth === 0 ? i : color));

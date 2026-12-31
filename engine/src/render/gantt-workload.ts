@@ -4,7 +4,8 @@ import type { ShapeColor } from '../types.js';
 import { text } from '../svg.js';
 import { measure } from '../text.js';
 import { isWorkday, type Calendar } from './gantt-calendar.js';
-import { CELL_PAD, ROW_H, SEC_H, STYLE, baseline, ellipsize, hueClass, periods, rect, xAt, type Resolved, type Scale } from './gantt-draw.js';
+import { CELL_PAD, ROW_H, SEC_H, STYLE, ellipsize, hueClass, periods, rect, xAt, type Resolved, type Scale } from './gantt-draw.js';
+import { baseline } from './chart-common.js';
 
 export const LOAD_TITLE = 'Carga por persona';
 const CELL_INSET = 4;

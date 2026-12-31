@@ -22,6 +22,7 @@ import {
   type Selection,
   type VisualKind,
 } from './model.js';
+import { jsonList } from './read-json.js';
 
 /* Pure, immutable operations over a parsed spec document. Each returns a NEW object; the input is never mutated. */
 
@@ -41,9 +42,8 @@ interface ZoneHit {
 const FALLBACK_OFFSET = 24;
 
 const isDiagramType = (v: Json | undefined): v is (typeof DIAGRAM_TYPES)[number] => DIAGRAM_TYPES.some((t) => t === v);
-const arr = (v: Json | undefined): Json[] => (Array.isArray(v) ? v : []);
-const strings = (v: Json | undefined): string[] => arr(v).filter((s): s is string => typeof s === 'string');
-const objects = (v: Json | undefined): JsonObject[] => arr(v).filter(isObject);
+const strings = (v: Json | undefined): string[] => jsonList(v).filter((s): s is string => typeof s === 'string');
+const objects = (v: Json | undefined): JsonObject[] => jsonList(v).filter(isObject);
 const idOf = (o: JsonObject): string | undefined => (typeof o.id === 'string' ? o.id : undefined);
 const jsonPoint = (x: number, y: number): JsonObject => ({ x: Math.round(x) + 0, y: Math.round(y) + 0 });
 const asPoint = (v: Json | undefined): Point | undefined =>
@@ -55,10 +55,10 @@ function graphOf(doc: JsonObject): GraphDescriptor {
 }
 
 /** When nodes and containers share a key (composite states), an item with children is a container, not a node. */
-const isZoneIn = (g: GraphDescriptor, o: JsonObject): boolean => g.zones !== undefined && (g.zones !== g.nodes || arr(o[g.zones]).length > 0);
+const isZoneIn = (g: GraphDescriptor, o: JsonObject): boolean => g.zones !== undefined && (g.zones !== g.nodes || jsonList(o[g.zones]).length > 0);
 const isNodeIn = (g: GraphDescriptor, o: JsonObject): boolean => g.zones !== g.nodes || !isZoneIn(g, o);
 const nodesOf = (g: GraphDescriptor, list: Json | undefined): JsonObject[] => objects(list).filter((o) => isNodeIn(g, o));
-const isEmptyZone = (g: GraphDescriptor, z: JsonObject): boolean => arr(z[g.nodes]).length === 0 && (g.zones === undefined || arr(z[g.zones]).length === 0);
+const isEmptyZone = (g: GraphDescriptor, z: JsonObject): boolean => jsonList(z[g.nodes]).length === 0 && (g.zones === undefined || jsonList(z[g.zones]).length === 0);
 
 function produce(doc: JsonObject, fn: (draft: JsonObject) => void): JsonObject {
   const draft = structuredClone(doc);
@@ -76,8 +76,8 @@ function walkZones(g: GraphDescriptor, owner: JsonObject, parent: JsonObject | u
 }
 
 function nodeLists(g: GraphDescriptor, obj: JsonObject): { list: Json[]; zone: JsonObject | undefined }[] {
-  const out: { list: Json[]; zone: JsonObject | undefined }[] = [{ list: arr(obj[g.nodes]), zone: undefined }];
-  walkZones(g, obj, undefined, (zone) => out.push({ list: arr(zone[g.nodes]), zone }));
+  const out: { list: Json[]; zone: JsonObject | undefined }[] = [{ list: jsonList(obj[g.nodes]), zone: undefined }];
+  walkZones(g, obj, undefined, (zone) => out.push({ list: jsonList(zone[g.nodes]), zone }));
   return out;
 }
 
@@ -94,13 +94,13 @@ function locateZone(obj: JsonObject, id: string): ZoneHit | undefined {
   const g = graphOf(obj);
   if (g.container === 'group') {
     const zone = groupZones(g, obj).find((z) => z.id === id);
-    return zone && g.members ? { zone, parent: undefined, list: arr(obj[g.members.key]) } : undefined;
+    return zone && g.members ? { zone, parent: undefined, list: jsonList(obj[g.members.key]) } : undefined;
   }
   const key = g.zones;
   if (key === undefined) return undefined;
   let hit: ZoneHit | undefined;
   walkZones(g, obj, undefined, (zone, parent) => {
-    if (!hit && zone.id === id) hit = { zone, parent, list: arr((parent ?? obj)[key]) };
+    if (!hit && zone.id === id) hit = { zone, parent, list: jsonList((parent ?? obj)[key]) };
   });
   return hit;
 }
@@ -150,7 +150,7 @@ function zoneContents(g: GraphDescriptor, z: JsonObject): { nodes: string[]; zon
 function memberGroupOf(obj: JsonObject, id: string): JsonObject | undefined {
   const g = graphOf(obj);
   const ids = g.members?.ids;
-  return ids === undefined ? undefined : memberGroups(g, obj).find((l) => arr(l[ids]).includes(id));
+  return ids === undefined ? undefined : memberGroups(g, obj).find((l) => jsonList(l[ids]).includes(id));
 }
 
 const laneOf = (obj: JsonObject, id: string): JsonObject | undefined => (graphOf(obj).container === 'lane' ? memberGroupOf(obj, id) : undefined);
@@ -241,7 +241,7 @@ function renameRefs(obj: JsonObject, from: string, to: string): void {
     if (e.to === from) e.to = to;
   }
   const ids = g.members?.ids;
-  if (ids !== undefined) for (const l of memberGroups(g, obj)) if (Array.isArray(l[ids])) l[ids] = arr(l[ids]).map((n) => (n === from ? to : n));
+  if (ids !== undefined) for (const l of memberGroups(g, obj)) if (Array.isArray(l[ids])) l[ids] = jsonList(l[ids]).map((n) => (n === from ? to : n));
   movePosition(obj, from, to);
   if (g.attached) movePosition(obj, `${from}${g.attached.suffix}`, `${to}${g.attached.suffix}`);
 }
@@ -251,9 +251,9 @@ function forgetIds(obj: JsonObject, ids: string[]): void {
   const g = graphOf(obj);
   const gone = new Set(ids);
   const hits = (v: Json | undefined): boolean => typeof v === 'string' && gone.has(v);
-  if (Array.isArray(obj[g.edges])) obj[g.edges] = arr(obj[g.edges]).filter((e) => !isObject(e) || (!hits(e.from) && !hits(e.to)));
+  if (Array.isArray(obj[g.edges])) obj[g.edges] = jsonList(obj[g.edges]).filter((e) => !isObject(e) || (!hits(e.from) && !hits(e.to)));
   const key = g.members?.ids;
-  if (key !== undefined) for (const l of memberGroups(g, obj)) if (Array.isArray(l[key])) l[key] = arr(l[key]).filter((n) => !hits(n));
+  if (key !== undefined) for (const l of memberGroups(g, obj)) if (Array.isArray(l[key])) l[key] = jsonList(l[key]).filter((n) => !hits(n));
   dropIds(obj, withAttached(obj, ids));
 }
 
@@ -286,11 +286,11 @@ function removeZone(obj: JsonObject, id: string): void {
     return;
   }
   const owner = f.parent ?? obj;
-  const nodes = arr(f.zone[g.nodes]);
-  if (nodes.length > 0) owner[g.nodes] = [...arr(owner[g.nodes]), ...nodes];
+  const nodes = jsonList(f.zone[g.nodes]);
+  if (nodes.length > 0) owner[g.nodes] = [...jsonList(owner[g.nodes]), ...nodes];
   if (g.zones !== undefined) {
-    const zones = arr(f.zone[g.zones]);
-    if (zones.length > 0) owner[g.zones] = [...arr(owner[g.zones]), ...zones];
+    const zones = jsonList(f.zone[g.zones]);
+    if (zones.length > 0) owner[g.zones] = [...jsonList(owner[g.zones]), ...zones];
   }
   dropIds(obj, [id]);
 }
@@ -298,11 +298,11 @@ function removeZone(obj: JsonObject, id: string): void {
 function removeLane(obj: JsonObject, id: string): void {
   const lane = findLane(obj, id);
   if (!lane) return;
-  const rest = arr(obj.lanes).filter((l) => l !== lane);
+  const rest = jsonList(obj.lanes).filter((l) => l !== lane);
   const first = rest.find(isObject);
   if (first) {
     obj.lanes = rest;
-    first.nodes = [...arr(first.nodes), ...arr(lane.nodes)];
+    first.nodes = [...jsonList(first.nodes), ...jsonList(lane.nodes)];
   } else delete obj.lanes;
 }
 
@@ -410,7 +410,7 @@ export function findLane(doc: JsonObject, id: string): JsonObject | undefined {
 }
 
 export function edgeAt(doc: JsonObject, index: number): JsonObject | undefined {
-  const e = arr(doc[graphOf(doc).edges])[index];
+  const e = jsonList(doc[graphOf(doc).edges])[index];
   return isObject(e) ? e : undefined;
 }
 
@@ -503,9 +503,9 @@ function regroup(doc: JsonObject, nodeId: string, target: Container): JsonObject
   if ((target.kind === 'zone' && !to) || from === to) return doc;
   return produce(doc, (d) => {
     const src = memberGroupOf(d, nodeId);
-    if (src) src[key] = arr(src[key]).filter((n) => n !== nodeId);
+    if (src) src[key] = jsonList(src[key]).filter((n) => n !== nodeId);
     const dst = target.kind === 'zone' ? findZone(d, target.id) : undefined;
-    if (dst) dst[key] = [...arr(dst[key]), nodeId];
+    if (dst) dst[key] = [...jsonList(dst[key]), nodeId];
   });
 }
 
@@ -525,9 +525,9 @@ export function reparent(doc: JsonObject, nodeId: string, target: Container): Js
     if (!lane || laneOf(doc, nodeId) === lane) return doc;
     return produce(doc, (d) => {
       const from = laneOf(d, nodeId);
-      if (from) from.nodes = arr(from.nodes).filter((n) => n !== nodeId);
+      if (from) from.nodes = jsonList(from.nodes).filter((n) => n !== nodeId);
       const to = findLane(d, target.id);
-      if (to) to.nodes = [...arr(to.nodes), nodeId];
+      if (to) to.nodes = [...jsonList(to.nodes), nodeId];
     });
   }
   if (target.kind === 'lane') return doc;
@@ -539,7 +539,7 @@ export function reparent(doc: JsonObject, nodeId: string, target: Container): Js
     if (!f) return;
     f.list.splice(f.list.indexOf(f.node), 1);
     const owner = zoneOwner(d, target);
-    owner[g.nodes] = [...arr(owner[g.nodes]), f.node];
+    owner[g.nodes] = [...jsonList(owner[g.nodes]), f.node];
   });
 }
 
@@ -567,11 +567,11 @@ export function addItem(doc: JsonObject, item: PaletteItem, at: Point, target: C
 
 function placeIn(d: JsonObject, g: GraphDescriptor, obj: JsonObject, key: string, pin: string, target: Container): void {
   const owner = g.container === 'zone' ? zoneOwner(d, target) : d;
-  owner[key] = [...arr(owner[key]), obj];
+  owner[key] = [...jsonList(owner[key]), obj];
   const lane = g.container === 'lane' && target.kind === 'lane' ? findLane(d, target.id) : undefined;
-  if (lane) lane.nodes = [...arr(lane.nodes), pin];
+  if (lane) lane.nodes = [...jsonList(lane.nodes), pin];
   const group = g.container === 'group' && target.kind === 'zone' ? findZone(d, target.id) : undefined;
-  if (group && g.members) group[g.members.ids] = [...arr(group[g.members.ids]), pin];
+  if (group && g.members) group[g.members.ids] = [...jsonList(group[g.members.ids]), pin];
 }
 
 /** Adds ready-made node objects (ids already unique) into `target`, each with its top-left `at` snapped to the grid. */
@@ -606,7 +606,7 @@ const sameEdgeKey = (e: JsonObject, key: EdgeKey | undefined): boolean =>
 /** Index of the edge `from → to` of the same kind (no kind matches no kind), or -1. ER edges also compare their key. */
 export function findEdge(doc: JsonObject, from: string, to: string, kind?: string, key?: EdgeKey): number {
   const dedupeByKey = graphKind(doc) === 'er';
-  return arr(doc[graphOf(doc).edges]).findIndex(
+  return jsonList(doc[graphOf(doc).edges]).findIndex(
     (e) => isObject(e) && e.from === from && e.to === to && edgeKind(e) === kind && (!dedupeByKey || sameEdgeKey(e, key)),
   );
 }
@@ -618,19 +618,14 @@ export function addEdge(doc: JsonObject, from: string, to: string, kind?: string
   if (existing >= 0) return { doc, index: existing };
   return {
     doc: produce(doc, (d) => {
-      d[edges] = [...arr(d[edges]), kind === undefined ? { from, to } : { from, to, kind }];
+      d[edges] = [...jsonList(d[edges]), kind === undefined ? { from, to } : { from, to, kind }];
     }),
-    index: arr(doc[edges]).length,
+    index: jsonList(doc[edges]).length,
   };
 }
 
 export function patchNode(doc: JsonObject, id: string, patch: Patch): JsonObject {
   return patchFound(doc, (d) => findNode(d, id), patch);
-}
-
-/** The same patch on every node of `ids`, in one document: one undo step when applied through a single edit. */
-export function patchNodes(doc: JsonObject, ids: readonly string[], patch: Patch): JsonObject {
-  return ids.reduce((d, id) => patchNode(d, id, patch), doc);
 }
 
 export function patchZone(doc: JsonObject, id: string, patch: Patch): JsonObject {
@@ -702,9 +697,9 @@ export function removeSelection(doc: JsonObject, sel: Selection): JsonObject {
       return produce(doc, (d) => removeLane(d, sel.id));
     case 'edge': {
       const key = graphOf(doc).edges;
-      if (sel.index < 0 || sel.index >= arr(doc[key]).length) return doc;
+      if (sel.index < 0 || sel.index >= jsonList(doc[key]).length) return doc;
       return produce(doc, (d) => {
-        d[key] = arr(d[key]).filter((_, i) => i !== sel.index);
+        d[key] = jsonList(d[key]).filter((_, i) => i !== sel.index);
       });
     }
   }
@@ -739,7 +734,7 @@ export function duplicateNodes(doc: JsonObject, ids: string[], boxes: Record<str
       const group = memberGroupOf(d, id);
       const key = graphOf(d).members?.ids;
       if (group && key !== undefined) {
-        const members = arr(group[key]);
+        const members = jsonList(group[key]);
         members.splice(members.indexOf(id) + 1, 0, copyId);
       }
       fresh.push(copyId);

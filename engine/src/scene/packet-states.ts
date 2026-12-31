@@ -6,7 +6,7 @@ import type { PacketState } from './content/types.js';
 import { inTime } from './content/data.js';
 import { lastWhere } from './last.js';
 import type { TimedAction } from './schedule.js';
-import type { PacketChange } from './types.js';
+import type { PacketChange, DataMark } from './types.js';
 
 /* What each packet is during the round: `data` changes its title and its fields from then on. */
 
@@ -27,7 +27,7 @@ const NO_NAMES: ReadonlySet<string> = new Set();
 const privateNames = (packet: PacketDefinition | undefined): ReadonlySet<string> => new Set((packet?.fields ?? []).flatMap((field) => (field.private ? [field.name] : [])));
 
 export function changedPacket({ packet }: PacketState, { title, fields: changes = {} }: DataAction, isPrivate: ReadonlySet<string> = NO_NAMES): PacketState {
-  const marks = new Map<string, 'new' | 'other' | 'gone'>();
+  const marks = new Map<string, DataMark>();
   const fields = [...(packet.fields ?? [])];
   for (const [name, value] of Object.entries(changes)) {
     const at = fields.findIndex((field) => field.name === name);

@@ -20,6 +20,7 @@ import { addsAfter, fixesTime, type Hint } from './hints.js';
 import { formatWord, isNumberText, quote, type SourceLine, type Token } from './lexer.js';
 import { record, type FieldTable, type JsonObject } from './values.js';
 import { EDGE_LINES, EDGE_WEIGHTS, SHADOWS, SHAPE_COLORS } from './vocab.js';
+import { NEW_IN_MOTION, NEW_IN_LOOK } from '../model/look/format.js';
 
 /**
  * The animations, the packets and the own icons of a file:
@@ -68,9 +69,6 @@ const POINT_FIELDS_3 = withoutKeys(POINT_FIELDS, ['blur', 'glow']);
 const POINT_FIELDS_2 = withoutSides(POINT_FIELDS_3);
 /** What a moment of an animation takes in a format. */
 export const pointFields = (format: number): FieldTable => (format >= FORMAT_FOUR ? POINT_FIELDS : format >= FORMAT_DATA ? POINT_FIELDS_3 : POINT_FIELDS_2);
-/** What came with `format 4` in an animation. */
-const NEW_IN_MOTION_4 = ['burstColor', 'burstFigure', 'ripple', 'shine'] as const;
-const NEW_IN_FRAME_4 = ['blur', 'glow'] as const;
 const MOTION_FIELDS_3: FieldTable = { burst: 'num' };
 const MOTION_FIELDS_4: FieldTable = { burst: 'num', burstColor: 'str', burstFigure: { enum: BURST_FIGURES }, ripple: 'num', shine: 'bool' };
 export const PACKET_FIELDS: FieldTable = { icon: 'str', color: { enum: SHAPE_COLORS }, size: 'num', textColor: 'str', shape: { enum: PACKET_SHAPES }, trail: 'bool' };
@@ -103,7 +101,7 @@ function readPoint(doc: DocParser, line: SourceLine, path: Path): JsonObject | u
   doc.mark(path, line);
   doc.mark([...path, 'at'], line, place);
   applyKnown(doc, line, tail.attrs, table, frame, path, dslTexts().look.point, (key) =>
-    !doc.hasFour && NEW_IN_FRAME_4.some((known) => known === key) ? lookTexts().needsFormat(FORMAT_FOUR) : isSetKey(key) && !isFrameKey(key) ? sceneTexts().onlyInSet(key) : sceneTexts().notAnimated(key, suggest(key, [...FRAME_KEYS, 'ease'].filter((known) => Object.hasOwn(table, known)))),
+    !doc.hasFour && NEW_IN_LOOK.some((known) => known === key) ? lookTexts().needsFormat(FORMAT_FOUR) : isSetKey(key) && !isFrameKey(key) ? sceneTexts().onlyInSet(key) : sceneTexts().notAnimated(key, suggest(key, [...FRAME_KEYS, 'ease'].filter((known) => Object.hasOwn(table, known)))),
   );
   if (line.children[0]) doc.error(line.children[0], dslTexts().look.pointWithChildren);
   return frame;
@@ -136,7 +134,7 @@ export function readMotion(doc: DocParser, line: SourceLine): void {
   const motion: JsonObject = { durationMs: duration, frames };
   const table = doc.hasFour ? MOTION_FIELDS_4 : MOTION_FIELDS_3;
   applyKnown(doc, line, tail.attrs, table, motion, path, dslTexts().look.motion, (key) =>
-    !doc.hasFour && NEW_IN_MOTION_4.some((known) => known === key) ? lookTexts().needsFormat(FORMAT_FOUR) : sceneTexts().unknownKey(key, suggest(key, Object.keys(table))),
+    !doc.hasFour && NEW_IN_MOTION.some((known) => known === key) ? lookTexts().needsFormat(FORMAT_FOUR) : sceneTexts().unknownKey(key, suggest(key, Object.keys(table))),
   );
   if (isLookName(name)) record(doc.data, 'motions')[name] = motion;
   if (frames.length > 0 || line.children.length === 0) report(doc, line, path, motionProblems(name, motion));

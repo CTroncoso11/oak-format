@@ -8,7 +8,6 @@ import {
   MS_R,
   STYLE,
   barGeom,
-  baseline,
   dateAttrs,
   diamond,
   ellipsize,
@@ -22,6 +21,7 @@ import {
   type Span,
   type TaskRow,
 } from './gantt-draw.js';
+import { baseline } from './chart-common.js';
 
 export const BAR_CLASS: Record<GanttTaskStatus, string> = {
   planned: 'g-planned',

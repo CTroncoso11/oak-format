@@ -3,6 +3,7 @@ import { isObject, type Json, type JsonObject, type Point } from './model.js';
 import { produce } from './path.js';
 import { allDocIds, shapesOf } from './shapes.js';
 import { dropCutTies } from './ties.js';
+import { objects, str } from './read-json.js';
 
 export { retargetRefs } from './follow.js';
 
@@ -27,9 +28,6 @@ export interface CommentView {
   resolved: boolean;
   replies: CommentReply[];
 }
-
-const objects = (v: Json | undefined): JsonObject[] => (Array.isArray(v) ? v.filter(isObject) : []);
-const str = (v: Json | undefined): string => (typeof v === 'string' ? v : '');
 
 function reply(o: JsonObject): CommentReply {
   return { by: str(o.by), at: str(o.at), text: str(o.text) };

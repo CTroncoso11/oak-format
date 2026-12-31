@@ -11,13 +11,13 @@ import type { MotionDefinition, PacketDefinition } from '../scene/data.js';
 import { iconProblems, motionProblems, packetProblems } from '../scene/rules.js';
 import { FORMAT_DATA, FORMAT_STYLES, colorProblems, isStyleSelector, type LookProblem } from './rules.js';
 import { valueProblem } from './table.js';
+import { entriesOf } from '../read-json.js';
 
 /* The colours, the styles, the animations, the packets and the icons that a diagram sees: its own ones, and those that its file shares between pages. */
 
 /** What a file without `format` gives. It is this same object, which says that the file does not have the key to read a look. */
 export const NO_DEFINITIONS: Definitions = { colors: {}, styles: {} };
 
-const entriesOf = (v: Json | undefined): [string, Json][] => (isObject(v) ? Object.entries(v) : []);
 const isLookValue = (entry: [string, Json]): entry is [string, StyleRule[string]] => valueProblem(...entry) === undefined;
 
 const wellWritten =
@@ -41,8 +41,6 @@ export const SCENE_KEYS = ['motions', 'packets', 'icons'] as const satisfies rea
 export const DEFINITION_KEYS = ['colors', 'styles', ...SCENE_KEYS] as const satisfies readonly (keyof Definitions)[];
 /** The ones that only a file with `format 3` has. */
 export const DATA_KEYS = ['datasets', 'bodies'] as const satisfies readonly (keyof Definitions)[];
-/** The ones that only a file with `format 4` has. */
-export const FOUR_DEFINITION_KEYS = FOUR_KEYS;
 export const ALL_DEFINITION_KEYS = [...DEFINITION_KEYS, ...DATA_KEYS, ...FOUR_KEYS] as const;
 export type DefinitionKind = (typeof DEFINITION_KEYS)[number];
 export type DefinitionKey = (typeof ALL_DEFINITION_KEYS)[number];

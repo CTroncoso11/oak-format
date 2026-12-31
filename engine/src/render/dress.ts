@@ -1,6 +1,6 @@
 import { atEdge, atId, atPath, atShape } from '../model/look/pieces.js';
 import { SHADOW_DETAILS } from '../model/look/table.js';
-import { addClass, addStyle, attributeOf, classesOf, elementsOf, hasClass, isElement, plainElement, readMarkup, setAttribute, unescapeXml, writeMarkup, type MarkupElement, type MarkupNode } from '../motion/markup.js';
+import { addClass, addStyle, attributeOf, classesOf, elementsOf, hasClass, isElement, plainElement, readMarkup, setAttribute, unescapeXml, writeMarkup, type MarkupElement, type MarkupNode, numberOf } from '../motion/markup.js';
 import { PALETTE, cssColor, isPaletteName, opaqueHex } from '../specs/color.js';
 import type { PageLook, PieceLook, PieceLooks } from '../specs/dress.js';
 import type { Font } from '../specs/style.js';
@@ -50,8 +50,6 @@ function* ownElements(el: MarkupElement): Generator<MarkupElement> {
     yield* ownElements(child);
   }
 }
-
-const numberOf = (el: MarkupElement, name: string): number => Number(attributeOf(el, name) ?? 0);
 
 function boxOfPiece(el: MarkupElement): Box | undefined {
   if (attributeOf(el, 'data-w') === undefined) return undefined;

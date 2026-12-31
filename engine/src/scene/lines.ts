@@ -1,5 +1,5 @@
 import { addStyle, attributeOf, classesOf, elementsIn, hasClass, isElement, readMarkup, setAttribute, wrapChildren, writeMarkup, type MarkupElement } from '../motion/markup.js';
-import { r } from '../render/geometry.js';
+import { r, type LineEnd } from '../render/geometry.js';
 import { headScale } from '../render/paint.js';
 import { theme } from '../theme.js';
 import { declares, paintShape, shapeColor } from './boxes.js';
@@ -14,8 +14,7 @@ import { isNamedWidth, thinInPrint } from './usual-look.js';
 
 /* What moves in a connection or a free arrow: the line that is seen, its own heads, its texts and what already runs over it. */
 
-type End = 'start' | 'end';
-const ENDS: readonly End[] = ['start', 'end'];
+const ENDS: readonly LineEnd[] = ['start', 'end'];
 
 /** The heads that the theme gives to each kind of connection. */
 const KIND_HEADS: Readonly<Record<string, string>> = { 'e-sync': 'arr', 'e-async': 'arr-open', 'e-ret': 'arr-open-muted', 'e-prop': 'arr-prop', 'e-risk': 'arr-risk', 'e-both': 'arr', 'e-flow': 'arr' };
@@ -24,7 +23,7 @@ const REFERENCE = /^url\(#([^)]+)\)$/;
 const declared = (style: string, name: string): string | undefined => new RegExp(`(?:^|;)\\s*${name}:([^;]+)`).exec(style)?.[1];
 
 /** The id of the head that is seen at an end: its own style, then the one of its colour, its kind and its attribute. */
-function headAt(line: MarkupElement, end: End): string | undefined {
+function headAt(line: MarkupElement, end: LineEnd): string | undefined {
   const style = attributeOf(line, 'style') ?? '';
   const classes = classesOf(line);
   const isBoth = classes.includes('e-both');

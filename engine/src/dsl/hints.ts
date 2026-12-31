@@ -2,6 +2,7 @@ import { DURATION } from '../model/duration.js';
 import type { Diagnostic } from '../source-map.js';
 import { nearest } from '../near.js';
 import type { SourceLine, Token } from './lexer.js';
+import { isPunct } from './context.js';
 
 /** Replaces the text between two places of a line, counted from 0. */
 export interface LineEdit {
@@ -43,18 +44,16 @@ const adds = (at: number, text: string, insert = text): Hint => ({ kind: 'add', 
 export const addsAfter = (tok: Token, text: string, insert = text): Hint => adds(tok.end, text, insert);
 export const addsBefore = (tok: Token, text: string, insert = text): Hint => adds(tok.start, text, insert);
 
-const isTok = (tok: Token | undefined, value: string): boolean => tok?.kind === 'punct' && tok.value === value;
-
 /** Takes away these tokens, with the comma that joined them to the others or the brackets that had nothing else. */
 export function removes({ tokens }: Pick<SourceLine, 'tokens'>, first: Token, last: Token = first): Hint {
   const from = tokens.findIndex(({ end }) => end > first.start);
   const to = tokens.filter(({ start }) => start < last.end).length - 1;
   const cut = (a: number, b: number): Hint => ({ kind: 'remove', text: '', edits: [{ from: a, to: b, insert: '' }] });
-  if (first === last && isTok(first, ',')) return cut(first.start, first.end);
+  if (first === last && isPunct(first, ',')) return cut(first.start, first.end);
   const [before, after] = [tokens[from - 1], tokens[to + 1]];
-  if (before && isTok(before, ',')) return cut(before.start, last.end);
-  if (after && isTok(after, ',')) return cut(first.start, tokens[to + 2]?.start ?? after.end);
-  if (before && after && isTok(before, '[') && isTok(after, ']')) return cut(tokens[from - 2]?.end ?? before.start, after.end);
+  if (before && isPunct(before, ',')) return cut(before.start, last.end);
+  if (after && isPunct(after, ',')) return cut(first.start, tokens[to + 2]?.start ?? after.end);
+  if (before && after && isPunct(before, '[') && isPunct(after, ']')) return cut(tokens[from - 2]?.end ?? before.start, after.end);
   return cut(before?.end ?? first.start, last.end);
 }
 

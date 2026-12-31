@@ -75,7 +75,7 @@ const pieceIconIssues = (diagram: JsonObject, definitions: Definitions): LookIss
 
 /* ---------- steps ---------- */
 
-const isAction = (v: unknown): v is Action => actionProblems(v).length === 0;
+export const isAction = (v: unknown): v is Action => actionProblems(v).length === 0;
 const isRowAction = (action: Action): action is RowAction => action.do === 'insert' || action.do === 'update' || action.do === 'delete' || action.do === 'select';
 
 const placedIn = ({ steps }: StepGroup): { action: unknown; at: Path }[] => steps.flatMap(({ step, path: place }) => walkJsonActions(step).map(({ action, path }) => ({ action, at: [...place, ...actionKeys(path)] })));

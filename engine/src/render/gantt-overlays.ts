@@ -3,7 +3,8 @@ import type { GanttMarker, GanttSection } from '../types.js';
 import { dataBox, text, type LegendItem } from '../svg.js';
 import { measure } from '../text.js';
 import { parseDay, type Calendar } from './gantt-calendar.js';
-import { SEC_H, STYLE, baseline, dateAttrs, dayMidX, hueClass, overlaps, rect, vline, xAt, type BarGeom, type Scale, type Span, type TaskRow } from './gantt-draw.js';
+import { SEC_H, STYLE, dateAttrs, dayMidX, hueClass, overlaps, rect, vline, xAt, type BarGeom, type Scale, type Span, type TaskRow } from './gantt-draw.js';
+import { baseline } from './chart-common.js';
 
 const LANE_H = 15;
 const LANE_PAD = 3;

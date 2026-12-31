@@ -5,9 +5,10 @@ import { readDiagram } from '../read-diagram.js';
 import { renderDiagram } from '../render/index.js';
 import type { Point } from '../render/geometry.js';
 import type { RenderedDiagram } from '../types.js';
-import { apart, boxOfRegion, contains, middle, pointSegment, regionArea } from './geometry.js';
+import { apart, boxOfRegion, contains, pointSegment, regionArea } from './geometry.js';
 import { snapshotOf } from './snapshot.js';
 import type { RouteItem, Snapshot } from './types.js';
+import { center } from '../geometry-rotation.js';
 
 const drawOf = async (text: string): Promise<{ drawn: RenderedDiagram; snapshot: Snapshot }> => {
   const { drawable, problems } = analyze(text, 'oak');
@@ -55,7 +56,7 @@ describe('the real drawing of each type', () => {
       const [x, y, width, height] = ['x', 'y', 'w', 'h'].map((k) => Number(new RegExp(`data-${k}="([^"]*)"`).exec(m[0])?.[1]));
       const own = snapshot.nodes.find((n) => n.name === m[1] && n.kind !== 'frame' && n.kind !== 'shape');
       if (!own || /data-rotate/.test(m[0]) || [x, y, width, height].some((v) => v === undefined || !Number.isFinite(v))) continue;
-      const c = middle(own.box);
+      const c = center(own.box);
       // The body can be a little smaller than the box (a card with depth), and it is always in it.
       expect(contains({ x: x as number, y: y as number, width: width as number, height: height as number }, own.box, 12), `${m[1]} ${JSON.stringify(own.box)}`).toBe(true);
       expect(apart(c, { x: (x as number) + (width as number) / 2, y: (y as number) + (height as number) / 2 }), m[1]).toBeLessThan(Math.max(12, (width as number) / 2));

@@ -26,11 +26,12 @@ export function formatIssue(file: JsonObject): LookIssue | undefined {
   return parsed.success ? undefined : { path: ['format'], message: parsed.error.issues[0]?.message ?? lookTexts().formatNumber };
 }
 
-/** What is wrong with a class name, or undefined. */
-export function classIssue(name: Json, styles: Definitions['styles']): string | undefined {
+const classesOf = (styles: Definitions['styles']): string[] => Object.keys(styles).flatMap((selector) => (selector.startsWith('.') ? [selector.slice(1)] : []));
+
+/** What is wrong with a class name, or undefined. `known`: the classes of `styles`, for who asks about many names. */
+export function classIssue(name: Json, styles: Definitions['styles'], known = classesOf(styles)): string | undefined {
   if (typeof name !== 'string') return lookTexts().classValue;
   if (Object.hasOwn(styles, `.${name}`)) return undefined;
-  const known = Object.keys(styles).flatMap((selector) => (selector.startsWith('.') ? [selector.slice(1)] : []));
   return lookTexts().missingClass(name, suggest(name, known));
 }
 
@@ -51,10 +52,11 @@ function useIssues(diagram: JsonObject, definitions: Definitions): LookIssue[] {
   // The root of a pages file only has definitions.
   if (isPagesDoc(diagram)) return definitionIssues(diagram, definitions);
   const { colors, styles } = definitions;
+  const known = classesOf(styles);
   const pieces = (definitions.format ?? 1) >= FORMAT_FIVE ? dressPieces(diagram) : [];
   const found = new Map([...lookElements(diagram), ...pieces].map((item) => [item.element, item] as const));
   const inElements = [...found.values()].flatMap(({ role, element, path }) => [
-    ...classNames(element).flatMap((name, i) => issueAt([...path, 'class', ...(Array.isArray(element.class) ? [i] : [])], classIssue(name, styles))),
+    ...classNames(element).flatMap((name, i) => issueAt([...path, 'class', ...(Array.isArray(element.class) ? [i] : [])], classIssue(name, styles, known))),
     ...PAINT_KEYS.flatMap((key) => {
       const value = element[key];
       return value !== undefined && takesLook(role, key, value) ? issueAt([...path, key], paintIssue(key, value, colors)) : [];

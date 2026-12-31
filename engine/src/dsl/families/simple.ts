@@ -5,7 +5,8 @@ import { writeAttrs, type Path } from '../context.js';
 import type { Family } from '../document.js';
 import { list, type FieldTable, type JsonObject } from '../values.js';
 import { COMMIT_KINDS } from '../vocab.js';
-import { asArray, asRecord, idOf, join, readDeclTail } from './shared.js';
+import { asRecord, idOf, join, readDeclTail } from './shared.js';
+import { listOf } from '../../model/read-json.js';
 
 const ACTIONS: Record<string, { head: 'name' | 'id' | 'message'; table: FieldTable }> = {
   commit: { head: 'message', table: { message: 'str', id: 'str', tag: 'str', kind: { enum: COMMIT_KINDS } } },
@@ -57,7 +58,7 @@ export const gitgraph: Family = {
     for (const line of lines) visit(line);
   },
   write(w) {
-    for (const raw of asArray(w.data.actions)) {
+    for (const raw of listOf(w.data.actions)) {
       const a = asRecord(raw);
       const spec = typeof a.do === 'string' && Object.hasOwn(ACTIONS, a.do) ? ACTIONS[a.do] : undefined;
       if (!spec) {

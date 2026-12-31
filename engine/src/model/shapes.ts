@@ -11,6 +11,7 @@ import type { Definitions } from '../specs/look.js';
 import { shapeDefaultSize } from '../size/defaults.js';
 import { shapeSize } from '../size/shape.js';
 import type { Size } from './edit/placement.js';
+import { objects } from './read-json.js';
 
 export { shapeDefaultSize };
 
@@ -62,7 +63,6 @@ export { NOT_PIECES, allDocIds } from './doc-ids.js';
 const DUPLICATE_OFFSET = 24;
 export const MIN_SIDE = 8;
 
-const objects = (v: Json | undefined): JsonObject[] => (Array.isArray(v) ? v.filter(isObject) : []);
 const num = (v: Json | undefined): number | undefined => (typeof v === 'number' ? v : undefined);
 
 export const shapesOf = (doc: JsonObject): JsonObject[] => objects(doc.shapes);

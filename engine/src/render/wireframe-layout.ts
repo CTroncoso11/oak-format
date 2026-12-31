@@ -2,6 +2,7 @@ import { word } from './lang.js';
 import type { WireElement } from '../types.js';
 import { dataBox } from '../svg.js';
 import { LEAVES, WT, button, buttonWidth, fit, intrinsicWidth, rect, seg, tx, type WireCtx } from './wireframe-controls.js';
+import type { Axis } from './geometry.js';
 
 export interface Laid {
   w: number;
@@ -19,8 +20,6 @@ const MIN_FLEX = 40;
 const STRETCH: ReadonlySet<WireElement['kind']> = new Set(['card', 'section', 'column', 'sidebar']);
 
 const sum = (values: number[]): number => values.reduce((a, b) => a + b, 0);
-
-type Axis = 'x' | 'y';
 
 /** JSON path of a control in the spec: screen 0, layout path [2, 1] → `screens.0.elements.2.children.1`. */
 export const wirePath = (screen: number, path: readonly number[]): string =>

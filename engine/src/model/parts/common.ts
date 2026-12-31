@@ -4,9 +4,8 @@ import { isObject, type Json, type JsonObject } from '../model.js';
 import { comparePaths, getAt, insertAt, listAt, pathOf, produce, removeAll, splitPath } from '../path.js';
 import type { PartEdit } from './types.js';
 
-export const str = (v: Json | undefined): string => (typeof v === 'string' ? v : '');
-export const objects = (v: Json | undefined): JsonObject[] => (Array.isArray(v) ? v.filter(isObject) : []);
-export const strings = (v: Json | undefined): string[] => (Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string') : []);
+export { objects, str, strings } from '../read-json.js';
+import { objects, str } from '../read-json.js';
 
 /** The names that a new part with an id cannot take: those of its list and those of the free shapes. */
 export const takenBeside = (doc: JsonObject, ids: readonly string[]): Set<string> => new Set([...ids, ...objects(doc.shapes).map(({ id }) => str(id))]);

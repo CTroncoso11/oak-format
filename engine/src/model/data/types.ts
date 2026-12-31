@@ -48,9 +48,6 @@ export type Heat = { metric: string; data: string; on: string; time?: string; ma
 export const TAP_HINTS = ['ring', 'hand', 'none'] as const;
 export type TapHint = (typeof TAP_HINTS)[number];
 
-export type SankeyNode = { id: string; title?: string; color?: string };
-export type SankeyLink = { from: string; to: string; value: number };
-
 export type TopicEvent = { key?: string; label: string; partition?: number; offset?: number };
 export type TopicGroup = { id: string; title?: string; paceMs?: number; stopMs?: number; backMs?: number; committed?: number[] };
 

@@ -235,11 +235,6 @@ function lay(s: Shape, tie?: LaidEdge): Laid {
   return layGeometry(s);
 }
 
-export function layShape(s: Shape): { box: Frame; lines: string[] } {
-  const laid = lay(s);
-  return { box: laid.box, lines: laid.lines };
-}
-
 const arrowCorners = (a: NonNullable<Laid['arrow']>): Point[] => (a.route === 'curved' || a.route === 'ortho' ? a.points : [{ x: a.x, y: a.y }, { x: a.x2, y: a.y2 }]);
 
 function arrowBody(s: Shape, a: NonNullable<Laid['arrow']>, hasFormat: boolean, isFive: boolean): string {

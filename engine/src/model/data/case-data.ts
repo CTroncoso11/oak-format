@@ -6,10 +6,9 @@ import { isCells } from './cells.js';
 import { isPrivateName } from './private.js';
 import { seenProblems, type CaseData, type DataPlace } from './scenario-rules.js';
 import type { Cell } from './types.js';
+import type { Fields } from '../scene/checks.js';
 
 /* The data of a case, as they are written in its diagram. */
-
-type Fields = Readonly<Record<string, unknown>>;
 
 const isPlace = (place: unknown): place is DataPlace => seenProblems({ place }).length === 0;
 

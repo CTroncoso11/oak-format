@@ -4,7 +4,8 @@ import { writeAttrs, type Path } from '../context.js';
 import type { DocParser, DocWriter, Family } from '../document.js';
 import { list, type FieldTable, type JsonObject } from '../values.js';
 import { MINDMAP_LAYOUTS, STATUSES, WIRE_CONTROLS, WIRE_DEVICES, WIRE_VARIANTS } from '../vocab.js';
-import { asArray, asRecord, declLine, join, readDeclTail } from './shared.js';
+import { asRecord, declLine, join, readDeclTail } from './shared.js';
+import { listOf } from '../../model/read-json.js';
 
 /* ---------- mindmap ---------- */
 
@@ -32,7 +33,7 @@ function writeMindNode(w: DocWriter, n: Record<string, unknown>, depth: number, 
   const label = typeof n.label === 'string' ? formatText(n.label) : undefined;
   const attrs = writeAttrs(n, w.dress(MIND_NODE, 'piece'), { skip: label ? ['label'] : [], structural: ['children'] });
   w.line(depth, join(root ? 'root' : undefined, label, attrs) || '[]');
-  for (const c of asArray(n.children)) writeMindNode(w, asRecord(c), depth + 1, false);
+  for (const c of listOf(n.children)) writeMindNode(w, asRecord(c), depth + 1, false);
 }
 
 export const mindmap: Family = {
@@ -90,7 +91,7 @@ function writeElement(w: DocWriter, el: Record<string, unknown>, depth: number):
   const text = typeof el.text === 'string' ? formatText(el.text) : undefined;
   const attrs = writeAttrs(el, w.dress(ELEMENT, 'piece'), { skip: ['kind', ...(text ? ['text'] : [])], structural: ['children'] });
   w.line(depth, join(formatWord(String(el.kind)), text, attrs));
-  for (const c of asArray(el.children)) writeElement(w, asRecord(c), depth + 1);
+  for (const c of listOf(el.children)) writeElement(w, asRecord(c), depth + 1);
 }
 
 export const wireframe: Family = {
@@ -115,10 +116,10 @@ export const wireframe: Family = {
     }
   },
   write(w) {
-    for (const raw of asArray(w.data.screens)) {
+    for (const raw of listOf(w.data.screens)) {
       const s = asRecord(raw);
       w.line(0, declLine(['screen'], s.title, s, w.dress(SCREEN, 'zone'), { labelKey: 'title', structural: ['elements'] }));
-      for (const el of asArray(s.elements)) writeElement(w, asRecord(el), 1);
+      for (const el of listOf(s.elements)) writeElement(w, asRecord(el), 1);
     }
   },
 };

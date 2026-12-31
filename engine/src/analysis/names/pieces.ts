@@ -1,5 +1,6 @@
 import type { LookIssue } from '../../model/look/issues.js';
 import { isObject, type Json, type JsonObject } from '../../model/model.js';
+import { jsonList } from '../../model/read-json.js';
 
 /* How the checks of names read raw data: what has not the right shape is left out, because the schema already tells it. */
 
@@ -17,17 +18,12 @@ export interface Word {
 
 export const nameIn = (v: Json | undefined): string | undefined => (typeof v === 'string' && v !== '' ? v : undefined);
 
-const listIn = (owner: JsonObject, key: string): Json[] => {
-  const list: Json | undefined = owner[key];
-  return Array.isArray(list) ? list : [];
-};
-
 /** The objects of a list. */
-export const piecesIn = (owner: JsonObject, key: string, path: Path = []): Piece[] => listIn(owner, key).flatMap((element, i) => (isObject(element) ? [{ element, path: [...path, key, i] }] : []));
+export const piecesIn = (owner: JsonObject, key: string, path: Path = []): Piece[] => jsonList(owner[key]).flatMap((element, i) => (isObject(element) ? [{ element, path: [...path, key, i] }] : []));
 
 /** The names of a list of names. */
 export const wordsIn = (owner: JsonObject, key: string, path: Path = []): Word[] =>
-  listIn(owner, key).flatMap((word, i) => {
+  jsonList(owner[key]).flatMap((word, i) => {
     const name = nameIn(word);
     return name === undefined ? [] : [{ name, path: [...path, key, i] }];
   });

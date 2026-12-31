@@ -10,7 +10,6 @@ import type { ScenePiece } from './types.js';
 /* The blur and the glow of a box or a shape. */
 
 export const FILTER_KEYS = ['blur', 'glow'] as const;
-export type FilterKey = (typeof FILTER_KEYS)[number];
 
 /** All of its group, which has a rectangle that nobody sees with the room of the most that it blurs: so pieces of any size share the same filters. */
 const WHOLE = 'x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"';

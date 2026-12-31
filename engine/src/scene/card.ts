@@ -1,4 +1,4 @@
-import { addStyle, groupOf, isElement, readMarkup, setAttribute, type MarkupElement } from '../motion/markup.js';
+import { addStyle, groupOf, isElement, readMarkup, setAttribute, type MarkupElement, elementsOf } from '../motion/markup.js';
 import { esc } from '../render/pen.js';
 import { FONT_STACK, INK_HEX } from '../render/text-style.js';
 import { inkOn } from '../render/gradient.js';
@@ -45,8 +45,6 @@ function linkMarkup({ x, y, width, height }: SceneCard): string {
   return `<path d="M0 0L${Math.round(toX)} ${Math.round(toY)}" style="fill:none;stroke:var(--ink);stroke-width:1.5;stroke-dasharray:2 4"/>`;
 }
 
-const elements = (markup: string): MarkupElement[] => readMarkup(markup).children.filter(isElement);
-
 function hidden(className: string, children: MarkupElement[]): MarkupElement {
   const el = groupOf(className, children);
   setAttribute(el, 'opacity', '0');
@@ -70,7 +68,7 @@ export function windowChannel(fromMs: number, toMs: number | undefined, totalMs:
 export function cardGroup(sheet: Sheet, card: SceneCard, move: Channel, totalMs: number): MarkupElement {
   const { x, y, width, height, openMs, closeMs, looks } = card;
   const seen = looks.map(({ look, atMs }, i) => {
-    const el = groupOf('oak-card-look', elements(cardMarkup(look, width, height)));
+    const el = groupOf('oak-card-look', elementsOf(cardMarkup(look, width, height)));
     if (looks.length > 1) {
       if (i > 0) setAttribute(el, 'opacity', '0');
       sheet.run([el], windowChannel(i === 0 ? 0 : atMs, looks[i + 1]?.atMs, totalMs));
@@ -79,7 +77,7 @@ export function cardGroup(sheet: Sheet, card: SceneCard, move: Channel, totalMs:
   });
   const placed = groupOf('oak-card', seen);
   setAttribute(placed, 'transform', `translate(${x} ${y})`);
-  const inner = groupOf('oak-card-in', [...elements(linkMarkup(card)), placed]);
+  const inner = groupOf('oak-card-in', [...elementsOf(linkMarkup(card)), placed]);
   addStyle(inner, 'transform-origin:0 0');
   const openedMs = Math.min(closeMs, openMs + OPEN_MS);
   sheet.run([inner], { totalMs, points: [{ atMs: 0, value: `scale:${SMALL}` }, { atMs: openMs, value: `scale:${SMALL}`, ease: 'linear' }, { atMs: openedMs, value: 'scale:1', ease: 'back' }] });

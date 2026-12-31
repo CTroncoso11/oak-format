@@ -1,8 +1,9 @@
 import type { Box, Point } from '../../render/geometry.js';
 import { isSeen, isUnder, pairsOf, type Check } from '../check.js';
-import { comesNear, apart, areaOutside, bottom, boxOf, contains, insideShares, lineRegionGap, middle, mix, regionArea, regionOfBox, right, sharedArea, strokeParts, unionOf, wayOut, type Region } from '../geometry.js';
+import { comesNear, apart, areaOutside, bottom, boxOf, contains, insideShares, lineRegionGap, mix, regionArea, regionOfBox, right, sharedArea, strokeParts, unionOf, wayOut, type Region } from '../geometry.js';
 import { Index, pairs } from '../indexing.js';
 import type { LabelItem, NodeItem, RouteItem, TextRun } from '../types.js';
+import { center } from '../../geometry-rotation.js';
 
 /** The least area and the least length that a person sees, in pixels. */
 export const SEEN = 0.5;
@@ -52,7 +53,7 @@ export function nodeOverlap(check: Check): void {
       severity: share >= 0.005 || area >= 4 ? 'critical' : 'medium',
       on: [a.id, b.id],
       measurement: { value: area, unit: 'px²', operator: '<=', threshold: SEEN, share, ...(move ? { moveX: move.x, moveY: move.y } : {}) },
-      ...(shared.box ? { at: middle(shared.box), box: shared.box } : {}),
+      ...(shared.box ? { at: center(shared.box), box: shared.box } : {}),
       say: (t) => t.nodeOverlap(a.name, b.name, area, share),
       suggestions: move ? [{ kind: 'move', candidate: [move.x, move.y] }] : [],
     });
@@ -184,7 +185,7 @@ export function labelOverlap(check: Check): void {
       on: [a.label.id, b.label.id],
       anchor: a.label === b.label ? `${a.run.text}/${b.run.text}` : '',
       measurement: { value: area, unit: 'px²', operator: '<=', threshold: SEEN },
-      ...(shared.box ? { at: middle(shared.box), box: shared.box } : {}),
+      ...(shared.box ? { at: center(shared.box), box: shared.box } : {}),
       confidence: a.run.confidence,
       say: (t) => t.textOverlap(a.run.text, b.run.text, area),
       suggestions: [{ kind: 'move-label' }],
@@ -207,7 +208,7 @@ export function labelOverlap(check: Check): void {
         severity: 'critical',
         on: [label.id, node.id],
         measurement: { value: area, unit: 'px²', operator: '<=', threshold: SEEN },
-        ...(shared.box ? { at: middle(shared.box), box: shared.box } : {}),
+        ...(shared.box ? { at: center(shared.box), box: shared.box } : {}),
         confidence: run.confidence,
         say: (t) => t.textOnNode(run.text, node.name, area),
         suggestions: [{ kind: 'move-label' }],
@@ -227,7 +228,7 @@ export function labelOverlap(check: Check): void {
         on: [label.id],
         anchor: 'icon',
         measurement: { value: area, unit: 'px²', operator: '<=', threshold: SEEN },
-        ...(shared.box ? { at: middle(shared.box), box: shared.box } : {}),
+        ...(shared.box ? { at: center(shared.box), box: shared.box } : {}),
         confidence: 'estimated',
         say: (t) => t.textOnIcon(run.text, area),
       });
@@ -257,7 +258,7 @@ export function containerOverflow(check: Check): void {
         severity: 'high',
         on: [child.id, frame.id],
         measurement: { value: check.px(by), unit: 'px', operator: '<=', threshold: SEEN, area: check.px(check.px(out.area)), share: out.area / Math.max(regionArea(child.body), 1e-9) },
-        ...(out.box ? { at: middle(out.box), box: out.box } : {}),
+        ...(out.box ? { at: center(out.box), box: out.box } : {}),
         say: (t) => t.overflow(child.name, frame.name, check.px(by)),
         suggestions: [{ kind: 'grow-frame' }],
       });
@@ -272,7 +273,7 @@ export function containerOverflow(check: Check): void {
         on: [child.id, frame.id],
         anchor: 'title',
         measurement: { value: check.px(check.px(area)), unit: 'px²', operator: '<=', threshold: SEEN },
-        at: middle(title.box),
+        at: center(title.box),
         box: title.box,
         say: (t) => t.onHeader(child.name, frame.name, check.px(check.px(area))),
         suggestions: [{ kind: 'move' }],
@@ -297,7 +298,7 @@ export function canvasClearance(check: Check): void {
   const gapsOf = (b: Box): Record<'left' | 'top' | 'right' | 'bottom', number> => ({ left: check.px(b.x - canvas.x), top: check.px(b.y - canvas.y), right: check.px(right(canvas) - right(b)), bottom: check.px(bottom(canvas) - bottom(b)) });
   const [own, cut] = [gapsOf(needed), gapsOf(whole)];
   for (const side of ['left', 'top', 'right', 'bottom'] as const) {
-    const at = { x: side === 'left' ? canvas.x : side === 'right' ? right(canvas) : middle(whole).x, y: side === 'top' ? canvas.y : side === 'bottom' ? bottom(canvas) : middle(whole).y };
+    const at = { x: side === 'left' ? canvas.x : side === 'right' ? right(canvas) : center(whole).x, y: side === 'top' ? canvas.y : side === 'bottom' ? bottom(canvas) : center(whole).y };
     if (cut[side] < -SEEN) {
       check.fail({ severity: 'critical', on: ['drawing'], anchor: side, at, measurement: { value: cut[side], unit: 'px', operator: '>=', threshold: 0, side }, say: (t) => t.canvasCut(t.sides[side], -cut[side]), suggestions: [{ kind: 'grow-canvas' }] });
     } else if (isUnder(own[side], limits.canvasPx)) {

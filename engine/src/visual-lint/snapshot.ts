@@ -1,17 +1,19 @@
 import { GRAPH_KEYS, isGraphKind } from '../model/graph-keys.js';
 import { isObject, type JsonObject } from '../model/model.js';
 import { attributeOf, attrsOf, classesOf, hasClass, isElement, readMarkup, unescapeXml, type MarkupElement } from '../motion/markup.js';
-import type { Box, Point } from '../render/geometry.js';
+import type { Box, Point, LineEnd } from '../render/geometry.js';
 import { lookClasses, theme as themeFiles, type ExportTheme } from '../theme.js';
 import type { RenderedDiagram } from '../types.js';
 import { CLEAR, WHITE, faded, over, readColor, type Rgba } from './color.js';
 import { readSheet, styleOf, type Host, type Sheet, type Style } from './css.js';
-import { IDENTITY, apart, apply, boxOf, boxOfRegion, convexIntersection, determinant, hull, insideRegion, lengthOf, matrixOf, middle, moveRegion, numbersIn, readPath, regionArea, regionOfBox, ringOfBox, ringOfEllipse, ringOfRect, stretch, times, touching, unionOf, unit, sub, type Matrix, type Region, type Subpath } from './geometry.js';
+import { IDENTITY, apart, apply, boxOf, boxOfRegion, convexIntersection, determinant, hull, insideRegion, lengthOf, matrixOf, moveRegion, numbersIn, readPath, regionArea, regionOfBox, ringOfBox, ringOfEllipse, ringOfRect, stretch, times, touching, unionOf, unit, sub, type Matrix, type Region, type Subpath } from './geometry.js';
 import { isBody } from '../scene/parts.js';
 import { familyOf, inkOf, lengthOfText } from './glyphs.js';
 import { HIDDEN, isHelper } from './helpers.js';
 import { tellWhole } from './shortened.js';
 import type { Broken, Contract, LabelItem, LabelRole, MarkerItem, NodeItem, PaintItem, Ramp, RouteItem, Snapshot, TextRun, LegendItem, Reserve } from './types.js';
+import type { Inked } from '../render/paint.js';
+import { center } from '../geometry-rotation.js';
 
 /*
  * What a drawing shows, read from the SVG that everybody sees and not from the plan of its layout: a mistake of the painting is then
@@ -151,7 +153,7 @@ function factsOf(spec: JsonObject | undefined): Facts {
 /** `steps.0.steps.1` as a path. */
 const pathOf = (written: string | undefined): (string | number)[] | undefined => (written === undefined || written === '' ? undefined : written.split('.').map((part) => (/^\d+$/.test(part) ? Number(part) : part)));
 
-const colorIn = (style: Style, name: 'fill' | 'stroke'): string | undefined => {
+const colorIn = (style: Style, name: Inked): string | undefined => {
   const written = style.get(name);
   return written === 'currentColor' || written === 'currentcolor' ? style.get('color') ?? '#000' : written;
 };
@@ -379,7 +381,7 @@ class Reader {
       const turn = Number(attrs.get('data-rotate') ?? 0);
       const isSound = isBox && width >= 0 && height >= 0;
       const base = isSound ? { x, y, width, height } : { x: 0, y: 0, width: 0, height: 0 };
-      const c = middle(base);
+      const c = center(base);
       const matrix = turn === 0 ? place.matrix : times(place.matrix, matrixOf(`rotate(${turn} ${c.x} ${c.y})`));
       const body = moveRegion(matrix, regionOfBox(base));
       this.nodes.set(owner.id, {
@@ -586,7 +588,7 @@ class Reader {
     route.box = unionOf([...route.subpaths.flatMap((s) => boxOf(s.points) ?? []), ...route.markers.map((m) => m.box)]) ?? route.box;
   }
 
-  private markerAt(ref: string, line: readonly Point[], at: 'start' | 'end', route: RouteItem, matrix: Matrix): MarkerItem | undefined {
+  private markerAt(ref: string, line: readonly Point[], at: LineEnd, route: RouteItem, matrix: Matrix): MarkerItem | undefined {
     const tip = at === 'start' ? line[0] : line.at(-1);
     const from = tip && (at === 'start' ? line : [...line].reverse()).find((p) => apart(p, tip) > 1e-6);
     if (!tip || !from) return undefined;
@@ -762,7 +764,7 @@ function giveRooms(labels: Iterable<LabelItem>, paints: readonly PaintItem[], no
   for (const label of labels) {
     const node = label.owner === undefined ? undefined : nodes.get(label.owner);
     if (!node) continue;
-    const at = middle(label.box);
+    const at = center(label.box);
     const most = regionArea(node.body) * 0.9;
     const around = (byOwner.get(node.id) ?? []).filter(({ item, area }) => item.z < label.z && area > 0 && area < most && insideRegion(at, item.region));
     const nearest = around.reduce<(typeof around)[number] | undefined>((a, b) => (!a || b.area < a.area ? b : a), undefined);

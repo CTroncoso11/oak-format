@@ -1,12 +1,13 @@
 import type { GeometryParams, ShapeGeometry } from '../kinds.js';
 import type { JsonObject } from '../model.js';
-import type { CatalogEntry, CatalogText, ShapeFamily } from './types.js';
+import type { CatalogEntry, CatalogText, ShapeFamily, Priority } from './types.js';
+import { shape } from './types.js';
 
 export interface FreeSpec {
   id: string;
   label: string;
   family: ShapeFamily;
-  priority: 'M' | 'S';
+  priority: Priority;
   geometry: ShapeGeometry;
   params?: GeometryParams;
   size: { w: number; h: number };
@@ -19,8 +20,6 @@ export interface FreeSpec {
   text?: CatalogText;
 }
 
-const item = (id: string): { type: 'shape'; id: string } => ({ type: 'shape', id });
-
 export function freeEntry(s: FreeSpec): CatalogEntry {
   return {
     id: s.id,
@@ -29,7 +28,7 @@ export function freeEntry(s: FreeSpec): CatalogEntry {
     family: s.family,
     ...(s.alsoIn ? { alsoIn: s.alsoIn } : {}),
     priority: s.priority,
-    item: item(s.id),
+    item: shape(s.id),
     geometry: s.geometry,
     ...(s.params ? { params: s.params } : {}),
     size: s.size,

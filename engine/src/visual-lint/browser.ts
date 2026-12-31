@@ -3,6 +3,7 @@ import { CLEAR, WHITE, faded, over, readColor, type Rgba } from './color.js';
 import { apply, boxOfRegion, determinant, moveRegion, stretch, type Matrix } from './geometry.js';
 import { HIDDEN, isHelper } from './helpers.js';
 import type { PaintItem, Snapshot, TextRun } from './types.js';
+import type { Inked } from '../render/paint.js';
 
 /*
  * The only file of the linter that touches a page. It takes the snapshot made from the SVG text and puts in it what the browser really
@@ -216,7 +217,7 @@ class Page {
     return { up: box.actualBoundingBoxAscent, down: box.actualBoundingBoxDescent, left: Math.min(length / 4, -box.actualBoundingBoxLeft), right: Math.min(length / 4, box.width - box.actualBoundingBoxRight + spacing) };
   }
 
-  colorOf(style: CSSStyleDeclaration, name: 'fill' | 'stroke', opacity: number): Rgba | undefined {
+  colorOf(style: CSSStyleDeclaration, name: Inked, opacity: number): Rgba | undefined {
     const color = readColor(style[name] || (name === 'fill' ? '#000' : 'none'));
     return color && color.a > 0 ? faded(color, opacity * numberIn(name === 'fill' ? style.fillOpacity : style.strokeOpacity, 1)) : undefined;
   }

@@ -31,7 +31,7 @@ export type TopicInput = {
 
 const BATCH = 4;
 
-const positive = (n: number): boolean => Number.isInteger(n) && n > 0;
+export const positive = (n: number): boolean => Number.isInteger(n) && n > 0;
 const isOffset = (n: number): boolean => Number.isInteger(n) && n >= 0;
 
 function partitionFor(event: TopicEvent, partitions: number, keyless: number): number {

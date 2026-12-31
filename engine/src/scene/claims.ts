@@ -15,6 +15,7 @@ import type { TimedAction } from './schedule.js';
 import type { SceneStart } from './content/types.js';
 import type { SceneOwnDefinitions, ScenePiece, SceneProperty, SceneValue } from './types.js';
 import type { Notes } from './notes.js';
+import type { Axis } from '../render/geometry.js';
 
 /* What the actions of a round ask of each piece, one property at a time. */
 
@@ -33,7 +34,7 @@ type Entrance = { property: SceneProperty; far: PassagePoint };
 /** Where a piece comes from with each transition, and where it goes to; a `fade` only changes the opacity. */
 function entranceOf(kind: ShowWith, isShow: boolean, { role }: ScenePiece): Entrance | undefined {
   const at = isShow ? 0 : 1;
-  const slide = (property: 'x' | 'y', way: 1 | -1): Entrance => ({ property, far: { at, shift: (isShow ? -way : way) * SLIDE_PX } });
+  const slide = (property: Axis, way: 1 | -1): Entrance => ({ property, far: { at, shift: (isShow ? -way : way) * SLIDE_PX } });
   const isLine = isLineRole(role);
   if (kind === 'draw') return isLine ? { property: 'drawn', far: { at, value: 0 } } : undefined;
   if (isLine || role === 'zone') return undefined;

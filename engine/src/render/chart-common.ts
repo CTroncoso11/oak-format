@@ -3,6 +3,7 @@ import { dataBox, r, text } from '../svg.js';
 import { measure, wrap, type TextStyle } from '../text.js';
 import type { Box } from './geometry.js';
 import { drawLang } from './lang.js';
+import type { Anchor } from './pen.js';
 
 export const PALETTE_SIZE = 8;
 
@@ -135,7 +136,7 @@ export class LabelPlacer {
   }
 }
 
-export function labelBox(x: number, yBase: number, label: string, style: TextStyle, anchor: 'start' | 'middle' | 'end'): Box {
+export function labelBox(x: number, yBase: number, label: string, style: TextStyle, anchor: Anchor): Box {
   const w = measure(label, style);
   const left = anchor === 'middle' ? x - w / 2 : anchor === 'end' ? x - w : x;
   return { x: left - 1, y: yBase - style.size, width: w + 2, height: style.size + 3 };

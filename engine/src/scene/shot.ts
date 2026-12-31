@@ -1,7 +1,7 @@
 import { addStyle, groupOf, isElement, readMarkup, setAttribute, type MarkupElement } from '../motion/markup.js';
 import type { Sheet } from './sheet.js';
 import type { CameraPoint, SceneCamera } from './types.js';
-import { hundredths } from './values.js';
+import { hundredths } from '../round.js';
 
 /* The camera of the actions, as a group that grows and moves inside the frame of the drawing. */
 

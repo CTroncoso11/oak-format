@@ -163,7 +163,6 @@ export const ArchEdgeSchema = EdgeSchema.extend({
   /** Code lines that prove the connection, as `file:line`. Set by `discover`. */
   evidence: z.array(z.string()).optional(),
 });
-export type ArchEdge = z.infer<typeof ArchEdgeSchema>;
 
 export const ArchSpecSchema = Base.extend({
   type: z.literal('architecture'),

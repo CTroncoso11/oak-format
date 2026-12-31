@@ -1,8 +1,9 @@
 import type { Box, Point } from '../../render/geometry.js';
 import { isUnder, type Check } from '../check.js';
-import { apart, areaOutside, bottom, boxOfRegion, insideRegion, middle, mix, regionOfBox, right, type Region } from '../geometry.js';
+import { apart, areaOutside, bottom, boxOfRegion, insideRegion, mix, regionOfBox, right, type Region } from '../geometry.js';
 import type { LabelItem, NodeItem, TextRun } from '../types.js';
 import type { Rule } from './index.js';
+import { center } from '../../geometry-rotation.js';
 
 /** Under this opacity a text is a ghost that nobody is asked to read. */
 const GHOST = 0.3;
@@ -67,7 +68,7 @@ export function fontSize(check: Check): void {
         on: isFit ? ['drawing'] : all.map((line) => line.label.id),
         anchor,
         measurement: { value: run.shown, unit: 'px', operator: '>=', threshold: target, floor: limits.fontFloorPx, nominalSize: run.size, thinnest: run.thinnest, scale, zoom, affected: all.length, family: run.family },
-        at: middle(run.box),
+        at: center(run.box),
         box: run.box,
         // A size is read from the file: it is not one of the things that are estimated.
         say: (t) => (isFit ? t.drawingSmall(all.length, run.shown, target, zoom) : t.smallText(run.text, all.length - 1, run.shown, target)),
@@ -117,7 +118,7 @@ export function textOverflow(check: Check): void {
     const owner = label.owner === undefined ? undefined : nodes.get(label.owner);
     const body = roomOf(line, owner);
     // A text whose middle is out of the body was put beside it, or below it, on purpose.
-    const holder = body && insideRegion(middle(run.box), body) ? body : undefined;
+    const holder = body && insideRegion(center(run.box), body) ? body : undefined;
     // What is out of a clip is not seen at all, so it goes first.
     const isCut = run.clip !== undefined && check.px(check.px(areaOutside(run.ink, run.clip).area)) > SEEN;
     const room = isCut ? run.clip : holder;
@@ -144,7 +145,7 @@ export function textOverflow(check: Check): void {
       on: [label.id, ...(owner ? [owner.id] : [])],
       anchor: run.text,
       measurement: { value: area, unit: 'px²', operator: '<=', threshold: SEEN, by: most, left: check.px(by.left), top: check.px(by.top), right: check.px(by.right), bottom: check.px(by.bottom), needs: run.box.width + 2 * Math.max(by.left, by.right) },
-      ...(out.box ? { at: middle(out.box), box: out.box } : {}),
+      ...(out.box ? { at: center(out.box), box: out.box } : {}),
       confidence: run.confidence,
       say: (t) => (isCut ? t.textCut(run.text, most, area) : t.textOut(run.text, owner?.name ?? '', most, area)),
       suggestions: [{ kind: 'widen', candidate: Math.ceil(box.width + 2 * Math.max(by.left, by.right)) }, { kind: 'wrap' }],
@@ -217,7 +218,7 @@ export function textTruncation(check: Check): void {
       severity: loss.isMeaning ? 'critical' : 'high',
       on: [label.id],
       measurement: { value: loss.kept, unit: 'ratio', operator: '=', threshold: 1, lost: loss.lost, whole },
-      at: middle(label.box),
+      at: center(label.box),
       box: label.box,
       say: (t) => t.textLost(whole, loss.lost.join(' … '), loss.kept),
       suggestions: [{ kind: 'widen' }, { kind: 'wrap' }],
@@ -275,7 +276,7 @@ export function hierarchy(check: Check): void {
         on: [label.id],
         anchor: run.text,
         measurement: { value: off, unit: 'px', operator: '<=', threshold: most, size: run.shown, median: usual, alike: all.length },
-        at: middle(run.box),
+        at: center(run.box),
         box: run.box,
         say: (t) => t.oddSize(run.text, run.shown, usual),
         suggestions: [{ kind: 'font-size', candidate: usual / (run.shown / run.size) }],

@@ -12,6 +12,9 @@ import type { AnimateSpec, MotionBox, MotionGraph, Timeline, TimelineStep } from
 import type { PieceLook } from '../specs/dress.js';
 import type { Definitions, SceneDefinitions } from '../specs/look.js';
 
+/** How a piece of data stands beside the last time that it was seen. */
+export type DataMark = 'new' | 'other' | 'gone';
+
 /*
  * What goes between the parts of a scene.
  *
@@ -161,7 +164,7 @@ export interface CardLine {
   text: string;
   kind: 'header' | 'brace' | 'field';
   /** What the last `data` did with it. */
-  mark?: 'new' | 'other' | 'gone';
+  mark?: DataMark;
 }
 export interface CardLook {
   title: string;

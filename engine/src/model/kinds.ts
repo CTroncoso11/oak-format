@@ -51,7 +51,6 @@ export const ER_CARDINALITIES = ['one', 'zero-one', 'many', 'zero-many', 'none']
 export type Cardinality = (typeof ER_CARDINALITIES)[number];
 
 export const COMPONENT_PORTS = ['provided', 'required', 'both'] as const;
-export type ComponentPort = (typeof COMPONENT_PORTS)[number];
 
 export const BPMN_MARKERS = [
   'user', 'service', 'script', 'manual', 'send', 'receive', 'rule',
@@ -82,7 +81,6 @@ export type DrawLang = (typeof DRAW_LANGS)[number];
 export const BOXY_SHAPES: ReadonlySet<string> = new Set<FreeShapeKind>(['rect', 'text', 'table', 'list', 'container', 'partial-rect', 'icon', 'note', 'card', 'frame', 'swimlane', 'group-box', 'chart']);
 
 export const LIST_STYLES = ['none', 'bullet', 'number'] as const;
-export type ListStyle = (typeof LIST_STYLES)[number];
 
 export const RECT_SIDES = ['top', 'right', 'bottom', 'left'] as const;
 export type RectSide = (typeof RECT_SIDES)[number];

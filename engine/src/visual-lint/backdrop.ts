@@ -1,4 +1,4 @@
-import type { Point } from '../render/geometry.js';
+import type { Point, Axis } from '../render/geometry.js';
 import { luminance, over, faded, type Rgba } from './color.js';
 import { apply, insideRegion, pointSegment } from './geometry.js';
 import { Index, type Indexing } from './indexing.js';
@@ -151,7 +151,7 @@ export function pointsOf({ ink }: TextRun, scale: number): Point[] {
   const count = Math.min(24, Math.max(3, Math.ceil(length / 6)));
   return Array.from({ length: count }, (_, i) => 0.05 + (0.9 * (i + 0.5)) / count).flatMap((u) =>
     [0.3, 0.7].map((v) => {
-      const mixed = (k: 'x' | 'y'): number => (a[k] * (1 - u) + b[k] * u) * (1 - v) + (d[k] * (1 - u) + c[k] * u) * v;
+      const mixed = (k: Axis): number => (a[k] * (1 - u) + b[k] * u) * (1 - v) + (d[k] * (1 - u) + c[k] * u) * v;
       return { x: mixed('x'), y: mixed('y') };
     }),
   );

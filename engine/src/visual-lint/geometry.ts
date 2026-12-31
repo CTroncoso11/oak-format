@@ -1,4 +1,5 @@
 import type { Box, Point } from '../render/geometry.js';
+import { center } from '../geometry-rotation.js';
 
 /*
  * The measures of the linter. All of it is pure: no DOM, no rounding, and lengths in the unit of what it is given.
@@ -70,7 +71,6 @@ export function matrixOf(transform: string | undefined): Matrix {
 
 export const right = (b: Box): number => b.x + b.width;
 export const bottom = (b: Box): number => b.y + b.height;
-export const middle = (b: Box): Point => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
 export const ringOfBox = (b: Box): Ring => [
   { x: b.x, y: b.y },
   { x: right(b), y: b.y },

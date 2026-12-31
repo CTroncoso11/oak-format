@@ -14,6 +14,7 @@ import { namesOf, piecesIn, wordsIn, type Path } from './names/pieces.js';
 import { archIssuesWithRows } from './names/rows.js';
 import { sankeyIssues } from './names/sankey.js';
 import { participantIds, sequenceIssues } from './names/sequence.js';
+import { typeOf } from '../model/read-json.js';
 
 const ISSUES: Readonly<Record<string, (diagram: JsonObject) => LookIssue[]>> = {
   architecture: archIssues,
@@ -26,8 +27,6 @@ const ISSUES: Readonly<Record<string, (diagram: JsonObject) => LookIssue[]>> = {
   gitgraph: gitgraphIssues,
   sankey: sankeyIssues,
 };
-
-const typeOf = ({ type }: JsonObject): string => (typeof type === 'string' ? type : '');
 
 const hasRows = (format: Json | undefined): boolean => typeof format === 'number' && format >= FORMAT_DATA;
 

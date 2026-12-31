@@ -75,7 +75,7 @@ export function segmentCrosses(a: Point, b: Point, box: Box): boolean {
 export const pathCrosses = (points: Point[], box: Box): boolean =>
   points.slice(1).some((b, i) => segmentCrosses(points[i] as Point, b, box));
 
-export function edgeOf(laid: Map<string, LaidEdge>, id: string): LaidEdge {
+export function edgeOf(laid: ReadonlyMap<string, LaidEdge>, id: string): LaidEdge {
   const e = laid.get(id);
   if (!e) throw new Error(`edge ${id} not routed`);
   return e;

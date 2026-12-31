@@ -5,7 +5,8 @@ import type { DocParser, DocWriter, Family } from '../document.js';
 import { formatAny, isObject, list, put, record, type FieldTable, type JsonObject } from '../values.js';
 import { GANTT_BAR_TEXTS, GANTT_SCALES, GANTT_STATUSES, SHAPE_COLORS } from '../vocab.js';
 import { writeAttrs } from '../context.js';
-import { asArray, asRecord, declLine, idOf, join, readDeclTail } from './shared.js';
+import { asRecord, declLine, idOf, join, readDeclTail } from './shared.js';
+import { listOf } from '../../model/read-json.js';
 
 const COLOR = { enum: SHAPE_COLORS };
 const SECTION: FieldTable = { title: 'str', color: COLOR, collapsed: 'bool', tasks: 'any' };
@@ -119,14 +120,14 @@ export const gantt: Family = {
     }
   },
   write(w) {
-    for (const raw of asArray(w.data.markers)) {
+    for (const raw of listOf(w.data.markers)) {
       const m = asRecord(raw);
       w.line(0, declLine(['marker'], m.label, m, w.dress(MARKER, 'piece'), { labelKey: 'label' }));
     }
-    for (const raw of asArray(w.data.sections)) {
+    for (const raw of listOf(w.data.sections)) {
       const s = asRecord(raw);
       w.line(0, declLine(['section'], s.title, s, w.dress(SECTION, 'zone'), { labelKey: 'title', structural: ['tasks'] }));
-      for (const t of asArray(s.tasks)) {
+      for (const t of listOf(s.tasks)) {
         const task = asRecord(t);
         w.line(1, declLine([formatWord(String(task.id))], task.name, task, w.dress(TASK, 'piece'), { labelKey: 'name', skip: ['id'] }));
       }

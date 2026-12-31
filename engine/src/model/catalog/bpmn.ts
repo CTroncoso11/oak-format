@@ -1,6 +1,6 @@
 import type { BpmnMarker, FlowKind, GeometryParams, ShapeGeometry } from '../kinds.js';
 import type { JsonObject } from '../model.js';
-import type { CatalogEntry, EdgePreset } from './types.js';
+import type { CatalogEntry, EdgePreset, Priority } from './types.js';
 import { modelTexts } from '../../i18n/model.js';
 
 const n = modelTexts().names;
@@ -11,7 +11,7 @@ interface BpmnEntryInput {
   geometry: ShapeGeometry;
   params?: GeometryParams;
   size: { w: number; h: number };
-  priority: 'M' | 'S';
+  priority: Priority;
   kind: FlowKind;
   marker?: BpmnMarker;
   defaultLabel: string;

@@ -10,6 +10,7 @@ import { addsFormat, formatNeeded } from './made.js';
 import { readText, type ReadText, type TextError } from './reading.js';
 import { onSecondOne } from './repeated.js';
 import type { Fix, TextEdit } from './types.js';
+import type { TextFormat } from '../text-format.js';
 
 /* What is wrong in a text. Some lines say how others are read: the first one, also that of a page, and the columns of a table. A mistake there would hide those of the others, so the text is read as if that line was right. */
 
@@ -107,7 +108,7 @@ function placedBack(before: ReadText, after: ReadText, { edit: { from, to, inser
 
 const NOTHING: DataIssues = { issues: [], hasNames: true };
 
-export function findIn(text: string, format: 'json' | 'oak', isWhole?: boolean, rounds = ROUNDS): Found {
+export function findIn(text: string, format: TextFormat, isWhole?: boolean, rounds = ROUNDS): Found {
   const read = readText(text, format, isWhole);
   const head = headOf(read.lines);
   /** Reads the text as if the first of the mistakes that lets itself be put right was. */

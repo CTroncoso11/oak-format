@@ -38,6 +38,7 @@ import { GENERAL_EDGE_PRESETS, GENERAL_ENTRIES } from './catalog/general.js';
 import { FAMILY_LABEL, FAMILY_ORDER, type CatalogEntry, type CatalogScope, type CatalogSection, type EdgePreset, type PaletteKind, type ShapeFamily } from './catalog/types.js';
 import { UML_EDGE_PRESETS, UML_STRUCTURE_ENTRIES } from './catalog/uml-structure.js';
 import { UML_BEHAVIOR_ENTRIES } from './catalog/uml-behavior.js';
+import { objects } from './read-json.js';
 
 export * from './catalog/types.js';
 export * from './catalog/edge-look.js';
@@ -285,13 +286,11 @@ const VISUAL_KINDS: ReadonlySet<string> = new Set<VisualKind>(['architecture', '
 
 const isVisualKind = (v: unknown): v is VisualKind => typeof v === 'string' && VISUAL_KINDS.has(v);
 
-const objectsOf = (v: unknown): JsonObject[] => (Array.isArray(v) ? v.filter(isObject) : []);
-
 function findInTree(owner: JsonObject, nodesKey: string, zonesKey: string | undefined, id: string): JsonObject | undefined {
-  const direct = objectsOf(owner[nodesKey]).find((n) => n.id === id);
+  const direct = objects(owner[nodesKey]).find((n) => n.id === id);
   if (direct) return direct;
   if (zonesKey === undefined) return undefined;
-  for (const zone of objectsOf(owner[zonesKey])) {
+  for (const zone of objects(owner[zonesKey])) {
     if (zone.id === id) continue;
     const hit = findInTree(zone, nodesKey, zonesKey, id);
     if (hit) return hit;
@@ -304,17 +303,17 @@ function nodeInDoc(doc: JsonObject, kind: VisualKind, id: string): JsonObject | 
     case 'architecture':
       return findInTree(doc, 'nodes', 'zones', id);
     case 'flow':
-      return objectsOf(doc.nodes).find((n) => n.id === id);
+      return objects(doc.nodes).find((n) => n.id === id);
     case 'er':
-      return objectsOf(doc.entities).find((n) => n.id === id);
+      return objects(doc.entities).find((n) => n.id === id);
     case 'class':
-      return objectsOf(doc.classes).find((n) => n.id === id);
+      return objects(doc.classes).find((n) => n.id === id);
     case 'state':
       return findInTree(doc, 'states', 'states', id);
   }
 }
 
-const shapeInDoc = (doc: JsonObject, id: string): JsonObject | undefined => objectsOf(doc.shapes).find((s) => s.id === id);
+const shapeInDoc = (doc: JsonObject, id: string): JsonObject | undefined => objects(doc.shapes).find((s) => s.id === id);
 
 export function isFixedAspect(doc: JsonObject, id: string): boolean {
   const kind = doc.type;

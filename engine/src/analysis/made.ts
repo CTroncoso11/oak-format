@@ -13,6 +13,7 @@ import { indentOf, isBlank } from './lines.js';
 import { endOfBody } from './open-ends.js';
 import { eolOf, quotedIn, type ReadText } from './reading.js';
 import type { Fix, MadeThing, TextEdit } from './types.js';
+import { typeOf } from '../model/read-json.js';
 
 /* What a name that points to nothing lacks: a line that makes it, written as Oak writes it and put with the others of its kind. */
 
@@ -59,7 +60,6 @@ const PIECES: Readonly<Record<string, PieceKind>> = {
   state: { what: 'state', key: 'states', beside: [], titleKey: 'label' },
 };
 
-const typeOf = ({ type }: JsonObject): string => (typeof type === 'string' ? type : '');
 const pieceKind = (diagram: JsonObject): PieceKind | undefined => (Object.hasOwn(PIECES, typeOf(diagram)) ? PIECES[typeOf(diagram)] : undefined);
 
 /** The lines of some statements, without the one of the type. */

@@ -17,6 +17,7 @@ import { DashSchema, EdgeLineSchema, EdgeWeightSchema, StatusSchema, type EdgeWe
 import { withTech } from '../tech.js';
 import type { ArchNode, ClassItem, ErEntity, FlowNode, StateNode } from '../types.js';
 import { readBoxContent } from './arch-content.js';
+import { jsonList, strings } from '../model/read-json.js';
 
 /*
  * The nodes of a document as written, with what their size and their look depend on filled in as the schema does. The schema itself
@@ -26,8 +27,6 @@ import { readBoxContent } from './arch-content.js';
 export const str = (v: Json | undefined): string | undefined => (typeof v === 'string' ? v : undefined);
 export const num = (v: Json | undefined): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
 export const bool = (v: Json | undefined): boolean => v === true;
-const list = (v: Json | undefined): Json[] => (Array.isArray(v) ? v : []);
-const strings = (v: Json | undefined): string[] => list(v).filter((x) => typeof x === 'string');
 const oneOf = <T extends string>(values: readonly T[], v: Json | undefined): T | undefined => values.find((x) => x === v);
 const status = (v: Json | undefined): Status | undefined => oneOf(StatusSchema.options, v);
 
@@ -57,7 +56,7 @@ export function readArchNode(o: JsonObject): ArchNode {
 }
 
 export function readEntity(o: JsonObject): ErEntity {
-  const columns = list(o.columns).filter(isObject).map((c) => ({ name: str(c.name) ?? '', type: str(c.type), key: oneOf(COLUMN_KEYS, c.key), nullable: bool(c.nullable), note: str(c.note) }));
+  const columns = jsonList(o.columns).filter(isObject).map((c) => ({ name: str(c.name) ?? '', type: str(c.type), key: oneOf(COLUMN_KEYS, c.key), nullable: bool(c.nullable), note: str(c.note) }));
   return { ...common(o), kind: oneOf(ER_KINDS, o.kind), label: str(o.label), stereotype: str(o.stereotype), columns };
 }
 

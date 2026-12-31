@@ -1,9 +1,8 @@
 import type { CatalogEntry } from './types.js';
 import { modelTexts } from '../../i18n/model.js';
+import { shape } from './types.js';
 
 const n = modelTexts().names;
-
-const shape = (id: string): { type: 'shape'; id: string } => ({ type: 'shape', id });
 
 export const FLOWCHART_ENTRIES: readonly CatalogEntry[] = [
   {

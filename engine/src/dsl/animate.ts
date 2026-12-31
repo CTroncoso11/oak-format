@@ -10,6 +10,7 @@ import { fixesTime, nearHint, removes } from './hints.js';
 import { isObject, type JsonObject } from './values.js';
 import { MOTION_PRESETS } from '../model/kinds.js';
 import { includes } from './vocab.js';
+import { isText } from '../model/scene/checks.js';
 
 /**
  * Playback script, the same top-level block in every diagram type.
@@ -152,9 +153,8 @@ export function readAnimate(doc: DocParser, line: SourceLine): void {
 
 /* ---------- writing ---------- */
 
-const isStr = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
 const isMs = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v > 0;
-const isTok = (v: unknown): v is Token['value'] => isStr(v);
+const isTok = (v: unknown): v is Token['value'] => isText(v);
 const HOLD_WORD = /(^|\s)hold(\s|$)/;
 const stepWord = (id: string): string => (id === 'hold' ? quote(id) : formatWord(id));
 const stepLabel = (label: string): string => (HOLD_WORD.test(label) ? quote(label) : formatText(label));

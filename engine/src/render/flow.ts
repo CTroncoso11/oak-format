@@ -18,8 +18,7 @@ import { refuseWrong } from '../analysis/names/refuse.js';
 import type { PieceLooks } from '../specs/dress.js';
 import { serverTexts } from '../i18n/server.js';
 import { latencySuffix, latencyText } from './latency.js';
-
-const LANE_TITLE = { size: 10, weight: 600, letterSpacing: 0.12, upper: true } as const;
+import { COMPOSITE_TITLE } from '../size/state.js';
 
 function guard(e: Edge, nodes: Map<string, FlowNode>): string | undefined {
   if (!e.label) return undefined;
@@ -181,7 +180,7 @@ function manualLanes(lanes: FlowLane[], boxes: Map<string, Box>, horizontal: boo
 function laneTitles(lanes: FlowLane[], laneBoxes: Map<string, Box>, looks: PieceLooks | undefined): Obstacle[] {
   return lanes.flatMap((lane) => {
     const b = laneBoxes.get(lane.id);
-    const width = measure(lane.title, LANE_TITLE);
+    const width = measure(lane.title, COMPOSITE_TITLE);
     if (b && lane.title && isTitleOut(lookAt(looks, lane.id))) return [{ box: titleBox(lookAt(looks, lane.id), b, width), members: new Set(lane.nodes) }];
     return b && lane.title ? [{ box: { x: b.x, y: b.y, width: width + 30, height: LANE_HEAD - 4 }, members: new Set(lane.nodes) }] : [];
   });
@@ -275,7 +274,7 @@ export async function renderFlow(spec: FlowSpec): Promise<RenderedDiagram> {
     const b = laneBoxes.get(lane.id);
     if (!b) continue;
     lanes += `<g class="oak-lane" data-id="${esc(lane.id)}" ${dataBox(b)}><rect class="z-gcp" x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}" rx="8"/></g>`;
-    titles += `<rect class="lane-title-bg" x="${b.x + 8}" y="${b.y + 8}" width="${r(measure(lane.title, LANE_TITLE) + 12)}" height="17"/>` + text(b.x + 14, b.y + 20, lane.title, 't-zone');
+    titles += `<rect class="lane-title-bg" x="${b.x + 8}" y="${b.y + 8}" width="${r(measure(lane.title, COMPOSITE_TITLE) + 12)}" height="17"/>` + text(b.x + 14, b.y + 20, lane.title, 't-zone');
   }
   let shapes = '';
   for (const [id, n] of nodes) {
@@ -289,7 +288,7 @@ export async function renderFlow(spec: FlowSpec): Promise<RenderedDiagram> {
     outlines: outlinesOf(measured),
     titles: lanesIn.flatMap((lane) => {
       const b = lane.title ? laneBoxes.get(lane.id) : undefined;
-      const [look, width] = [lookAt(looks, lane.id), measure(lane.title, LANE_TITLE)];
+      const [look, width] = [lookAt(looks, lane.id), measure(lane.title, COMPOSITE_TITLE)];
       return b ? [isTitleOut(look) ? titleBox(look, b, width) : { x: b.x + 8, y: b.y + 8, width: width + 12, height: 17 }] : [];
     }),
   });

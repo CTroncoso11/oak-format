@@ -6,6 +6,7 @@ import type { Action, ActionTarget } from '../scene/data.js';
 import { stepGroups } from '../scene/groups.js';
 import { actionProblems } from '../scene/rules.js';
 import { EFFECT_TARGET, type FourPath } from './types.js';
+import { isAction } from '../scene/names.js';
 
 /* `run alert on api` changed for the actions of the effect `alert`, with `api` in the place of `target`. */
 
@@ -31,7 +32,6 @@ export interface ActionContext {
   times: Pick<Definitions, 'motions' | 'transitions'>;
 }
 
-const isAction = (v: unknown): v is Action => actionProblems(v).length === 0;
 const isTarget = (v: Json | undefined): v is ActionTarget => typeof v === 'string' || (isObject(v) && typeof v.from === 'string' && typeof v.to === 'string');
 const delayOf = ({ delayMs }: JsonObject): number => (typeof delayMs === 'number' ? delayMs : 0);
 const later = (action: JsonObject, ms: number): JsonObject => (ms === 0 ? action : { ...action, delayMs: delayOf(action) + ms });

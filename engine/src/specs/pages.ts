@@ -6,7 +6,6 @@ import { FourDefinitionsShape } from './four.js';
 /* ---------- Multi-page document ---------- */
 
 export const FileRefSchema = z.object({ file: z.string().min(1) });
-export type FileRef = z.infer<typeof FileRefSchema>;
 
 const isFileRef = (v: unknown): boolean => typeof v === 'object' && v !== null && 'file' in v && !('type' in v);
 

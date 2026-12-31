@@ -5,7 +5,7 @@ import type { Channel } from './keyframes.js';
 import { edgeColor, figureBox, figuresOf, layersOf, placeOf } from './outline.js';
 import type { Sheet } from './sheet.js';
 import type { SceneBurst, ScenePiece } from './types.js';
-import { hundredths } from './values.js';
+import { hundredths } from '../round.js';
 
 /* The rings that go out from a piece, each one with its shape. */
 

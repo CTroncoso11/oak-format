@@ -12,6 +12,7 @@ import { definitionRefs, diagramRefs, type Ref } from '../four/refs.js';
 import { FOUR_KEYS } from '../four/types.js';
 import { stepsWithActions } from '../scene/groups.js';
 import { actionKeys, walkJsonActions } from '../scene/walk.js';
+import { entriesOf } from '../read-json.js';
 
 /** The fields that came with the format, in every element and in each kind of them. */
 const NEW_FIELDS = ['class', 'opacity', 'travel', 'dash', 'fillTo', 'fillAngle', ...SHADOW_DETAILS, 'headSize', 'carry', 'every'] as const;
@@ -94,14 +95,13 @@ function firstData(file: JsonObject): LookElement['path'] | undefined {
 }
 
 /** The new part of an animation, or of a point of it. */
-const NEW_IN_MOTION = ['burstColor', 'burstFigure', 'ripple', 'shine'] as const;
-const NEW_IN_LOOK = ['blur', 'glow'] as const;
+export const NEW_IN_MOTION = ['burstColor', 'burstFigure', 'ripple', 'shine'] as const;
+export const NEW_IN_LOOK = ['blur', 'glow'] as const;
 
 const keyIn = (owner: Json | undefined, keys: readonly string[]): string[] => {
   const key = isObject(owner) ? keys.find((name) => owner[name] !== undefined) : undefined;
   return key === undefined ? [] : [key];
 };
-const entriesOf = (v: Json | undefined): [string, Json][] => (isObject(v) ? Object.entries(v) : []);
 
 /** The first new thing of the definitions of `format 2` and `format 3`. */
 function newInDefinitions(owner: JsonObject): LookElement['path'][] {

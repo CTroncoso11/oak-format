@@ -126,7 +126,7 @@ export function besideSpot(anchor: Box, size: Size, side: Side, obstacles: Obsta
   return undefined;
 }
 
-const middle = (b: Box): Point => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+export const middle = (b: Box): Point => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
 
 /**
  * A centre beside `anchor` that the grid moved less than one step off the anchor's middle (across `side`) goes back onto

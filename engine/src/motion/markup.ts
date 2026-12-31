@@ -7,7 +7,7 @@ export interface Tag {
   selfClose: boolean;
 }
 
-const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+export const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 
 export function unescapeXml(s: string): string {
   return s.replace(/&(#x[\da-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (whole, e: string) => {
@@ -115,6 +115,7 @@ export function* elementsIn(el: MarkupElement): Generator<MarkupElement> {
 }
 
 export const attributeOf = (el: MarkupElement, name: string): string | undefined => attrsOf(el.open).get(name);
+export const numberOf = (el: MarkupElement, name: string): number => Number(attributeOf(el, name) ?? 0);
 export const classesOf = (el: MarkupElement): string[] => classList(attrsOf(el.open));
 export const hasClass = (el: MarkupElement, name: string): boolean => classesOf(el).includes(name);
 

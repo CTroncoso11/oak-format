@@ -1,6 +1,7 @@
 import { sceneTexts } from '../../i18n/scene.js';
 import { problem, type LookProblem } from '../look/rules.js';
 import { fieldProblems, isFields, text, time, within } from '../scene/checks.js';
+import { listOf } from '../read-json.js';
 
 export const LATENCY_MAX_MS = 3_600_000;
 export const TRACE_CALLS_MAX = 200;
@@ -9,7 +10,6 @@ export const TRACE_LEVELS_MAX = 20;
 /** `[latency: 20ms]` of a connection. */
 export const latencyProblem = time('latency', 'latencyMs', 0, LATENCY_MAX_MS);
 
-const listOf = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const countCalls = (calls: unknown): number => listOf(calls).reduce((sum: number, call) => sum + 1 + (isFields(call) ? countCalls(call.calls) : 0), 0);
 
 function callProblems(calls: unknown, level: number): LookProblem[] {

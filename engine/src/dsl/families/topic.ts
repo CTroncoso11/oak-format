@@ -3,7 +3,8 @@ import { formatWord, isNumberText, quote, type SourceLine } from '../lexer.js';
 import { isArrowTok, writeAttrs, type Path } from '../context.js';
 import type { DocParser, DocWriter, Family } from '../document.js';
 import { formatAny, list, type FieldTable, type JsonObject, type JsonValue } from '../values.js';
-import { asArray, asRecord, idOf, join, readDeclTail } from './shared.js';
+import { asRecord, idOf, join, readDeclTail } from './shared.js';
+import { listOf } from '../../model/read-json.js';
 
 const PARTITIONS: FieldTable = { key: 'str' };
 const EVENT: FieldTable = { partition: 'num', offset: 'num' };
@@ -114,8 +115,8 @@ export const topic: Family = {
   write(w) {
     const { partitions, keyName } = w.data;
     if (partitions !== undefined || keyName !== undefined) w.line(0, join('partitions', formatAny(partitions ?? 1), writeAttrs({ key: keyName }, PARTITIONS)));
-    const events = asArray(w.data.events);
-    const groups = asArray(w.data.groups);
+    const events = listOf(w.data.events);
+    const groups = listOf(w.data.groups);
     if (events.length > 0) w.blank();
     for (const raw of events) {
       const { key, label, ...rest } = asRecord(raw);

@@ -10,12 +10,12 @@ import type { ScenarioSteps } from '../scenario.js';
 import { nodesIn } from './boxes-in.js';
 import { CONTENT_MAKERS, type ContentMaker } from './makers.js';
 import type { StartData, StartMetric } from './types.js';
+import { objects } from '../../model/read-json.js';
 
 /* What a diagram with `format 3` gives to its scene. What is badly written is left out: `readDiagram` is who refuses it. */
 
 export type DiagramScenario = ScenarioSteps & { id: string; title?: string };
 
-const objects = (list: unknown): JsonObject[] => (Array.isArray(list) ? list.filter(isObject) : []);
 function stepsOf(steps: unknown): readonly AnimateStep[] {
   const read = AnimateSchema.safeParse({ steps });
   return read.success ? (read.data.steps ?? []) : [];

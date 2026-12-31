@@ -11,6 +11,7 @@ import { LineIndex, parseSource, type Diagnostic } from '../source-map.js';
 import { stoppersIn, type Path } from './issues.js';
 import { closeOpenEnds, type Closed, type OpenEnd } from './open-ends.js';
 import type { Fix, TextEdit } from './types.js';
+import type { TextFormat } from '../text-format.js';
 
 /** An error of the text itself, with what its reader knows about how to put it right. */
 export interface TextError extends Diagnostic {
@@ -21,7 +22,7 @@ export interface TextError extends Diagnostic {
 
 /** A text after reading it. Its places are those that the person sees, also when something was left open. */
 export interface ReadText {
-  format: 'oak' | 'json';
+  format: TextFormat;
   text: string;
   /** The lines of the text, without what ends them. */
   lines: string[];
@@ -169,4 +170,4 @@ function readJson(text: string): ReadText {
 }
 
 /** `isWhole` is what is known of the text that this one is a part of; without it, it is found out. */
-export const readText = (text: string, format: 'oak' | 'json', isWhole?: boolean): ReadText => (format === 'json' ? readJson(text) : readOak(text, isWhole));
+export const readText = (text: string, format: TextFormat, isWhole?: boolean): ReadText => (format === 'json' ? readJson(text) : readOak(text, isWhole));

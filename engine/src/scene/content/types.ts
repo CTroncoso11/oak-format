@@ -2,7 +2,7 @@ import type { DataPlace } from '../../model/data/scenario-rules.js';
 import type { Cell, Dataset } from '../../model/data/types.js';
 import type { PacketDefinition } from '../../model/scene/data.js';
 import type { DrawLang } from '../../model/kinds.js';
-import type { CameraView, SceneProperty, SceneValue, TrackPoint } from '../types.js';
+import type { CameraView, SceneProperty, SceneValue, TrackPoint, DataMark } from '../types.js';
 
 /*
  * Content over time. A slot is a part of a piece: `title`, `subtitle`, or the element with `data-slot="<name>"` inside its group.
@@ -110,7 +110,7 @@ export interface StartData {
 /** What `data` did last with each field of a packet. */
 export interface PacketState {
   packet: PacketDefinition;
-  marks: ReadonlyMap<string, 'new' | 'other' | 'gone'>;
+  marks: ReadonlyMap<string, DataMark>;
 }
 
 /** A datum of a case and all that it has been, the last one at the end. */

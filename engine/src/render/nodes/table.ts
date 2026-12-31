@@ -8,6 +8,7 @@ import { drawLang } from '../../words.js';
 import { decimalsOf, ellipsize, formatNumber } from '../chart-common.js';
 import { r } from '../geometry.js';
 import { contentText } from './content-text.js';
+import { tenths } from '../../round.js';
 
 /* A live table: the last rows of a dataset, in a place whose size never changes. All is counted from its corner. */
 
@@ -92,8 +93,6 @@ export interface PaintedRow {
 }
 
 const MARKS = { new: ['+', 'var(--ok)', 'var(--ok-soft)'], gone: ['−', 'var(--risk)', 'var(--risk-soft)'], chosen: ['', 'var(--accent)', 'var(--prop-soft)'] } as const;
-
-const tenths = (v: number): number => Math.round(v * 10) / 10;
 
 function drawRow({ columns, width, pitch }: TableView, top: number, { row, at, opacity = 1, shift = 0, mark, changed, isOld }: PaintedRow): string {
   if (opacity <= 0) return '';

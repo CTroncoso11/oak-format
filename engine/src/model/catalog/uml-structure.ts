@@ -1,10 +1,9 @@
 import { CLASS_RELATION_KINDS, type ClassRelationKind } from '../kinds.js';
 import type { CatalogEntry, EdgePreset, RelationLook } from './types.js';
 import { modelTexts } from '../../i18n/model.js';
+import { shape } from './types.js';
 
 const { names: n, content: s } = modelTexts();
-
-const shape = (id: string): { type: 'shape'; id: string } => ({ type: 'shape', id });
 
 export const UML_STRUCTURE_ENTRIES: readonly CatalogEntry[] = [
   {

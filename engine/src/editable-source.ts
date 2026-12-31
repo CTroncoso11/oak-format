@@ -3,6 +3,7 @@ import { parseOak } from './dsl/index.js';
 import { dslTexts } from './i18n/dsl.js';
 import { jsonPath, pathText } from './path-text.js';
 import { diagnose, parseSource, type Diagnostic } from './source-map.js';
+import type { TextFormat } from './text-format.js';
 export interface LoadedSource {
   data: unknown;
   errors: Diagnostic[];
@@ -94,4 +95,4 @@ function loadOak(text: string): LoadedSource {
 export const withoutBom = (text: string): string => text.replace(/^\uFEFF/, '');
 
 /** Reads the text of one of the two formats the editor writes. */
-export const loadEditable = (text: string, format: 'json' | 'oak'): LoadedSource => (format === 'json' ? loadJson(withoutBom(text)) : loadOak(withoutBom(text)));
+export const loadEditable = (text: string, format: TextFormat): LoadedSource => (format === 'json' ? loadJson(withoutBom(text)) : loadOak(withoutBom(text)));

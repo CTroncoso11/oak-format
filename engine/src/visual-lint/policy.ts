@@ -79,7 +79,6 @@ export const RULES: readonly RuleInfo[] = [
 export const RULE_IDS: readonly RuleId[] = RULES.map(({ id }) => id);
 const BY_ID = new Map(RULES.map((info) => [info.id, info]));
 export const ruleInfo = (id: RuleId): RuleInfo => BY_ID.get(id) ?? { id, name: id };
-export const familyOfRule = (id: RuleId): Family => id[0] as Family;
 
 /** A rule by its id or by its name, in any case. */
 export const findRule = (written: string): RuleId | undefined => RULES.find(({ id, name }) => id === written.toUpperCase() || name === written.toLowerCase())?.id;

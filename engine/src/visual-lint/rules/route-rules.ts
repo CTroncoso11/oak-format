@@ -1,10 +1,12 @@
-import type { Box, Point } from '../../render/geometry.js';
+import type { Box, Point, LineEnd } from '../../render/geometry.js';
 import { isSeen, isUnder, pairsOf, type Check } from '../check.js';
-import { apart, bottom, boxGap, boxOf, clipToBox, comesNear, cross, dot, grownBox, lengthOf, lineRegionGap, middle, mix, norm, pointSegment, regionGap, right, segmentGap, segments, sharedArea, sidesOf, simplified, sub, touching, unionOf, unit, type Region } from '../geometry.js';
+import { apart, bottom, boxGap, boxOf, clipToBox, comesNear, cross, dot, grownBox, lengthOf, lineRegionGap, mix, norm, pointSegment, regionGap, right, segmentGap, segments, sharedArea, sidesOf, simplified, sub, touching, unionOf, unit, type Region } from '../geometry.js';
 import { Index, pairs } from '../indexing.js';
 import { findRoute, meetingsOf, type RouteEnd } from '../routing.js';
 import type { LabelItem, MarkerItem, NodeItem, RouteItem } from '../types.js';
 import { SEEN } from './geometry-rules.js';
+import type { Side } from '../../render/route.js';
+import { center } from '../../geometry-rotation.js';
 
 const DEGREES = 180 / Math.PI;
 
@@ -513,7 +515,7 @@ function nearest(check: Check, label: LabelItem, own: RouteItem): { route?: Rout
   const box = [ringOf(label.box)];
   const mine = lineGap(own, box).distance;
   const most = mine + check.units(1) + 1e-3;
-  let best: { route?: RouteItem; distance: number; at: Point } = { distance: Infinity, at: middle(label.box) };
+  let best: { route?: RouteItem; distance: number; at: Point } = { distance: Infinity, at: center(label.box) };
   for (const route of check.snapshot.routes) {
     if (route === own || route.contract === 'band' || boxGap(route.box, label.box) > Math.min(best.distance, most)) continue;
     const gap = lineGap(route, box, Math.min(best.distance, most));
@@ -574,28 +576,26 @@ export function labelDrift(check: Check): void {
   }
 }
 
-type SideName = 'left' | 'right' | 'top' | 'bottom';
-
 export interface Port {
   route: RouteItem;
-  at: 'start' | 'end';
+  at: LineEnd;
   point: Point;
   half: number;
-  side: SideName;
+  side: Side;
 }
 
 /** The side of a box that an end is on. */
-export function sideOf(b: Box, p: Point): SideName {
-  const gaps: [SideName, number][] = [['left', Math.abs(p.x - b.x)], ['right', Math.abs(p.x - right(b))], ['top', Math.abs(p.y - b.y)], ['bottom', Math.abs(p.y - bottom(b))]];
+export function sideOf(b: Box, p: Point): Side {
+  const gaps: [Side, number][] = [['left', Math.abs(p.x - b.x)], ['right', Math.abs(p.x - right(b))], ['top', Math.abs(p.y - b.y)], ['bottom', Math.abs(p.y - bottom(b))]];
   return gaps.reduce((x, y) => (y[1] < x[1] ? y : x))[0];
 }
 
 /** The ends of the lines on each side of each piece, in their order along it. */
-export function portsOf(check: Check): { node: NodeItem; side: SideName; ports: Port[] }[] {
+export function portsOf(check: Check): { node: NodeItem; side: Side; ports: Port[] }[] {
   const { snapshot } = check;
   if (snapshot.type === 'sequence') return [];
   const byName = new Map(snapshot.nodes.filter((n) => n.kind === 'node' || n.kind === 'frame').map((n) => [n.name, n]));
-  const groups = new Map<string, { node: NodeItem; side: SideName; ports: Port[] }>();
+  const groups = new Map<string, { node: NodeItem; side: Side; ports: Port[] }>();
   for (const route of snapshot.routes) {
     if (route.contract === 'band') continue;
     const lines = linesOf(route);
@@ -680,9 +680,8 @@ export function legendClearance(check: Check): void {
     const area = check.px(check.px(sharedArea([ringOf(reserve.box)], legend.region).area));
     if (area <= SEEN) continue;
     failed++;
-    check.fail({ severity: 'high', on: [reserve.id, 'legend'], measurement: { value: area, unit: 'px²', operator: '<=', threshold: SEEN }, at: middle(reserve.box), say: (t) => t.legendCovered(reserve.id, area), suggestions: [{ kind: 'move-legend' }] });
+    check.fail({ severity: 'high', on: [reserve.id, 'legend'], measurement: { value: area, unit: 'px²', operator: '<=', threshold: SEEN }, at: center(reserve.box), say: (t) => t.legendCovered(reserve.id, area), suggestions: [{ kind: 'move-legend' }] });
   }
   check.pass(things.length + snapshot.reserves.length - failed);
 }
 
-export const routeLength = (route: RouteItem): number => route.subpaths.reduce((sum, s) => sum + lengthOf(s.points), 0);

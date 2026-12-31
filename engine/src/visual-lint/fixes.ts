@@ -10,6 +10,7 @@ import { parseSource } from '../source-map.js';
 import { lint, revisionOf, type LintOptions } from './lint.js';
 import { RANK } from './policy.js';
 import type { Finding, Patch, Report } from './types.js';
+import type { TextFormat } from '../text-format.js';
 
 /*
  * Changes of the text that leave fewer things wrong. Each one is tried on a copy, read again and looked at with the same rules: it stays
@@ -50,8 +51,6 @@ const ROUNDS = 5;
 const MOST_CANDIDATES = 64;
 /** How many of the ones that work are compared for a finding. */
 const ENOUGH = 3;
-
-type Format = 'json' | 'oak';
 
 /** A change of some elements: what each one says now, by its path. */
 interface Candidate {
@@ -143,7 +142,7 @@ function* candidatesOf(finding: Finding, targets: readonly Target[], data: JsonO
 
 /* ---------- How it is written ---------- */
 
-const dataOf = (text: string, format: Format): unknown => (format === 'oak' ? parseOak(text).data : parseSource(text).data);
+const dataOf = (text: string, format: TextFormat): unknown => (format === 'oak' ? parseOak(text).data : parseSource(text).data);
 
 /** A value with its keys in order, to know whether two say the same. */
 const said = (value: unknown): string =>
@@ -278,7 +277,7 @@ function jsonEdits(text: string, data: JsonObject, paths: readonly string[]): Te
 }
 
 /** The edits, only when the text that they leave says exactly `data`. */
-function writeEdits(text: string, format: Format, data: JsonObject, paths: readonly string[]): TextEdit[] | undefined {
+function writeEdits(text: string, format: TextFormat, data: JsonObject, paths: readonly string[]): TextEdit[] | undefined {
   const isRight = (edits: TextEdit[] | undefined): edits is TextEdit[] => edits !== undefined && said(dataOf(applied(text, edits), format)) === said(data);
   if (format === 'json') return [jsonEdits(text, data, paths)].find(isRight);
   // First as the author wrote it; what cannot be said so, as Oak writes it.
@@ -326,7 +325,7 @@ interface State {
 /** Looks for changes of the text that leave fewer things wrong. It only proposes: the text given stays as it is. */
 export async function fixDiagram(text: string, options: FixOptions = {}): Promise<FixResult> {
   const { findings: asked, preserveManualRoutes: keepsManual = true, maxCandidates = MOST_CANDIDATES, ...rest } = options;
-  const format: Format = rest.format ?? 'oak';
+  const format: TextFormat = rest.format ?? 'oak';
   const own = withoutBom(text);
   const before = await lint(own, rest);
   const revision = revisionOf(text);

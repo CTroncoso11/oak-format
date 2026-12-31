@@ -1,12 +1,12 @@
 import type { Box, Point, Size } from './geometry.js';
 import type { RouteStyle, Side } from './route.js';
+import { tenths } from '../round.js';
 
 export const STUB = 18;
 export const LABEL_GAP = 4;
 
 export const NORMAL: Record<Side, Point> = { left: { x: -1, y: 0 }, right: { x: 1, y: 0 }, top: { x: 0, y: -1 }, bottom: { x: 0, y: 1 } };
 export const horizontalSide = (s: Side): boolean => s === 'left' || s === 'right';
-export const r1 = (v: number): number => Math.round(v * 10) / 10;
 
 const step = (a: Point, b: Point): Point => ({ x: Math.sign(b.x - a.x), y: Math.sign(b.y - a.y) });
 const reverses = (d: Point, e: Point): boolean => d.x * e.x + d.y * e.y < 0;
@@ -147,7 +147,7 @@ function curveThrough(start: Point, startSide: Side, via: Point[], end: Point, e
     const next = knots[i + 1] as Point;
     return { x: (next.x - prev.x) / 2, y: (next.y - prev.y) / 2 };
   });
-  const out: Point[] = [{ x: r1(start.x), y: r1(start.y) }];
+  const out: Point[] = [{ x: tenths(start.x), y: tenths(start.y) }];
   for (let i = 0; i < knots.length - 1; i++) {
     const p0 = knots[i] as Point;
     const p3 = knots[i + 1] as Point;
@@ -162,7 +162,7 @@ function curveThrough(start: Point, startSide: Side, via: Point[], end: Point, e
       const b = 3 * v * v * u;
       const c = 3 * v * u * u;
       const d = u * u * u;
-      out.push({ x: r1(a * p0.x + b * c1.x + c * c2.x + d * p3.x), y: r1(a * p0.y + b * c1.y + c * c2.y + d * p3.y) });
+      out.push({ x: tenths(a * p0.x + b * c1.x + c * c2.x + d * p3.x), y: tenths(a * p0.y + b * c1.y + c * c2.y + d * p3.y) });
     }
   }
   return out;

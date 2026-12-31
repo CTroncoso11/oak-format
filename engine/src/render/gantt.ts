@@ -18,8 +18,6 @@ import {
   SEC_H,
   STYLE,
   TARGET_W,
-  baseline,
-  ceil2,
   dayMidX,
   diamond,
   ellipsize,
@@ -44,6 +42,8 @@ import {
 import { drawMarkers, drawSummary, holidayBands, holidaysInRange, markerDays, overlayLegend, planMarkers, summaryGeom, summaryLeft } from './gantt-overlays.js';
 import { drawWorkload, ownerLoads, workloadHeight } from './gantt-workload.js';
 import { serverTexts } from '../i18n/server.js';
+import { baseline } from './chart-common.js';
+import { evenUp } from '../round.js';
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'] as const;
 
@@ -331,7 +331,7 @@ export function renderGantt(spec: GanttSpec): RenderedDiagram {
   const names = [...visible.map((t) => measure(t.task.name, STYLE.lbl)), ...loads.map((l) => measure(l.owner, STYLE.lbl))];
   const nameW = Math.min(280, Math.max(140, ...names.map((w) => w + 2 * CELL_PAD + 8)));
   const colW = (title: string, values: string[], style: TextStyle, cap = Number.POSITIVE_INFINITY): number =>
-    ceil2(Math.min(cap, Math.max(measure(title, STYLE.smBold), ...values.map((v) => measure(v, style))) + 2 * CELL_PAD));
+    evenUp(Math.min(cap, Math.max(measure(title, STYLE.smBold), ...values.map((v) => measure(v, style))) + 2 * CELL_PAD));
 
   const tableX = PAD;
   const columns: Column[] = [];
@@ -340,7 +340,7 @@ export function renderGantt(spec: GanttSpec): RenderedDiagram {
     columns.push({ title, x: cx, width, anchor });
     cx += width;
   };
-  addCol(word('Tarea'), ceil2(nameW), 'start');
+  addCol(word('Tarea'), evenUp(nameW), 'start');
   addCol(word('Fechas'), colW(word('Fechas'), visible.map(datesLabel), STYLE.sm), 'start');
   addCol(word('Dur.'), colW(word('Dur.'), visible.map((t) => durationLabel(t, cal)), STYLE.mono), 'end');
   if (hasOwner) addCol(word('Responsable'), colW(word('Responsable'), visible.map((t) => t.task.owner ?? ''), STYLE.sm, 130), 'start');

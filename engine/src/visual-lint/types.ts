@@ -1,4 +1,4 @@
-import type { Box, Point } from '../render/geometry.js';
+import type { Box, Point, LineEnd } from '../render/geometry.js';
 import type { ExportTheme } from '../theme.js';
 import type { TextEdit } from '../analysis/types.js';
 import type { Matrix, Region, Subpath } from './geometry.js';
@@ -60,7 +60,7 @@ export interface NodeItem extends Item {
 
 export interface MarkerItem extends Item {
   route: string;
-  at: 'start' | 'end';
+  at: LineEnd;
   region: Region;
   tip: Point;
   /** The way it points to. */

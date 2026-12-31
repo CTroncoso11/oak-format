@@ -10,6 +10,7 @@ import type { Notes } from './notes.js';
 import { placeAt } from './place.js';
 import type { TimedAction } from './schedule.js';
 import type { CameraPoint, CameraView, Scene, SceneCamera, ScenePoint, SceneTrip } from './types.js';
+import { between } from './line.js';
 
 /*
  * What the view shows. A view is how much the drawing grows and where it goes then, and not a `viewBox`: that way what is between
@@ -32,7 +33,6 @@ interface Stretch {
 }
 
 const clamp = (value: number, least: number, most: number): number => Math.min(most, Math.max(least, value));
-const between = (a: number, b: number, part: number): number => a + (b - a) * part;
 const mixed = (a: CameraView, b: CameraView, part: number): CameraView => ({ x: between(a.x, b.x, part), y: between(a.y, b.y, part), scale: between(a.scale, b.scale, part) });
 const sameView = (a: CameraView, b: CameraView): boolean => a.x === b.x && a.y === b.y && a.scale === b.scale;
 

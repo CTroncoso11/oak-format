@@ -130,11 +130,12 @@ export function expectRefused(raw: unknown, place: string, what: string): void {
   for (const { message } of found) expect(message, what).not.toMatch(NOT_FOR_PEOPLE);
 }
 
-/** Generous for a slow and shared computer, and far from what an answer that grows with the square of its input takes. */
+/** Runs `what` and fails when it needs too much work: time of the processor and not of the clock, which also counts what else the machine does. */
 export async function expectQuick<T>(what: () => T | Promise<T>, maxMs = 4000): Promise<T> {
-  const start = performance.now();
+  const start = process.cpuUsage();
   const out = await what();
-  expect(performance.now() - start).toBeLessThan(maxMs);
+  const { user, system } = process.cpuUsage(start);
+  expect((user + system) / 1000).toBeLessThan(maxMs);
   return out;
 }
 

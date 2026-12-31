@@ -21,7 +21,7 @@ export interface Fault {
   suggestions?: Omit<Suggestion, 'requiresRecheck'>[];
 }
 
-const empty = (): Counts => ({ pass: 0, fail: 0, unknown: 0, suppressed: 0, na: 0 });
+export const empty = (): Counts => ({ pass: 0, fail: 0, unknown: 0, suppressed: 0, na: 0 });
 
 /** What the rules of one snapshot find and how much of it they looked at. */
 export class Check {

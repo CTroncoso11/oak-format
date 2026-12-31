@@ -3,7 +3,7 @@ import { findRoute, type RouteEnd } from '../visual-lint/routing.js';
 import { boxAround, center, grown, overlaps, type Box, type Point } from './geometry.js';
 import type { Layout } from './graph.js';
 import { horizontalSide, NORMAL, STUB } from './route-manual.js';
-import { CLEARANCE, facing, faceOf, hasManualPath, labelSpots, OPPOSITE, sidePoint, type LaidEdge, type LayoutEdgeIn, type RouteContext, type Side, type TidyRoom } from './route.js';
+import { CLEARANCE, facing, faceOf, hasManualPath, labelSpots, OPPOSITE, sidePoint, type LaidEdge, type LayoutEdgeIn, type RouteContext, type Side, type TidyRoom, SIDES } from './route.js';
 import { footprint, landEnds, targetOf, turnIn, type Turn, type Turns } from './turn.js';
 
 /*
@@ -530,8 +530,6 @@ class Tidy {
     return isChanged;
   }
 }
-
-const SIDES: readonly Side[] = ['left', 'right', 'top', 'bottom'];
 
 /** The lines of a drawing with the ones that ran into something in a better place; the same ones when nothing gets better. */
 export function tidiedLines(route: RouteContext, laid: ReadonlyMap<string, LaidEdge>, room: TidyRoom): ReadonlyMap<string, LaidEdge> {

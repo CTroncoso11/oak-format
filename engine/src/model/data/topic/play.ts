@@ -1,5 +1,5 @@
 import { DATA_LIMITS, type TopicGroup } from '../types.js';
-import { endOffsets, type PlacedEvent } from './place.js';
+import { endOffsets, type PlacedEvent, positive } from './place.js';
 
 const DEFAULT_PACE_MS = 120;
 const DEFAULT_EVERY_MS = 620;
@@ -37,7 +37,6 @@ export interface PlayTopicInput {
   everyMs?: number;
 }
 
-const isCount = (n: number): boolean => Number.isInteger(n) && n > 0;
 const nonNegative = (n: number): boolean => Number.isFinite(n) && n >= 0;
 
 function paceOf(group: TopicGroup): number {
@@ -87,7 +86,7 @@ function stateFor(
 }
 
 export function playTopic(input: PlayTopicInput): TopicTimeline {
-  const partitions = isCount(input.partitions) ? Math.min(input.partitions, DATA_LIMITS.partitions) : 1;
+  const partitions = positive(input.partitions) ? Math.min(input.partitions, DATA_LIMITS.partitions) : 1;
   const everyMs = input.everyMs !== undefined && nonNegative(input.everyMs) ? input.everyMs : DEFAULT_EVERY_MS;
   const inLog = input.events.filter(({ partition }) => Number.isInteger(partition) && partition >= 0 && partition < partitions);
   const arrivals = arrivalsOf([...inLog].sort((a, b) => a.order - b.order), input.groups, everyMs);

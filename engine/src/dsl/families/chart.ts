@@ -9,7 +9,8 @@ import { formatAny, isObject, list, type FieldTable, type JsonObject, type JsonV
 import { CHART_KINDS, NEW_CHART_KINDS, STATUSES } from '../vocab.js';
 import { FORMAT_FIVE } from '../../model/look/rules.js';
 import { withLook } from './dress.js';
-import { asArray, asRecord, idOf, join } from './shared.js';
+import { asRecord, idOf, join } from './shared.js';
+import { listOf } from '../../model/read-json.js';
 
 const DIRECTIVES: FieldTable = { kind: { enum: CHART_KINDS }, unit: 'str', yMin: 'num', yMax: 'num', showValues: 'bool', categories: 'strs' };
 const SERIES: FieldTable = { name: 'str', values: 'any', status: { enum: STATUSES } };
@@ -91,7 +92,7 @@ function readLine(doc: DocParser, line: SourceLine, series: JsonValue[]): void {
 }
 
 function writeSeries(w: DocWriter): void {
-  for (const raw of asArray(w.data.series)) {
+  for (const raw of listOf(w.data.series)) {
     const s = asRecord(raw);
     const values = Array.isArray(s.values) && s.values.every((v) => typeof v === 'number') ? s.values.map(formatAny).join(', ') : undefined;
     const name = typeof s.name === 'string' ? formatWord(s.name) : '""';

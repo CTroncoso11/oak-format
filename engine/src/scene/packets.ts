@@ -1,6 +1,6 @@
 import type { Ease } from '../model/kinds.js';
 import type { PacketDefinition } from '../model/scene/data.js';
-import { groupOf, isElement, readMarkup, setAttribute, type MarkupElement } from '../motion/markup.js';
+import { groupOf, isElement, readMarkup, setAttribute, type MarkupElement, elementsOf } from '../motion/markup.js';
 import type { SceneDefinitions } from '../specs/look.js';
 import { easeAt } from './easing.js';
 import { PLACE, type Channel } from './keyframes.js';
@@ -13,7 +13,7 @@ import { placeAt } from './place.js';
 import type { Sheet } from './sheet.js';
 import { addTripTags } from './tags.js';
 import type { Scene, SceneCargo, ScenePiece, ScenePoint, SceneTrip } from './types.js';
-import { hundredths } from './values.js';
+import { hundredths } from '../round.js';
 
 /*
  * The packets go in a layer between the lines and the boxes. Each one moves with `translate` through points of the drawn line, and not
@@ -93,8 +93,6 @@ function tripChannels(moments: readonly Moment[], tripMs: number, totalMs: numbe
   ];
   return [points, seen].map((own) => ({ points: own, totalMs, delayMs }));
 }
-
-const elementsOf = (markup: string): MarkupElement[] => readMarkup(markup).children.filter(isElement);
 
 /** Hidden until its rules show it, so nothing of it is in the still image. */
 function hidden(children: MarkupElement[]): MarkupElement {

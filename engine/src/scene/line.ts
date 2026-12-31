@@ -1,4 +1,5 @@
 import type { ScenePoint } from './types.js';
+import { hundredths } from '../round.js';
 
 /* The drawn lines as points. */
 
@@ -9,8 +10,7 @@ const CURVE_STEP = 4;
 const CURVE_PARTS_MAX = 24;
 
 const numbersIn = (text: string): number[] => (text.match(NUMBER) ?? []).map(Number);
-const between = (a: number, b: number, part: number): number => a + (b - a) * part;
-const round = (v: number): number => Math.round(v * 100) / 100 || 0;
+export const between = (a: number, b: number, part: number): number => a + (b - a) * part;
 
 export const distance = (a: ScenePoint, b: ScenePoint): number => Math.hypot(b.x - a.x, b.y - a.y);
 
@@ -18,7 +18,7 @@ function corner(from: ScenePoint, turn: ScenePoint, to: ScenePoint): ScenePoint[
   const parts = Math.min(CURVE_PARTS_MAX, Math.max(2, Math.ceil((distance(from, turn) + distance(turn, to)) / CURVE_STEP)));
   return Array.from({ length: parts }, (_, i) => {
     const s = (i + 1) / parts;
-    return { x: round(between(between(from.x, turn.x, s), between(turn.x, to.x, s), s)), y: round(between(between(from.y, turn.y, s), between(turn.y, to.y, s), s)) };
+    return { x: hundredths(between(between(from.x, turn.x, s), between(turn.x, to.x, s), s)), y: hundredths(between(between(from.y, turn.y, s), between(turn.y, to.y, s), s)) };
   });
 }
 

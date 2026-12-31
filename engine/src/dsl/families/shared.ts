@@ -5,6 +5,7 @@ import type { DocParser, DocWriter } from '../document.js';
 import { addsBefore, removes } from '../hints.js';
 import { isObject, type FieldTable, type JsonObject } from '../values.js';
 import { ARROW_MOTIONS, ARROW_SPEEDS, EDGE_LINES, EDGE_WEIGHTS, FONTS, SHADOWS, TEXT_ALIGNS, TEXT_VALIGNS } from '../vocab.js';
+import { listOf } from '../../model/read-json.js';
 
 export const SHADOW_FIELDS: FieldTable = { shadow: { enum: SHADOWS, yields: true }, shadowColor: 'str', shadowX: 'num', shadowY: 'num', shadowBlur: 'num', shadowOpacity: 'num' };
 export const EFFECT_FIELDS: FieldTable = { ...SHADOW_FIELDS, rotate: 'num' };
@@ -184,5 +185,4 @@ export function writeGrouped(
   }
 }
 
-export const asArray = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 export const asRecord = (v: unknown): Record<string, unknown> => (isObject(v) ? v : {});

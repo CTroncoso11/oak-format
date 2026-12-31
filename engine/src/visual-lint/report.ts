@@ -1,6 +1,7 @@
 import type { Check } from './check.js';
 import { RANK, ruleInfo, scoreOf } from './policy.js';
 import { SCHEMA, type Counts, type Exception, type Finding, type Pending, type Profile, type Report, type RuleId, type SourceSpot } from './types.js';
+import { empty } from './check.js';
 
 export interface Plan {
   profile: Profile;
@@ -18,8 +19,6 @@ export interface Plan {
   today?: string;
   locate?: (path: readonly (string | number)[]) => SourceSpot | undefined;
 }
-
-const none = (): Counts => ({ pass: 0, fail: 0, unknown: 0, suppressed: 0, na: 0 });
 
 /** Worse in what matters: how serious it is, and then how far it is from what was asked. */
 function isWorse(a: Finding, b: Finding): boolean {
@@ -43,7 +42,7 @@ export function reportOf(checks: readonly Check[], plan: Plan): Report {
   const metrics: Record<string, number> = {};
   for (const check of checks) {
     for (const [id, counts] of Object.entries(check.counts) as [RuleId, Counts][]) {
-      const all = (byRule[id] ??= none());
+      const all = (byRule[id] ??= empty());
       for (const kind of Object.keys(counts) as (keyof Counts)[]) all[kind] += counts[kind];
     }
     for (const p of check.pending) {
@@ -71,7 +70,7 @@ export function reportOf(checks: readonly Check[], plan: Plan): Report {
     const path = finding.paths[0];
     const source = path === undefined ? undefined : plan.locate?.(path);
     if (reason !== undefined) {
-      const counts = (byRule[finding.id] ??= none());
+      const counts = (byRule[finding.id] ??= empty());
       const seen = Math.min(counts.fail, chances.get(finding.key) ?? 0);
       counts.fail -= seen;
       counts.suppressed += seen;
@@ -79,7 +78,7 @@ export function reportOf(checks: readonly Check[], plan: Plan): Report {
     return { ...finding, ...(source ? { source } : {}), ...(reason === undefined ? {} : { suppressed: { reason }, blocking: false }) };
   });
   findings.sort((a, b) => Number(b.blocking) - Number(a.blocking) || RANK[b.severity] - RANK[a.severity] || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
-  const total = none();
+  const total = empty();
   for (const counts of Object.values(byRule)) for (const kind of Object.keys(counts) as (keyof Counts)[]) total[kind] += counts[kind];
   const measured = total.pass + total.fail + total.suppressed;
   const active = findings.filter((f) => !f.suppressed);

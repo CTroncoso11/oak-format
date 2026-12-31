@@ -1,4 +1,4 @@
-import type { Box, Point } from '../render/geometry.js';
+import type { Box, Point, LineEnd } from '../render/geometry.js';
 import type { Check } from './check.js';
 import { BLACK, WHITE, type Rgba } from './color.js';
 import { apart, boxOf, boxOfRegion, regionOfBox, shifted, simplified, unionOf, unit, sub, type Region } from './geometry.js';
@@ -54,7 +54,7 @@ export function route(index: number, ends: string, points: readonly Spot[] | rea
 }
 
 /** A head with its own shape. */
-export const marker = (index: number, at: 'start' | 'end', region: Region, tip: Spot, way: Spot, extra: Partial<MarkerItem> = {}): MarkerItem => {
+export const marker = (index: number, at: LineEnd, region: Region, tip: Spot, way: Spot, extra: Partial<MarkerItem> = {}): MarkerItem => {
   const across = region.flat().map((p) => Math.abs((p.x - tip[0]) * -way[1] + (p.y - tip[1]) * way[0]));
   return { id: `edge:${index}@${at}`, route: `edge:${index}`, at, region, tip: spot(tip), way: spot(way), half: Math.max(0, ...across), box: boxOfRegion(region) as Box, z: 20 + index, ...extra };
 };

@@ -1,10 +1,11 @@
-import { attributeOf, classesOf, elementsIn, hasClass, isElement, type MarkupElement } from '../motion/markup.js';
+import { attributeOf, classesOf, elementsIn, hasClass, isElement, type MarkupElement, numberOf } from '../motion/markup.js';
 import { isBodyShape } from '../render/dress.js';
 import type { Box } from '../render/geometry.js';
 import { outlineLines } from '../render/geometry/outline.js';
 import { PlaceNames } from './places.js';
 import type { PieceRef } from './types.js';
 import { BODY_LOOKS, usualLook } from './usual-look.js';
+import type { Inked } from '../render/paint.js';
 
 /* Where each thing of a piece is in its drawing. */
 
@@ -148,7 +149,7 @@ export const FRAMES: readonly string[] = ['er-frame', 'cls-frame', 'sm-comp'];
 export function bodyParts(drawing: MarkupElement): BodyParts {
   const drawn = [...drawnIn(drawing)].map((el) => ({ el, classes: classesOf(el) }));
   const all = drawn.filter(({ el }) => el.name !== 'text' && el.name !== 'g');
-  const usual = (key: 'fill' | 'stroke'): MarkupElement[] =>
+  const usual = (key: Inked): MarkupElement[] =>
     all.flatMap(({ el, classes }) => {
       const painted = isLineOnly(classes) || isFace(el, classes) || (key === 'fill' && isOutline(classes)) ? undefined : usualLook(BODY_LOOKS, classes)?.[key];
       return painted === undefined || painted === 'none' ? [] : [el];
@@ -172,7 +173,6 @@ export function bodyParts(drawing: MarkupElement): BodyParts {
 /** The texts of a box; the label of its status has its own colours. */
 export const textsIn = (drawing: MarkupElement): MarkupElement[] => [...drawnIn(drawing)].filter((el) => el.name === 'text' && !hasClass(el, 'tgt') && !hasClass(el, 'oak-ct'));
 
-const numberOf = (el: MarkupElement, name: string): number => Number(attributeOf(el, name) ?? 0);
 export const rectOf = (el: MarkupElement): Box => ({ x: numberOf(el, 'x'), y: numberOf(el, 'y'), width: numberOf(el, 'width'), height: numberOf(el, 'height') });
 
 /** How far inside another rectangle one is, when it is the same on its four sides. */

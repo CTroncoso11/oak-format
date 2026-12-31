@@ -21,8 +21,7 @@ import { archMetrics, worded, type ArchMetrics } from '../size/arch.js';
 import { archPaint, drawArchNode } from './nodes/arch.js';
 import { archIssues } from '../analysis/names/graphs.js';
 import { refuseWrong } from '../analysis/names/refuse.js';
-
-const ZONE_TITLE = { size: 10, weight: 600, letterSpacing: 0.12, upper: true } as const;
+import { COMPOSITE_TITLE } from '../size/state.js';
 
 /** `isOut`: its title is not inside, and leaves its room to the boxes. */
 function zonePadTop(z: ArchZone, isOut = false): number {
@@ -147,7 +146,7 @@ export async function renderArch(spec: ArchSpec): Promise<RenderedDiagram> {
     zones.set(z.id, z);
     const typeLine = boundaryTypeLine(z);
     const minTitle = Math.max(
-      measure(z.title, ZONE_TITLE) + 28,
+      measure(z.title, COMPOSITE_TITLE) + 28,
       typeLine ? measure(typeLine, { size: 11 }) + 28 : 0,
     );
     const children = [...z.nodes.map(register), ...z.zones.map(registerZone)];
@@ -170,7 +169,7 @@ export async function renderArch(spec: ArchSpec): Promise<RenderedDiagram> {
   const reached = reachRows(placedLines(between, spec.pieceLooks, 'architecture', spec.format !== undefined), edges, nodes, measured, between.boxes);
   const frames = [...zones.values()].flatMap((z) => {
     const box = between.boxes.get(z.id);
-    return box ? [{ box, title: titleBox(isOut(z) ? lookOf(z.id) : undefined, box, measure(z.title, ZONE_TITLE)) }] : [];
+    return box ? [{ box, title: titleBox(isOut(z) ? lookOf(z.id) : undefined, box, measure(z.title, COMPOSITE_TITLE)) }] : [];
   });
   const lined = tidied(reached, {
     frames: frames.map(({ box }) => box),

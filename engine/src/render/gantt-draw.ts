@@ -4,6 +4,8 @@ import { path, r, text } from '../svg.js';
 import { dayOf, isoDay, ymd } from './gantt-calendar.js';
 import { measure, type TextStyle } from '../text.js';
 import type { Resolved as ResolvedDates } from './gantt-calendar.js';
+import { evenUp } from '../round.js';
+import { baseline } from './chart-common.js';
 
 export const PAD = 10;
 export const ROW_H = 26;
@@ -80,8 +82,6 @@ export interface Period {
 }
 
 export const snap2 = (v: number): number => Math.round(v / 2) * 2;
-export const ceil2 = (v: number): number => Math.ceil(v / 2) * 2;
-export const baseline = (yc: number, style: TextStyle): number => yc + style.size * 0.35;
 
 export const xAt = (s: Scale, day: number): number => s.x0 + snap2((day - s.from) * s.ppd);
 /** Middle of a day: where the "Hoy" line and the markers stand. */

@@ -14,6 +14,7 @@ import { aheadGlyph, headLength, shortenLine, underHead, wholeEnd, type HeadName
 import { HEAD, KIND_COLOR, KIND_LINE, KIND_WIDTH, WEIGHT_WIDTH, edgeLook, headScale, isWide, paintHex, sideOver, weightPx } from './paint.js';
 import type { RouteStyle } from './route.js';
 import { touchesBody, turnIn, type Turn } from './turn.js';
+import type { LineEnd } from './geometry.js';
 
 const LABEL_MAX = 150;
 
@@ -153,7 +154,7 @@ const markerColor = (e: Edge): string => paintHex(e.color) ?? KIND_COLOR[e.kind]
 interface EndSpot {
   x: number;
   y: number;
-  anchor: 'start' | 'end';
+  anchor: LineEnd;
 }
 
 /** The element an end reaches, when it is turned. */
@@ -265,7 +266,7 @@ export function renderEdges(edges: PreparedEdge[], layout: Layout): { lines: str
       if (look.style) styles.push(look.style.replace(/^ style="|"$/g, ''));
       const color = markerColor(e);
       const scale = headScale(e.weight, e.headSize);
-      const side = (which: 'start' | 'end'): EdgeMarker | undefined => {
+      const side = (which: LineEnd): EdgeMarker | undefined => {
         const explicit = which === 'start' ? e.start : e.end;
         if (swapMarkers) {
           if (explicit !== undefined) return explicit;

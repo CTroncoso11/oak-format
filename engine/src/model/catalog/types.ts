@@ -3,6 +3,9 @@ import type { JsonObject, PaletteItem, PartKind, VisualKind } from '../model.js'
 import type { Size } from '../edit/placement.js';
 import { modelTexts } from '../../i18n/model.js';
 
+/** Whether a shape is a must of its notation or a good addition. */
+export type Priority = 'M' | 'S';
+
 export type ShapeFamily =
   | 'basic'
   | 'general'
@@ -75,7 +78,7 @@ export interface CatalogEntry {
   kind: CatalogScope;
   family: ShapeFamily;
   alsoIn?: readonly ShapeFamily[];
-  priority: 'M' | 'S';
+  priority: Priority;
   item: PaletteItem;
   geometry: ShapeGeometry;
   params?: GeometryParams;
@@ -120,3 +123,6 @@ export interface CatalogSection {
   edges: readonly EdgePreset[];
   count: number;
 }
+
+/** The palette item of a drawn shape. */
+export const shape = (id: string): { type: 'shape'; id: string } => ({ type: 'shape', id });

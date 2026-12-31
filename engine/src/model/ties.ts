@@ -3,6 +3,7 @@ import { TIED_ENDS as ENDS } from './follow.js';
 import { isObject, type Box, type Json, type JsonObject, type Point } from './model.js';
 import { produce } from './path.js';
 import { addShape, allDocIds, findShape, shapeBox, shapeIdBase, shapeKind, shapesOf } from './shapes.js';
+import { middle } from './edit/placement.js';
 
 /* Free arrows tied to elements (`from`, `to`): what joins a free shape with anything, in every diagram type. */
 
@@ -14,8 +15,6 @@ export interface TieOptions {
 
 export const isTied = (shape: JsonObject): boolean => shapeKind(shape) === 'arrow' && ENDS.some((end) => typeof shape[end] === 'string');
 
-const centre = (b: Box): Point => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
-
 /** Whether an arrow already goes from one element to the other. */
 export const tieBetween = (doc: JsonObject, from: string, to: string): JsonObject | undefined => shapesOf(doc).find((s) => isTied(s) && s.from === from && s.to === to);
 
@@ -24,7 +23,7 @@ export function tie(doc: JsonObject, from: string, to: string, boxes: Record<str
   const at = (id: string): Point => {
     const shape = findShape(doc, id);
     const box = shape ? shapeBox(shape) : boxes[id];
-    return box ? centre(box) : { x: 0, y: 0 };
+    return box ? middle(box) : { x: 0, y: 0 };
   };
   const id = takeId(shapeIdBase('arrow'), allDocIds(doc));
   return addShape(doc, { id, kind: 'arrow', from: at(from), to: at(to), ...(opts.label ? { text: opts.label } : {}), fields: { route: 'ortho', ...opts.fields, from, to } });
