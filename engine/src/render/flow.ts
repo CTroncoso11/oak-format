@@ -276,16 +276,17 @@ export async function renderFlow(spec: FlowSpec): Promise<RenderedDiagram> {
     lanes += `<g class="oak-lane" data-id="${esc(lane.id)}" ${dataBox(b)}><rect class="z-gcp" x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}" rx="8"/></g>`;
     titles += `<rect class="lane-title-bg" x="${b.x + 8}" y="${b.y + 8}" width="${r(measure(lane.title, COMPOSITE_TITLE) + 12)}" height="17"/>` + text(b.x + 14, b.y + 20, lane.title, 't-zone');
   }
+  const outlines = outlinesOf(measured);
   let shapes = '';
   for (const [id, n] of nodes) {
     const b = layout.boxes.get(id);
     const m = measured.get(id);
-    if (b && m) shapes += nodeGroup(n, b, flowPaint(n, m.geom), drawFlowNode(n, m, b, ICONS, spec.iconColor === 'brand'));
+    if (b && m) shapes += nodeGroup(n, b, flowPaint(n, m.geom), drawFlowNode(n, m, b, ICONS, spec.iconColor === 'brand'), '', turnIn(outlines, n.id), ICONS);
   }
   const route = routeContext(placedLeaves(ids, layout.boxes, turns), layout.boxes, edgeInputs(edges), laneTitles(lanesIn, laneBoxes, looks), centered);
   const lined = tidied(placedLines({ ...layout, route }, spec.pieceLooks, 'flow', spec.format !== undefined), {
     frames: [...laneBoxes.values()],
-    outlines: outlinesOf(measured),
+    outlines,
     titles: lanesIn.flatMap((lane) => {
       const b = lane.title ? laneBoxes.get(lane.id) : undefined;
       const [look, width] = [lookAt(looks, lane.id), measure(lane.title, COMPOSITE_TITLE)];

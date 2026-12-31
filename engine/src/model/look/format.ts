@@ -4,7 +4,7 @@ import { OWN_PREFIX, isOwnIcon } from '../icons/own.js';
 import { isObject, type Json, type JsonObject } from '../model.js';
 import { DEFINITION_KEYS } from './definitions.js';
 import { firstDataUse } from './newer.js';
-import { FORMAT_DATA, FORMAT_FIVE, FORMAT_FOUR, FORMAT_STYLES, isNewSelector, meantFormat } from './rules.js';
+import { FORMAT_DATA, FORMAT_FIVE, FORMAT_FOUR, FORMAT_SIX, FORMAT_STYLES, isNewSelector, meantFormat } from './rules.js';
 import { firstDressed, firstNewInElements } from './pieces.js';
 import { boxesIn, inlinePages, lookElements, type LookElement } from './elements.js';
 import { SHADOW_DETAILS, isNewLookKey, isOwnMotion, isPackageRef, type LookRole } from './table.js';
@@ -175,8 +175,28 @@ function firstFive(file: JsonObject): FormatUse | undefined {
   return undefined;
 }
 
+/** The first template with parts, or the first box that fills them. */
+function firstSix(file: JsonObject): FormatUse | undefined {
+  const inTemplates = (owner: JsonObject): LookElement['path'] | undefined => entriesOf(owner.templates).flatMap(([name, template]) => (isObject(template) && template.parts !== undefined ? [['templates', name, 'parts']] : []))[0];
+  const own = inTemplates(file);
+  if (own) return { path: own, format: FORMAT_SIX };
+  for (const [name, copy] of entriesOf(file.packages)) {
+    const use = isObject(copy) ? inTemplates(copy) : undefined;
+    if (use) return { path: ['packages', name, ...use], format: FORMAT_SIX };
+  }
+  const box = boxesIn(file).find(({ element }) => element.parts !== undefined);
+  if (box) return { path: [...box.path, 'parts'], format: FORMAT_SIX, isHint: true };
+  for (const page of inlinePages(file)) {
+    const use = firstSix(page.diagram);
+    if (use) return { ...use, path: [...page.path, ...use.path] };
+  }
+  return undefined;
+}
+
 /** The first thing that needs the highest format of all that a diagram or a pages file uses after `known`; undefined when it has none. */
 export function firstUse(file: JsonObject, known = 1): FormatUse | undefined {
+  const six = known < FORMAT_SIX ? firstSix(file) : undefined;
+  if (six) return six;
   const five = known < FORMAT_FIVE ? firstFive(file) : undefined;
   if (five) return five;
   const four = known < FORMAT_FOUR ? firstFour(file) : undefined;

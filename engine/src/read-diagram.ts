@@ -4,6 +4,7 @@ import { lookTexts } from './i18n/look.js';
 import { isObject, type Json, type JsonObject } from './model/model.js';
 import { ALL_DEFINITION_KEYS, DATA_KEYS, DEFINITION_KEYS, SCENE_KEYS, definitionsIn, definitionsOf, formatOf, readsLook, type DefinitionKey } from './model/look/definitions.js';
 import { expandFour, fourNotices } from './model/four/expand.js';
+import { partsProblems } from './model/four/parts.js';
 import { writtenPath } from './model/four/places.js';
 import { STATE_TRANSITIONS } from './model/four/types.js';
 import { boxesIn, inlinePages, lookElements } from './model/look/elements.js';
@@ -12,7 +13,7 @@ import { formatIssue, lookIssues, type LookIssue } from './model/look/names.js';
 import { withoutData } from './model/look/newer.js';
 import { DRAWN_KEYS, resolveLook } from './model/look/resolve.js';
 import { dressPieces, newKeysOf } from './model/look/pieces.js';
-import { FORMAT_FIVE, FORMAT_FOUR } from './model/look/rules.js';
+import { FORMAT_FIVE, FORMAT_FOUR, FORMAT_SIX } from './model/look/rules.js';
 import { TITLE_KEYS, isNameRef, lookKeys, valueProblem } from './model/look/table.js';
 import { pageTransitionProblem } from './model/scene/rules.js';
 import { pathText } from './path-text.js';
@@ -77,7 +78,7 @@ const isDefinition = (owner: JsonObject, key: DefinitionKey): boolean => key !==
 function definitionIssues(owner: JsonObject, format: number, at: LookIssue['path'] = []): Issue[] {
   const found = keysOf(format).flatMap((key) => (isDefinition(owner, key) ? issuesAt([...at, key], DEFINITIONS[key], owner[key]) : []));
   if (format < FORMAT_FOUR) return found;
-  const fields = [...fourFieldIssues(owner), ...(format < FORMAT_FIVE ? [] : fiveFieldIssues(owner))];
+  const fields = [...fourFieldIssues(owner, format), ...(format < FORMAT_FIVE ? [] : fiveFieldIssues(owner))];
   return [...found, ...fields.map((issue) => asIssue({ ...issue, path: [...at, ...issue.path] }))];
 }
 
@@ -99,10 +100,11 @@ function fiveFieldIssues(owner: JsonObject): LookIssue[] {
 }
 
 /** The fields of `format 4` that are not definitions. A file of before can say something else with these words. */
-function fourFieldIssues(owner: JsonObject): LookIssue[] {
+function fourFieldIssues(owner: JsonObject, format: number): LookIssue[] {
   const turn = pageTransitionProblem(owner.pageTransition);
   return [
     ...(turn === undefined ? [] : [{ path: ['pageTransition'], message: turn }]),
+    ...(format < FORMAT_SIX ? [] : boxesIn(owner).flatMap(({ element: { parts }, path }) => (parts === undefined ? [] : partsProblems(parts, false).map(({ path: at, message }) => ({ path: [...path, 'parts', ...at], message }))))),
     ...boxesIn(owner).flatMap(({ element: { as }, path }) => (as === undefined || isNameRef(as) ? [] : [{ path: [...path, 'as'], message: lookTexts().badName(typeof as === 'string' ? as : '') }])),
   ];
 }

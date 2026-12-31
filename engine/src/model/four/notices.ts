@@ -7,11 +7,14 @@ import { readOwnIcon } from '../icons/own-svg.js';
 import { OWN_PREFIX } from '../icons/own.js';
 import { ARROW_MOTIONS, SHOW_WITHS } from '../kinds.js';
 import { NO_DEFINITIONS, definitionsIn, definitionsOf, formatOf, joinDefinitions } from '../look/definitions.js';
-import { inlinePages } from '../look/elements.js';
+import { inlinePages, lookElements } from '../look/elements.js';
 import { wrongChains } from '../look/chains.js';
-import { FORMAT_FOUR, chainProblem } from '../look/rules.js';
+import { FORMAT_FOUR, FORMAT_SIX, chainProblem } from '../look/rules.js';
 import { isNameRef, isPackageRef } from '../look/table.js';
-import type { JsonObject } from '../model.js';
+import { isObject, type JsonObject } from '../model.js';
+import { partsTexts } from '../../i18n/parts.js';
+import { boxParts, portEndIn } from './box-parts.js';
+import { fillable, portsOf } from './parts.js';
 import { STYLE_LEVELS_MAX } from './limits.js';
 import { isChangedByHand } from './pack-hash.js';
 import { definitionRefs, diagramRefs, placeholdersIn, type Ref } from './refs.js';
@@ -114,9 +117,32 @@ function copyNotices(name: string, copy: PackageCopy): FourNotice[] {
 /** What the copies of packages written on this object have that a person should know. */
 const packageNotices = (owner: JsonObject): FourNotice[] => packagesInOrder(definitionsIn(owner).packages).flatMap(({ key, copy }) => copyNotices(key, copy));
 
+/** What a box fills and its template does not have, and the connections that ask for a port that is not there. */
+function partNotices(diagram: JsonObject, shared: Definitions = NO_DEFINITIONS): FourNotice[] {
+  if (formatOf(diagram, shared) < FORMAT_SIX) return [];
+  const boxes = boxParts(diagram, shared);
+  const elements = lookElements(diagram);
+  const inBoxes = elements.flatMap(({ role, element: { id, parts }, path }): FourNotice[] => {
+    const given = role === 'node' && typeof id === 'string' ? (boxes.get(id)?.given ?? {}) : undefined;
+    if (!given || !isObject(parts)) return [];
+    return Object.entries(parts).flatMap(([name, value]) => (Object.hasOwn(given, name) || (isObject(value) && value.kind !== undefined) ? [] : [{ path: [...path, 'parts', name], message: partsTexts().unknownPart(name, fillable(given)) }]));
+  });
+  const inEnds = elements.flatMap(({ role, element, path }): FourNotice[] =>
+    role !== 'edge' && role !== 'relation'
+      ? []
+      : (['from', 'to'] as const).flatMap((end) => {
+          const found = portEndIn(boxes, element[end]);
+          const box = found && boxes.get(found.box);
+          if (!found || found.port || box?.hasRows) return [];
+          return [{ path: [...path, end], message: partsTexts().unknownPort(found.box, found.name, [...portsOf(box?.parts).keys()]) }];
+        }),
+  );
+  return [...inBoxes, ...inEnds];
+}
+
 /** What does not stop the drawing of a diagram or of a pages file, for the panel of problems. `shared` are the definitions of the file of a page. */
 export function fourNotices(file: JsonObject, shared?: Definitions): FourNotice[] {
   if (formatOf(file, shared) < FORMAT_FOUR) return [];
   const ofPages = inlinePages(file).flatMap(({ diagram, path }) => fourNotices(diagram, definitionsOf(file)).map((notice) => ({ ...notice, path: [...path, ...notice.path] })));
-  return [...packageNotices(file), ...nameNotices(file, shared), ...ofPages];
+  return [...packageNotices(file), ...nameNotices(file, shared), ...partNotices(file, shared), ...ofPages];
 }

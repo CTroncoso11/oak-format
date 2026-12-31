@@ -97,6 +97,8 @@ function placeArchitecture(item: PaletteItem, taken: Set<string>, sep: IdSeparat
       return node(item.title, taken, { tech: item.key }, sep);
     case 'icon':
       return node(item.title, taken, { title: item.title, icon: item.ref }, sep);
+    case 'template':
+      return node(item.title, taken, { title: item.title, as: item.name }, sep);
     case 'box':
       return node('nodo', taken, { title: modelTexts().graph.newNode, ...(item.box3d ? { box3d: true } : {}), ...(item.variant ? { variant: item.variant } : {}) }, sep);
     case 'zone': {
@@ -116,6 +118,8 @@ function placeFlow(item: PaletteItem, taken: Set<string>, sep: IdSeparator): Pla
       return node(item.title, taken, { tech: item.key }, sep);
     case 'icon':
       return node(item.title, taken, { label: item.title, icon: item.ref }, sep);
+    case 'template':
+      return node(item.title, taken, { label: item.title, as: item.name }, sep);
     case 'box':
       return node('nodo', taken, { label: '' }, sep);
     case 'flow': {
@@ -130,6 +134,7 @@ function placeFlow(item: PaletteItem, taken: Set<string>, sep: IdSeparator): Pla
 
 function placeState(kind: VisualKind, item: PaletteItem, taken: Set<string>, sep: IdSeparator): Placement | undefined {
   if (item.type === 'shape') return placeShape(kind, item, taken, sep);
+  if (item.type === 'template') return node(item.title, taken, { label: item.title, as: item.name }, sep);
   if (item.type !== 'state') return undefined;
   if (item.shape !== 'composite') {
     const { base, fields } = stateNew(item.shape);
@@ -190,6 +195,7 @@ export const GRAPHS: Record<VisualKind, GraphDescriptor> = {
     attached: undefined,
     place: (item, taken) => {
       if (item.type === 'shape') return placeShape('class', item, taken, GRAPHS.class.idSep);
+      if (item.type === 'template') return node(item.title, taken, { label: item.title, as: item.name }, GRAPHS.class.idSep);
       if (item.type !== 'class') return undefined;
       return item.shape === 'interface' ? node(modelTexts().names.interface, taken, { stereotype: 'interface' }, GRAPHS.class.idSep) : node(modelTexts().names.klass, taken, {}, GRAPHS.class.idSep);
     },

@@ -77,6 +77,8 @@ export type PaletteItem =
   | { type: 'state'; shape: StateShape }
   | { type: 'part'; key: string }
   | { type: 'shape'; id: string }
+  /** A box of a template of the file, or of a package that it carries. */
+  | { type: 'template'; name: string; title: string }
   | { type: 'icon'; ref: string; title: string; free?: boolean };
 
 /** Stable key of a palette item: two items with the same key create the same kind of node. */
@@ -97,6 +99,8 @@ export function paletteItemKey(item: PaletteItem): string {
       return item.type;
     case 'shape':
       return `shape:${item.id}`;
+    case 'template':
+      return `template:${item.name}`;
     case 'icon':
       return `icon:${item.ref}${item.free ? ':free' : ''}`;
   }

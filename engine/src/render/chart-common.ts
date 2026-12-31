@@ -1,9 +1,11 @@
 import type { ChartSeries } from '../types.js';
 import { dataBox, r, text } from '../svg.js';
-import { measure, wrap, type TextStyle } from '../text.js';
+import { ellipsize, measure, wrap, type TextStyle } from '../text.js';
 import type { Box } from './geometry.js';
 import { drawLang } from './lang.js';
 import type { Anchor } from './pen.js';
+
+export { ellipsize };
 
 export const PALETTE_SIZE = 8;
 
@@ -173,13 +175,6 @@ export interface CatLayout {
   mode: 'flat' | 'wrap' | 'tilt';
   lines: string[][];
   height: number;
-}
-
-export function ellipsize(value: string, max: number, style: TextStyle): string {
-  if (measure(value, style) <= max) return value;
-  let out = value;
-  while (out.length > 1 && measure(`${out}…`, style) > max) out = out.slice(0, -1);
-  return `${out.trimEnd()}…`;
 }
 
 export function layoutCategories(cats: string[], band: number): CatLayout {

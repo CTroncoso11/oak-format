@@ -6,6 +6,8 @@ import { issueAt, type LookIssue } from '../look/issues.js';
 import { isObject, type Json, type JsonObject } from '../model.js';
 import type { PieceIndex } from '../scene/targets.js';
 import { targetIssues } from '../scene/target-issues.js';
+import { boxParts, portEndIn } from '../four/box-parts.js';
+import { FORMAT_SIX } from '../look/rules.js';
 import { missingRowOf } from './endpoint-names.js';
 import { datasetIn } from './fit.js';
 import { kindProblems, queryProblems } from './query.js';
@@ -64,17 +66,23 @@ function tableUseIssues(diagram: JsonObject, definitions: Definitions): LookIssu
 }
 
 /** The connections that go to a row that their box does not have. */
-const endIssues = (diagram: JsonObject, pieces: PieceIndex): LookIssue[] =>
-  diagram.type !== 'architecture'
-    ? []
-    : lookElements(diagram).flatMap(({ role, element, path }) =>
+function endIssues(diagram: JsonObject, definitions: Definitions, pieces: PieceIndex): LookIssue[] {
+  if (diagram.type !== 'architecture') return [];
+  const boxes = (definitions.format ?? 1) >= FORMAT_SIX ? boxParts(diagram, definitions) : undefined;
+  /** An end that is a port, or that asks for one: a box without endpoints has no rows to go to. */
+  const isPort = (end: Json | undefined): boolean => {
+    const found = boxes && portEndIn(boxes, end);
+    return found !== undefined && (found.port !== undefined || boxes?.get(found.box)?.hasRows !== true);
+  };
+  return lookElements(diagram).flatMap(({ role, element, path }) =>
         role !== 'edge'
           ? []
           : (['from', 'to'] as const).flatMap((key) => {
-              const lost = missingRowOf(element[key], pieces);
+              const lost = isPort(element[key]) ? undefined : missingRowOf(element[key], pieces);
               return lost ? issueAt([...path, key], sceneTexts().data.missingEndpoint(lost.id, lost.box, suggest(lost.id, lost.known))) : [];
             }),
       );
+}
 
 const callsIn = (v: Json | undefined): (TraceCall & JsonObject)[] => (Array.isArray(v) ? v.filter((call): call is TraceCall & JsonObject => isObject(call) && typeof call.from === 'string' && typeof call.to === 'string') : []);
 
@@ -91,7 +99,7 @@ function traceIssues({ traces, type }: JsonObject, pieces: PieceIndex): LookIssu
 export const dataIssues = (diagram: JsonObject, definitions: Definitions, pieces: PieceIndex): LookIssue[] => [
   ...tableUseIssues(diagram, definitions),
   ...bodyUses(diagram).flatMap(({ owner, key, path }) => bodyIssues(path, owner[key], definitions)),
-  ...endIssues(diagram, pieces),
+  ...endIssues(diagram, definitions, pieces),
   ...traceIssues(diagram, pieces),
   ...(diagram.heat !== undefined && diagram.type !== 'architecture' && diagram.type !== 'flow' ? issueAt(['heat'], sceneTexts().data.heatPlace) : []),
 ];

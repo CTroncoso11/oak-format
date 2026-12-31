@@ -1,10 +1,12 @@
 import { effectProblems, templateProblems } from '../model/four/rules.js';
+import { isParts } from '../model/four/parts.js';
 import { EFFECT_TARGET, type EffectDefinition, type Template } from '../model/four/types.js';
 import { FORMAT_FOUR } from '../model/look/rules.js';
 import { areWritableActions, writeActions } from './actions.js';
 import { writeAttrs, type Out } from './context.js';
 import { TEMPLATE_FIELDS } from './four.js';
 import { quote } from './lexer.js';
+import { writeParts } from './parts.js';
 import { isObject, type FieldKind } from './values.js';
 
 const isText = (v: unknown): v is string => typeof v === 'string';
@@ -34,14 +36,17 @@ function fits(v: unknown, kind: FieldKind | undefined): boolean {
 
 /** Whether one line can hold a template: each of its fields has a name and a kind in the text. */
 export const isWritableTemplate = (name: string, value: unknown): boolean =>
-  isObject(value) && templateProblems(name, value).length === 0 && Object.entries(value).every(([key, item]) => item === undefined || (Object.hasOwn(TEMPLATE_FIELDS, key) && fits(item, TEMPLATE_FIELDS[key])));
+  isObject(value) && templateProblems(name, value).length === 0 && Object.entries(value).every(([key, item]) => item === undefined || (key === 'parts' && isObject(item) && Object.keys(item).length > 0) || (Object.hasOwn(TEMPLATE_FIELDS, key) && fits(item, TEMPLATE_FIELDS[key])));
 
 export const isWritableEffect = (name: string, value: unknown): boolean =>
   isObject(value) && effectProblems(name, value).length === 0 && ((Array.isArray(value.actions) && value.actions.length === 0) || areWritableActions(value.actions, FORMAT_FOUR));
 
 export const writeValue = (out: Out, name: string, value: string, depth: number): void => out.line(depth, 'value', name, quote(value));
 
-export const writeTemplate = (out: Out, name: string, template: Template, depth: number): void => out.line(depth, 'template', name, writeAttrs(template, TEMPLATE_FIELDS) || '[]');
+export const writeTemplate = (out: Out, name: string, { parts, ...fields }: Template, depth: number): void => {
+  out.line(depth, 'template', name, writeAttrs(fields, TEMPLATE_FIELDS) || (parts === undefined ? '[]' : ''));
+  if (isParts(parts)) writeParts(out, parts, depth + 1);
+};
 
 export function writeEffect(out: Out, name: string, { actions }: EffectDefinition, depth: number): void {
   out.line(depth, 'effect', name, EFFECT_TARGET);

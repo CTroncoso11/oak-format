@@ -1,9 +1,9 @@
 import { GRAPH_KEYS, isGraphKind } from '../graph-keys.js';
 import { lookElements, type LookElement } from '../look/elements.js';
 import type { AnimatedRole } from '../look/animated.js';
-import { FORMAT_DATA } from '../look/rules.js';
+import { FORMAT_DATA, FORMAT_SIX } from '../look/rules.js';
 import { isObject, type Json, type JsonObject } from '../model.js';
-import { boxKeys, endsKey } from '../data/endpoint-names.js';
+import { boxKeys, boxOfRow, endsKey } from '../data/endpoint-names.js';
 import type { ActionTarget } from './data.js';
 import { messagesIn } from './messages.js';
 
@@ -49,6 +49,12 @@ const participantsIn = ({ participants }: JsonObject): PieceTarget[] =>
 /** With `format 3` the participants and the messages of a sequence are pieces. */
 export const isPieceSequence = ({ type, format: own }: JsonObject, format = own): boolean => type === 'sequence' && typeof format === 'number' && format >= FORMAT_DATA;
 
+/** The end of a connection as the person wrote it: the drawing takes it to the box of its port. */
+function writtenEnd(line: JsonObject, end: 'from' | 'to'): Json | undefined {
+  const [box, port] = [line[end], line[`${end}Port`]];
+  return typeof box === 'string' && typeof port === 'string' ? `${box}.${port}` : box;
+}
+
 /** The pieces of a diagram: boxes first, then groups, and free shapes last; the first one with an id has it. Of the connections between two ends, the first of the file in that direction, else the first one the other way; one that goes to a row of a box joins the box too. With `format 3` also the endpoints of the boxes, and the participants and the messages of a sequence; a page takes the `format` of its file. */
 export function pieceIndex(diagram: JsonObject, format = diagram.format): PieceIndex {
   const type = typeof diagram.type === 'string' ? diagram.type : undefined;
@@ -68,10 +74,11 @@ export function pieceIndex(diagram: JsonObject, format = diagram.format): PieceI
   if (hasData && type === 'architecture') for (const [id, endpoint] of endpointsIn(boxes)) if (!byId.has(id)) byId.set(id, endpoint);
   const byEnds = new Map<string, PieceTarget>();
   const byBoxes = new Map<string, PieceTarget>();
-  const isRow = (id: string): boolean => byId.get(id)?.path.includes('endpoints') === true;
+  const hasPorts = typeof format === 'number' && format >= FORMAT_SIX;
+  const isRow = (id: string): boolean => (byId.has(id) ? byId.get(id)?.path.includes('endpoints') === true : hasPorts && byId.has(boxOfRow(id)));
   const messages = isSequence ? messagesIn(diagram).map((found, message): PieceTarget => ({ role: 'edge', ...found, message })) : [];
   for (const line of [...elements.filter(isEdge), ...messages]) {
-    const { from, to } = line.element;
+    const [from, to] = [writtenEnd(line.element, 'from'), writtenEnd(line.element, 'to')];
     const ends = endsKey(from, to);
     if (!byEnds.has(ends)) byEnds.set(ends, line);
     if (typeof from === 'string' && typeof to === 'string') for (const boxes of boxKeys(from, to, isRow)) if (!byBoxes.has(boxes)) byBoxes.set(boxes, line);

@@ -293,6 +293,10 @@ It also adds `blur`, `glow`, `ripple`, `shine` and the colour and figure of the 
 | `[figure: hexagon, glow: 8]` | another outline, and light | [the outline and the light](full-look.md#the-outline-and-the-light-of-a-piece) |
 | `[corner: 18, labelFill: "#ffffff"]` | the corners of a line, and its label | [lines](full-look.md#lines-and-their-labels) |
 
+## Format 6
+
+`format 6` has all of `format 5`, and a template can say what is inside its boxes: `part version [at: top-right]` is a text in its corner, and `port sql [side: right]` is a point where a connection ends, as in `orders.sql -> base`. Read [Elements](elements.md).
+
 ## Ids and reserved words
 
 - An id has letters, numbers, `_`, `.` and `-`. No spaces, no accents.

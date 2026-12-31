@@ -91,6 +91,8 @@ const SHAPES: Partial<Record<LineKind, Shape>> = {
   palette: shape('words', 'keyword', 'id'),
   value: NAMED,
   template: NAMED,
+  part: NAMED,
+  port: NAMED,
   transition: shape('words', 'keyword', 'id'),
   effect: shape('text', 'keyword', 'id', 'keyword'),
   unknown: shape('names'),

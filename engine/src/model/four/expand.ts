@@ -2,12 +2,13 @@ import { longHex } from '../../specs/color.js';
 import type { Definitions } from '../../specs/look.js';
 import { ownIconKey, OWN_PREFIX } from '../icons/own.js';
 import { NO_DEFINITIONS, definitionsIn, formatOf, joinDefinitions } from '../look/definitions.js';
-import { boxesIn } from '../look/elements.js';
+import { boxesIn, lookElements } from '../look/elements.js';
 import { over } from '../look/over.js';
-import { FORMAT_FOUR } from '../look/rules.js';
+import { FORMAT_FOUR, FORMAT_SIX } from '../look/rules.js';
 import { isPackageRef } from '../look/table.js';
-import { type Json, type JsonObject } from '../model.js';
+import { isObject, type Json, type JsonObject } from '../model.js';
 import { openActions, type ActionPlaces, type OpenEffect } from './actions.js';
+import { overParts, portEnd } from './parts.js';
 import { ringsIn } from '../look/chains.js';
 import { changeDiagramRefs, changeRefs, diagramRefs, withValues, type ChangeRef } from './refs.js';
 import { classRefs, freeName, shelvesOf, type OpenStyle, type Shelves } from './shelves.js';
@@ -82,7 +83,8 @@ function templatesOf({ templates }: Shelves): (ref: string) => OpenTemplate | un
     if (layers.length === 0) return undefined;
     const made: OpenTemplate = { fields: {}, classes: [], from: new Map() };
     for (const [name, { as: _as, class: classes, ...fields }] of layers) {
-      made.fields = over(made.fields, fields);
+      const parts = overParts(made.fields.parts, fields.parts);
+      made.fields = { ...over(made.fields, fields), ...(parts ? { parts } : {}) };
       made.classes.push(...classRefs(classes));
       for (const key of Object.keys(fields)) made.from.set(key, name);
     }
@@ -129,7 +131,7 @@ function changer({ palette, colors, styles, motions, packets, icons, transitions
 const isUsed = (diagram: JsonObject, seen: Definitions): boolean =>
   FOUR_KEYS.some((key) => seen[key] !== undefined) ||
   Object.values(seen.styles).some((rule) => rule.class !== undefined) ||
-  boxesIn(diagram).some(({ element }) => element.as !== undefined) ||
+  boxesIn(diagram).some(({ element }) => element.as !== undefined || element.parts !== undefined) ||
   diagramRefs(diagram).some(({ kind, value }) => kind === 'effects' || (kind !== 'text' && isPackageRef(value)));
 
 const HEX = /#[\da-f]{3,8}\b/gi;
@@ -147,6 +149,29 @@ function apartFrom(doc: JsonObject, palette: PackagePalette): PackagePalette {
   return Object.fromEntries(entries.map(([name, [light, dark]]): [string, [string, string]] => [name, [light !== dark && written.has(light) ? nextTo(light) : light, dark]]));
 }
 
+/** The connections that end at a port, as connections between boxes that say where they touch them. */
+function toPorts(diagram: JsonObject): JsonObject {
+  const elements = lookElements(diagram);
+  const boxes = new Map(elements.flatMap(({ role, element }) => (role === 'node' && typeof element.id === 'string' ? [[element.id, element.drawnParts] as const] : [])));
+  const ended = new Map<Json, JsonObject>();
+  for (const { role, element } of elements) {
+    if (role !== 'edge' && role !== 'relation') continue;
+    const ends = { from: portEnd(element.from, (box) => boxes.get(box), (id) => boxes.has(id)), to: portEnd(element.to, (box) => boxes.get(box), (id) => boxes.has(id)) };
+    const isRow = (box: string): boolean => elements.some(({ element: { id, endpoints } }) => id === box && endpoints !== undefined);
+    const drawn = { ...element };
+    for (const [end, side, along] of [['from', 'exit', 'exitAt'], ['to', 'enter', 'enterAt']] as const) {
+      const found = ends[end];
+      // A box with endpoints can mean one of its rows, which the drawing looks for.
+      if (!found || (!found.port && isRow(found.box))) continue;
+      drawn[end] = found.box;
+      if (found.port) Object.assign(drawn, { [side]: found.port.side, [along]: found.port.along, [`${end}Port`]: found.name });
+    }
+    if (ends.from || ends.to) ended.set(element, drawn);
+  }
+  if (ended.size === 0) return diagram;
+  return Object.fromEntries(Object.entries(diagram).map(([key, value]) => [key, Array.isArray(value) ? value.map((item) => ended.get(item) ?? item) : value]));
+}
+
 function expand(diagram: JsonObject, shared: Definitions): JsonObject {
   const written = definitionsIn(diagram);
   const seen = joinDefinitions(shared, written);
@@ -157,14 +182,25 @@ function expand(diagram: JsonObject, shared: Definitions): JsonObject {
   const change = changer(shelves, lost);
   const templateOf = templatesOf(shelves);
 
+  const hasParts = formatOf(diagram, shared) >= FORMAT_SIX;
+  /** The box with what is inside it, ready to draw: `parts` is what the person writes. */
+  const withParts = (box: JsonObject, ofTemplate: Json | undefined): JsonObject => {
+    const { parts, drawnParts: _drawn, ...rest } = box;
+    const drawnParts = hasParts && (ofTemplate ?? parts) !== undefined ? overParts(ofTemplate, parts ?? {}) : undefined;
+    const icon = drawnParts?.icon;
+    // Not every type of box has an icon of its own: the part takes it from here.
+    if (drawnParts && isObject(icon) && icon.kind === 'icon' && icon.icon === undefined && typeof rest.icon === 'string') drawnParts.icon = { ...icon, icon: rest.icon };
+    return drawnParts ? { ...rest, drawnParts } : rest;
+  };
   const withTemplate = (box: JsonObject): JsonObject => {
-    if (box.as === undefined) return box;
+    if (box.as === undefined) return box.parts === undefined && box.drawnParts === undefined ? box : withParts(box, undefined);
     const { as, class: classes, ...own } = box;
     const template = typeof as === 'string' ? templateOf(as) : undefined;
-    if (!template) return classes === undefined ? own : { ...own, class: classes };
+    if (!template) return withParts(classes === undefined ? own : { ...own, class: classes }, undefined);
     const all = [...new Set([...classRefs(classes), ...template.classes])];
     const [first = '', ...more] = all;
-    return { ...over(template.fields, own), ...(all.length === 0 ? {} : { class: more.length === 0 ? first : all }) };
+    const { parts, ...fields } = template.fields;
+    return withParts({ ...over(fields, own), ...(all.length === 0 ? {} : { class: more.length === 0 ? first : all }) }, parts);
   };
   const boxes = new Set(boxesIn(diagram).map(({ element }) => element));
   const renamed = changeDiagramRefs(diagram, change, (owner) => (boxes.has(owner) ? withTemplate(owner) : owner));
@@ -181,7 +217,7 @@ function expand(diagram: JsonObject, shared: Definitions): JsonObject {
   // Only the times count here, and to change a name does not change them.
   const times = { motions: motions.opened((motion) => motion), transitions: transitions.opened((transition) => transition) };
   const places: ActionPlaces = new Map();
-  const { values: _values, templates: _templates, effects: _effects, packages: _packages, ...drawn } = openActions(renamed, { effectOf, times }, places);
+  const { values: _values, templates: _templates, effects: _effects, packages: _packages, ...drawn } = openActions(hasParts ? toPorts(renamed) : renamed, { effectOf, times }, places);
 
   // A style asks for animations, packets and colours, a packet for icons and colours: each kind goes before those that it asks for.
   const changed = <T extends JsonObject>(value: T): T => changeRefs(value, change);

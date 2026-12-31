@@ -5,6 +5,7 @@ import { buildTree, formatOfHead, isFence, type SourceLine } from '../../dsl/lex
 import { FOUR_WORDS, PACKAGE_WORDS } from '../../dsl/four.js';
 import { DATA_WORDS, DEFINITION_WORDS, isDefinitionLine, isSharedLine } from '../../dsl/look.js';
 import { OVERLAY_KEYWORDS } from '../../dsl/overlay.js';
+import { PORT_WORD } from '../../dsl/parts.js';
 import { isPagesHead } from '../../dsl/pages.js';
 import { DATA_WORD } from '../../dsl/query.js';
 import { BLOCK_KINDS, PARTICIPANT_KINDS, includes } from '../../dsl/vocab.js';
@@ -26,6 +27,7 @@ export type LineKind =
   | 'participant' | 'block' | 'else' | 'end' | 'note' | 'divider'
   | 'section' | 'task' | 'marker' | 'baseline'
   | 'series' | 'points' | 'query' | 'git' | 'idea' | 'screen' | 'control'
+  | 'part' | 'port'
   | 'partitions' | 'event' | 'group'
   | 'unknown';
 
@@ -70,6 +72,7 @@ const UNDER: Partial<Record<LineKind, (word: string | undefined) => LineKind>> =
   idea: () => 'idea',
   screen: () => 'control',
   control: () => 'control',
+  template: (word) => (word === PORT_WORD ? 'port' : 'part'),
   transition: () => 'point',
   effect: () => 'action',
   package: (word) => PACKAGE_WORDS.find((known) => known === word) ?? 'unknown',

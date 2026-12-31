@@ -67,7 +67,7 @@ Y con un aspecto, una transición tuya y un efecto, puede contar [un cambio de v
 
 ## ¿Qué formato escribo?
 
-El número al final de la primera línea dice qué versión del lenguaje necesita el archivo. En un archivo nuevo, escribe `format 4`, como en `flow right format 4`: tiene todo lo de los anteriores. Escribe `format 5` para [el aspecto completo](full-look.md). La tabla es para archivos viejos.
+El número al final de la primera línea dice qué versión del lenguaje necesita el archivo. En un archivo nuevo, escribe `format 4`, como en `flow right format 4`: tiene todo lo de los anteriores. Escribe `format 5` para [el aspecto completo](full-look.md), y `format 6` para los [elementos](elements.md). La tabla es para archivos viejos.
 
 | Formato | Agrega | Necesita |
 |---|---|---|
@@ -76,6 +76,7 @@ El número al final de la primera línea dice qué versión del lenguaje necesit
 | `3` | datos, toques, escenarios, `sankey` y `topic` | `oak-format` 0.2.0 |
 | `4` | valores, plantillas, cadenas, efectos y paquetes | `oak-format` 0.8.0 |
 | `5` | el aspecto de cada pieza en los trece tipos, las zonas y la página | `oak-format` 0.9.0 |
+| `6` | elementos: cajas con partes y puertos | `oak-format` 0.10.0 |
 
 El [editor](https://editor.openarchkit.dev) los lee todos. Un archivo viejo sigue igual: no tienes que cambiar su número. Si un programa dice que no entiende un formato, [actualízalo](limits.md#errores-comunes).
 
@@ -103,6 +104,7 @@ El [editor](https://editor.openarchkit.dev) los lee todos. Un archivo viejo sigu
 - [Campos de estilo](style-fields.md): la referencia, con cada campo y sus valores.
 - [Aspectos para copiar](looks.md): once aspectos terminados.
 - [El aspecto completo](full-look.md): el fondo, las zonas, las siluetas y cada pieza, en todos los tipos.
+- [Elementos](elements.md): cajas que diseñas tú, con partes y puertos.
 - [Íconos y tecnologías](icons.md): los logos, e íconos tuyos.
 - [Disposición](layout.md): dirección, orden, y posiciones y rutas a mano.
 - [Formas libres](shapes-and-comments.md): flechas, notas, tablas y comentarios, en cualquier lugar.

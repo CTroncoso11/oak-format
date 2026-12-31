@@ -148,7 +148,7 @@ a "Pedido"
 ```
 
 ```text
-1:13 Este archivo usa el formato 9 y este programa entiende hasta el 5.
+1:13 Este archivo usa el formato 9 y este programa entiende hasta el 6.
 ```
 
 Estas son las versiones que leen cada uno:
@@ -160,6 +160,7 @@ Estas son las versiones que leen cada uno:
 | `3` | datos, toques, escenarios, `sankey` y `topic` | `oak-format` 0.2.0 |
 | `4` | valores, plantillas, cadenas, efectos y paquetes | `oak-format` 0.8.0 |
 | `5` | el aspecto de cada pieza en los trece tipos, las zonas y la página | `oak-format` 0.9.0 |
+| `6` | plantillas con partes y puertos | `oak-format` 0.10.0 |
 
 **Una etiqueta sin los dos puntos.** Escribe `a -> b : paga`.
 

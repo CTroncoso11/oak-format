@@ -134,12 +134,17 @@ export const EdgePathShape = {
   exit: EdgeSideSchema.optional(),
   enter: EdgeSideSchema.optional(),
   labelAt: LabelAtSchema.optional(),
+  /** Where on its side the line touches the box, from 0 to 1: the place of a port. */
+  exitAt: z.number().min(0).max(1).optional().catch(undefined),
+  enterAt: z.number().min(0).max(1).optional().catch(undefined),
 };
 export interface EdgePath {
   via?: PathPoint[];
   exit?: EdgeSide;
   enter?: EdgeSide;
   labelAt?: number;
+  exitAt?: number;
+  enterAt?: number;
 }
 
 /** Free colours, border and opacity of a node body, which override the look of its kind, variant and status, and its own animation. */

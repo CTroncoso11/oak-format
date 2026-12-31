@@ -38,7 +38,9 @@ import { GENERAL_EDGE_PRESETS, GENERAL_ENTRIES } from './catalog/general.js';
 import { FAMILY_LABEL, FAMILY_ORDER, type CatalogEntry, type CatalogScope, type CatalogSection, type EdgePreset, type PaletteKind, type ShapeFamily } from './catalog/types.js';
 import { UML_EDGE_PRESETS, UML_STRUCTURE_ENTRIES } from './catalog/uml-structure.js';
 import { UML_BEHAVIOR_ENTRIES } from './catalog/uml-behavior.js';
+import { isPackageRef } from './look/table.js';
 import { objects } from './read-json.js';
+import { LOOK_NAME } from '../specs/color.js';
 
 export * from './catalog/types.js';
 export * from './catalog/edge-look.js';
@@ -361,6 +363,8 @@ export function isPaletteItem(v: unknown): v is PaletteItem {
       return typeof v.key === 'string';
     case 'shape':
       return typeof v.id === 'string' && catalogEntry(v.id) !== undefined;
+    case 'template':
+      return typeof v.name === 'string' && (LOOK_NAME.test(v.name) || isPackageRef(v.name)) && typeof v.title === 'string';
     case 'icon':
       return (
         typeof v.ref === 'string' &&

@@ -1,3 +1,4 @@
+import { endWith } from './data/endpoint-names.js';
 import { modelTexts } from '../i18n/model.js';
 import { DIAGRAM_TYPES } from './diagram-types.js';
 import { GRAPHS, isGraphKind, type GraphDescriptor } from './graph.js';
@@ -234,11 +235,20 @@ function movePosition(obj: JsonObject, from: string, to: string): void {
   }
 }
 
+/** `endWith`, but the id of a box can have a dot: such an end is that box, and not a row or a port of another one. */
+function ownEnds(obj: JsonObject, nameOf: (box: string) => string | undefined): (end: Json | undefined) => string | undefined {
+  const ids = allIds(obj);
+  return (end) => (typeof end === 'string' && ids.has(end) ? nameOf(end) : endWith(end, nameOf));
+}
+
 function renameRefs(obj: JsonObject, from: string, to: string): void {
   const g = graphOf(obj);
+  const nameOf = ownEnds(obj, (id) => (id === from ? to : undefined));
   for (const e of objects(obj[g.edges])) {
-    if (e.from === from) e.from = to;
-    if (e.to === from) e.to = to;
+    for (const end of ['from', 'to'] as const) {
+      const name = nameOf(e[end]);
+      if (name !== undefined) e[end] = name;
+    }
   }
   const ids = g.members?.ids;
   if (ids !== undefined) for (const l of memberGroups(g, obj)) if (Array.isArray(l[ids])) l[ids] = jsonList(l[ids]).map((n) => (n === from ? to : n));
@@ -251,7 +261,8 @@ function forgetIds(obj: JsonObject, ids: string[]): void {
   const g = graphOf(obj);
   const gone = new Set(ids);
   const hits = (v: Json | undefined): boolean => typeof v === 'string' && gone.has(v);
-  if (Array.isArray(obj[g.edges])) obj[g.edges] = jsonList(obj[g.edges]).filter((e) => !isObject(e) || (!hits(e.from) && !hits(e.to)));
+  const goneEnd = ownEnds(obj, (id) => (gone.has(id) ? id : undefined));
+  if (Array.isArray(obj[g.edges])) obj[g.edges] = jsonList(obj[g.edges]).filter((e) => !isObject(e) || (goneEnd(e.from) === undefined && goneEnd(e.to) === undefined));
   const key = g.members?.ids;
   if (key !== undefined) for (const l of memberGroups(g, obj)) if (Array.isArray(l[key])) l[key] = jsonList(l[key]).filter((n) => !hits(n));
   dropIds(obj, withAttached(obj, ids));

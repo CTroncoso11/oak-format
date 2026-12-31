@@ -50,3 +50,11 @@ export function wrap(text: string, maxWidth: number, style: TextStyle): string[]
 }
 
 export const snap = (v: number, grid = 10): number => Math.ceil(v / grid) * grid;
+
+/** The text, cut with `…` when it is wider than `max`. */
+export function ellipsize(value: string, max: number, style: TextStyle): string {
+  if (measure(value, style) <= max) return value;
+  let out = value;
+  while (out.length > 1 && measure(`${out}…`, style) > max) out = out.slice(0, -1);
+  return `${out.trimEnd()}…`;
+}

@@ -67,6 +67,11 @@ function drawClassBox(c: ClassItem, m: ClassMetrics, b: Box): string {
   const paint = classPaint(c, m);
   const rx = m.corner ?? 0;
   const headCls = paint.body(`cls-head cls-head-${lk}`, 'fill');
+  // A template that says where the title goes has a whole box for its parts.
+  if (c.drawnParts?.title) {
+    const box = `x="${x}" y="${y}" width="${w}" height="${h}" rx="${r(rx)}"`;
+    return `<rect class="cls-card cls-card-${lk}" ${box} data-body/><rect class="${headCls}" ${box}/><rect class="${paint.body(`cls-frame cls-frame-${lk}`, 'stroke')}" ${box}/>`;
+  }
   let out = `<rect class="cls-card cls-card-${lk}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r(rx)}" data-body/>`;
   out += rx === 0 ? `<rect class="${headCls}" x="${x}" y="${y}" width="${w}" height="${m.head}"/>` : `<path class="${headCls}" d="${sliceD(x, y, w, h, rx, 0, m.head)}"/>`;
   const stereoH = m.stereoLines.length * lineHeight(STEREO.size * k);

@@ -58,8 +58,9 @@ function changeIn(raw: JsonObject, path: FourPath, change: ChangeRef, open: Open
 }
 
 function changeField(owner: JsonObject, key: string, value: Json, path: FourPath, change: ChangeRef, open: OpenObject | undefined, isAction: boolean): Json {
-  if (typeof value !== 'string' && (typeof value !== 'object' || value === null || DATA.has(key))) return value;
-  const kind = kindOf(owner, key, isAction);
+  if (typeof value !== 'string' && (typeof value !== 'object' || value === null || (DATA.has(key) && path.at(-2) !== 'parts'))) return value;
+  // What a box writes in a part goes by the name of the part, which can be any word.
+  const kind = path.at(-2) === 'parts' && key !== 'icon' ? 'text' : kindOf(owner, key, isAction);
   if (typeof value === 'string') return kind === undefined ? value : change({ kind, value, path });
   if (!Array.isArray(value)) return changeIn(value, path, change, open);
   const isActions = key === 'actions' || key === 'then';

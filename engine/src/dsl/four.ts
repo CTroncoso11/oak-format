@@ -14,6 +14,7 @@ import type { DocParser } from './document.js';
 import { idOf, PAINT_FIELDS, TEXT_FIELDS } from './families/shared.js';
 import { isNumberText, type SourceLine } from './lexer.js';
 import { readFrames } from './moves.js';
+import { readParts } from './parts.js';
 import { put, record, type FieldTable, type JsonObject } from './values.js';
 import { BPMN_MARKERS, COMPONENT_PORTS, SHAPE_COLORS, STATUSES } from './vocab.js';
 
@@ -114,6 +115,7 @@ function readTemplate(doc: DocParser, line: SourceLine): void {
   const template: JsonObject = {};
   const unknown = (key: string): string => dslTexts().context.unknownField(key, dslTexts().what.template, suggest(key, Object.keys(TEMPLATE_FIELDS)));
   applyKnown(doc, line, tail.attrs, TEMPLATE_FIELDS, template, path, dslTexts().what.template, unknown);
+  readParts(doc, line, template, path);
   if (isLookName(name)) put(record(doc.data, 'templates'), name, template);
   report(doc, line, path, templateProblems(name, template));
 }

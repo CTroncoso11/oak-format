@@ -1,5 +1,5 @@
 import type { RenderedDiagram, StateNode, StateSpec } from '../types.js';
-import { dataBox, esc, legendHtml, r, svgDoc, type LegendItem, type Point } from '../svg.js';
+import { ICONS, dataBox, esc, legendHtml, r, svgDoc, type LegendItem, type Point } from '../svg.js';
 import { measure } from '../text.js';
 import { holdShadows, layoutGraph, warningsOf, type Box, type LayoutEdgeIn, type LayoutItem } from './graph.js';
 import { routeContext, routeFromContext, type Obstacle } from './route.js';
@@ -112,7 +112,8 @@ export async function renderState(spec: StateSpec): Promise<RenderedDiagram> {
   }
   const centered = new Set([...reg.states.values()].filter((s) => CENTERED.has(s.kind)).map((s) => s.id));
   const route = routeContext(inputs, leaves, obstacles, centered, turns);
-  const lined = tidied(placedLines({ ...layout, route, ...(pinnedMode ? { edges: routeFromContext(route) } : {}) }, spec.pieceLooks, 'state', spec.format !== undefined), { frames: [...reg.composites.keys()].flatMap((id) => layout.boxes.get(id) ?? []), outlines: outlinesOf(reg.metrics) });
+  const outlines = outlinesOf(reg.metrics);
+  const lined = tidied(placedLines({ ...layout, route, ...(pinnedMode ? { edges: routeFromContext(route) } : {}) }, spec.pieceLooks, 'state', spec.format !== undefined), { frames: [...reg.composites.keys()].flatMap((id) => layout.boxes.get(id) ?? []), outlines });
 
   let zones = '';
   const drawZones = (list: StateNode[]): void => {
@@ -130,7 +131,7 @@ export async function renderState(spec: StateSpec): Promise<RenderedDiagram> {
   for (const [id, s] of reg.states) {
     const b = layout.boxes.get(id);
     const m = reg.metrics.get(id);
-    if (b && m) nodes += nodeGroup(s, b, statePaint(s, m.geom), drawState(s, m, b));
+    if (b && m) nodes += nodeGroup(s, b, statePaint(s, m.geom), drawState(s, m, b), '', turnIn(outlines, s.id), ICONS);
   }
   let links = '';
   for (const [noteId, s] of reg.notes) {

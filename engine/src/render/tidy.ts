@@ -3,7 +3,7 @@ import { findRoute, type RouteEnd } from '../visual-lint/routing.js';
 import { boxAround, center, grown, overlaps, type Box, type Point } from './geometry.js';
 import type { Layout } from './graph.js';
 import { horizontalSide, NORMAL, STUB } from './route-manual.js';
-import { CLEARANCE, facing, faceOf, hasManualPath, labelSpots, OPPOSITE, sidePoint, type LaidEdge, type LayoutEdgeIn, type RouteContext, type Side, type TidyRoom, SIDES } from './route.js';
+import { besidePort, CLEARANCE, docksOf, facing, faceOf, hasManualPath, labelSpots, OPPOSITE, sidePoint, type Dock, type LaidEdge, type LayoutEdgeIn, type RouteContext, type Side, type TidyRoom, SIDES } from './route.js';
 import { footprint, landEnds, targetOf, turnIn, type Turn, type Turns } from './turn.js';
 
 /*
@@ -16,7 +16,11 @@ interface Line extends LaidEdge {
   edge: LayoutEdgeIn;
   /** Its way stays. */
   isFixed: boolean;
+  /** The ports it is joined to: these ends stay in their place. */
+  docks: Docks;
 }
+
+type Docks = readonly [from: Dock | undefined, to: Dock | undefined];
 
 /** What is wrong with a line, from what matters most: a line or a text over something, lines that nobody can tell apart, crossings, small faults, and its cost. */
 type Faults = readonly [over: number, mixed: number, crossings: number, small: number, cost: number];
@@ -105,7 +109,7 @@ function gapTo(points: readonly Point[], box: Box): number {
 }
 
 /** Where two lines cross, and how many runs they share or go almost one over the other. */
-function meetings(one: readonly Point[], two: readonly Point[]): { crossings: number; shared: number } {
+function meetings(one: readonly Point[], two: readonly Point[], isTogether = false): { crossings: number; shared: number } {
   const [near, far] = [grown(boxAround(one), 2), boxAround(two)];
   let [crossings, along] = [0, 0];
   if (!overlaps(near, grown(far, 2))) return { crossings, shared: 0 };
@@ -116,7 +120,7 @@ function meetings(one: readonly Point[], two: readonly Point[]): { crossings: nu
       const [c, d] = [two[j - 1] as Point, two[j] as Point];
       const met = segments(a, b, c, d);
       if (met.kind === 'along') along += met.length;
-      else if (met.kind === 'cross' || (met.kind === 'touch' && !isEnd(one, met.at) && !isEnd(two, met.at))) {
+      else if (met.kind === 'cross' || (met.kind === 'touch' && !isTogether && !isEnd(one, met.at) && !isEnd(two, met.at))) {
         if (!seen.some((p) => Math.hypot(p.x - met.at.x, p.y - met.at.y) < 0.01)) {
           seen.push(met.at);
           crossings++;
@@ -160,6 +164,18 @@ function isOnHead({ points, edge }: Line, ink: Box): boolean {
   return overlaps(ink, tip.x === back.x ? { ...run, x: run.x - half, width: 2 * half } : { ...run, y: run.y - half, height: run.height + 2 * half });
 }
 
+/** Whether two lines leave, or come to, the same port. */
+const sharesPort = (one: Line, two: Line): boolean => one.docks.some((a) => a && two.docks.some((b) => b?.port === a.port));
+
+/** What a port of another line takes with the head that comes to it: a line that goes over it seems to be joined to it. */
+const portRooms = (line: Line, { docks }: Line): Box[] =>
+  docks.flatMap((dock) => {
+    if (!dock || line.docks.some((own) => own?.port === dock.port)) return [];
+    const { side, point } = dock;
+    const ahead = { x: point.x + NORMAL[side].x * HEAD.long, y: point.y + NORMAL[side].y * HEAD.long };
+    return [grown(boxAround([point, ahead]), HEAD.half)];
+  });
+
 const corners = ({ x, y, width, height }: Box): Point[] => [{ x, y }, { x: x + width, y: y + height }];
 
 const sidesOf = ({ x, y, width, height }: Box): [Point, Point][] => {
@@ -188,13 +204,17 @@ class Tidy {
     this.frames = frames;
     this.titles = titles;
     this.outlines = outlines;
+    const allDocks = docksOf(route.edges, this.bodies, route.turns);
     for (const edge of route.edges) {
       const laid = laidOut.get(edge.id);
       if (!laid || laid.points.length < 2) continue;
-      const isFixed = (edge.route !== undefined && edge.route !== 'ortho') || edge.from === edge.to || hasManualPath(edge) || fixed?.includes(edge.id) === true || !this.boxes.has(edge.from) || !this.boxes.has(edge.to);
+      const { s, t } = allDocks.get(edge.id) ?? {};
+      const docks: Docks = [s && { ...s, point: besidePort(s) }, t && { ...t, point: besidePort(t) }];
+      const own = { ...edge, exit: docks[0] ? undefined : edge.exit, enter: docks[1] ? undefined : edge.enter };
+      const isFixed = (edge.route !== undefined && edge.route !== 'ortho') || edge.from === edge.to || hasManualPath(own) || fixed?.includes(edge.id) === true || !this.boxes.has(edge.from) || !this.boxes.has(edge.to);
       const points = fixed?.includes(edge.id) ? laid.points : this.landed(edge, laid.points);
       this.isLanded ||= points !== laid.points;
-      this.lines.set(edge.id, { ...laid, points, edge, isFixed });
+      this.lines.set(edge.id, { ...laid, points, edge, isFixed, docks });
     }
   }
 
@@ -210,8 +230,8 @@ class Tidy {
   private landed(edge: LayoutEdgeIn, points: Point[]): Point[] {
     const end = (id: string): { box: Box; turn: Turn | undefined } => ({ box: this.bodies.get(id) ?? { x: 0, y: 0, width: 0, height: 0 }, turn: this.turn(id) ?? turnIn(this.outlines, id) });
     const [from, to] = [end(edge.from), end(edge.to)];
-    if (this.turn(edge.from)) from.turn = undefined;
-    if (this.turn(edge.to)) to.turn = undefined;
+    if (this.turn(edge.from) || edge.exitAt !== undefined) from.turn = undefined;
+    if (this.turn(edge.to) || edge.enterAt !== undefined) to.turn = undefined;
     if (!from.turn && !to.turn) return points;
     const next = landEnds(points, from, to);
     const isLoose = (p: Point | undefined, q: Point | undefined): boolean => p !== undefined && q !== undefined && Math.hypot(p.x - q.x, p.y - q.y) > LOOSE;
@@ -253,9 +273,11 @@ class Tidy {
     for (const frame of this.frames) if (this.runsOn(points, frame)) small++;
     for (const other of this.lines.values()) {
       if (other.id === line.id) continue;
-      const met = meetings(points, other.points);
+      // The lines of a port go together, as one that opens.
+      const isTogether = sharesPort(line, other);
+      const met = meetings(points, other.points, isTogether);
       crossings += met.crossings;
-      mixed += met.shared + this.crowded(line, other);
+      if (!isTogether) mixed += met.shared + this.crowded(line, other) + portRooms(line, other).filter((room) => passes(points, room)).length;
       if (other.label && passes(points, grown(other.label, TEXT_ROOM + (edge.side ?? 0)))) mixed++;
     }
     if (!line.isFixed) {
@@ -275,14 +297,14 @@ class Tidy {
   }
 
   /** How far the ends of a line are from the middle of their sides. */
-  private offMiddle({ points, edge }: Line): number {
+  private offMiddle({ points, edge, docks }: Line): number {
     const at = (id: string, p: Point | undefined): number => {
       const box = this.boxes.get(id);
       if (!box || !p) return 0;
       const c = center(box);
       return Math.min(Math.abs(p.x - c.x), Math.abs(p.y - c.y));
     };
-    return at(edge.from, points[0]) + at(edge.to, points.at(-1));
+    return (docks[0] ? 0 : at(edge.from, points[0])) + (docks[1] ? 0 : at(edge.to, points.at(-1)));
   }
 
   /** Whether a line goes along a border and not across it. */
@@ -389,7 +411,8 @@ class Tidy {
     const boxes = [...this.boxes].filter(([id, b]) => id !== edge.from && id !== edge.to && overlaps(area, b)).map(([, b]) => b);
     const own = [edge.from, edge.to].flatMap((id) => this.boxes.get(id) ?? []);
     const others = [...this.lines.values()].filter((o) => o.id !== line.id);
-    const lines = others.map((o) => o.points).filter((points) => overlaps(area, grown(boxAround(points), 1)));
+    const lines = others.filter((o) => !sharesPort(line, o)).map((o) => o.points).filter((points) => overlaps(area, grown(boxAround(points), 1)));
+    const ports = others.flatMap((o) => portRooms(line, o));
     const texts = [...this.titles, ...others.flatMap((o) => (o.label ? [grown(o.label, TEXT_ROOM + 0.5)] : []))].filter((b) => overlaps(area, b));
     const end = ([side, point]: [Side, Point], stub: number): RouteEnd => ({ point, normal: NORMAL[side], stub });
     const { bodies } = this;
@@ -398,10 +421,10 @@ class Tidy {
       if (ways.length > 0 && clear === CLEARANCE) continue;
       if (this.isSpent()) return ways;
       this.tries++;
-      const found = findRoute({ from: end(from, stub), to: end(to, stub), own: own.map((b) => grown(b, Math.min(stub, OWN_ROOM))), obstacles: [...boxes.map((b) => grown(b, clear)), ...(isStrict ? texts : [])], others: lines, gap: BESIDE, rails, near: isStrict ? [] : texts, limit: MOST_CORNERS, work: this.work });
+      const found = findRoute({ from: end(from, stub), to: end(to, stub), own: own.map((b) => grown(b, Math.min(stub, OWN_ROOM))), obstacles: [...boxes.map((b) => grown(b, clear)), ...ports, ...(isStrict ? texts : [])], others: lines, gap: BESIDE, rails, near: isStrict ? [] : texts, limit: MOST_CORNERS, work: this.work });
       if (found.status !== 'found') continue;
       const [a, b] = [bodies.get(edge.from), bodies.get(edge.to)];
-      ways.push(a && b ? this.landed(edge, landEnds(found.points, { box: a, turn: this.turn(edge.from) }, { box: b, turn: this.turn(edge.to) })) : found.points);
+      ways.push(a && b ? this.landed(edge, landEnds(found.points, { box: a, turn: line.docks[0] ? undefined : this.turn(edge.from) }, { box: b, turn: line.docks[1] ? undefined : this.turn(edge.to) })) : found.points);
       if (found.crossings === 0 && found.bends <= 2) break;
     }
     return ways;
@@ -409,22 +432,23 @@ class Tidy {
 
   /** The line with a better way, or the same one. */
   private better(line: Line): Line {
-    const { edge, points } = line;
+    const { edge, points, docks } = line;
     const [s, t] = [this.boxes.get(edge.from), this.boxes.get(edge.to)];
     if (!s || !t) return line;
     let best = { line, faults: this.faults(line) };
-    const now: [Side, Side] = [wayOut(points, points[0]) ?? facing(s, t), wayOut(points, points.at(-1)) ?? OPPOSITE[facing(s, t)]];
+    const now: [Side, Side] = [docks[0]?.side ?? wayOut(points, points[0]) ?? facing(s, t), docks[1]?.side ?? wayOut(points, points.at(-1)) ?? OPPOSITE[facing(s, t)]];
     const [cs, ct] = [center(s), center(t)];
     const tried = new Set<string>();
     const isClean = (): boolean => best.faults.slice(0, 4).every((v) => v === 0);
     const offer = (ss: Side, ts: Side, most: number): void => {
+      if ((docks[0] && docks[0].side !== ss) || (docks[1] && docks[1].side !== ts)) return;
       // Under a figure is its text: nothing new comes there.
       if ((ss === 'bottom' && now[0] !== ss && this.turn(edge.from)?.figure) || (ts === 'bottom' && now[1] !== ts && this.turn(edge.to)?.figure)) return;
-      const from = this.slots(line, edge.from, ss, ct, ss === now[0] ? points[0] : undefined).slice(0, most);
+      const from = docks[0] ? [docks[0].point] : this.slots(line, edge.from, ss, ct, ss === now[0] ? points[0] : undefined).slice(0, most);
       const had = ts === now[1] ? points.at(-1) : undefined;
       for (const p of from) {
         // In front of the other end the line goes straight.
-        const to = [...this.slots(line, edge.to, ts, p, had).slice(0, most), ...(most > 1 ? this.slots(line, edge.to, ts, cs, had).slice(0, most) : [])];
+        const to = docks[1] ? [docks[1].point] : [...this.slots(line, edge.to, ts, p, had).slice(0, most), ...(most > 1 ? this.slots(line, edge.to, ts, cs, had).slice(0, most) : [])];
         for (const q of to) {
           const key = JSON.stringify([ss, p, ts, q]);
           if (tried.has(key) || this.isSpent()) continue;
@@ -443,7 +467,7 @@ class Tidy {
     };
     const side = facing(s, t);
     offer(...now, 3);
-    if (!isClean()) offer(side, OPPOSITE[side], 3);
+    if (!isClean()) offer(docks[0]?.side ?? side, docks[1]?.side ?? OPPOSITE[side], 3);
     if (!isClean()) for (const ss of SIDES) for (const ts of SIDES) offer(ss, ts, 1);
     return best.line;
   }

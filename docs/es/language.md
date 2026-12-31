@@ -293,6 +293,10 @@ También agrega `blur`, `glow`, `ripple`, `shine` y el color y la figura de las 
 | `[figure: hexagon, glow: 8]` | otra silueta, y luz | [la silueta y la luz](full-look.md#la-silueta-y-la-luz-de-una-pieza) |
 | `[corner: 18, labelFill: "#ffffff"]` | las esquinas de una línea, y su etiqueta | [las líneas](full-look.md#las-líneas-y-sus-etiquetas) |
 
+## Format 6
+
+`format 6` tiene todo lo de `format 5`, y una plantilla puede decir qué hay dentro de sus cajas: `part version [at: top-right]` es un texto en su esquina, y `port sql [side: right]` es un punto donde termina una conexión, como en `pedidos.sql -> base`. Lee [Elementos](elements.md).
+
 ## Ids y palabras reservadas
 
 - Un id lleva letras, números, `_`, `.` y `-`. Sin espacios ni tildes.

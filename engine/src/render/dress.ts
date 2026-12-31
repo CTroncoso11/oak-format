@@ -25,7 +25,7 @@ import { FONT_STACK, INK_HEX, inkColor } from './text-style.js';
 
 const SHAPES: ReadonlySet<string> = new Set(['rect', 'path', 'circle', 'ellipse', 'polygon']);
 /** What is not the body of a piece: what catches the pointer, copies for shadows, tiles, marks and bands. */
-const NOT_BODY = /^(?:oak-hit|g-hit|wf-(?:device|island|chrome|url|sb|home|dim)|oak-cast|oak-detail|ic-|mm-tile|tg-|edge-bg|lane-title-bg|gg-tag|gg-leader|sq-tab|sq-else|sq-guard|sq-div-line|sq-num|zb-|sm-band|sm-sep|sm-outline|cls-ns-tab)/;
+const NOT_BODY = /^(?:oak-hit|g-hit|wf-(?:device|island|chrome|url|sb|home|dim)|oak-cast|oak-detail|oak-part|ic-|mm-tile|tg-|edge-bg|lane-title-bg|gg-tag|gg-leader|sq-tab|sq-else|sq-guard|sq-div-line|sq-num|zb-|sm-band|sm-sep|sm-outline|cls-ns-tab)/;
 const BANDS = /^(?:zb-|sm-band|cls-ns-tab|sq-tab$|lane-title-bg)/;
 /** The heads of the boxes with rows, which have the corners of the body. */
 const HEADS = /^(?:er-head|er-hdr|cls-head|zb-|sm-band)/;
