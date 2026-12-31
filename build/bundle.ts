@@ -100,6 +100,7 @@ export async function buildAll(): Promise<Built[]> {
       bundle('draw', { input: { draw: source('draw.ts') }, plugins: [engine()] }, { format: 'es' }),
       bundle('parts', { input: { play: source('play.ts'), body: source('body.ts') }, plugins: [engine()] }, { format: 'es' }),
       bundle('elk', { input: { elk: source('elk.ts') }, external: isLazy, plugins: [engine()] }, { format: 'es', postBanner: ELK_NOTICE }),
+      bundle('editor', { input: { editor: source('editor.ts') }, plugins: [engine('editor-platform.ts')] }, { format: 'es', codeSplitting: false }),
       bundle('script', { input: { 'oak-format': source('script.ts') }, plugins: [instead('parts-script.ts'), engine(), asciiOnly] }, { format: 'iife', name: 'oak' }),
     ]),
     copyFile(ELK_WASM, join(DIST, 'elk.wasm')),

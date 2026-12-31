@@ -7,6 +7,6 @@
     "rootDir": ".",
     "outDir": "node_modules/.cache/oak-format/types"
   },
-  "files": ["src/index.ts", "src/react.tsx", "src/embedded.ts", "src/virtual.d.ts"],
+  "files": ["src/index.ts", "src/react.tsx", "src/embedded.ts", "src/editor.ts", "src/virtual.d.ts"],
   "include": []
 }

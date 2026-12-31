@@ -5,6 +5,8 @@ import { ROOT } from './engine.ts';
 import { tsc } from './tsc.ts';
 
 const RELATIVE_IMPORT = /from '\.\/([\w-]+)\.tsx?'/g;
+/** What an entry runs before the rest has no types. */
+const BARE_IMPORT = /^import '[^']+';\n/gm;
 
 /** The `outDir` of tsconfig.types.json. */
 const OUT = join(ROOT, 'node_modules/.cache/oak-format/types');
@@ -15,12 +17,12 @@ export async function writeTypes(): Promise<void> {
   // Its complaints are about declarations of the engine that nobody reads; `npm run typecheck` checks the types.
   tsc('tsconfig.types.json', 'ignore');
 
-  const wanted = ['index', 'react', 'embedded'];
+  const wanted = ['index', 'react', 'embedded', 'editor'];
   for (const name of wanted) {
     const text = await readFile(join(OUT, 'src', `${name}.d.ts`), 'utf8');
     if (/@engine|@openedges|virtual:/.test(text)) throw new Error(`${name}.d.ts mentions the engine.`);
     for (const [, next] of text.matchAll(RELATIVE_IMPORT)) if (next && !wanted.includes(next)) wanted.push(next);
     await mkdir(DIST, { recursive: true });
-    await writeFile(join(DIST, `${name}.d.ts`), `${OWN_NOTICE}\n${text.replace(RELATIVE_IMPORT, "from './$1.js'")}`);
+    await writeFile(join(DIST, `${name}.d.ts`), `${OWN_NOTICE}\n${text.replace(BARE_IMPORT, '').replace(RELATIVE_IMPORT, "from './$1.js'")}`);
   }
 }

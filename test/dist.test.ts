@@ -6,7 +6,7 @@ import { JSDOM } from 'jsdom';
 import { describe, expect, test, vi } from 'vitest';
 import { DIST, ELK_NOTICE, OWN_NOTICE } from '../build/bundle.ts';
 import { ROOT } from '../build/engine.ts';
-import { FLOW } from './texts.ts';
+import { ARCHITECTURE, FLOW, PAGES } from './texts.ts';
 
 const codeOf = (file: string): string => readFileSync(join(DIST, file), 'utf8');
 const node = (code: string): string => execFileSync(process.execPath, ['--input-type=module', '-e', code], { cwd: ROOT, encoding: 'utf8' });
@@ -14,8 +14,10 @@ const node = (code: string): string => execFileSync(process.execPath, ['--input-
 /** The built package. `npm test` builds it first. */
 describe.skipIf(!existsSync(join(DIST, 'index.js')))('the built files', () => {
   test('carry no importer of another format', () => {
-    const all = readdirSync(DIST).filter((file) => file.endsWith('.js')).map(codeOf).join('\n');
-    expect(all).not.toMatch(/excalidraw|structurizr|flowchart (?:TB|LR|TD)|erDiagram|classDiagram|sequenceDiagram|stateDiagram|mxGraph/i);
+    const files = readdirSync(DIST).filter((file) => file.endsWith('.js'));
+    // One of the brands in the file for editors is called Excalidraw.
+    expect(files.filter((file) => file !== 'editor.js' && /excalidraw/i.test(codeOf(file)))).toEqual([]);
+    expect(files.map(codeOf).join('\n')).not.toMatch(/structurizr|flowchart (?:TB|LR|TD)|erDiagram|classDiagram|sequenceDiagram|stateDiagram|mxGraph/i);
   });
 
   test('the page side has neither the drawing engine nor the layout engine nor the validator', () => {
@@ -62,7 +64,7 @@ describe.skipIf(!existsSync(join(DIST, 'index.js')))('the built files', () => {
 
   test('each file with code of Oak says whose it is and its licence, and the layout engine says its own', () => {
     const own = readdirSync(DIST).filter((file) => /\.(?:js|d\.ts)$/.test(file) && !['elk.js', 'elk-node.js', 'icons.js', 'embedded.js'].includes(file));
-    expect(own).toEqual(expect.arrayContaining(['index.js', 'mount.js', 'react.js', 'draw.js', 'play.js', 'body.js', 'oak-format.js', 'index.d.ts', 'react.d.ts']));
+    expect(own).toEqual(expect.arrayContaining(['index.js', 'mount.js', 'react.js', 'draw.js', 'play.js', 'body.js', 'oak-format.js', 'editor.js', 'index.d.ts', 'react.d.ts', 'editor.d.ts']));
     for (const file of own) expect(codeOf(file).startsWith(OWN_NOTICE), file).toBe(true);
     expect(OWN_NOTICE).toMatch(/^Copyright \(c\) 2026 .+$/m);
     for (const file of ['elk.js', 'embedded.js']) expect(codeOf(file).startsWith(ELK_NOTICE), file).toBe(true);
@@ -88,6 +90,53 @@ describe.skipIf(!existsSync(join(DIST, 'index.js')))('the built files', () => {
   test('the drawing engine loads without building functions from text, which a strict content policy reports', () => {
     const watched = `const built = []; const watch = (_real, _self, args = _self) => (built.push(args), () => undefined); globalThis.Function = new Proxy(Function, { apply: watch, construct: watch }); await import('./dist/draw.js'); console.log(built.length);`;
     expect(node(watched).trim()).toBe('0');
+  });
+
+  test('the entry for editors also loads and works without building functions from text', () => {
+    const watched = `const built = []; const watch = (_real, _self, args = _self) => (built.push(args), () => undefined); globalThis.Function = new Proxy(Function, { apply: watch, construct: watch }); const { analyze } = await import('oak-format/editor'); console.log(built.length, analyze('flow right\\na "A" [icon: 3]').problems.length > 0);`;
+    expect(node(watched).trim()).toBe('0 true');
+  });
+
+  test('the entry for editors is one file, without Node, without the network and without the layout engine', () => {
+    const code = codeOf('editor.js');
+    expect(code).not.toMatch(/\bimport\s*[({"'*]|\bfrom\s*["'](?:node:|[.@\w])|\brequire\(|\bfetch\(|XMLHttpRequest|new Worker|org\.eclipse\.elk|oak-shadow/);
+    expect(Buffer.byteLength(code)).toBeLessThan(1_200_000);
+  });
+
+  test('the entry for editors says the same as the engine with its own files, in both languages', () => {
+    const texts = [
+      FLOW,
+      ARCHITECTURE,
+      PAGES,
+      'architecture right\na "A" [icon: "si:github"]\nb "B" [icon: "cloud:gcp-vpc"]\nc "C" [icon: "aws4:iot-core"]\nd "D" [icon: "si:githu"]\na -> x\ne "Open',
+      'flow right\na "A" [icon: si:git]\nb "B" [stauts: prop, tech: ]\na ->\n\n',
+      '{"type": "flow"}',
+      '',
+    ];
+    const compare = `
+      import assert from 'node:assert/strict';
+      import * as editor from 'oak-format/editor';
+      import { analyze } from 'oak-format/engine/analysis/analyze.js';
+      import { suggestAt } from 'oak-format/engine/analysis/suggest-at.js';
+      import { tonesOf } from 'oak-format/engine/analysis/tones.js';
+      import { parseOak, toOak } from 'oak-format/engine/dsl/index.js';
+      import { langFrom } from 'oak-format/engine/i18n/lang.js';
+      let compared = 0;
+      for (const lang of ['es', 'en']) {
+        for (const speak of [langFrom, editor.langFrom]) speak(() => lang);
+        for (const text of ${JSON.stringify(texts)}) {
+          const own = editor.analyze(text);
+          assert.deepEqual(own, analyze(text, 'oak'));
+          assert.deepEqual(editor.tonesOf(text), tonesOf(text));
+          const [{ data, errors }, read] = [editor.parseOak(text), parseOak(text)];
+          assert.deepEqual({ data, errors }, { data: read.data, errors: read.errors });
+          if (own.drawable) assert.equal(editor.toOak(own.drawable), toOak(own.drawable));
+          for (let at = 0; at <= text.length; at++) assert.deepEqual(editor.suggestAt(text, at), suggestAt(text, at));
+          compared++;
+        }
+      }
+      console.log(compared);`;
+    expect(node(compare).trim()).toBe(String(texts.length * 2));
   });
 
   test('import and draw on a server', () => {

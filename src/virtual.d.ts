@@ -23,3 +23,10 @@ declare module 'virtual:oak-embedded' {
   export const iconFolder: string;
   export const iconHashes: readonly string[];
 }
+
+/** The names of the icons that have a file, for `oak-format/editor`. */
+declare module 'virtual:oak-icon-names' {
+  /** By what goes before the colon, with a space between them. */
+  export const names: Readonly<Record<string, string>>;
+  export const brands: readonly (readonly [slug: string, title: string])[];
+}

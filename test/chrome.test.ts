@@ -21,6 +21,7 @@ const PAGES = {
   '/strict': page('', { policy: "worker-src 'none'; script-src 'self'" }),
   '/strict-with-wasm': page('', { policy: "worker-src 'none'; script-src 'self' 'wasm-unsafe-eval'" }),
   '/strict-styles': page('', { policy: "style-src 'none'" }),
+  '/editor-worker.js': `import { analyze } from '/dist/editor.js'; onmessage = ({ data }) => postMessage(analyze(data).problems.map(({ message }) => message));`,
   '/dark': page(viewers, { css: 'body { background: #111; color: #eee; }' }),
 };
 
@@ -116,6 +117,18 @@ describe.skipIf(!hasPlaywright || !existsSync(join(DIST, 'index.js')))('in Chrom
       await mount(place, ${JSON.stringify(FLOW)}).update(${JSON.stringify(FLOW)});
       return other.defaultView.getComputedStyle(place.firstElementChild.shadowRoot.querySelector('.oak-view')).display; })()`;
     expect(await inPage('/empty', code)).toBe('flex');
+  });
+
+  test.each<[string, keyof typeof PAGES, string]>([
+    ['a page with a strict policy', '/strict', `import('/dist/editor.js').then(({ analyze }) => analyze(text).problems.map(({ message }) => message))`],
+    ['a worker', '/empty', `new Promise((done, failed) => { const worker = new Worker('/editor-worker.js', { type: 'module' }); worker.onmessage = ({ data }) => (worker.terminate(), done(data)); worker.onerror = failed; worker.postMessage(text); })`],
+  ])('the entry for editors reads a text in %s, and asks for no other file', async (_name, path, code) => {
+    await inTab(path, async (tab) => {
+      const before = chrome.requests.length;
+      const text = 'flow right\na "A" [icon: "si:github"]\nb "B" [icon: "si:not-a-brand"]\n';
+      expect(await tab.evaluate(`(() => { const text = ${JSON.stringify(text)}; return ${code}; })()`)).toEqual([expect.stringContaining('si:not-a-brand')]);
+      expect(chrome.requests.slice(before).filter((url) => url !== '/editor-worker.js')).toEqual(['/dist/editor.js']);
+    });
   });
 
   test('on paper the whole drawing is in its place, with no more height than it needs, also after a zoom', async () => {

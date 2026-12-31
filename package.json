@@ -41,6 +41,10 @@
       "types": "./dist/embedded.d.ts",
       "default": "./dist/embedded.js"
     },
+    "./editor": {
+      "types": "./dist/editor.d.ts",
+      "default": "./dist/editor.js"
+    },
     "./dist/*": "./dist/*",
     "./engine/*.js": {
       "types": "./lib/src/*.d.ts",
