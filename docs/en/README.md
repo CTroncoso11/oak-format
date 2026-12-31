@@ -60,10 +60,11 @@ And with a look, a transition of your own and an effect, it can tell [a change o
 ## Start
 
 1. [Getting started](getting-started.md): put your first diagram on a page.
-2. [Everything you can do](everything.md): the map, with one line of code for each thing.
-3. [What Oak does not do](what-oak-does-not-do.md): the answer to “can Oak…?”, and another way for each thing.
-4. [The .oak language](language.md): step by step, from three lines.
-5. [Cheat sheet](cheat-sheet.md): everything on one page.
+2. [Integrations](integrations.md): Obsidian, VS Code, Notion, your AI agent and more.
+3. [Everything you can do](everything.md): the map, with one line of code for each thing.
+4. [What Oak does not do](what-oak-does-not-do.md): the answer to “can Oak…?”, and another way for each thing.
+5. [The .oak language](language.md): step by step, from three lines.
+6. [Cheat sheet](cheat-sheet.md): everything on one page.
 
 ## Which format do I write?
 

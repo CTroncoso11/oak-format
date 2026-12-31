@@ -60,10 +60,11 @@ Y con un aspecto, una transición tuya y un efecto, puede contar [un cambio de v
 ## Empieza
 
 1. [Primeros pasos](getting-started.md): pon tu primer diagrama en una página.
-2. [Todo lo que puedes hacer](everything.md): el mapa, con una línea de código para cada cosa.
-3. [Lo que Oak no hace](what-oak-does-not-do.md): la respuesta a «¿Oak puede…?», y otra forma para cada cosa.
-4. [El lenguaje .oak](language.md): paso a paso, desde tres líneas.
-5. [Hoja de referencia](cheat-sheet.md): todo en una página.
+2. [Integraciones](integrations.md): Obsidian, VS Code, Notion, tu agente de IA y más.
+3. [Todo lo que puedes hacer](everything.md): el mapa, con una línea de código para cada cosa.
+4. [Lo que Oak no hace](what-oak-does-not-do.md): la respuesta a «¿Oak puede…?», y otra forma para cada cosa.
+5. [El lenguaje .oak](language.md): paso a paso, desde tres líneas.
+6. [Hoja de referencia](cheat-sheet.md): todo en una página.
 
 ## ¿Qué formato escribo?
 

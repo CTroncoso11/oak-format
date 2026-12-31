@@ -96,11 +96,11 @@ oak-format is the engine of all of them: the same text draws the same picture ev
 | [Obsidian](https://community.obsidian.md/plugins/oak-diagrams) | **Ready**: the plugin [Oak Diagrams](https://github.com/CTroncoso11/oak-obsidian) draws `oak` blocks and `.oak` files, on desktop and mobile |
 | Web pages, React and Node | **Ready**: in this package, see [Getting started](https://openarchkit.dev/docs/getting-started/) |
 | Markdown sites and CI | **Ready**: see [Recipes](https://openarchkit.dev/docs/recipes/) |
-| VS Code | Planned |
-| Notion | Planned |
+| [VS Code](https://marketplace.visualstudio.com/items?itemName=ctroncoso.oak-diagrams) | **Ready**: the extension [Oak Diagrams](https://github.com/CTroncoso11/oak-vscode) shows the drawing beside the text |
+| Notion | **Ready** from the [editor](https://editor.openarchkit.dev): you paste the link of the diagram with `/embed` |
 | Confluence and Jira | Planned. They need a build without the pieces that come from draw.io, because its licence does not allow them there |
 
-Do you need another one? [Open an issue](https://github.com/CTroncoso11/oak-format/issues). To make your own, start with [a plugin of one file](https://openarchkit.dev/docs/recipes/#put-oak-inside-a-plugin-of-one-file).
+How to set up each one: [Integrations](https://openarchkit.dev/docs/integrations/). Do you need another one? [Open an issue](https://github.com/CTroncoso11/oak-format/issues). To make your own, start with [a plugin of one file](https://openarchkit.dev/docs/recipes/#put-oak-inside-a-plugin-of-one-file).
 
 ## Quick start
 
