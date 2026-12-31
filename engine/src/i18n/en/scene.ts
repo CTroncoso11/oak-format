@@ -20,7 +20,7 @@ export const sceneEn: typeof sceneEs = {
   notAnimated: (key: string, hint: string) => `"${key}" is not a property that can be animated.${hint}`,
   onlyInSet: (key: string) => `"${key}" changes at once: it goes in set, not in an animation`,
   notHere: (key: string, piece: string) => `"${key}" cannot be animated in ${piece}`,
-  pieces: { node: 'a box', edge: 'a connection', relation: 'a relation', shape: 'a shape', arrow: 'an arrow', zone: 'a group: only opacity' },
+  pieces: { node: 'a box', edge: 'a connection', relation: 'a relation', shape: 'a shape', arrow: 'an arrow', zone: 'a group, which has no shadow and no text colour' },
   iconText: 'an own icon is the text of an .svg file',
   iconTooBig: (max: number) => `an own icon weighs up to ${max} KB`,
   actions: 'actions and then: a list of actions',

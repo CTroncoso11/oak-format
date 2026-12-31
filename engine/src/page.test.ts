@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { diagramHeader, diagramPageHtml, pagesHtml, type SheetPage } from './page.js';
 import type { DiagramSpec, RenderedDiagram } from './types.js';
+import { parseOak } from './dsl/index.js';
+import { readDiagram } from './read-diagram.js';
 import { parseDiagram, renderDiagram } from './render/index.js';
 
 const rendered: RenderedDiagram = { svg: '<svg data-test="1"></svg>', width: 420, height: 200, legend: '<div class="legend">L</div>' };
@@ -73,5 +75,35 @@ describe('pagesHtml', () => {
     const ids = idsOf(html);
     expect(new Set(ids).size).toBe(ids.length);
     for (const drawing of html.split('<section').slice(1)) for (const [, used] of drawing.matchAll(/url\(#([^)]+)\)/g)) expect(drawing).toContain(` id="${used}"`);
+  });
+});
+
+describe('the heading and the legend in the style of the page', () => {
+  const sheet = async (page: string): Promise<string> => {
+    const { spec } = readDiagram(parseOak(`flow format 5\ntitle "My flow"\n${page === '' ? '' : `style page [${page}]\n`}a "A"\n`).data);
+    return diagramPageHtml(spec, { ...(await renderDiagram(spec)), legend: '<div class="legend">L</div>' });
+  };
+
+  it('is as always without a page', async () => {
+    const html = await sheet('');
+    expect(html).not.toContain('oak-page-sheet');
+    expect(html).toContain('<header class="page-header"><h1>');
+  });
+
+  it('has its background, its colours and its font', async () => {
+    const html = await sheet('fill: "#05080f", fillTo: "#101c33", fillAngle: 0, textColor: "#e6edf7", subColor: "#7f93b2", accent: "#22d3ee", font: mono');
+    expect(html).toMatch(/<div class="oak-sheet oak-page-sheet" style="width:\d+px;background:linear-gradient\(90deg,#05080f,#101c33\)">/);
+    for (const part of ['page-header', 'legend']) expect(html).toMatch(new RegExp(`class="${part}" style="[^"]*--navy:#e6edf7[^"]*--muted:#7f93b2[^"]*font-family:`));
+  });
+
+  it('gives its main colour to the heads of the lines, also in the legend', async () => {
+    const html = await sheet('accent: "#22d3ee"');
+    expect(html).toMatch(/<marker id="oak-head-22d3ee"[^>]*><path[^>]*fill="#22d3ee"/);
+    for (const holder of ['<svg class="oak-page"', 'class="legend"']) expect(html).toMatch(new RegExp(`${holder}[^>]*--head:url\\(#oak-head-22d3ee\\)`));
+  });
+
+  it('has the light texts over a dark page that says no colour for them', async () => {
+    expect(await sheet('fill: "#05080f"')).toMatch(/class="page-header" style="[^"]*--ink:#F6F3EF/i);
+    expect(await sheet('fill: "#fdf6e3"')).toMatch(/class="page-header" style="[^"]*--ink:#1E1A16/i);
   });
 });

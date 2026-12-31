@@ -68,7 +68,7 @@ describe('format, colors and styles', () => {
       weight: 'thick', opacity: 0, route: 'curved', start: 'none', end: 'open', motion: 'dot', speed: 'fast', travel: 'back',
       fillTo: 'null', fillAngle: 45, radius: 0, shadowColor: 'off', shadowX: -3, shadowY: 0, shadowBlur: 7.5, shadowOpacity: 0.4, dash: [8, 4, 0.5], headSize: 1.5, carry: 'true', every: 1200,
       figure: 'hexagon', iconColor: 'no', iconFill: 'off', subColor: 'on', titleFill: 'null', titleCase: 'plain', titlePlace: 'above', glow: 12, glowColor: 'true', rotate: -8, scale: 1.2, shiftX: 4, shiftY: -4, corner: 14, labelFill: 'no', labelStroke: 'yes',
-      labelColor: 'si', labelFont: 'mono', labelSize: 11, pattern: 'grid', patternColor: 'on', patternSize: 24, aura: 'no', auraTo: 'off', pad: 40, accent: 'true', surface: 'false', series: ['no', '#112233'],
+      labelColor: 'si', labelFont: 'mono', labelSize: 11, pattern: 'grid', patternColor: 'on', patternSize: 24, patternMotion: 'drift', aura: 'no', auraTo: 'off', auraMotion: 'pulse', pad: 40, accent: 'true', surface: 'false', series: ['no', '#112233'],
     };
     expect(Object.keys(look).filter((key) => key !== 'order').sort()).toEqual([...selectorKeys('.', '')].sort());
     const data = { type: 'flow', format: 5, styles: { '.todo': look, shape: { order: 2, fill: true }, '.x': { order: 3, fill: false } }, nodes: [{ id: 'a' }], edges: [] };

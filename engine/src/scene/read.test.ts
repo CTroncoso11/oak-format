@@ -85,7 +85,7 @@ describe('the pieces in their drawing', () => {
     expect(a.rest).toMatchObject({ scale: 1, rotate: 0, opacity: 1, fill: 'var(--surface)', stroke: 'var(--blue)', shadowY: 2, shadowBlur: 6, shadowOpacity: 0.22, line: 'solid', fillTo: '' });
     expect(b.rest).toMatchObject({ fill: '#102040', stroke: '#ff0000', textColor: '#ffffff', weight: 3, line: 'dashed', opacity: 0.5, shadowOpacity: 0 });
     expect(c.rest.radius).toBe(12);
-    expect(pieceIn(input, 'z').rest).toEqual({ opacity: 1 });
+    expect(pieceIn(input, 'z').rest).toEqual({ opacity: 1, scale: 1, rotate: 0, x: 0, y: 0, fill: 'transparent', stroke: 'var(--line)', weight: 1 });
     expect(pieceIn(input, 's')).toMatchObject({ box: { width: 100, height: 50 }, rest: { color: 'var(--c-green)', weight: 1.5 } });
     expect(pieceIn(input, 'f').rest).toMatchObject({ color: 'var(--blue)', weight: 1.6 });
     expect(pieceIn(input, 'f').line?.map(({ x }) => x)).toEqual([200, 320]);

@@ -129,7 +129,8 @@ function drawBorder(sheet: Sheet, piece: ScenePiece, moves: Moves, borders: read
     for (const el of borders) if (hasClass(el, 'oak-bw')) setClasses(el, classesOf(el).filter((name) => name !== 'oak-bw'));
     sheet.play(casts, weight, declares('stroke-width'));
   }
-  sheet.play(piece.role === 'shape' ? borders.filter(isBody) : borders, dashMove(piece, moves), String);
+  // The dashes of a zone are the ones of its kind, whatever its width is.
+  if (piece.role !== 'zone') sheet.play(piece.role === 'shape' ? borders.filter(isBody) : borders, dashMove(piece, moves), String);
 }
 
 const BAND_TEXTS: readonly string[] = ['er-title', 'er-phys', 'cls-name', 'cls-stereo'];
@@ -246,11 +247,26 @@ function roundCorners(sheet: Sheet, piece: ScenePiece, moves: Moves, { corners, 
 
 const uses = (moves: Moves, properties: readonly SceneProperty[]): boolean => properties.some((property) => moves.has(property));
 
+/** A zone has no shadow of a scene nor texts that follow its colour: it moves, turns, and changes its inside, its border and its light. */
+function moveZone(sheet: Sheet, piece: ScenePiece, moves: Moves, group: MarkupElement, own: MarkupElement): false {
+  const body = bodyParts(group);
+  const turn = moves.get('rotate');
+  if (turn) {
+    const spun = wrapChildren(own, 'oak-spin');
+    addStyle(spun, originOf(piece));
+    sheet.play([spun], turn, declares('rotate', 'deg'));
+  }
+  paintBody(sheet, piece, moves, body, group);
+  drawBorder(sheet, piece, moves, body.stroke, []);
+  addFilters(sheet, piece, moves, own);
+  return false;
+}
+
 /** `type`: the one of the diagram. Gives whether `GROUND_RULE` has something to do. */
 export function moveBox(sheet: Sheet, seen: ScenePiece, moves: Moves, group: MarkupElement, type: string | undefined): boolean {
   const own = dressLayer(moveOwn(sheet, seen, moves, group));
   const piece = inLayer(seen);
-  if (piece.role === 'zone') return false;
+  if (piece.role === 'zone') return moveZone(sheet, piece, moves, group, own);
   const body = bodyParts(group);
   const ground = new Ground(piece, group, body, type, sheet.tones);
   const shadow = own.children.filter(isElement).find((child) => classesOf(child).some((name) => name.startsWith('oak-shadow-'))) ?? own;

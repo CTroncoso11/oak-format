@@ -1,3 +1,4 @@
+import { MOTION } from '../motion-encode/loop.js';
 import type { ArrowMotion, ArrowSpeed, Travel } from '../model/kinds.js';
 
 /* How long the movement of a line takes. Without what draws it, so a check of a file can count with it. */
@@ -28,3 +29,10 @@ export const fitPeriod = (period: number, totalMs: number): number => totalMs / 
 
 /** Slowest dashes a preset plays on the connections that only choose a speed. */
 export const slowestPaceMs = (paces: readonly ArrowSpeed[]): number => Math.max(0, ...paces.map((speed) => MARCH_MS * PACE[speed]));
+
+export const isSpeed = (v: string | null | undefined): v is ArrowSpeed => typeof v === 'string' && Object.hasOwn(PACE, v);
+export const ms = (value: number): string => `${Number(value.toFixed(4))}ms`;
+
+const FREE_LOOP_MS = MOTION.seconds * 1000;
+/** Length of the loop when no preset plays: whole turns of the dash loop, long enough for the slowest of these periods. */
+export const freeLoopOf = (periods: readonly number[]): number => FREE_LOOP_MS * Math.max(1, ...periods.map((period) => Math.ceil(period / FREE_LOOP_MS)));

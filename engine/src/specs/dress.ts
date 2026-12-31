@@ -1,4 +1,4 @@
-import type { Figure, Pattern, Shadow, TitleCase, TitlePlace } from '../model/kinds.js';
+import type { ArrowSpeed, BackMotion, Figure, Pattern, Shadow, TitleCase, TitlePlace } from '../model/kinds.js';
 import type { EdgeLine, EdgeWeight, Font, TextAlign, TextVAlign } from './style.js';
 
 /** The look of a piece as the drawing gets it (`resolveLook`): its values are checked, and its colours are hex ones or, in its texts, names of the palette. */
@@ -54,8 +54,11 @@ export interface PageLook {
   pattern?: Pattern;
   patternColor?: string;
   patternSize?: number;
+  patternMotion?: BackMotion;
   aura?: string;
   auraTo?: string;
+  auraMotion?: BackMotion;
+  speed?: ArrowSpeed;
   pad?: number;
   textColor?: string;
   subColor?: string;

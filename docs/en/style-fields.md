@@ -265,7 +265,7 @@ api -> ship
 - Before `format 5`, `fill`, `stroke`, `class` and the other fields of this page are an error in a zone, in a lane and in a namespace. There, to give an area a colour of yours, put a [free shape](shapes-and-comments.md#free-shapes) behind it, or [a box with `z: -1`](looks.md#glass).
 - The colours of a zone change with the theme, so its title can always be read.
 - A zone of architecture takes `kind` and `note`, a small text below its title. All the kinds are in [Architecture](types/architecture.md#zones).
-- In a scene, a zone can take `opacity` with [`set`](scenes.md#the-actions-of-a-step), to make a part of the diagram pale.
+- In a scene, a zone can take `opacity`, `fill`, `stroke`, `weight` and what moves it with [`set`](scenes.md#the-actions-of-a-step), to make a part of the diagram pale or to point at it.
 
 ## Blur and glow
 

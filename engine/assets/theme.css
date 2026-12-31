@@ -359,6 +359,10 @@ svg.oak-page :is(.ch-seg, .ch-slice, .ch-mark, .gg-dot, .sq-num, .ch-val-halo, .
 svg.oak-page :is(.g-hdr, .pill-dark, .mm-root, .sq-num, .sq-tab, .er-head-base, .cls-head-class, .cls-head-abstract, .cls-head-interface, .cls-head-enum) { fill: var(--page-head, #5A2E18); }
 svg.oak-page[data-oak="wireframe"] .wf-screen-title { fill: var(--page-ink, var(--ink)) !important; }
 svg.oak-page[data-oak="wireframe"] .wf-screen-sub { fill: var(--page-muted, var(--muted)) !important; }
+svg :is(.e-sync, .e-flow, .e-both) { marker-end: var(--head, url(#arr)); }
+svg .e-both { marker-start: var(--head, url(#arr)); }
+svg .e-async { marker-end: var(--head-open, url(#arr-open)); }
+svg :is(.e-ret, .g-dep) { marker-end: var(--head-muted, url(#arr-open-muted)); }
 /* page:end */
 /* screen:start: a screen with its own background: what is on it takes its tones from its ink (src/render/dress.ts) */
 .oak-screen-own :is(.wf-chrome, .wf-side, .wf-fill, .wf-table-hdr, .wf-btn-default, .wf-img, .wf-badge-default) { fill: color-mix(in srgb, var(--ink) 8%, var(--wf)); }

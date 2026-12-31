@@ -265,7 +265,7 @@ api -> ship
 - Antes de `format 5`, `fill`, `stroke`, `class` y los demás campos de esta página son un error en una zona, en un carril y en un namespace. Ahí, para dar a un área un color tuyo, pon detrás una [forma libre](shapes-and-comments.md#formas-libres) o [una caja con `z: -1`](looks.md#vidrio).
 - Los colores de una zona cambian con el tema, así que su título siempre se lee.
 - Una zona de architecture acepta `kind` y `note`, un texto pequeño debajo de su título. Todos los tipos están en [Architecture](types/architecture.md#zonas).
-- En una escena, una zona acepta `opacity` con [`set`](scenes.md#las-acciones-de-un-paso), para dejar pálida una parte del diagrama.
+- En una escena, una zona acepta `opacity`, `fill`, `stroke`, `weight` y lo que la mueve con [`set`](scenes.md#las-acciones-de-un-paso), para dejar pálida una parte del diagrama o para señalarla.
 
 ## Desenfoque y brillo
 

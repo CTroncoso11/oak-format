@@ -81,7 +81,7 @@ export const ICON_LEVELS_MAX = 16;
 export const PIECE_GLOW_MAX = 40;
 export const PIECE_SCALE_MIN = 0.25;
 export const PIECE_SCALE_MAX = 4;
-export const PIECE_SHIFT_MAX = 400;
+export const PIECE_SHIFT_MAX = 4000;
 export const PIECE_TURN_MAX = 360;
 /** How much a connection rounds its corners. */
 export const CORNER_MAX = 64;

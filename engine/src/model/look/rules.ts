@@ -52,7 +52,7 @@ export function colorProblems(name: string, value: unknown): LookProblem[] {
 function propertyProblem(selector: StyleSelector, key: string, value: unknown): string | undefined {
   if (isLookKey(key) && !selectorKeys(selector, 'flow').includes(key)) return lookTexts().notForSelector(key, selector);
   const wrong = valueProblem(key, value);
-  if (wrong === undefined && key === 'motion' && selector === 'node' && !isPackageRef(value)) return boxMotionProblem(value);
+  if (wrong === undefined && key === 'motion' && (selector === 'node' || selector === 'zone') && !isPackageRef(value)) return boxMotionProblem(value);
   if (wrong !== undefined || key !== 'fill') return wrong;
   if ((selector === 'node' || isNewSelector(selector)) && !takesLook('node', key, value)) return lookTexts().paint;
   return selector === 'shape' && !takesLook('shape', key, value) ? lookTexts().shapeFill : undefined;

@@ -7,7 +7,8 @@ import { iconHolders } from '../icons/holders.js';
 import { readOwnIcon } from '../icons/own-svg.js';
 import { ARROW_MOTIONS, MOTION_PRESETS } from '../kinds.js';
 import { definitionsIn } from '../look/definitions.js';
-import { lookElements, type LookElement } from '../look/elements.js';
+import type { AnimatedRole } from '../look/animated.js';
+import { lookElements } from '../look/elements.js';
 import { issueAt, paintIssue, paintIssues, type LookIssue } from '../look/issues.js';
 import { lookOrigins } from '../look/resolve.js';
 import { dressPieces } from '../look/pieces.js';
@@ -50,8 +51,8 @@ export function definitionIssues(owner: JsonObject, definitions: Definitions): L
 }
 
 function elementIssues(diagram: JsonObject, definitions: Definitions): LookIssue[] {
-  // A piece of a type without boxes moves as a box does.
-  const pieces = (definitions.format ?? 1) < FORMAT_FIVE ? [] : dressPieces(diagram).filter(({ role }) => role === 'piece').map(({ element, path }): LookElement => ({ role: 'node', element, path }));
+  // A piece of a type without boxes moves as a box does, and a zone in its own way.
+  const pieces = (definitions.format ?? 1) < FORMAT_FIVE ? [] : dressPieces(diagram).flatMap(({ role, element, path }): { role: AnimatedRole; element: JsonObject; path: (string | number)[] }[] => (role === 'piece' ? [{ role: 'node', element, path }] : role === 'zone' ? [{ role, element, path }] : []));
   return [...lookElements(diagram), ...pieces].flatMap(({ role, element, path }) => {
     const { motion, carry } = element;
     const takes = (key: string, value: Json | undefined): value is Json => value !== undefined && takesLook(role, key, value);

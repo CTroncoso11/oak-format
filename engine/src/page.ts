@@ -2,6 +2,7 @@ import type { DiagramSpec, RenderedDiagram } from './types.js';
 import { esc, withPageIds } from './svg.js';
 import { htmlDoc } from './theme.js';
 import { sheetWidth } from './render/page.js';
+import { sheetLook } from './render/page-look.js';
 
 export function diagramHeader(spec: Pick<DiagramSpec, 'title' | 'kicker' | 'lead'>): string {
   if (!spec.title && !spec.kicker && !spec.lead) return '';
@@ -14,7 +15,19 @@ export function diagramHeader(spec: Pick<DiagramSpec, 'title' | 'kicker' | 'lead
   );
 }
 
+/** In a sheet the page of the drawing goes on behind its heading and its legend. The canvas of an editor has no sheet. */
+const PAGE_SHEET_CSS =
+  'body:not(.oak-free,.oak-edit) .oak-page-sheet{overflow:hidden}.oak-page-sheet>:is(.page-header,.legend){position:relative;z-index:1}.oak-page-sheet>.page-header :is(h1,.kicker,.lead){font-family:inherit}' +
+  '.oak-bg-transparent .oak-page-sheet{background:transparent!important}' +
+  'body:not(.oak-free,.oak-edit) .oak-page-sheet>svg.oak-page{overflow:visible}body:not(.oak-free,.oak-edit) .oak-page-sheet>svg>.oak-page-back{clip-path:none}' +
+  'body:not(.oak-free,.oak-edit) .oak-page-sheet [data-layer="base"]{display:none}body:not(.oak-free,.oak-edit) .oak-page-sheet :is([data-layer="aura"],[data-layer="pattern"]){x:-4000px;y:-4000px;width:calc(100% + 8000px);height:calc(100% + 8000px)}';
+
 function diagramSheet(spec: DiagramSpec, rendered: RenderedDiagram): string {
+  if (spec.pageLook) {
+    const { back, texts } = sheetLook(spec.pageLook);
+    const dressed = (html: string): string => (texts === '' ? html : html.replace(/ class="(?:page-header|legend)"/, (found) => `${found} style="${texts}"`));
+    return `<div class="oak-sheet oak-page-sheet" style="width:${sheetWidth(rendered.width)}px${back === '' ? '' : `;${back}`}"><style>${PAGE_SHEET_CSS}</style>${dressed(diagramHeader(spec))}${rendered.svg}${dressed(rendered.legend)}</div>`;
+  }
   return `<div class="oak-sheet" style="width:${sheetWidth(rendered.width)}px">${diagramHeader(spec)}${rendered.svg}${rendered.legend}</div>`;
 }
 

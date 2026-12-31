@@ -1,4 +1,4 @@
-import { FIGURES, FONTS, PATTERNS, TITLE_CASES, TITLE_PLACES } from '../../model/kinds.js';
+import { BACK_MOTIONS, FIGURES, FONTS, PATTERNS, TITLE_CASES, TITLE_PLACES } from '../../model/kinds.js';
 import { isNewLookKey, lookKeys, type DressRole } from '../../model/look/table.js';
 import { FORMAT_FIVE } from '../../model/look/rules.js';
 import type { FieldKind, FieldTable } from '../values.js';
@@ -30,8 +30,10 @@ export const NEW_LOOK_FIELDS: FieldTable = {
   pattern: { enum: PATTERNS, yields: true },
   patternColor: 'str',
   patternSize: 'num',
+  patternMotion: { enum: BACK_MOTIONS, yields: true },
   aura: 'str',
   auraTo: 'str',
+  auraMotion: { enum: BACK_MOTIONS, yields: true },
   pad: 'num',
   accent: 'str',
   surface: 'str',

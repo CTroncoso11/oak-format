@@ -45,7 +45,7 @@ describe('names of the movement', () => {
     ['the colours and the icon of the definitions', flow({ motions: { m: { durationMs: 600, frames: [{ at: 1 }, { at: 2, shadowColor: 'x' }] } }, packets: { p: { color: 'x', textColor: 'y', icon: 'own:z' } } }), ['motions.m.frames.1.shadowColor', 'packets.p.color', 'packets.p.textColor', 'packets.p.icon']],
     ['each part of a way', acting({ do: 'send', packet: 'pedido', path: ['a', 'x', 'b', 'l'] }), ['animate.steps.1.actions.0.path.1', 'animate.steps.1.actions.0.path.3']],
     ['a piece of a list', acting({ do: 'hide', on: ['a', 'x', { from: 'b', to: 'b' }] }), ['animate.steps.1.actions.0.on.1', 'animate.steps.1.actions.0.on.2']],
-    ['what is under another action', acting({ do: 'hide', on: ['a'], then: [{ do: 'set', on: 'l', look: { fill: 'red', opacity: 1 } }] }), ['animate.steps.1.actions.0.then.0.look.fill']],
+    ['what is under another action', acting({ do: 'hide', on: ['a'], then: [{ do: 'set', on: 'l', look: { textColor: 'red', opacity: 1 } }] }), ['animate.steps.1.actions.0.then.0.look.textColor']],
     ['send in a diagram without connections', { type: 'sequence', format: 2, participants: [], steps: [], packets: { pedido: {} }, animate: { steps: [{ actions: [{ do: 'send', packet: 'pedido', path: ['a', 'b'] }] }] } }, ['animate.steps.0.actions.0.do']],
     ['a set that changes nothing', acting({ do: 'set', on: 'a', look: {} }), ['animate.steps.1.actions.0.look']],
     ['the line of a relation', { ...acting({ do: 'set', on: { from: 'a', to: 'b' }, look: { line: 'dashed', color: 'red' } }), type: 'er', entities: [{ id: 'a' }, { id: 'b' }], relations: [{ from: 'a', to: 'b' }] }, ['animate.steps.1.actions.0.look.line']],

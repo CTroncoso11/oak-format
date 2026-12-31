@@ -19,6 +19,9 @@ const ENDS: readonly LineEnd[] = ['start', 'end'];
 /** The heads that the theme gives to each kind of connection. */
 const KIND_HEADS: Readonly<Record<string, string>> = { 'e-sync': 'arr', 'e-async': 'arr-open', 'e-ret': 'arr-open-muted', 'e-prop': 'arr-prop', 'e-risk': 'arr-risk', 'e-both': 'arr', 'e-flow': 'arr' };
 
+/** The variables that give those heads the colours of `style page`. */
+const PAGE_HEAD_VARS: Readonly<Record<string, string>> = { arr: '--head', 'arr-open': '--head-open', 'arr-open-muted': '--head-muted' };
+
 const REFERENCE = /^url\(#([^)]+)\)$/;
 const declared = (style: string, name: string): string | undefined => new RegExp(`(?:^|;)\\s*${name}:([^;]+)`).exec(style)?.[1];
 
@@ -41,6 +44,12 @@ export class Heads {
 
   constructor(svg: MarkupElement) {
     this.keep(svg);
+    const style = attributeOf(svg, 'style') ?? '';
+    for (const [id, name] of Object.entries(PAGE_HEAD_VARS)) {
+      const own = REFERENCE.exec(declared(style, name)?.trim() ?? '')?.[1];
+      const head = own === undefined ? undefined : this.known.get(own);
+      if (head) this.known.set(id, head);
+    }
   }
 
   private keep(root: MarkupElement): void {

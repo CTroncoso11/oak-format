@@ -122,6 +122,9 @@ export type TitlePlace = (typeof TITLE_PLACES)[number];
 /** What is drawn over the background of the page. */
 export const PATTERNS = ['none', 'grid', 'dots', 'lines', 'cross', 'diagonal'] as const;
 export type Pattern = (typeof PATTERNS)[number];
+/** How the drawing or the lights of the background of the page move: they go along, or they come and go. */
+export const BACK_MOTIONS = ['none', 'drift', 'pulse'] as const;
+export type BackMotion = (typeof BACK_MOTIONS)[number];
 
 /** Shadow under a box; `none` also takes away the one the theme gives it. */
 export const SHADOWS = ['none', 'soft', 'deep', 'hard'] as const;

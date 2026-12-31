@@ -1,4 +1,5 @@
 import { esc } from '../svg.js';
+import { backLoopMs, backMotionCss, backMovesOf } from './back.js';
 import { withCaptions } from './captions.js';
 import { builtLine, hoverFocusCss, timelineCss } from './css.js';
 import { motionGraph } from './graph.js';
@@ -132,7 +133,9 @@ export function timelineDurationMs(svg: string, opts: MotionOptions): number {
   const timeline = sceneOf(svg, opts) ?? motionTimeline(svg, opts);
   if (timeline) return timeline.totalMs;
   const { moving } = motionGraph(svg);
-  return moving ? freeLoopMs(moving) : 0;
+  const back = backMovesOf(svg);
+  const linesMs = moving ? freeLoopMs(moving) : 0;
+  return back.length > 0 ? backLoopMs(back, linesMs) : linesMs;
 }
 
 const scopedLine = (written: ReturnType<typeof builtLine>, scope: string | undefined): ReturnType<typeof builtLine> =>
@@ -143,12 +146,13 @@ export function applyMotion(svg: string, opts: MotionOptions): string {
   const preset = presetOf(opts);
   const hover = opts.hover ?? preset !== undefined;
   const march = preset !== undefined || hover;
-  if (!march && !opts.scene && !/\sdata-(?:motion|speed)="/.test(svg)) return svg;
+  if (!march && !opts.scene && !/\sdata-(?:motion|speed|back-(?:pattern|aura))="/.test(svg)) return svg;
   const { scope } = opts;
   const graph = motionGraph(svg);
   const scene = sceneOf(svg, opts);
   const timeline = preset ? (scene ?? buildTimeline(graph, opts.spec, preset)) : undefined;
-  const totalMs = timeline?.totalMs ?? scene?.totalMs;
+  const back = backMovesOf(svg);
+  const totalMs = timeline?.totalMs ?? scene?.totalMs ?? (back.length > 0 ? backLoopMs(back, graph.moving ? freeLoopMs(graph.moving) : 0) : undefined);
   const { busy, dashed, carried } = linesOf(scene);
   let out = svg.replace(EDGE_GROUP, (g) => {
     const index = scene ? indexOf(g) : -1;
@@ -162,7 +166,7 @@ export function applyMotion(svg: string, opts: MotionOptions): string {
   if (preset === 'pulse') out = addRootClass(out, 'oak-pulse');
   const paces = graph.paces ?? [];
   const pace = preset === 'pulse' && timeline ? pulsePaceCss(paces, timeline.totalMs) : preset ? '' : flowPaceCss(paces, HAS_FORMAT.test(svg), opts.scene?.animate.durationMs === undefined ? undefined : scene?.totalMs);
-  const css = ownMotionCss(graph.moving ?? [], totalMs) + pace + (timeline ? timelineCss(timeline, graph, carried) : '') + (hover ? hoverFocusCss(graph) : '');
+  const css = backMotionCss(back, totalMs) + ownMotionCss(graph.moving ?? [], totalMs) + pace + (timeline ? timelineCss(timeline, graph, carried) : '') + (hover ? hoverFocusCss(graph) : '');
   const at = rootBounds(out);
   const whole = css && at ? `${out.slice(0, at.close)}<style>${scope === undefined ? css : scopedCss(css, scope)}</style>${out.slice(at.close)}` : out;
   return scope === undefined ? whole : addRootClass(whole, scope);

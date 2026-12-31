@@ -105,10 +105,10 @@ export const dressLayer = (el: MarkupElement): MarkupElement => childWith(el, 'o
 /** The data of a case on a box. */
 export const TAGS = 'oak-tags';
 
-/** What a piece draws, without the groups that other pieces have inside it, nor its tags, which have their own colours. */
+/** What a piece draws, without what it only defines, the groups that other pieces have inside it or its tags, which have their own colours. */
 export function* drawnIn(el: MarkupElement): Generator<MarkupElement> {
   for (const child of el.children) {
-    if (!isElement(child) || classesOf(child).some((name) => Object.hasOwn(PLACES, name) || name === TAGS)) continue;
+    if (!isElement(child) || child.name === 'defs' || classesOf(child).some((name) => Object.hasOwn(PLACES, name) || name === TAGS)) continue;
     yield child;
     yield* drawnIn(child);
   }
@@ -157,7 +157,8 @@ export function bodyParts(drawing: MarkupElement): BodyParts {
   const marked = (names: readonly string[], among = all): MarkupElement[] => among.flatMap(({ el, classes }) => (names.some((name) => classes.includes(name)) ? [el] : []));
   const body = all.flatMap(({ el, classes }) => (isBody(el) && !isArea(classes) ? [el] : []));
   // In a type without boxes nothing says which is the body.
-  const mark = attributeOf(drawing, 'data-path') === undefined ? undefined : drawn.find(({ el }) => isBodyShape(el) && !hasClass(el, 'oak-fx-room'))?.el;
+  const isGroup = hasClass(drawing, 'oak-zone') || hasClass(drawing, 'oak-lane');
+  const mark = attributeOf(drawing, 'data-path') === undefined && !isGroup ? undefined : drawn.find(({ el }) => isBodyShape(el) && !hasClass(el, 'oak-fx-room'))?.el;
   if (body.length === 0 && mark) body.push(mark);
   const corners = isCaption(drawing) ? [] : [...body, ...marked(FRAMES)].filter(({ name }) => name === 'rect');
   const first = (...lists: MarkupElement[][]): MarkupElement[] => lists.find((list) => list.length > 0) ?? [];

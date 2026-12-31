@@ -3,7 +3,7 @@ import { dslTexts } from '../../i18n/dsl.js';
 import { LOOK_NAME, isSeeThrough, isWrittenColor } from '../../specs/color.js';
 import { FONT_SIZE_MAX, FONT_SIZE_MIN } from '../../specs/font-size.js';
 import { suggest } from '../../suggest.js';
-import { ARROW_MOTIONS, ARROW_SPEEDS, EDGE_LINES, EDGE_MARKERS, EDGE_ROUTES, EDGE_WEIGHTS, FIGURES, FONTS, PATTERNS, SHADOWS, TEXT_ALIGNS, TEXT_VALIGNS, TITLE_CASES, TITLE_PLACES, TRAVELS, WEIGHT_MAX, WEIGHT_MIN, isArrowMotion } from '../kinds.js';
+import { ARROW_MOTIONS, ARROW_SPEEDS, BACK_MOTIONS, EDGE_LINES, EDGE_MARKERS, EDGE_ROUTES, EDGE_WEIGHTS, FIGURES, FONTS, PATTERNS, SHADOWS, TEXT_ALIGNS, TEXT_VALIGNS, TITLE_CASES, TITLE_PLACES, TRAVELS, WEIGHT_MAX, WEIGHT_MIN, isArrowMotion } from '../kinds.js';
 import {
   CARRY_EVERY_MAX_MS,
   CARRY_EVERY_MIN_MS,
@@ -68,13 +68,13 @@ const ROLE_KEYS: Record<DressRole, readonly string[]> = {
   relation: ['color', 'weight', 'opacity', 'headSize', ...PATH, ...CARGO, ...NEW_IN_LINE],
   shape: ['fill', 'color', 'radius', ...TEXT, ...CAST, ...STROKE, 'motion', ...GLOW],
   arrow: ['color', ...TEXT, ...STROKE, ...ENDS, 'headSize', ...PATH, ...GLOW],
-  zone: [...BODY, 'textColor', 'font', 'fontSize', ...CAST, ...STROKE, ...TITLE_KEYS, 'subColor', 'figure', ...GLOW],
+  zone: [...BODY, 'textColor', 'font', 'fontSize', ...CAST, ...STROKE, 'motion', ...TITLE_KEYS, 'subColor', 'figure', ...GLOW],
   piece: [...BODY, ...TEXT, ...CAST, ...STROKE, 'motion', ...NEW_IN_BOX],
   link: ['color', ...STROKE, ...NEW_IN_LINE],
-  page: ['fill', 'fillTo', 'fillAngle', 'pattern', 'patternColor', 'patternSize', 'aura', 'auraTo', 'pad', 'textColor', 'subColor', 'font', 'accent', 'surface', 'stroke', 'series'],
+  page: ['fill', 'fillTo', 'fillAngle', 'pattern', 'patternColor', 'patternSize', 'patternMotion', 'aura', 'auraTo', 'auraMotion', 'speed', 'pad', 'textColor', 'subColor', 'font', 'accent', 'surface', 'stroke', 'series'],
 };
 /** What only `format 5` understands, in any style. */
-const NEW_KEYS: ReadonlySet<string> = new Set([...NEW_IN_BOX, ...NEW_IN_LINE, ...TITLE_KEYS, 'pattern', 'patternColor', 'patternSize', 'aura', 'auraTo', 'pad', 'accent', 'surface', 'series']);
+const NEW_KEYS: ReadonlySet<string> = new Set([...NEW_IN_BOX, ...NEW_IN_LINE, ...TITLE_KEYS, 'pattern', 'patternColor', 'patternSize', 'patternMotion', 'aura', 'auraTo', 'auraMotion', 'pad', 'accent', 'surface', 'series']);
 export const isNewLookKey = (key: string): boolean => NEW_KEYS.has(key);
 
 const isOneOf = (values: readonly string[], v: unknown): boolean => values.some((known) => known === v);
@@ -172,8 +172,10 @@ const VALUES: Record<string, Check> = {
   pattern: words('pattern', PATTERNS),
   patternColor: paint,
   patternSize: between('patternSize', PATTERN_SIZE_MIN, PATTERN_SIZE_MAX),
+  patternMotion: words('patternMotion', BACK_MOTIONS),
   aura: paint,
   auraTo: paint,
+  auraMotion: words('auraMotion', BACK_MOTIONS),
   pad: between('pad', 0, PAGE_PAD_MAX),
   accent: solidPaint,
   surface: paint,
@@ -202,7 +204,7 @@ export const unknownProperty = (key: string): string => lookTexts().unknownPrope
 export const valueProblem = (key: string, value: unknown): string | undefined => (isLookKey(key) ? VALUES[key]?.(value) : unknownProperty(key));
 
 /** The roles that an animation moves as a box, and not along a line. */
-const BOXES: ReadonlySet<DressRole> = new Set(['node', 'shape', 'piece']);
+const BOXES: ReadonlySet<DressRole> = new Set(['node', 'shape', 'piece', 'zone']);
 
 /** Whether an element takes this value: `fill` is a colour in a box, and whether it is filled in a free shape; the movements of a line are not for them. */
 export function takesLook(role: DressRole, key: string, value: unknown): boolean {

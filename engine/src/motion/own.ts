@@ -1,15 +1,12 @@
 import type { ArrowSpeed } from '../model/kinds.js';
-import { MOTION } from '../motion-encode/loop.js';
 import { r } from '../render/geometry.js';
 import { esc } from '../render/pen.js';
 import { attrsOf } from './markup.js';
-import { BASE_MS, FLOW_MS, MARCH_MS, PACE, fitPeriod, periodMs, type Moving, type OwnMotion } from './pace.js';
+import { BASE_MS, FLOW_MS, MARCH_MS, PACE, fitPeriod, freeLoopOf, isSpeed, ms, periodMs, type Moving, type OwnMotion } from './pace.js';
 
-export { MARCH_MS, fitPeriod, periodMs, type Moving, type OwnMotion };
+export { MARCH_MS, fitPeriod, isSpeed, ms, periodMs, type Moving, type OwnMotion };
 
 /* The movement a connection or a free arrow asks for itself (`motion`, `speed`, `travel`), whatever the preset plays. */
-
-const FREE_LOOP_MS = MOTION.seconds * 1000;
 
 const DOT_SPAN = 100;
 /** The dash pattern of the dot is longer than the line, so it is away for a moment between two trips. */
@@ -22,10 +19,9 @@ const LAYER_OVER = 6;
 type Attribute = string | null | undefined;
 const isMoving = (v: Attribute): v is Moving => typeof v === 'string' && Object.hasOwn(BASE_MS, v);
 const isTurned = (v: Attribute): v is NonNullable<OwnMotion['travel']> => v === 'back' || v === 'both';
-export const isSpeed = (v: Attribute): v is ArrowSpeed => typeof v === 'string' && Object.hasOwn(PACE, v);
 
 /** Length of the loop when no preset plays: whole turns of the dash loop, long enough for the slowest movement. */
-export const freeLoopMs = (moving: readonly OwnMotion[]): number => FREE_LOOP_MS * Math.max(1, ...moving.map((own) => Math.ceil(periodMs(own) / FREE_LOOP_MS)));
+export const freeLoopMs = (moving: readonly OwnMotion[]): number => freeLoopOf(moving.map(periodMs));
 
 /** The movement written on a group (`data-motion`, `data-speed`, `data-travel`), read from its markup or its DOM element; none for `none` and for a group that follows the preset. */
 export function ownMotionOf(attribute: (name: string) => Attribute): OwnMotion | undefined {
@@ -73,8 +69,6 @@ const TURNS: Partial<Record<Moving, string>> = {
 const TURNS_BACKWARDS = '[data-motion-way="back"][data-travel="both"]:not([data-motion="glow"])>.oak-mv>path{animation-direction:alternate-reverse}';
 /** `motion-full` and `motion-reduced` are the panel's choice on the root; it wins over the system's. */
 const STILL = '@media (prefers-reduced-motion: reduce){:root:not(.motion-full) .oak-mv{display:none}}:root.motion-reduced .oak-mv{display:none}@media print{.oak-mv{display:none}}';
-
-export const ms = (value: number): string => `${Number(value.toFixed(4))}ms`;
 
 function travelCss(moving: readonly OwnMotion[]): string {
   const turning = [...new Set(moving.flatMap((own) => (own.travel === 'both' ? [own.motion] : [])))];

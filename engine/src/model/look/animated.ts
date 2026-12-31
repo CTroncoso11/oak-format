@@ -30,7 +30,7 @@ const GRADUAL: Record<AnimatedRole, readonly FrameKey[]> = {
   edge: LINE,
   relation: LINE,
   arrow: LINE,
-  zone: ['opacity'],
+  zone: [...MOVES, 'opacity', 'weight', 'blur', 'glow', 'fill', 'stroke'],
 };
 const SUDDEN: Record<AnimatedRole, readonly SuddenKey[]> = {
   node: SUDDEN_KEYS,

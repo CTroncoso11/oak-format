@@ -53,15 +53,19 @@ Quita las líneas `style` y el mismo diagrama tiene el aspecto de siempre. Así 
 | `aura`, `auraTo` | dos luces suaves: una arriba a la izquierda y otra abajo a la derecha |
 | `pattern` | un dibujo sobre el fondo: `none`, `grid`, `dots`, `lines`, `cross` o `diagonal` |
 | `patternColor`, `patternSize` | su color, y el espacio entre sus líneas: de 6 a 200 píxeles |
+| `patternMotion`, `auraMotion` | cómo se mueven solos el dibujo y las luces: `none`, `drift` (avanzan) o `pulse` (aparecen y se apagan) |
+| `speed` | qué tan rápido se mueven: `slow`, `normal` o `fast` |
 | `pad` | espacio alrededor del dibujo: de 0 a 200 píxeles |
 | `textColor`, `subColor`, `font` | los textos que no dicen otra cosa |
 | `accent` | el color principal: líneas, puntas y encabezados |
 | `surface`, `stroke` | el relleno y las líneas suaves de las piezas |
 | `series` | hasta 8 colores que las ramas, las barras y los flujos toman por turno: `series: ["#22d3ee", "#f472b6"]` |
 
+El título, el texto de abajo y la leyenda también toman el fondo, los colores y la fuente de la página.
+
 ## Zonas
 
-`style zone [ … ]` vale para todo lo que rodea a otras cosas: una zona, un carril, un namespace, un estado con otros adentro, un bloque de una secuencia, una sección de un gantt y una pantalla de un wireframe. Una zona acepta los campos de una caja para el relleno, el borde, la sombra y el texto, y además `figure`, `glow`, `glowColor`, `subColor` y los tres de su título: `titleFill`, que va detrás; `titleCase`, `upper` (en mayúsculas) o `plain` (como lo escribes); y `titlePlace`, `inside` (adentro), `border` (sobre el borde de arriba) o `above` (encima de la zona). Un namespace ya tiene su título en una pestaña encima, y una sección de un gantt y una pantalla lo dejan en su lugar: ahí `titlePlace` no cambia nada. La pestaña de un bloque de una secuencia sigue las esquinas de su marco. Cada zona puede tener también sus propios campos y su `class`.
+`style zone [ … ]` vale para todo lo que rodea a otras cosas: una zona, un carril, un namespace, un estado con otros adentro, un bloque de una secuencia, una sección de un gantt y una pantalla de un wireframe. Una zona acepta los campos de una caja para el relleno, el borde, la sombra y el texto, y además `figure`, `glow`, `glowColor`, `subColor` y los tres de su título: `titleFill`, que va detrás; `titleCase`, `upper` (en mayúsculas) o `plain` (como lo escribes); y `titlePlace`, `inside` (adentro), `border` (sobre el borde de arriba) o `above` (encima de la zona). Un namespace ya tiene su título en una pestaña encima, y una sección de un gantt y una pantalla lo dejan en su lugar: ahí `titlePlace` no cambia nada. La pestaña de un bloque de una secuencia sigue las esquinas de su marco. Cada zona puede tener también sus propios campos, su `class` y un [`motion`](scenes.md#tus-propias-animaciones) del archivo que se repite: `zone z "Zona" [motion: latido]`. Se mueve, gira, crece, brilla, y cambia su relleno y su borde. Lo que tiene adentro se queda en su lugar, pero los controles de una pantalla van con ella.
 
 ## La silueta y la luz de una pieza
 
@@ -70,7 +74,7 @@ Quita las líneas `style` y el mismo diagrama tiene el aspecto de siempre. Así 
 | `figure` | otra silueta: `rect`, `pill`, `ellipse`, `cut`, `hexagon`, `slant`, `tag`, `ticket` o `diamond`. La pieza sigue siendo lo que era |
 | `glow`, `glowColor` | luz a su alrededor, de 0 a 40 píxeles; sin color, la de su borde |
 | `scale`, `rotate` | su tamaño al dibujarse, de 0.25 a 4 veces, y su giro en grados |
-| `shiftX`, `shiftY` | cuánto va a la derecha y hacia abajo, de -400 a 400 píxeles |
+| `shiftX`, `shiftY` | cuánto va a la derecha y hacia abajo, de -4000 a 4000 píxeles |
 | `subColor`, `iconColor`, `iconFill` | los textos pequeños, el ícono y lo que va detrás del ícono |
 
 ## Las líneas y sus etiquetas
@@ -119,7 +123,7 @@ api -> web : guardado
 
 - `shiftX`, `shiftY`, `scale` y `rotate` mueven la pieza después de repartir el dibujo. Sus conexiones la siguen, pero las otras cajas no le hacen espacio. Para darle un lugar propio a una caja, escribe [`@ x,y`](layout.md#posiciones-fijas).
 - Una página con su propio `fill` es igual con el tema claro y con el oscuro.
-- `motion` va también en las piezas de los tipos sin cajas: `commit "v1" [motion: latido]`. No va en las zonas, los mensajes ni los flujos. Las líneas no siguen a una pieza mientras se mueve.
+- `motion` va también en las piezas de los tipos sin cajas: `commit "v1" [motion: latido]`, y en las zonas. No va en los mensajes ni en los flujos. Las líneas no siguen a una pieza mientras se mueve.
 - Sin `format 5`, `style page` y `style zone` son un error que dice qué escribir.
 
 Sigue con los [aspectos para copiar](looks.md), o con todos los [campos de estilo](style-fields.md).

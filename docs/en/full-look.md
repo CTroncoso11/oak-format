@@ -53,15 +53,19 @@ Take out the `style` lines and the same diagram has the usual look. So you can k
 | `aura`, `auraTo` | two soft lights: one at the top left and one at the bottom right |
 | `pattern` | a drawing over the background: `none`, `grid`, `dots`, `lines`, `cross` or `diagonal` |
 | `patternColor`, `patternSize` | its colour, and the space between its lines: 6 to 200 pixels |
+| `patternMotion`, `auraMotion` | how the drawing and the lights move by themselves: `none`, `drift` (they go along) or `pulse` (they come and go) |
+| `speed` | how fast they move: `slow`, `normal` or `fast` |
 | `pad` | space around the drawing: 0 to 200 pixels |
 | `textColor`, `subColor`, `font` | the texts that do not say another thing |
 | `accent` | the main colour: lines, heads and headings |
 | `surface`, `stroke` | the inside and the soft lines of the pieces |
 | `series` | up to 8 colours that branches, bars and flows take in turn: `series: ["#22d3ee", "#f472b6"]` |
 
+The title, the text under it and the legend take the background, the colours and the font of the page too.
+
 ## Zones
 
-`style zone [ … ]` is for all that goes around other things: a zone, a lane, a namespace, a state with others inside, a block of a sequence, a section of a gantt and a screen of a wireframe. A zone takes the fields of a box for the inside, the border, the shadow and the text, and also `figure`, `glow`, `glowColor`, `subColor` and the three of its title: `titleFill`, which is behind it; `titleCase`, `upper` (in capitals) or `plain` (as you write it); and `titlePlace`, `inside`, `border` (on the top border) or `above` (over the zone). A namespace already has its title in a tab over it, and a section of a gantt and a screen keep it in its place: there `titlePlace` changes nothing. The tab of a block of a sequence follows the corners of its frame. Each zone can also have its own fields and its `class`.
+`style zone [ … ]` is for all that goes around other things: a zone, a lane, a namespace, a state with others inside, a block of a sequence, a section of a gantt and a screen of a wireframe. A zone takes the fields of a box for the inside, the border, the shadow and the text, and also `figure`, `glow`, `glowColor`, `subColor` and the three of its title: `titleFill`, which is behind it; `titleCase`, `upper` (in capitals) or `plain` (as you write it); and `titlePlace`, `inside`, `border` (on the top border) or `above` (over the zone). A namespace already has its title in a tab over it, and a section of a gantt and a screen keep it in its place: there `titlePlace` changes nothing. The tab of a block of a sequence follows the corners of its frame. Each zone can also have its own fields and its `class`, and a [`motion`](scenes.md#your-own-animations) of the file that repeats: `zone z "Zone" [motion: beat]`. It moves, turns, grows, shines, and changes its inside and its border. What it holds stays in its place, but the controls of a screen go with it.
 
 ## The outline and the light of a piece
 
@@ -70,7 +74,7 @@ Take out the `style` lines and the same diagram has the usual look. So you can k
 | `figure` | another outline: `rect`, `pill`, `ellipse`, `cut`, `hexagon`, `slant`, `tag`, `ticket` or `diamond`. The piece is still what it was |
 | `glow`, `glowColor` | light around it, from 0 to 40 pixels; without a colour, the one of its border |
 | `scale`, `rotate` | its size when it is drawn, from 0.25 to 4 times, and its turn in degrees |
-| `shiftX`, `shiftY` | how far it goes to the right and down, from -400 to 400 pixels |
+| `shiftX`, `shiftY` | how far it goes to the right and down, from -4000 to 4000 pixels |
 | `subColor`, `iconColor`, `iconFill` | the small texts, the icon, and what is behind the icon |
 
 ## Lines and their labels
@@ -119,7 +123,7 @@ api -> web : saved
 
 - `shiftX`, `shiftY`, `scale` and `rotate` move the piece after the drawing is laid out. Its connections follow it, but the other boxes do not make room for it. To give a box a place of its own, write [`@ x,y`](layout.md#fixed-positions).
 - A page with its own `fill` is the same with the light theme and with the dark one.
-- `motion` goes also in the pieces of the types without boxes: `commit "v1" [motion: beat]`. It does not go in zones, messages or flows. The lines do not follow a piece while it moves.
+- `motion` goes also in the pieces of the types without boxes, `commit "v1" [motion: beat]`, and in zones. It does not go in messages or flows. The lines do not follow a piece while it moves.
 - Without `format 5`, `style page` and `style zone` are an error that says what to write.
 
 Next: [Looks to copy](looks.md), or all the [style fields](style-fields.md).

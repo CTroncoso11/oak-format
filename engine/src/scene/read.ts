@@ -41,6 +41,8 @@ interface Drawn {
   whole?: string;
 }
 
+/** What goes around the boxes of a graph. */
+const GROUPS: readonly string[] = ['oak-zone', 'oak-lane'];
 const PIECE_CLASSES: readonly string[] = ['oak-node', 'oak-zone', 'oak-lane', 'oak-shape'];
 /** Parts of a box that are not its body. */
 const NOT_BODY: readonly string[] = ['oak-detail', 'c4-light'];
@@ -81,7 +83,7 @@ function readBody(drawn: Drawn, tag: Tag, classes: readonly string[]): void {
   const isFace = tag.name === 'path' && classes.length === 1 && classes[0] === 'n-soft';
   const found = has(classes, NOT_BODY) || isFace ? undefined : usualLook(BODY_LOOKS, classes);
   if (!found) {
-    if (drawn.attrs.has('data-path')) readMark(drawn, tag, classes);
+    if (drawn.attrs.has('data-path') || has(classList(drawn.attrs), GROUPS)) readMark(drawn, tag, classes);
     return;
   }
   const { fill, stroke, weight, line } = found;
@@ -155,7 +157,7 @@ function readDrawing(svg: string): Drawing {
       const place = isEdge ? undefined : places.next(tag.attrs.get('data-path'));
       if (place !== undefined) byId.set(place, drawn);
       frame = { name: tag.name, legend, drawn, read: isEdge ? readLine : classes.includes('oak-shape') ? readShape : readBody };
-    } else if (owner?.drawn) {
+    } else if (owner?.drawn && !stack.some(({ name }) => name === 'defs')) {
       owner.read(owner.drawn, tag, classes);
       readTitle(owner.drawn, tag, classes);
     }
@@ -193,12 +195,17 @@ const hex = (paint: Json | undefined): string | undefined => paintHex(textOf(pai
 
 function restOf({ role, look }: SourcePiece, drawn: Drawn | undefined): SceneValues {
   const opacity = typeof look.opacity === 'number' ? look.opacity : 1;
-  if (role === 'zone') return { opacity };
   const stroke = { opacity, dash: isDash(look.dash) ? look.dash : [], line: lineName(look.line) ?? drawn?.look.line ?? 'solid' };
   const width = ownWidth(role, look.weight);
   if (role === 'edge' || role === 'relation') return { ...stroke, color: hex(look.color) ?? drawn?.look.stroke ?? 'var(--accent)', weight: width ?? drawn?.look.weight ?? widthOf(role, 'normal') };
   if (role === 'arrow') return { ...stroke, color: shapeTone(textOf(look.color)), weight: width ?? ARROW_WIDTH };
   const box = { ...stroke, ...MOVES, ...shadowValues(effectsOf(look)), ...(drawn?.radius === undefined ? {} : { radius: drawn.radius }) };
+  if (role === 'zone') {
+    const [fill, line] = [hex(look.fill) ?? drawn?.look.fill, hex(look.stroke) ?? drawn?.look.stroke];
+    // From `none` a colour does not change little by little.
+    const seen = (paint: string): string => (paint === 'none' ? 'transparent' : paint);
+    return { opacity, ...MOVES, ...(fill === undefined ? {} : { fill: seen(fill) }), stroke: seen(line ?? 'none'), weight: width ?? drawn?.look.weight ?? 1 };
+  }
   if (role === 'shape') return { ...box, color: shapeTone(textOf(look.color)), weight: width ?? BODY_WIDTH };
   const found = drawn?.look ?? {};
   return {

@@ -19,7 +19,7 @@ export const sceneEs = {
   notAnimated: (key: string, hint: string) => `"${key}" no es una propiedad que se anime.${hint}`,
   onlyInSet: (key: string) => `"${key}" cambia de golpe: va en set, no en una animación`,
   notHere: (key: string, piece: string) => `"${key}" no se anima en ${piece}`,
-  pieces: { node: 'una caja', edge: 'una conexión', relation: 'una relación', shape: 'una forma', arrow: 'una flecha', zone: 'un grupo: solo opacity' },
+  pieces: { node: 'una caja', edge: 'una conexión', relation: 'una relación', shape: 'una forma', arrow: 'una flecha', zone: 'un grupo, que no tiene sombra ni color de texto' },
   iconText: 'un ícono propio es el texto de un archivo .svg',
   iconTooBig: (max: number) => `un ícono propio pesa hasta ${max} KB`,
   actions: 'actions y then: una lista de acciones',

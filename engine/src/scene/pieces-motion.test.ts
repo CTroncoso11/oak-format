@@ -68,3 +68,33 @@ describe('the motion of a piece of a type without boxes', () => {
     expect(svg).toContain(`transform-origin:${x + width / 2 + 40}px`);
   });
 });
+
+const BEAT = 'motion beat 1200ms\n  at 50% [scale: 1.05, fill: "#0e7490", stroke: "#22d3ee", weight: 3, rotate: 2, glow: 8]\n';
+/** A block of a sequence is drawn in two groups: its frame, and its tab over the lines. */
+const ZONES: [string, string, number?][] = [
+  ['a zone', `architecture format 5\n${BEAT}zone z "Zone" [motion: beat]\n  a "A"\n`],
+  ['a zone with a title on its border', `architecture format 5\n${BEAT}zone z "Zone" [motion: beat, titlePlace: border, figure: cut, glow: 4, opacity: 0.8]\n  a "A"\n`],
+  ['a lane', `flow format 5\n${BEAT}lane z "Lane" [motion: beat]\n  a "A"\n`],
+  ['a namespace', `class format 5\n${BEAT}namespace z "Domain" [motion: beat]\n  class A\n`],
+  ['a state with others inside', `state format 5\n${BEAT}state payment "Payment" [motion: beat]\n  state one "One"\n`],
+  ['a block of a sequence', `sequence format 5\n${BEAT}participant a "A"\nparticipant b "B"\nopt no funds [motion: beat]\n  a -> b : go\nend\n`, 2],
+  ['a section of a gantt', `gantt format 5\n${BEAT}section "S" [motion: beat]\n  a "A" [start: 2026-01-05, duration: 5d]\n`],
+  ['a screen', `wireframe format 5\n${BEAT}screen "Login" [motion: beat]\n  button "Sign in"\n`],
+];
+
+describe('the motion of a zone', () => {
+  it.each(ZONES)('moves %s with its colours', async (_name, source, groups = 1) => {
+    const svg = await moving(source);
+    expect(count(svg, 'class="oak-own')).toBe(groups);
+    for (const value of ['fill:#0e7490', 'stroke:#22d3ee', 'stroke-width:3', 'scale:1.05', 'rotate:2deg']) expect(svg).toContain(value);
+  });
+
+  it('comes from the style of the zones', async () => {
+    expect(await moving(`architecture format 5\n${BEAT}style zone [motion: beat]\nzone z "Zone"\n  a "A"\n`)).toContain('fill:#0e7490');
+  });
+
+  it('says a name that the file does not have', () => {
+    const { data } = parseOak('architecture format 5\nzone z "Zone" [motion: missing]\n  a "A"\n');
+    expect(issuesIn(data)).toMatchObject([{ path: ['zones', 0, 'motion'] }]);
+  });
+});

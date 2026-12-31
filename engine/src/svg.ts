@@ -137,8 +137,13 @@ export function viewBoxOf(svg: string): Frame | undefined {
 /** A rectangle that fills the frame of the drawing: a layer of its `style page`. */
 export const pageRect = (f: Frame, fill: string): string => `<rect class="oak-page-fill" x="${r(f.x)}" y="${r(f.y)}" width="${r(f.width)}" height="${r(f.height)}" fill="${fill}"/>`;
 
+export const grown = ({ x, y, width, height }: Frame, across: number, down = across): Frame => ({ x: x - across, y: y - down, width: width + across * 2, height: height + down * 2 });
+/** The room of a layer of the background that goes `way`: that much bigger, so its edge is never seen. */
+export const roomFor = (f: Frame, way: readonly [across: number, down: number] = [0, 0]): Frame => grown(f, Math.abs(way[0]), Math.abs(way[1]));
+
 /** The background of a page grows with the frame, so a text or a move that needs more room stays over it. */
-const growPage = (svg: string, f: Frame): string => svg.replace(/<rect class="oak-page-fill" x="[^"]*" y="[^"]*" width="[^"]*" height="[^"]*" fill="([^"]*)"/g, (_rect, fill: string) => pageRect(f, fill).slice(0, -2));
+const growPage = (svg: string, f: Frame): string =>
+  svg.replace(/<rect class="oak-page-fill" x="[^"]*" y="[^"]*" width="[^"]*" height="[^"]*" fill="([^"]*)"( data-layer="\w+" style="--back-x:([-\d.]+)px;--back-y:([-\d.]+)px)?/g, (_rect, fill: string, goes = '', across = 0, down = 0) => pageRect(roomFor(f, [Number(across), Number(down)]), fill).slice(0, -2) + String(goes));
 
 /** Rewrites the viewBox, width and height of the root `<svg>` (1 user unit = 1 px). */
 export function reframe(svg: string, f: Frame): string {
