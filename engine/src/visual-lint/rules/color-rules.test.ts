@@ -3,7 +3,7 @@ import { Check } from '../check.js';
 import { readColor, type Rgba } from '../color.js';
 import { regionOfBox } from '../geometry.js';
 import type { LabelItem, NodeItem, PaintItem, RouteItem, Snapshot, TextRun } from '../types.js';
-import { COLOR_RULES, checkThemes } from './color-rules.js';
+import { COLOR_RULES, checkThemes, readingsOf, tonesOf } from './color-rules.js';
 
 const color = (hex: string): Rgba => readColor(hex) as Rgba;
 const box = (x: number, y: number, width: number, height: number) => ({ x, y, width, height });
@@ -117,6 +117,26 @@ describe('C04, one theme and the other one', () => {
     expect(checkThemes([light as Snapshot], 'standard').counts.C04?.na).toBe(1);
   });
   it('finds what is not there in a theme', () => expect(checkThemes([snapshot({ labels: [label('A', '#222222')] }), snapshot({ context: { theme: 'dark', scale: 1, timeMs: 0 } })], 'standard').findings).toMatchObject([{ severity: 'high', measurement: { theme: 'dark' } }]));
+});
+
+describe('what is kept of a snapshot', () => {
+  const items = (hex: string): Partial<Snapshot> => ({ labels: [label('A', hex)], routes: [route(0, hex)] });
+
+  it('is read once, and nobody can change it', () => {
+    const own = snapshot(items('#777777'));
+    expect(readingsOf(own)).toBe(readingsOf(own, {}));
+    expect(tonesOf(own)).toBe(tonesOf(own, {}));
+    expect(Object.isFrozen(readingsOf(own)) && Object.isFrozen(tonesOf(own))).toBe(true);
+  });
+  it('is not of another snapshot, nor of the other way to look for what is near', () => {
+    const [dark, light] = [snapshot(items('#111111')), snapshot(items('#eeeeee'))];
+    expect(readingsOf(dark).map((r) => r.status)).toEqual(['pass']);
+    expect(readingsOf(light).map((r) => r.status)).toEqual(['fail']);
+    expect(tonesOf(dark)[0]?.color).toBe('#111111');
+    expect(tonesOf(light)[0]?.color).toBe('#eeeeee');
+    expect(readingsOf(dark, { exhaustive: true })).not.toBe(readingsOf(dark));
+    expect(readingsOf(dark, { exhaustive: true })).toEqual(readingsOf(dark));
+  });
 });
 
 describe('C05, colours that are almost the same', () => {

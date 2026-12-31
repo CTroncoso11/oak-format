@@ -64,7 +64,20 @@ export interface Reading {
 /** As large as WCAG says, at the size of the screen: a big letter in a small drawing is a small letter. */
 const isLarge = ({ shown, weight }: TextRun): boolean => shown >= 24 || (weight >= 700 && shown >= (14 * 96) / 72);
 
-export function readingsOf(snapshot: Snapshot, indexing?: Indexing): Reading[] {
+/** What was read of each snapshot, which nobody changes once it is made: C04 looks at the same letters and lines as C01 and C02. It goes away with its snapshot. */
+function keptBySnapshot<T>(read: (snapshot: Snapshot, indexing?: Indexing) => readonly T[]): (snapshot: Snapshot, indexing?: Indexing) => readonly T[] {
+  const kept = { indexed: new WeakMap<Snapshot, readonly T[]>(), exhaustive: new WeakMap<Snapshot, readonly T[]>() };
+  return (snapshot, indexing) => {
+    const own = kept[indexing?.exhaustive ? 'exhaustive' : 'indexed'];
+    const known = own.get(snapshot);
+    if (known) return known;
+    const fresh = Object.freeze(read(snapshot, indexing));
+    own.set(snapshot, fresh);
+    return fresh;
+  };
+}
+
+export const readingsOf = keptBySnapshot((snapshot, indexing): Reading[] => {
   const backdrop = new Backdrop(snapshot, indexing);
   const { scale } = snapshot.context;
   const opacities = new Map(snapshot.nodes.map((n) => [n.id, n.opacity]));
@@ -96,7 +109,7 @@ export function readingsOf(snapshot: Snapshot, indexing?: Indexing): Reading[] {
       return [{ ...base, samples, status, isFaded, cause: worst ? causeOf(worst.isGradient ? color : worst.pair.ink, worst.pair, worst.isGradient, least, isFaded) : '', ...(worst ? { worst } : {}) }];
     }),
   );
-}
+});
 
 /** The faults that have the same ink, ground and target: one colour to change puts all of them right. */
 const causesOf = (readings: readonly Reading[]): [string, Reading[]][] =>
@@ -207,10 +220,10 @@ function tonesOfBodies(snapshot: Snapshot, backdrop: Backdrop): Tone[] {
 /** Part of a line that can be weak: where it passes over another colour for a moment, the rest of the line still says where it goes. */
 const WEAK = 0.25;
 
-export function tonesOf(snapshot: Snapshot, indexing?: Indexing): Tone[] {
+export const tonesOf = keptBySnapshot((snapshot, indexing): Tone[] => {
   const backdrop = new Backdrop(snapshot, indexing);
   return [...snapshot.routes.filter((r) => r.contract !== 'band').flatMap((r) => toneOfRoute(r, backdrop, snapshot.context.scale) ?? []), ...tonesOfBodies(snapshot, backdrop)];
-}
+});
 
 const isWeak = (tone: Tone): boolean => tone.share >= WEAK;
 const causesOfTones = (tones: readonly Tone[]): [string, Tone[]][] => grouped(tones.filter((t) => !t.isUnread && isWeak(t)), (t) => t.cause);

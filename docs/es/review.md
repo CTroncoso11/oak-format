@@ -68,6 +68,8 @@ const better = patch ? applyPatch(text, patch) : text;
 - `fixDiagram` solo propone: prueba cada cambio en una copia, la dibuja y la mira otra vez. Nunca acepta un cambio que trae un problema serio nuevo.
 - Cambia solo las líneas de las piezas con fallos. Tus comentarios y el resto del texto se quedan.
 - Una flecha puesta a mano cambia solo con `preserveManualRoutes: false`. Sin eso, `left` dice `manual`.
+- Si una persona espera, `limitMs` dice cuánto puede durar la búsqueda: se detiene con el mejor arreglo que encontró, y `left` dice `time` en lo que no alcanzó a ver. Sin él, la búsqueda termina sola y el mismo texto da siempre el mismo arreglo.
+- `first` recibe el informe que dio `lint` del mismo texto con las mismas opciones, para que `fixDiagram` no lo haga otra vez.
 - `applyPatch` lanza `StalePatchError` cuando el texto cambió después de la propuesta.
 
 ## Lo que no hace

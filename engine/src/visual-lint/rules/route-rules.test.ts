@@ -214,6 +214,35 @@ describe('R06 unnecessary-bends', () => {
     expect(values('R06', scene({ ...own, nodes: [...ends, frame('k', [20, 0, 60, 90])] }))).toEqual([]);
   });
 
+  describe('in a large drawing', () => {
+    const LINES = 120;
+    /** Rows of boxes, and lines to one with four walls around it: each search looks at all the room before it knows that there is no way. */
+    const crowd = (boxes: number): Snapshot => {
+      const walls = [node('w0', [-60, -60, 220, 10]), node('w1', [-60, 90, 220, 10]), node('w2', [-60, -50, 10, 140]), node('w3', [150, -50, 10, 140])];
+      const rows = Array.from({ length: boxes - 5 }, (_, i) => node(`n${i}`, [300 + (i % 12) * 97, -500 + Math.floor(i / 12) * 83, 60, 40]));
+      const routes = Array.from({ length: LINES }, (_, i) => {
+        const { x, y } = rows[i]?.box ?? { x: 0, y: 0 };
+        return route(i, `n${i}>goal`, [[x, y + 20], [x - 15, y + 20], [x - 15, 700 + i], [-200 - i, 700 + i], [-200 - i, 20], [0, 20]]);
+      });
+      return scene({ nodes: [node('goal', [0, 0, 100, 40]), ...walls, ...rows], routes });
+    };
+
+    it('searches all of one of 150 boxes, however much there is to look at', () => {
+      expect(look('R06', crowd(150)).counts.unknown).toBe(0);
+    });
+
+    it('has one limit of work for all the lines of a larger one, and says what it did not look at', () => {
+      const { counts, check } = look('R06', crowd(151));
+      const looked = counts.pass + counts.fail;
+      expect(counts.unknown).toBeGreaterThan(0);
+      expect(looked).toBeGreaterThan(0);
+      expect(looked + counts.unknown).toBe(LINES);
+      expect(check.pending).toEqual([{ id: 'R06', reason: check.texts.pending.budget, count: counts.unknown }]);
+      // The limit is of work and not of time: it is always the same.
+      expect(look('R06', crowd(151)).findings).toEqual(check.findings);
+    });
+  });
+
   it('has nothing to say of a loop or of a curve', () => {
     expect(look('R06', scene({ nodes: ends, routes: [route(0, 'a>a', detour)] })).counts.na).toBe(1);
     expect(look('R06', scene({ nodes: ends, routes: [route(0, 'a>b', detour, { contract: 'curved' })] })).counts.na).toBe(1);

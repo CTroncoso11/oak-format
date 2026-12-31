@@ -1,6 +1,7 @@
 import type { LookIssue } from '../../model/look/issues.js';
+import { SHORT_PLAN_SPAN } from '../../model/duration.js';
 import { isObject, type Json, type JsonObject } from '../../model/model.js';
-import { dayIn, resolveTasks, type TaskDates, type TaskProblem } from '../../render/gantt-calendar.js';
+import { dayIn, durationDays, lagDays, resolveTasks, type Calendar, type TaskDates, type TaskProblem } from '../../render/gantt-calendar.js';
 import { nameIn, piecesIn, wordsIn, type Path } from './pieces.js';
 
 /** A task with what the schema accepts of it, and where it is. */
@@ -11,8 +12,9 @@ interface PlacedTask extends TaskDates {
 }
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-/** Longer ones are not of a plan, and to count their working days one by one takes too long. */
-const DURATION = /^\d{1,4}(\.\d+)?[dw]$/;
+
+/** The days that all the tasks of a plan can count together, some 2700 years: many long tasks, one after another, would stop who writes. */
+const MOST_DAYS = 1_000_000;
 
 const textLike = (v: Json | undefined, pattern: RegExp): string | undefined => (typeof v === 'string' && pattern.test(v) ? v : undefined);
 
@@ -36,13 +38,23 @@ function taskIn(element: JsonObject, path: Path): PlacedTask[] {
       id,
       start,
       after: after.map(({ name }) => name),
-      lag: textLike(element.lag, DURATION),
-      ...(hasEnd ? { end: textLike(element.end, ISO_DATE), duration: textLike(element.duration, DURATION) } : {}),
+      lag: textLike(element.lag, SHORT_PLAN_SPAN),
+      ...(hasEnd ? { end: textLike(element.end, ISO_DATE), duration: textLike(element.duration, SHORT_PLAN_SPAN) } : {}),
       milestone: element.milestone === true,
       path,
       afterPaths: after.map(({ path: at }) => at),
     },
   ];
+}
+
+/** The tasks, without the durations that no longer fit in `MOST_DAYS`: nobody knows when those end. */
+function countable(tasks: readonly PlacedTask[], cal: Calendar): PlacedTask[] {
+  let days = 0;
+  return tasks.map((task) => {
+    // The lag is counted again after each task that it goes after.
+    days += (task.duration === undefined ? 0 : durationDays(task.duration, cal)) + lagDays(task.lag, cal) * task.afterPaths.length;
+    return days > MOST_DAYS ? { ...task, duration: undefined, lag: undefined } : task;
+  });
 }
 
 const pathOf = ({ task, field, index }: TaskProblem<PlacedTask>): Path => (index === undefined ? undefined : task.afterPaths[index]) ?? [...task.path, field];
@@ -54,8 +66,9 @@ export function ganttIssues(diagram: JsonObject): LookIssue[] {
   if (sections.length === 0) return [];
   const holidays = wordsIn(diagram, 'holidays');
   const free = holidays.map(({ name }) => (ISO_DATE.test(name) ? dayIn(name) : undefined)).filter((day) => typeof day === 'number');
+  const cal: Calendar = { workdays: diagram.workdays === true, holidays: new Set(free) };
   const tasks: LookIssue[] = [];
-  resolveTasks(sections, { workdays: diagram.workdays === true, holidays: new Set(free) }, (problem) => {
+  resolveTasks([{ tasks: countable(sections.flatMap((section) => section.tasks), cal) }], cal, (problem) => {
     // A task without an end is of the schema.
     if (problem.field !== 'duration') tasks.push({ path: pathOf(problem), message: problem.message });
   });

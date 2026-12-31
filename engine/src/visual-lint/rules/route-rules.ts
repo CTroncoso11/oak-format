@@ -352,6 +352,10 @@ function windowOf(a: Point, z: Point, length: number): { area: Box; walls: Box[]
   return { area, walls: [{ x: area.x - 1, y: area.y - 1, width: w, height: 1 }, { x: area.x - 1, y: bottom(area), width: w, height: 1 }, { x: area.x - 1, y: area.y - 1, width: 1, height: h }, { x: right(area), y: area.y - 1, width: 1, height: h }] };
 }
 
+/** How many corners the searches of one drawing look at in all, when it has more boxes than this. A smaller drawing is always searched whole. */
+const MOST_WORK = 2_000_000;
+const WHOLE = 150;
+
 const walked = (line: readonly Point[]): number => line.slice(1).reduce((sum, b, i) => sum + Math.abs(b.x - (line[i] as Point).x) + Math.abs(b.y - (line[i] as Point).y), 0);
 
 export function unnecessaryBends(check: Check): void {
@@ -364,6 +368,8 @@ export function unnecessaryBends(check: Check): void {
   const texts = outerLabels(check).filter((l) => l.role !== 'frame').map((label) => ({ owner: label.owner, box: unionOf([...hidesOf(label), ...label.runs.flatMap((run) => run.ink)].flatMap((ring) => boxOf(ring) ?? [])) ?? label.box }));
   const borders = check.snapshot.nodes.filter((n) => n.kind === 'frame' && isSeen(n)).flatMap((n) => n.body.flatMap(sidesOf));
   const isOnBorder = (points: readonly Point[]): boolean => borders.some(([p, q]) => points.some((b, i) => i > 0 && segments(points[i - 1] as Point, b, p, q).kind === 'along'));
+  const work = { corners: 0 };
+  const most = check.snapshot.nodes.filter((n) => n.kind === 'node').length > WHOLE ? MOST_WORK : Infinity;
   for (const way of ways) {
     const line = way.lines[0] ?? [];
     const [a, z] = [line[0], line.at(-1)];
@@ -377,6 +383,10 @@ export function unnecessaryBends(check: Check): void {
       check.pass();
       continue;
     }
+    if (work.corners >= most) {
+      check.unknown(check.texts.pending.budget);
+      continue;
+    }
     // Only what is near can matter: a way that goes farther is too long to be better.
     const { area, walls: around } = windowOf(ends.from.point, ends.to.point, LONGER * length);
     const others = runs.filter((o) => o.way !== way && touching(o.box, area)).map(({ a: from, b: to }) => [from, to]);
@@ -384,7 +394,7 @@ export function unnecessaryBends(check: Check): void {
     const holds = (o: Box, p: Point): boolean => p.x >= o.x - 1e-6 && p.x <= right(o) + 1e-6 && p.y >= o.y - 1e-6 && p.y <= bottom(o) + 1e-6;
     const walls = obstacles.filter((o) => touching(o, area)).flatMap((o) => (holds(o, ends.from.point) || holds(o, ends.to.point) ? [grownBox(o, -ROUTE_ROOM)] : [o])).filter((o) => o.width > 0 && o.height > 0);
     const plates = texts.filter((t) => t.owner !== way.id && touching(t.box, area)).map((t) => grownBox(t.box, check.units(limits.labelRoutePx) + way.width / 2));
-    const answer = findRoute({ ...ends, obstacles: [...walls, ...plates, ...around], others, gap: 10 });
+    const answer = findRoute({ ...ends, obstacles: [...walls, ...plates, ...around], others, gap: 10, work });
     if (answer.status === 'exhausted') {
       check.unknown(check.texts.pending.budget);
       continue;

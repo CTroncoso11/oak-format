@@ -68,6 +68,8 @@ const better = patch ? applyPatch(text, patch) : text;
 - `fixDiagram` only proposes: it tries each change on a copy, draws it and looks at it again. It never accepts a change that brings a new serious problem.
 - It changes only the lines of the pieces at fault. Your comments and the rest of the text stay.
 - An arrow placed by hand changes only with `preserveManualRoutes: false`. Without it, `left` says `manual`.
+- With a person waiting, `limitMs` says how long the search can last: it stops with the best fix it found, and `left` says `time` for what it did not get to. Without it, the search ends by itself and the same text always gives the same fix.
+- `first` takes the report that `lint` gave of the same text with the same options, so that `fixDiagram` does not make it again.
 - `applyPatch` throws `StalePatchError` when the text changed after the proposal.
 
 ## What it does not do

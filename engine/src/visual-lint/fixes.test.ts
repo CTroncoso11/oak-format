@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { parseOak, toOak } from '../dsl/index.js';
 import { applyPatch, fixDiagram, StalePatchError } from './fixes.js';
 import { lint } from './lint.js';
@@ -72,6 +72,63 @@ describe('fixDiagram', () => {
     const out = await fixDiagram(THROUGH, { rules: LINES, preserveManualRoutes: false, maxCandidates: 0 });
     expect(out.patch).toBeUndefined();
     expect(out.left.map((l) => l.reason)).toContain('budget');
+  });
+
+  describe('with a limit of time', () => {
+    /** Two pairs of boxes, one over the other: each pair is put right by itself. */
+    const TWO = 'flow right\na "A" @ 0,0\nb "B" @ 100,20\nc "C" @ 0,400\nd "D" @ 100,420\n\na -> b\nc -> d\n';
+    /** A clock that goes forward one millisecond each time that somebody looks at it. */
+    const clock = () => {
+      let at = 0;
+      return vi.fn(() => at++);
+    };
+
+    it('gives the best that it had, and says what it did not have time for', async () => {
+      const whole = await fixDiagram(TWO, { rules: ['G02'] });
+      expect(whole.before.findings).toHaveLength(2);
+      expect(whole.after.findings).toEqual([]);
+      const out = await fixDiagram(TWO, { rules: ['G02'], limitMs: 7, now: clock() });
+      expect(out.after.findings).toHaveLength(1);
+      expect(out.patch?.findings).toHaveLength(1);
+      expect(out.patch && applyPatch(TWO, out.patch)).toBe(out.text);
+      expect(out.left).toEqual([{ key: out.after.findings[0]?.key, reason: 'time' }]);
+    });
+
+    it('proposes nothing when the time is over before it starts', async () => {
+      const out = await fixDiagram(TWO, { rules: ['G02'], limitMs: 1, now: clock() });
+      expect(out.patch).toBeUndefined();
+      expect(out.text).toBe(TWO);
+      expect(out.left.map(({ reason }) => reason)).toEqual(['time', 'time']);
+    });
+
+    it('is the same fix when there is time for all, and without a limit nobody looks at the clock', async () => {
+      const now = clock();
+      const free = await fixDiagram(TWO, { rules: ['G02'], now });
+      expect(now).not.toHaveBeenCalled();
+      expect(await fixDiagram(TWO, { rules: ['G02'], limitMs: 1000, now })).toEqual(free);
+    });
+
+    it('gives each finding its turn: one without a way out does not take the time of the next one', async () => {
+      // Two lines that cross whatever side they use, and then a pair that is easy.
+      const text = 'flow right\na "A"\nb "B"\nc "C"\nd "D"\ne "E"\nf "F"\ng "G"\np "P" @ 0,2000\nq "Q" @ 100,2020\na -> b\nb -> c\nb -> d\nc -> e : uno\nc -> f\nc -> g : dos\ng -> a\ne -> g : tres\na -> f\ng -> d\ne -> c\nc -> b\nf -> c : cuatro\n';
+      const rules = ['G02', 'R02'] as const;
+      const report = await lint(text, { rules });
+      const first = { ...report, findings: [...report.findings].reverse() };
+      expect(first.findings.map(({ id }) => id)).toEqual(['R02', 'G02']);
+      const out = await fixDiagram(text, { rules, first, limitMs: 20, now: clock() });
+      expect(out.left).toEqual([{ key: first.findings[0]?.key, reason: 'time' }]);
+    });
+  });
+
+  it('starts from the report that it is given, only when it is of this text', async () => {
+    const options = { rules: LINES, preserveManualRoutes: false };
+    const first = await lint(THROUGH, { rules: LINES });
+    const out = await fixDiagram(THROUGH, { ...options, first });
+    expect(out.before).toBe(first);
+    expect(out).toEqual(await fixDiagram(THROUGH, options));
+    const other = await fixDiagram(`${THROUGH}# more\n`, { ...options, first });
+    expect(other.before).not.toBe(first);
+    expect(other.before.revision).toBe(other.revision);
   });
 
   it('does nothing to a file with mistakes', async () => {

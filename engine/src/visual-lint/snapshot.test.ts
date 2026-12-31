@@ -30,6 +30,31 @@ const fileOf = (type: string): string => {
   return readFileSync(new URL(name ?? `${type}.oak`, FILES), 'utf8');
 };
 
+describe('what is kept from one drawing to the next', () => {
+  const svg = svgOf(`<defs><marker id="arr" markerWidth="4" markerHeight="4" refX="4" refY="2"><path d="M0 0L4 2L0 4Z"/></marker></defs>${edge('M0 0L100 0', 'class="flow" marker-end="url(#arr)"')}`);
+  const css = (color: string, head: string): string => `.flow { stroke: ${color}; stroke-width: 2 } marker path { fill: ${head} }`;
+
+  it('is not the style: another sheet gives other colours, and the first one the same again', () => {
+    const of = (color: string, head = '#000'): Snapshot => snapshotOf(svg, {}, { css: css(color, head) });
+    const red = of('#ff0000');
+    expect(of('#0000ff').routes[0]?.color).toMatchObject({ r: 0, b: 1 });
+    expect(of('#ff0000')).toEqual(red);
+    expect(red.routes[0]?.color).toMatchObject({ r: 1, b: 0 });
+  });
+  it('is not the heads: a drawing with its own one with the name of the theme has it, and the next one does not', () => {
+    const plain = svgOf(edge('M0 0L100 0', 'stroke="#000" stroke-width="2" marker-end="url(#arr)"'));
+    const before = snapshotOf(plain, {});
+    snapshotOf(svg, {});
+    expect(snapshotOf(plain, {})).toEqual(before);
+  });
+  it('is not shared: two lines with the same path have their own points', () => {
+    const { routes } = read(`${edge('M0 0L100 0')}${edge('M0 0L100 0').replace('data-index="0"', 'data-index="1"')}`);
+    expect(routes).toHaveLength(2);
+    expect(routes[0]?.subpaths).toEqual(routes[1]?.subpaths);
+    expect(routes[0]?.subpaths[0]?.points[0]).not.toBe(routes[1]?.subpaths[0]?.points[0]);
+  });
+});
+
 describe('the real drawing of each type', () => {
   const all = new Map<string, { drawn: RenderedDiagram; snapshot: Snapshot }>();
   beforeAll(async () => {
