@@ -431,7 +431,7 @@ export class Tidy {
   }
 
   /** The ways between two places of two boxes: the one with room at its sides, and also a tight one when that one makes a detour. */
-  private ways(line: Line, from: [Side, Point], to: [Side, Point]): Point[][] {
+  private ways(line: Line, from: [Side, Point], to: [Side, Point], under = Infinity): Point[][] {
     const ways: Point[][] = [];
     const { edge } = line;
     const area = grown(boxAround([from[1], to[1]]), AROUND);
@@ -445,9 +445,11 @@ export class Tidy {
     const { bodies } = this;
     /** What the search with room and with the texts as walls looked at, when it found nothing. */
     let strictWork = 0;
+    /** The way with room exists and costs too much: as when it is found, the texts stay walls. */
+    let isCostly = false;
     const rails = this.frames.filter((f) => overlaps(area, f)).flatMap(sidesOf);
     for (const [clear, stub, isStrict] of [[CLEARANCE, STUB, true], [CLEARANCE, STUB, false], [4, MICRO, false]] as const) {
-      if (ways.length > 0 && clear === CLEARANCE) continue;
+      if ((ways.length > 0 || isCostly) && clear === CLEARANCE) continue;
       if (this.isSpent()) return ways;
       this.tries++;
       if (!isStrict && clear === CLEARANCE && texts.length === 0) {
@@ -456,7 +458,8 @@ export class Tidy {
         continue;
       }
       const before = this.work.corners;
-      const found = findRoute({ from: end(from, stub), to: end(to, stub), own: own.map((b) => grown(b, Math.min(stub, OWN_ROOM))), obstacles: [...boxes.map((b) => grown(b, clear)), ...ports, ...(isStrict ? texts : [])], others: lines, gap: BESIDE, rails, near: isStrict ? [] : texts, limit: MOST_CORNERS, work: this.work });
+      const found = findRoute({ from: end(from, stub), to: end(to, stub), own: own.map((b) => grown(b, Math.min(stub, OWN_ROOM))), obstacles: [...boxes.map((b) => grown(b, clear)), ...ports, ...(isStrict ? texts : [])], others: lines, gap: BESIDE, rails, near: isStrict ? [] : texts, limit: MOST_CORNERS, work: this.work, under });
+      isCostly ||= found.status === 'costly';
       if (isStrict) strictWork = this.work.corners - before;
       if (found.status !== 'found') continue;
       const [a, b] = [bodies.get(edge.from), bodies.get(edge.to)];
@@ -491,7 +494,9 @@ export class Tidy {
           tried.add(key);
           // With nothing wrong only the cost counts, and no way is shorter than the straight distance.
           if (isClean() && Math.abs(p.x - q.x) + Math.abs(p.y - q.y) >= best.faults[4]) continue;
-          for (const way of this.ways(line, [ss, p], [ts, q])) {
+          // A line that is over nothing and mixed with nothing only looks for ways that cost less than it.
+          const under = best.faults[0] + best.faults[1] === 0 ? priceOf(best.faults) : Infinity;
+          for (const way of this.ways(line, [ss, p], [ts, q], under)) {
             const next: Line = { ...line, points: way };
             const label = this.labelFor(next);
             if (label) next.label = label;
@@ -531,8 +536,9 @@ export class Tidy {
       return { lines: this.lines, isChanged, faults: this.total() };
     };
     const first = attempt(-1);
-    const isClean = first.faults.slice(0, 4).every((v) => v === 0);
-    const second = isClean || before.size > MOST_TWICE || this.work.corners > MOST_WORK / 3 ? first : attempt(1);
+    // Another order seldom takes a crossing away, and costs as much as the first.
+    const hasOnlyCrossings = first.faults[0] + first.faults[1] + first.faults[3] === 0;
+    const second = hasOnlyCrossings || before.size > MOST_TWICE || this.work.corners > MOST_WORK / 3 ? first : attempt(1);
     const best = isLess(second.faults, first.faults) ? second : first;
     return best.isChanged || this.isLanded ? best.lines : undefined;
   }

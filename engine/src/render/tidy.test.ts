@@ -251,3 +251,15 @@ describe('the lines that are kept', () => {
     }
   });
 });
+
+describe('the drawing put right', () => {
+  it('never has more lines over something than before', () => {
+    const wrongOf = (tidy: Tidy): number[] => tidy.wrongs().reduce<number[]>((sum, f) => sum.map((v, k) => v + (f[k] ?? 0)), [0, 0]);
+    for (let seed = 1; seed <= 8; seed++) {
+      const [route, lines, room] = scene(seed);
+      const before = wrongOf(new Tidy(route, lines, room));
+      const after = wrongOf(new Tidy(route, tidiedLines(route, lines, room), room));
+      expect(after[0], `scene ${seed}`).toBeLessThanOrEqual(before[0] ?? 0);
+    }
+  });
+});

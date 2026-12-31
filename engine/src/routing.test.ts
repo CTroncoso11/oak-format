@@ -81,6 +81,15 @@ describe('the way of a line', () => {
     expect(findRoute(task({ obstacles: [rect([80, 40, 40, 80])], limit: 2 }))).toEqual({ status: 'exhausted' });
   });
 
+  it('stops when every way costs as much as the one that is there', () => {
+    const around = task({ obstacles: [rect([80, 40, 40, 80])] });
+    const { cost, points } = found(findRoute(around));
+    // The two stubs of 10 are part of the way too.
+    expect(findRoute({ ...around, under: cost + 20 })).toEqual({ status: 'costly' });
+    expect(found(findRoute({ ...around, under: cost + 20.01 })).points).toEqual(points);
+    expect(findRoute({ ...around, under: 100 })).toEqual({ status: 'costly' });
+  });
+
   it('has no way out of an end that does not say its side', () => {
     expect(findRoute(task({ from: { point: { x: 0, y: 50 }, normal: { x: 0, y: 0 }, stub: 10 } }))).toEqual({ status: 'none' });
   });
