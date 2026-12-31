@@ -1,3 +1,4 @@
+import { NOTE_SUFFIX } from '../model/kinds.js';
 import type { RenderedDiagram, StateNode, StateSpec } from '../types.js';
 import { ICONS, dataBox, esc, legendHtml, r, svgDoc, type LegendItem, type Point } from '../svg.js';
 import { measure } from '../text.js';
@@ -16,7 +17,6 @@ import { compositePadTop, stateMetrics, stateTitleStyle, type StateMetrics } fro
 import { stateIssues } from '../analysis/names/graphs.js';
 import { refuseWrong } from '../analysis/names/refuse.js';
 
-const NOTE_SUFFIX = '__note';
 const CENTERED = new Set<StateNode['kind']>(['start', 'end', 'choice', 'history']);
 
 interface Registry {

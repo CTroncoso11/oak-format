@@ -1,6 +1,6 @@
 import type { Box } from '../render/geometry.js';
 import { BoxGrid } from '../render/grid.js';
-import { touching } from './geometry.js';
+import { touching } from '../geometry.js';
 
 /*
  * The wide phase: which pairs may be near. `exhaustive` looks at all of them, and gives the same pairs in the same order: the tests

@@ -16,5 +16,19 @@
     "types": ["node"]
   },
   "include": ["engine/src"],
-  "exclude": ["engine/src/**/*.test.ts"]
+  "exclude": [
+    "engine/src/**/*.test.ts",
+    "engine/src/visual-lint/testing.ts",
+    "engine/src/test-utils/analysis-faults.ts",
+    "engine/src/test-utils/apply-fix.ts",
+    "engine/src/test-utils/broken-texts.ts",
+    "engine/src/test-utils/examples.ts",
+    "engine/src/test-utils/four-files.ts",
+    "engine/src/test-utils/geometry-conformance.ts",
+    "engine/src/test-utils/many-errors.ts",
+    "engine/src/test-utils/menu.ts",
+    "engine/src/test-utils/small-files.ts",
+    "engine/src/test-utils/suggested.ts",
+    "engine/src/test-utils/thrown-by.ts"
+  ]
 }

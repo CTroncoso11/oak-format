@@ -6,7 +6,7 @@ import { lookClasses, theme as themeFiles, type ExportTheme } from '../theme.js'
 import type { RenderedDiagram } from '../types.js';
 import { CLEAR, WHITE, faded, over, readColor, type Rgba } from './color.js';
 import { readSheet, styleOf, type Host, type Sheet, type Style } from './css.js';
-import { IDENTITY, apart, apply, boxOf, boxOfRegion, convexIntersection, determinant, hull, insideRegion, lengthOf, matrixOf, moveRegion, numbersIn, readPath, regionArea, regionOfBox, ringOfBox, ringOfEllipse, ringOfRect, stretch, times, touching, unionOf, unit, sub, type Matrix, type PathShape, type Region, type Subpath } from './geometry.js';
+import { IDENTITY, apart, apply, boxOf, boxOfRegion, convexIntersection, determinant, hull, insideRegion, lengthOf, matrixOf, moveRegion, numbersIn, readPath, regionArea, regionOfBox, ringOfBox, ringOfEllipse, ringOfRect, stretch, times, touching, unionOf, unit, sub, type Matrix, type PathShape, type Region, type Subpath } from '../geometry.js';
 import { isBody } from '../scene/parts.js';
 import { familyOf, inkOf, lengthOfText } from './glyphs.js';
 import { HIDDEN, isHelper } from './helpers.js';
@@ -74,7 +74,6 @@ interface MarkerShape {
   /** `auto-start-reverse` turns the one at the start. */
   turnsStart: boolean;
   region: Region;
-  color?: string;
 }
 
 interface GradientShape {
@@ -101,7 +100,6 @@ function cutBy(region: Region, clip: Region): Region {
   return ring && isConvex(clip) ? region.map((r) => convexIntersection(r, ring)).filter((r) => r.length > 2) : region;
 }
 
-/** What each class of the drawing is, by its name in `data-id`. */
 /** The ports of a connection, each one by its box and its place there. */
 const portsIn = (edge: JsonObject): string[] =>
   ([['from', 'exit', 'exitAt'], ['to', 'enter', 'enterAt']] as const).flatMap(([end, side, along]) => (edge[along] === undefined ? [] : [`${String(edge[end])}:${String(edge[side])}:${String(edge[along])}`]));

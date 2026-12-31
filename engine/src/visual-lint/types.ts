@@ -1,7 +1,7 @@
 import type { Box, Point, LineEnd } from '../render/geometry.js';
 import type { ExportTheme } from '../theme.js';
 import type { TextEdit } from '../analysis/types.js';
-import type { Matrix, Region, Subpath } from './geometry.js';
+import type { Matrix, Region, Subpath } from '../geometry.js';
 import type { Rgba } from './color.js';
 
 export const SCHEMA = 'oak-visual/1';

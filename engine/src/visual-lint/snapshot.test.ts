@@ -5,7 +5,7 @@ import { readDiagram } from '../read-diagram.js';
 import { renderDiagram } from '../render/index.js';
 import type { Point } from '../render/geometry.js';
 import type { RenderedDiagram } from '../types.js';
-import { apart, boxOfRegion, contains, pointSegment, regionArea } from './geometry.js';
+import { apart, boxOfRegion, contains, pointSegment, regionArea } from '../geometry.js';
 import { snapshotOf } from './snapshot.js';
 import type { RouteItem, Snapshot } from './types.js';
 import { center } from '../geometry-rotation.js';

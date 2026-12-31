@@ -1,9 +1,13 @@
+/** What a technology is for: it keeps data, it carries messages, or neither. It never changes with a text of the catalogue. */
+export type TechKind = 'store' | 'queue' | 'other';
+
 export interface Tech {
   key: string;
   title: string;
   stereotype: string;
   icon: string;
   category: string;
+  kind: TechKind;
 }
 
 type Row = [key: string, title: string, stereotype: string, icon: string];
@@ -222,9 +226,22 @@ const GROUPS: Record<string, Row[]> = {
   ],
 };
 
+const STORES: ReadonlySet<string> = new Set([
+  'gcp.cloudsql', 'gcp.alloydb', 'gcp.spanner', 'gcp.bigtable', 'gcp.firestore', 'gcp.bigquery', 'gcp.gcs', 'aws.rds', 'aws.aurora', 'aws.dynamodb',
+  'aws.elasticache', 'aws.s3', 'aws.redshift', 'aws.athena', 'aws.opensearch', 'azure.sql', 'azure.cosmosdb', 'azure.redis', 'azure.blob', 'postgres',
+  'mysql', 'mariadb', 'sqlserver', 'oracle', 'sqlite', 'mongodb', 'redis', 'memcached', 'cassandra', 'elasticsearch', 'clickhouse', 'neo4j',
+  'influxdb', 'timescale', 'cockroachdb', 'snowflake', 'databricks', 'supabase', 'minio', 'db', 'cache', 'storage',
+]);
+const QUEUES: ReadonlySet<string> = new Set([
+  'gcp.pubsub', 'gcp.tasks', 'aws.sqs', 'aws.sns', 'aws.eventbridge', 'aws.kinesis', 'azure.servicebus', 'azure.eventhubs', 'kafka', 'rabbitmq',
+  'pulsar', 'nats', 'mqtt', 'spark', 'flink', 'airflow', 'queue', 'topic', 'mail',
+]);
+
+const kindOf = (key: string): TechKind => (STORES.has(key) ? 'store' : QUEUES.has(key) ? 'queue' : 'other');
+
 export const TECH: ReadonlyMap<string, Tech> = new Map(
   Object.entries(GROUPS).flatMap(([category, rows]) =>
-    rows.map(([key, title, stereotype, icon]): [string, Tech] => [key, { key, title, stereotype, icon, category }]),
+    rows.map(([key, title, stereotype, icon]): [string, Tech] => [key, { key, title, stereotype, icon, category, kind: kindOf(key) }]),
   ),
 );
 

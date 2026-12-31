@@ -1,8 +1,9 @@
 import type { Box, Point } from '../../render/geometry.js';
 import { isOver, isSeen, type Check } from '../check.js';
-import { apart, bottom, boxOf, centroid, contains, regionArea, regionOfBox, right, strokeParts, touching, unionOf, type Region } from '../geometry.js';
+import { apart, bottom, boxOf, centroid, contains, regionArea, regionOfBox, right, strokeParts, touching, unionOf, type Region } from '../../geometry.js';
 import { luminance, over, type Rgba } from '../color.js';
 import type { LabelItem, NodeItem, Snapshot } from '../types.js';
+import { ODD, median } from './common.js';
 import type { Rule } from './index.js';
 import { center } from '../../geometry-rotation.js';
 
@@ -21,12 +22,6 @@ const ALIGNED = 2;
 const MISTAKE = 12;
 /** The part of the shorter one that two pieces share across the way of reading when they are in the same row. */
 const SAME_ROW = 0.6;
-
-const median = (values: readonly number[]): number => {
-  const sorted = [...values].sort((a, b) => a - b);
-  const at = sorted.length >> 1;
-  return sorted.length % 2 === 1 ? (sorted[at] ?? 0) : ((sorted[at - 1] ?? 0) + (sorted[at] ?? 0)) / 2;
-};
 
 /** A box seen along the way of reading of its group: `from` and `to` along it, `near` and `far` across it. */
 interface Placed {
@@ -123,7 +118,7 @@ function alignment(check: Check): void {
 export function oddGaps(gaps: readonly number[]): { usual: number; most: number; odd: { at: number; off: number }[] } {
   const usual = median(gaps);
   const spread = median(gaps.map((g) => Math.abs(g - usual)));
-  const most = Math.max(2, 0.2 * Math.abs(usual), 3 * 1.4826 * spread);
+  const most = Math.max(2, 0.2 * Math.abs(usual), ODD * spread);
   return { usual, most, odd: gaps.length < 3 ? [] : gaps.flatMap((g, at) => (Math.abs(g - usual) > most + 1e-6 ? [{ at, off: g - usual }] : [])) };
 }
 
@@ -267,14 +262,15 @@ export class Mask {
 const isOutside = ({ role }: LabelItem): boolean => role === 'edge' || role === 'end' || role === 'loose';
 const labelsOf = ({ labels }: Snapshot): LabelItem[] => labels.filter((l) => isOutside(l) && l.runs.some(isSeen));
 /** The pieces that hold nothing: the ground of a frame is not ink, and neither is the inside of a shape put around others. */
-function leavesOf({ nodes }: Snapshot): NodeItem[] {
+function leavesOf({ snapshot: { nodes } }: Check): readonly NodeItem[] {
   const seen = nodes.filter((n) => n.kind !== 'frame' && isSeen(n) && regionArea(n.body) > 0);
   return seen.filter((n) => n.kind !== 'shape' || !seen.some((other) => other !== n && contains(n.box, other.box)));
 }
 
-function inkOfAll(snapshot: Snapshot): Region[] {
+function inkOfAll(check: Check): readonly Region[] {
+  const { snapshot } = check;
   return [
-    ...leavesOf(snapshot).map((n) => n.body),
+    ...check.once(leavesOf).map((n) => n.body),
     ...labelsOf(snapshot).flatMap((l) => l.runs.map((run) => run.ink)),
     ...snapshot.routes.flatMap((r) => [...r.subpaths.flatMap(({ points }) => strokeParts(points, r.width)), ...r.markers.map((m) => m.region)]),
   ];
@@ -305,11 +301,11 @@ function stepsOf(from: number, to: number, step: number): number[] {
 function visualDensity(check: Check): void {
   const { snapshot, limits } = check;
   // How many there are at the end of a line goes with the line: it is not one more thing.
-  const things = [...leavesOf(snapshot), ...labelsOf(snapshot).filter((l) => l.role !== 'end')];
+  const things = [...check.once(leavesOf), ...labelsOf(snapshot).filter((l) => l.role !== 'end')];
   if (!FREE.has(snapshot.type) || things.length < CROWD) return check.na();
   const room = insideOf(check);
   const mask = new Mask(room);
-  for (const region of inkOfAll(snapshot)) mask.add(region);
+  for (const region of check.once(inkOfAll)) mask.add(region);
   const useful = check.px(check.px(room.width * room.height));
   check.metric('occupancy', mask.share(room));
   check.metric('routeDensity', check.px(snapshot.routes.reduce((sum, r) => sum + r.subpaths.reduce((own, { points }) => own + points.slice(1).reduce((l, p, i) => l + apart(points[i] ?? p, p), 0), 0), 0)) / useful);
@@ -363,7 +359,7 @@ const HOLE = 0.25;
 function excessiveWhitespace(check: Check): void {
   const { snapshot, limits } = check;
   const solid = solidOf(snapshot);
-  const ink = inkOfAll(snapshot);
+  const ink = check.once(inkOfAll);
   const content = unionOf([...ink.flatMap((region) => boxOf(region.flat()) ?? []), ...snapshot.nodes.filter(isSeen).map((n) => n.box), ...snapshot.labels.map((l) => l.box), ...snapshot.reserves.map((r) => r.box), ...(snapshot.legend ? [snapshot.legend.box] : [])]);
   if (!FREE.has(snapshot.type) || !content || solid.length === 0) return check.na();
   const { canvas } = snapshot;
@@ -440,7 +436,7 @@ function visualBalance(check: Check): void {
     return at ? [{ at, weight: regionArea(region) * (0.5 + 0.5 * Math.min(1, color ? Math.abs(luminance(color) - ground) : 0)) }] : [];
   };
   const things = [
-    ...leavesOf(snapshot).map((n) => ({ id: n.id, weights: weightOf(n.body, fills.get(n.id)) })),
+    ...check.once(leavesOf).map((n) => ({ id: n.id, weights: weightOf(n.body, fills.get(n.id)) })),
     ...labelsOf(snapshot).map((l) => ({ id: l.id, weights: l.runs.flatMap((run) => weightOf(run.ink, run.color && over(run.color, snapshot.background))) })),
   ];
   const page = insideOf(check);

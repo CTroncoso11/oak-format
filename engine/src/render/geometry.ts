@@ -1,49 +1,8 @@
 import { tenths } from '../round.js';
-/** A way to measure along a drawing. */
-export type Axis = 'x' | 'y';
-
-/** An end of a line. */
-export type LineEnd = 'start' | 'end';
+import type { Point } from '../box.js';
 
 export { center } from '../geometry-rotation.js';
-
-export interface Point {
-  x: number;
-  y: number;
-}
-
-export interface Size {
-  width: number;
-  height: number;
-}
-
-export interface Box extends Size {
-  x: number;
-  y: number;
-}
-
-/** Smallest box that holds the points. */
-export function boxAround(points: readonly Point[]): Box {
-  const xs = points.map((p) => p.x);
-  const ys = points.map((p) => p.y);
-  const x = Math.min(...xs);
-  const y = Math.min(...ys);
-  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
-}
-
-const EPSILON = 1e-6;
-
-/** The smallest box of whole units that holds this one. */
-export function wholeBox(b: Box): Box {
-  const x = Math.floor(b.x + EPSILON);
-  const y = Math.floor(b.y + EPSILON);
-  return { x, y, width: Math.ceil(b.x + b.width - EPSILON) - x, height: Math.ceil(b.y + b.height - EPSILON) - y };
-}
-
-/** The box with `by` more on each side. */
-export const grown = (b: Box, by: number): Box => (by === 0 ? b : { x: b.x - by, y: b.y - by, width: b.width + 2 * by, height: b.height + 2 * by });
-
-export const overlaps = (a: Box, b: Box): boolean => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+export { boxAround, grown, overlaps, wholeBox, type Axis, type Box, type LineEnd, type Point, type Size } from '../box.js';
 
 export const r = tenths;
 

@@ -3,6 +3,7 @@ import type { Json, JsonObject } from '../model.js';
 import { getAt, listAt, objectAt, produce, removeAll } from '../path.js';
 import { insertNear, objects, str, strings } from './common.js';
 import type { PartDescriptor, PartEdit } from './types.js';
+import { decimalsOf } from '../../round.js';
 
 /** What a chart path points at: a whole series, one value (series × category) or a category column. */
 export type ChartPart = { role: 'series'; s: number } | { role: 'value'; s: number; c: number } | { role: 'category'; c: number };
@@ -216,14 +217,6 @@ export function editTransfer(doc: JsonObject, s: number, at: Transfer, to: Trans
   const next = setValue(doc, s, at.a, to.a);
   const done = next && setValue(next, s, at.b, to.b);
   return done && { doc: done, paths: [`series.${s}.values.${at.a}`, `series.${s}.values.${at.b}`] };
-}
-
-export function decimalsOf(n: number): number {
-  for (let d = 0; d < 6; d++) {
-    const scaled = n * 10 ** d;
-    if (Math.abs(Math.round(scaled) - scaled) < 1e-7 * Math.max(1, Math.abs(scaled))) return d;
-  }
-  return 6;
 }
 
 export const roundTo = (v: number, decimals: number): number => Number(v.toFixed(decimals));

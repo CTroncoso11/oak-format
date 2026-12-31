@@ -1,4 +1,4 @@
-import type { JsonObject, PartKind } from '../model.js';
+import type { JsonObject, PartDiagramType } from '../model.js';
 
 /** Thumbnail keys drawn by ShapeThumb for part palette entries. */
 export type PartThumb =
@@ -51,7 +51,7 @@ export interface PartEdit {
 export type PartKey = 'Tab' | 'Enter';
 
 export interface PartDescriptor {
-  kind: PartKind;
+  kind: PartDiagramType;
   /** Inspector role of the element at `path` ('' is the document); undefined when nothing selectable lives there. */
   role: (doc: JsonObject, path: string) => string | undefined;
   /** True for an element that has no place of its own in the document: the others name it, and its path is its id. */

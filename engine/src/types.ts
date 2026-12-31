@@ -1,6 +1,6 @@
 import { dslTexts } from './i18n/dsl.js';
 import { z } from 'zod';
-import { ARCH_KINDS, BPMN_MARKERS, FLOW_KINDS, SPEC_ZONE_KINDS, type ArchKind, type FlowKind, type SpecZoneKind } from './model/kinds.js';
+import { ARCH_KINDS, ARCH_VARIANTS, BPMN_MARKERS, FLOW_KINDS, SPEC_ZONE_KINDS, type ArchKind, type FlowKind, type SpecZoneKind } from './model/kinds.js';
 import {
   Base,
   EdgeSchema,
@@ -95,7 +95,7 @@ export type FlowSpec = z.infer<typeof FlowSpecSchema>;
 
 /* ---------- Architecture ---------- */
 
-export const ArchVariantSchema = z.enum(['default', 'soft', 'dark', 'ext', 'prop', 'risk']);
+export const ArchVariantSchema = z.enum(ARCH_VARIANTS);
 export type ArchVariant = z.infer<typeof ArchVariantSchema>;
 
 export const ArchKindSchema = z.enum(ARCH_KINDS);

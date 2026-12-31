@@ -1,5 +1,5 @@
 import type { ClassRelationKind, EdgeKind, EdgeLine, EdgeMarker, GeometryParams, ShapeGeometry } from '../kinds.js';
-import type { JsonObject, PaletteItem, PartKind, VisualKind } from '../model.js';
+import type { JsonObject, PaletteItem, PartDiagramType, VisualKind } from '../model.js';
 import type { Size } from '../edit/placement.js';
 import { modelTexts } from '../../i18n/model.js';
 
@@ -56,7 +56,7 @@ export const FAMILY_LABEL: Record<ShapeFamily, string> = {
 };
 
 export type CatalogScope = VisualKind | 'free';
-export type PaletteKind = VisualKind | PartKind;
+export type PaletteKind = VisualKind | PartDiagramType;
 
 export interface CatalogText {
   maxLines?: number;

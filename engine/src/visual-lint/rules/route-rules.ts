@@ -1,10 +1,10 @@
-import type { Box, Point, LineEnd } from '../../render/geometry.js';
+import { grown, type Box, type Point, type LineEnd } from '../../render/geometry.js';
 import { isSeen, isUnder, pairsOf, type Check } from '../check.js';
-import { apart, bottom, boxGap, boxOf, clipToBox, comesNear, cross, dot, grownBox, lengthOf, lineRegionGap, mix, norm, pointSegment, regionGap, right, segmentGap, segments, sharedArea, sidesOf, simplified, sub, touching, unionOf, unit, type Region } from '../geometry.js';
+import { apart, bottom, boxGap, boxOf, clipToBox, comesNear, cross, dot, lengthOf, lineRegionGap, mix, norm, pointSegment, regionGap, regionOfBox, right, segmentGap, segments, sharedArea, sidesOf, simplified, sub, touching, unionOf, unit, type Region } from '../../geometry.js';
 import { Index, pairs } from '../indexing.js';
-import { findRoute, meetingsOf, type RouteEnd } from '../routing.js';
+import { findRoute, meetingsOf, type RouteEnd } from '../../routing.js';
 import type { LabelItem, MarkerItem, NodeItem, RouteItem } from '../types.js';
-import { SEEN } from './geometry-rules.js';
+import { SEEN } from './common.js';
 import type { Side } from '../../render/route.js';
 import { center } from '../../geometry-rotation.js';
 
@@ -21,7 +21,7 @@ interface Way extends RouteItem {
   lines: Point[][];
 }
 
-const waysOf = (check: Check): Way[] => check.snapshot.routes.filter((r) => r.contract !== 'band').map((r) => ({ ...r, lines: linesOf(r) }));
+const waysOf = (check: Check): readonly Way[] => check.snapshot.routes.filter((r) => r.contract !== 'band').map((r) => ({ ...r, lines: linesOf(r) }));
 
 interface Run {
   id: string;
@@ -35,8 +35,8 @@ interface Run {
   gone: number;
 }
 
-const runsOf = (ways: readonly Way[]): Run[] =>
-  ways.flatMap((way) => {
+const runsOf = (check: Check): readonly Run[] =>
+  check.once(waysOf).flatMap((way) => {
     let gone = 0;
     return way.lines.flatMap((points, line) => {
       // The hole between two parts of a line counts as length: what is on each side of it is not one run.
@@ -52,7 +52,7 @@ const runsOf = (ways: readonly Way[]): Run[] =>
   });
 
 export function routeOrientation(check: Check): void {
-  const ways = waysOf(check).filter((r) => r.contract === 'ortho');
+  const ways = check.once(waysOf).filter((r) => r.contract === 'ortho');
   if (ways.length === 0) return check.na();
   for (const way of ways) {
     let worst: { off: number; a: Point; b: Point } | undefined;
@@ -99,10 +99,10 @@ const isBridged = (a: RouteItem, b: RouteItem, at: Point, air: number): boolean 
   [[a, b] as const, [b, a] as const].some(([under, top]) => under.subpaths.length > under.corners.length && under.subpaths.every(({ points }) => points.slice(1).every((q, i) => pointSegment(at, points[i] as Point, q).distance >= top.width / 2 + air - 1e-6)));
 
 export function edgeCrossing(check: Check): void {
-  const ways = waysOf(check);
+  const ways = check.once(waysOf);
   if (ways.length === 0) return check.na();
   const found = new Map<string, { a: Way; b: Way; at: Point; angle: number }[]>();
-  for (const [p, q] of pairs(runsOf(ways), 0, check.indexing)) {
+  for (const [p, q] of pairs(check.once(runsOf), 0, check.indexing)) {
     if (p.way === q.way && p.line === q.line && Math.abs(p.place - q.place) <= 1) continue;
     const met = segments(p.a, p.b, q.a, q.b);
     if (met.kind !== 'cross' && met.kind !== 'touch') continue;
@@ -164,11 +164,11 @@ const BESIDE_PX = 2;
 const BESIDE_LONG_PX = 16;
 
 export function ambiguousCorridor(check: Check): void {
-  const ways = waysOf(check);
+  const ways = check.once(waysOf);
   if (ways.length < 2) return check.na();
   const shared = new Map<string, { a: Way; b: Way; runs: Parameters<typeof joined>[0]; near: { gap: number; length: number; at: Point }[] }>();
   const widest = Math.max(...ways.map((w) => w.width));
-  for (const [p, q] of pairs(runsOf(ways), check.units(BESIDE_PX) + widest, check.indexing)) {
+  for (const [p, q] of pairs(check.once(runsOf), check.units(BESIDE_PX) + widest, check.indexing)) {
     if (p.way === q.way || areTogether(p.way, q.way)) continue;
     const [one, two] = p.way.id < q.way.id ? [p, q] : [q, p];
     const key = `${one.way.id}+${two.way.id}`;
@@ -278,7 +278,7 @@ function eatenRun({ corners, cuts }: RouteItem): { useful: number; a: Point; b: 
 
 export function routeRhythm(check: Check): void {
   const { limits } = check;
-  const ways = waysOf(check).filter((r) => r.contract === 'ortho');
+  const ways = check.once(waysOf).filter((r) => r.contract === 'ortho');
   if (ways.length === 0) return check.na();
   for (const way of ways) {
     const eaten = eatenRun(way);
@@ -321,7 +321,7 @@ export function endsOf(line: readonly Point[], stub = STUB): { from: RouteEnd; t
 /** The boxes that a route must go around: every body, its own ones too, and the titles of the frames. */
 export function obstaclesFor(check: Check, room = ROUTE_ROOM): Box[] {
   const { nodes, labels } = check.snapshot;
-  return [...nodes.filter((n) => n.kind === 'node' && isSeen(n)).map((n) => grownBox(n.box, room)), ...labels.filter((l) => l.role === 'frame').map((l) => grownBox(l.box, 3))];
+  return [...nodes.filter((n) => n.kind === 'node' && isSeen(n)).map((n) => grown(n.box, room)), ...labels.filter((l) => l.role === 'frame').map((l) => grown(l.box, 3))];
 }
 
 /** Whether it goes back over the way it came by. */
@@ -347,7 +347,7 @@ const SHORTER = 0.85;
 /** The part of the drawing where a way of this length can go, and four walls around it. */
 function windowOf(a: Point, z: Point, length: number): { area: Box; walls: Box[] } {
   const room = Math.max(0, (length - Math.abs(z.x - a.x) - Math.abs(z.y - a.y)) / 2) + 1;
-  const area = grownBox(boxOf([a, z]) as Box, room);
+  const area = grown(boxOf([a, z]) as Box, room);
   const [w, h] = [area.width + 2, area.height + 2];
   return { area, walls: [{ x: area.x - 1, y: area.y - 1, width: w, height: 1 }, { x: area.x - 1, y: bottom(area), width: w, height: 1 }, { x: area.x - 1, y: area.y - 1, width: 1, height: h }, { x: right(area), y: area.y - 1, width: 1, height: h }] };
 }
@@ -360,10 +360,11 @@ const walked = (line: readonly Point[]): number => line.slice(1).reduce((sum, b,
 
 export function unnecessaryBends(check: Check): void {
   const { limits } = check;
-  const ways = waysOf(check).filter((r) => r.contract === 'ortho' && r.from !== r.to && r.lines.length === 1);
+  const ways = check.once(waysOf).filter((r) => r.contract === 'ortho' && r.from !== r.to && r.lines.length === 1);
   if (ways.length === 0) return check.na();
   const obstacles = obstaclesFor(check);
-  const runs = runsOf(ways);
+  const looked = new Set(ways);
+  const runs = check.once(runsOf).filter(({ way }) => looked.has(way));
   // A way that goes over the text of another line, or along a border, only changes one fault for another.
   const texts = outerLabels(check).filter((l) => l.role !== 'frame').map((label) => ({ owner: label.owner, box: unionOf([...hidesOf(label), ...label.runs.flatMap((run) => run.ink)].flatMap((ring) => boxOf(ring) ?? [])) ?? label.box }));
   const borders = check.snapshot.nodes.filter((n) => n.kind === 'frame' && isSeen(n)).flatMap((n) => n.body.flatMap(sidesOf));
@@ -392,8 +393,8 @@ export function unnecessaryBends(check: Check): void {
     const others = runs.filter((o) => o.way !== way && touching(o.box, area)).map(({ a: from, b: to }) => [from, to]);
     // Its own boxes let it out by its ends: a wall that holds one of them opens there.
     const holds = (o: Box, p: Point): boolean => p.x >= o.x - 1e-6 && p.x <= right(o) + 1e-6 && p.y >= o.y - 1e-6 && p.y <= bottom(o) + 1e-6;
-    const walls = obstacles.filter((o) => touching(o, area)).flatMap((o) => (holds(o, ends.from.point) || holds(o, ends.to.point) ? [grownBox(o, -ROUTE_ROOM)] : [o])).filter((o) => o.width > 0 && o.height > 0);
-    const plates = texts.filter((t) => t.owner !== way.id && touching(t.box, area)).map((t) => grownBox(t.box, check.units(limits.labelRoutePx) + way.width / 2));
+    const walls = obstacles.filter((o) => touching(o, area)).flatMap((o) => (holds(o, ends.from.point) || holds(o, ends.to.point) ? [grown(o, -ROUTE_ROOM)] : [o])).filter((o) => o.width > 0 && o.height > 0);
+    const plates = texts.filter((t) => t.owner !== way.id && touching(t.box, area)).map((t) => grown(t.box, check.units(limits.labelRoutePx) + way.width / 2));
     const answer = findRoute({ ...ends, obstacles: [...walls, ...plates, ...around], others, gap: 10, work });
     if (answer.status === 'exhausted') {
       check.unknown(check.texts.pending.budget);
@@ -421,7 +422,7 @@ export function unnecessaryBends(check: Check): void {
 
 export function containerBorderRun(check: Check): void {
   const frames = check.snapshot.nodes.filter((n) => n.kind === 'frame' && isSeen(n));
-  const ways = waysOf(check);
+  const ways = check.once(waysOf);
   if (frames.length === 0 || ways.length === 0) return check.na();
   const index = new Index(frames, check.indexing);
   const widest = Math.max(...frames.map((f) => f.border));
@@ -525,12 +526,13 @@ const hiddenUnder = (route: RouteItem, mask: Region): number => {
 };
 
 /** The nearest route to a label besides its own one, when it is at most a little farther than its own. */
-function nearest(check: Check, label: LabelItem, own: RouteItem): { route?: RouteItem; distance: number; at: Point; mine: number } {
-  const box = [ringOf(label.box)];
+function nearest(check: Check, routes: Index<RouteItem>, label: LabelItem, own: RouteItem): { route?: RouteItem; distance: number; at: Point; mine: number } {
+  const box = regionOfBox(label.box);
   const mine = lineGap(own, box).distance;
   const most = mine + check.units(1) + 1e-3;
   let best: { route?: RouteItem; distance: number; at: Point } = { distance: Infinity, at: center(label.box) };
-  for (const route of check.snapshot.routes) {
+  // A line that is not drawn is at no distance: then any other one can be the nearest.
+  for (const route of Number.isFinite(most) ? routes.near(label.box, most + 1e-6) : routes.items) {
     if (route === own || route.contract === 'band' || boxGap(route.box, label.box) > Math.min(best.distance, most)) continue;
     const gap = lineGap(route, box, Math.min(best.distance, most));
     if (gap.distance > most) continue;
@@ -539,20 +541,20 @@ function nearest(check: Check, label: LabelItem, own: RouteItem): { route?: Rout
   }
   return { ...best, mine };
 }
-const ringOf = (b: Box): Point[] => [{ x: b.x, y: b.y }, { x: right(b), y: b.y }, { x: right(b), y: bottom(b) }, { x: b.x, y: bottom(b) }];
 
 const namesRoute = (check: Check): LabelItem[] => check.snapshot.labels.filter((l) => l.role === 'edge' && l.runs.some(isSeen));
 
 export function labelOwnership(check: Check): void {
   const labels = namesRoute(check);
   if (labels.length === 0) return check.na();
+  const routes = new Index(check.snapshot.routes, check.indexing);
   for (const label of labels) {
     const own = check.routes.get(label.owner ?? '');
     if (!own) {
       check.unknown(check.texts.pending.owner);
       continue;
     }
-    const { route, distance, mine, at } = nearest(check, label, own);
+    const { route, distance, mine, at } = nearest(check, routes, label, own);
     const margin = check.px(distance - mine);
     const isWrong = margin < -1 - 1e-6;
     const isUnclear = Math.abs(margin) <= 1 + 1e-6 && check.px(distance) <= 8 && check.px(mine) <= 8;
@@ -584,7 +586,7 @@ export function labelDrift(check: Check): void {
       check.unknown(check.texts.pending.owner);
       continue;
     }
-    const { distance, at } = lineGap(own, [ringOf(label.box)]);
+    const { distance, at } = lineGap(own, regionOfBox(label.box));
     if (distance <= DRIFT + 1e-6 || label.hasGuide) check.pass();
     else check.fail({ severity: 'medium', on: [label.id, own.id], measurement: { value: distance, unit: 'u', operator: '<=', threshold: DRIFT }, at, box: label.box, say: (t) => t.labelFar(check.nameOf(label.id), check.nameOf(own.id), distance, DRIFT), suggestions: [{ kind: 'move-label' }] });
   }
@@ -677,7 +679,7 @@ export function legendClearance(check: Check): void {
   const { legend } = snapshot;
   if (!legend) return check.na();
   const things: { id: string; box: Box; gap: () => { distance: number; at: Point }; region: Region }[] = [
-    ...snapshot.routes.map((r) => ({ id: r.id, box: grownBox(r.box, r.width / 2), region: [], gap: () => { const g = lineGap(r, legend.region); return { ...g, distance: g.distance - r.width / 2 }; } })),
+    ...snapshot.routes.map((r) => ({ id: r.id, box: grown(r.box, r.width / 2), region: [], gap: () => { const g = lineGap(r, legend.region); return { ...g, distance: g.distance - r.width / 2 }; } })),
     ...outerLabels(check).map((l) => ({ id: l.id, box: l.box, region: l.runs.flatMap((run) => run.ink), gap: () => regionGap(legend.region, l.runs.flatMap((run) => run.ink)) })),
     ...snapshot.nodes.filter((n) => n.kind === 'node' && isSeen(n)).map((n) => ({ id: n.id, box: n.box, region: n.body, gap: () => regionGap(legend.region, n.body) })),
   ];
@@ -691,7 +693,7 @@ export function legendClearance(check: Check): void {
     check.fail({ severity: 'high', on: [thing.id, 'legend'], measurement: { value: free, unit: 'px', operator: '>=', threshold: limits.legendPx }, at, say: (t) => t.legendNear(check.nameOf(thing.id), free, limits.legendPx), suggestions: [{ kind: 'move-legend' }] });
   }
   for (const reserve of snapshot.reserves) {
-    const area = check.px(check.px(sharedArea([ringOf(reserve.box)], legend.region).area));
+    const area = check.px(check.px(sharedArea(regionOfBox(reserve.box), legend.region).area));
     if (area <= SEEN) continue;
     failed++;
     check.fail({ severity: 'high', on: [reserve.id, 'legend'], measurement: { value: area, unit: 'px²', operator: '<=', threshold: SEEN }, at: center(reserve.box), say: (t) => t.legendCovered(reserve.id, area), suggestions: [{ kind: 'move-legend' }] });

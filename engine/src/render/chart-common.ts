@@ -1,12 +1,13 @@
 import type { ChartSeries } from '../types.js';
 import { dataBox, r, text } from '../svg.js';
 import { ellipsize, measure, wrap, type TextStyle } from '../text.js';
+import { decimalsOf } from '../round.js';
 import { maxOf, minOf } from './extremes.js';
 import type { Box } from './geometry.js';
 import { drawLang } from './lang.js';
 import type { Anchor } from './pen.js';
 
-export { ellipsize };
+export { decimalsOf, ellipsize };
 
 export const PALETTE_SIZE = 8;
 
@@ -36,14 +37,6 @@ export function seriesClass(series: ChartSeries, index: number): string {
 export const isPale = (series: ChartSeries): boolean => series.status === 'prop';
 
 /* ---------- Numbers (es: 1.234,5 · en: 1,234.5) ---------- */
-
-export function decimalsOf(n: number): number {
-  for (let d = 0; d < 6; d++) {
-    const scaled = n * 10 ** d;
-    if (Math.abs(Math.round(scaled) - scaled) < 1e-7 * Math.max(1, Math.abs(scaled))) return d;
-  }
-  return 6;
-}
 
 /** From here on `toFixed` writes an exponent with all the digits of the machine's number. */
 const POWERS_FROM = 1e21;

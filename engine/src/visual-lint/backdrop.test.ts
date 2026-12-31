@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Backdrop, colorsOf, pairsOn, withHalo } from './backdrop.js';
 import { BLACK, WHITE, contrast, hexOf, readColor, type Rgba } from './color.js';
-import { regionOfBox } from './geometry.js';
+import { regionOfBox } from '../geometry.js';
 import type { PaintItem, Snapshot, TextRun } from './types.js';
 
 const at = { x: 50, y: 50 };

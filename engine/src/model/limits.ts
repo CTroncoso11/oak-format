@@ -1,5 +1,8 @@
 /* The ranges, limits and usual values of the look, the animations, the packets, the actions and the own icons of a file. No imports: every part of the program reads them here. Times are in milliseconds, lengths in pixels and angles in degrees. */
 
+/** Deepest nesting of a document, as text and as data: what the writer accepts, both readers can read again. Deeper ones are not diagrams, and overflow the stack. */
+export const NESTING_MAX = 500;
+
 /** How far a shadow falls to each side. */
 export const SHADOW_SHIFT_MAX = 64;
 export const SHADOW_BLUR_MAX = 64;

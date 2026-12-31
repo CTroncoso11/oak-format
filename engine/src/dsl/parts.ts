@@ -1,6 +1,6 @@
 import { partsTexts } from '../i18n/parts.js';
 import { lookTexts } from '../i18n/look.js';
-import { PART_FIGURES, PART_KINDS, PART_PLACES, PART_STATES, PORT_SIDES, partsProblems, type Part, type PartKind, type Parts } from '../model/four/parts.js';
+import { PART_FIGURES, PART_KINDS, PART_PLACES, PART_STATES, PORT_SIDES, partsProblems, type Part, type TemplatePartKind, type Parts } from '../model/four/parts.js';
 import { FORMAT_SIX, isLookName } from '../model/look/rules.js';
 import { suggest, writeAttrs, type Out, type Path } from './context.js';
 import { applyKnown } from './definition.js';
@@ -16,7 +16,7 @@ export const PORT_WORD = 'port';
 const PLACE: FieldTable = { group: 'str', at: { enum: PART_PLACES }, x: 'num', y: 'num' };
 const BOX: FieldTable = { w: 'num', h: 'num' };
 const PORT: FieldTable = { side: { enum: PORT_SIDES }, along: 'num', color: 'str', label: 'str' };
-const PART: Readonly<Record<Exclude<PartKind, 'port'>, FieldTable>> = {
+const PART: Readonly<Record<Exclude<TemplatePartKind, 'port'>, FieldTable>> = {
   text: { ...PLACE, w: 'num', size: 'num', bold: 'bool', maxLines: 'num', color: 'str', fill: 'str', radius: 'num', label: 'str', sample: 'str' },
   icon: { ...PLACE, size: 'num', icon: 'str', color: 'str', fill: 'str', radius: 'num' },
   figure: { ...PLACE, ...BOX, figure: { enum: PART_FIGURES }, fill: 'str', stroke: 'str', radius: 'num' },
@@ -24,10 +24,10 @@ const PART: Readonly<Record<Exclude<PartKind, 'port'>, FieldTable>> = {
   status: { ...PLACE, size: 'num', state: { enum: PART_STATES } },
 };
 const KINDS = PART_KINDS.filter((kind) => kind !== 'port');
-const isPartKind = (v: unknown): v is Exclude<PartKind, 'port'> => KINDS.some((kind) => kind === v);
+const isPartKind = (v: unknown): v is Exclude<TemplatePartKind, 'port'> => KINDS.some((kind) => kind === v);
 
 /** The fields of a line, with its kind first. */
-const tableOf = (kind: PartKind): FieldTable => (kind === 'port' ? PORT : { kind: { enum: KINDS }, ...PART[kind] });
+const tableOf = (kind: TemplatePartKind): FieldTable => (kind === 'port' ? PORT : { kind: { enum: KINDS }, ...PART[kind] });
 
 /** The fields that a line can have, by what it says until now. */
 export const partTable = (word: 'part' | 'port', raw: string): FieldTable => tableOf(word === 'port' ? 'port' : (KINDS.find((kind) => new RegExp(`\\bkind: *${kind}\\b`).test(raw)) ?? 'text'));
@@ -64,7 +64,7 @@ export function readParts(doc: DocParser, line: SourceLine, template: JsonObject
     const flag = tail.attrs.find(({ flag: found }) => isPartKind(found))?.flag;
     const said = written?.t === 'scalar' ? written.value : flag;
     // Without a kind it is a text, the one that most parts are.
-    const kind: PartKind = isPort ? 'port' : isPartKind(said) ? said : 'text';
+    const kind: TemplatePartKind = isPort ? 'port' : isPartKind(said) ? said : 'text';
     const table = tableOf(kind);
     const what = isPort ? partsTexts().port : partsTexts().part;
     const part: JsonObject = { kind };

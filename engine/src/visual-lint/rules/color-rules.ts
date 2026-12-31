@@ -1,35 +1,24 @@
-import type { Point } from '../../render/geometry.js';
+import { grown, type Point } from '../../render/geometry.js';
 import { Backdrop, pairsOn, pointsOf, withHalo, type Group, type Pair } from '../backdrop.js';
-import { Check, isUnder } from '../check.js';
+import { Check, faultKey, isUnder } from '../check.js';
 import { colorGap, contrast, hexOf, oklab, readableOn, type Rgba } from '../color.js';
-import { grownBox, insideRegion, lengthOf, pointAt, unit, sub } from '../geometry.js';
+import { insideRegion, lengthOf, pointAt, unit, sub } from '../../geometry.js';
 import type { Indexing } from '../indexing.js';
 import { theme as themeFiles } from '../../theme.js';
 import type { LabelItem, Profile, RouteItem, Severity, Snapshot, TextRun } from '../types.js';
+import { GHOST, grouped } from './common.js';
 import type { Rule } from './index.js';
 
 /** What WCAG asks for: they do not change with the profile. */
 const NORMAL = 4.5;
 const LARGE = 3;
 const GRAPHIC = 3;
-/** Under this opacity a thing is a ghost that nobody is asked to read, and under this other one it was faded on purpose. */
-const GHOST = 0.3;
+/** Under this opacity a thing was faded on purpose. */
 const FADED = 0.7;
 /** A line thinner than this, in pixels, is lost on some screens. */
 const HAIR = 0.75;
 
 const byId = <T extends { id: string }>(a: T, b: T): number => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-
-function grouped<T>(items: readonly T[], keyOf: (item: T) => string): [string, T[]][] {
-  const out = new Map<string, T[]>();
-  for (const item of items) {
-    const key = keyOf(item);
-    const list = out.get(key);
-    if (list) list.push(item);
-    else out.set(key, [item]);
-  }
-  return [...out].sort(([a], [b]) => (a < b ? -1 : 1));
-}
 
 const ratioOf = ({ ink, ground }: Pair): number => contrast(ink, ground);
 
@@ -205,7 +194,7 @@ function tonesOfBodies(snapshot: Snapshot, backdrop: Backdrop): Tone[] {
     const { box } = node;
     // What stands on a body without a text of its own names it as well.
     if (snapshot.labels.some(({ box: b }) => insideRegion({ x: b.x + b.width / 2, y: b.y + b.height / 2 }, node.body))) return [];
-    const around = grownBox(box, 2);
+    const around = grown(box, 2);
     const at = { x: box.x + box.width / 2, y: around.y };
     const spot = backdrop.at(at, node.z, Infinity);
     const inks = snapshot.paints.filter((p) => p.owner === node.id).flatMap((p) => [...(p.fill && !('gradient' in p.fill) ? [p.fill] : []), ...(p.stroke ? [p.stroke] : [])]);
@@ -393,7 +382,7 @@ export function checkThemes(snapshots: readonly Snapshot[], profile: Profile, { 
         const ids = group.map((f) => f.id);
         const same = all.find((a) => a.theme === theme);
         const twins = [...(same?.[kind].values() ?? [])].filter((s) => s.status === 'fail' && s.cause === bad.cause);
-        if (twins.length === group.length) causes?.add([kind === 'texts' ? 'C01' : 'C02', [...ids].sort().join('+'), bad.cause].join('|'));
+        if (twins.length === group.length) causes?.add(faultKey(kind === 'texts' ? 'C01' : 'C02', ids, bad.cause));
         check.fail(
           {
             severity: one.severity,

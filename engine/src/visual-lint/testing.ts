@@ -1,7 +1,7 @@
 import type { Box, Point, LineEnd } from '../render/geometry.js';
 import type { Check } from './check.js';
 import { BLACK, WHITE, type Rgba } from './color.js';
-import { apart, boxOf, boxOfRegion, regionOfBox, shifted, simplified, unionOf, unit, sub, type Region } from './geometry.js';
+import { apart, boxOf, boxOfRegion, regionOfBox, shifted, simplified, unionOf, unit, sub, type Region } from '../geometry.js';
 import type { Indexing } from './indexing.js';
 import { checkSnapshot } from './lint.js';
 import type { Limits } from './policy.js';

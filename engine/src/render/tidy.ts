@@ -1,5 +1,6 @@
-import { segments } from '../visual-lint/geometry.js';
-import { findRoute, type RouteEnd } from '../visual-lint/routing.js';
+import { lengthOf, segments } from '../geometry.js';
+import { findRoute, type RouteEnd } from '../routing.js';
+import { isRunInside } from '../box.js';
 import { boxAround, center, grown, overlaps, type Box, type Point } from './geometry.js';
 import type { Layout } from './graph.js';
 import { Memory } from './memory.js';
@@ -72,19 +73,10 @@ const isLess = (a: Faults, b: Faults): boolean => {
   return priceOf(a) < priceOf(b) - 1e-6;
 };
 
-const lengthOf = (points: readonly Point[]): number => points.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - (points[i] as Point).x, p.y - (points[i] as Point).y), 0);
 const costOf = (points: readonly Point[]): number => lengthOf(points) + BEND * Math.max(0, points.length - 2);
 const inner = (b: Box, x: number, y: number): Box => ({ x: b.x + x, y: b.y + y, width: Math.max(0, b.width - 2 * x), height: Math.max(0, b.height - 2 * y) });
 
-/** Whether a run goes into a box. The runs that slant are looked at by their own line and not by the box around them. */
-function goesInto(a: Point, b: Point, box: Box): boolean {
-  if (!(Math.min(a.x, b.x) < box.x + box.width && Math.max(a.x, b.x) > box.x && Math.min(a.y, b.y) < box.y + box.height && Math.max(a.y, b.y) > box.y)) return false;
-  if (a.x === b.x || a.y === b.y) return true;
-  const signs = [[box.x, box.y], [box.x + box.width, box.y], [box.x + box.width, box.y + box.height], [box.x, box.y + box.height]].map(([x = 0, y = 0]) => Math.sign((b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x)));
-  return new Set(signs).size > 1;
-}
-
-const passes = (points: readonly Point[], box: Box): boolean => points.some((p, i) => i > 0 && goesInto(points[i - 1] as Point, p, box));
+const passes = (points: readonly Point[], box: Box): boolean => points.some((p, i) => i > 0 && isRunInside(points[i - 1] as Point, p, box));
 
 /** Whether a line goes beside a box without room between them. */
 const hugs = (points: readonly Point[], box: Box): boolean =>
@@ -102,7 +94,7 @@ function gapTo(points: readonly Point[], box: Box): number {
   let best = Infinity;
   for (let i = 1; i < points.length; i++) {
     const [a, b] = [points[i - 1] as Point, points[i] as Point];
-    if (goesInto(a, b, box)) return 0;
+    if (isRunInside(a, b, box)) return 0;
     const run = boxAround([a, b]);
     best = Math.min(best, Math.hypot(Math.max(0, run.x - box.x - box.width, box.x - run.x - run.width), Math.max(0, run.y - box.y - box.height, box.y - run.y - run.height)));
   }

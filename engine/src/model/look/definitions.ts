@@ -3,11 +3,8 @@ import { isObject, type Json, type JsonObject } from '../model.js';
 import { isPagesDoc, viewOf } from '../pages.js';
 import { bodyProblems } from '../data/body-rules.js';
 import { datasetProblems } from '../data/dataset-rules.js';
-import type { Body, Dataset } from '../data/types.js';
-import type { EffectDefinition, PackageCopy, PackagePalette, Template, TransitionDefinition } from '../four/types.js';
 import { FOUR_KEYS, STATE_TRANSITIONS } from '../four/types.js';
 import { effectProblems, packageProblems, templateProblems, transitionProblems, valueProblems } from '../four/rules.js';
-import type { MotionDefinition, PacketDefinition } from '../scene/data.js';
 import { iconProblems, motionProblems, packetProblems } from '../scene/rules.js';
 import { FORMAT_DATA, FORMAT_STYLES, colorProblems, isStyleSelector, type LookProblem } from './rules.js';
 import { isLookValue } from './table.js';
@@ -18,23 +15,11 @@ import { entriesOf } from '../read-json.js';
 /** What a file without `format` gives. It is this same object, which says that the file does not have the key to read a look. */
 export const NO_DEFINITIONS: Definitions = { colors: {}, styles: {} };
 
+const isColor = (entry: [string, Json]): entry is [string, string] => colorProblems(...entry).length === 0;
 const isLook = (entry: [string, Json]): entry is [string, StyleRule[string]] => isLookValue(...entry);
 
-const wellWritten =
-  <T extends Json>(problemsOf: (name: string, value: unknown) => LookProblem[]) =>
-  (entry: [string, Json]): entry is [string, T] =>
-    problemsOf(...entry).length === 0;
-const isColor = wellWritten<string>(colorProblems);
-const isMotion = wellWritten<MotionDefinition>(motionProblems);
-const isPacket = wellWritten<PacketDefinition>(packetProblems);
-const isIcon = wellWritten<string>(iconProblems);
-const isDataset = wellWritten<Dataset>(datasetProblems);
-const isBody = wellWritten<Body>(bodyProblems);
-const isValue = wellWritten<string>(valueProblems);
-const isTemplate = wellWritten<Template>(templateProblems);
-const isTransition = wellWritten<TransitionDefinition>(transitionProblems);
-const isEffect = wellWritten<EffectDefinition>(effectProblems);
-const isPackage = wellWritten<PackageCopy>(packageProblems);
+type Problems = (name: string, value: unknown) => LookProblem[];
+const wellWritten = (owner: Json | undefined, problemsOf: Problems): [string, Json][] => entriesOf(owner).filter((entry) => problemsOf(...entry).length === 0);
 
 export const SCENE_KEYS = ['motions', 'packets', 'icons'] as const satisfies readonly (keyof SceneDefinitions)[];
 /** The keys of a file that hold definitions. */
@@ -44,25 +29,38 @@ export const DATA_KEYS = ['datasets', 'bodies'] as const satisfies readonly (key
 export const ALL_DEFINITION_KEYS = [...DEFINITION_KEYS, ...DATA_KEYS, ...FOUR_KEYS] as const;
 export type DefinitionKind = (typeof DEFINITION_KEYS)[number];
 export type DefinitionKey = (typeof ALL_DEFINITION_KEYS)[number];
-type Listed = SceneDefinitions & Pick<Definitions, 'datasets' | 'bodies' | 'values' | 'templates' | 'transitions' | 'effects' | 'packages' | 'palette'>;
+/** The kinds that a level without them does not have; the palette comes from the packages, and nobody writes it. */
+type ListedKind = Exclude<DefinitionKey, 'colors' | 'styles'>;
+type Listed = Pick<Definitions, ListedKind>;
+
+/** What is wrong with a definition of each kind, in the order in which a level has them. A new kind is added here and nowhere else in this file. */
+const PROBLEMS: Readonly<Record<ListedKind, Problems>> = {
+  motions: motionProblems,
+  packets: packetProblems,
+  icons: iconProblems,
+  datasets: datasetProblems,
+  bodies: bodyProblems,
+  values: valueProblems,
+  templates: templateProblems,
+  transitions: transitionProblems,
+  effects: effectProblems,
+  packages: packageProblems,
+};
+const LISTED_KINDS = ALL_DEFINITION_KEYS.filter((key): key is ListedKind => Object.hasOwn(PROBLEMS, key));
+
+const hasSome = (v: object | undefined): v is object => v !== undefined && Object.keys(v).length > 0;
 
 /** Only the lists that have something, so what has none stays as it always was. */
-function present({ motions, packets, icons, datasets, bodies, values, templates, transitions, effects, packages, palette }: Listed): Listed {
-  const hasSome = (v: object | undefined): boolean => v !== undefined && Object.keys(v).length > 0;
-  return {
-    ...(hasSome(motions) ? { motions } : {}),
-    ...(hasSome(packets) ? { packets } : {}),
-    ...(hasSome(icons) ? { icons } : {}),
-    ...(hasSome(datasets) ? { datasets } : {}),
-    ...(hasSome(bodies) ? { bodies } : {}),
-    ...(hasSome(values) ? { values } : {}),
-    ...(hasSome(templates) ? { templates } : {}),
-    ...(hasSome(transitions) ? { transitions } : {}),
-    ...(hasSome(effects) ? { effects } : {}),
-    ...(hasSome(packages) ? { packages } : {}),
-    ...(hasSome(palette) ? { palette } : {}),
-  };
-}
+const listed = (listOf: (kind: ListedKind) => object): Listed =>
+  Object.fromEntries(
+    LISTED_KINDS.flatMap((kind) => {
+      const list = listOf(kind);
+      return hasSome(list) ? [[kind, list]] : [];
+    }),
+  );
+
+/** The `transitions` of a state are its connections. */
+const writtenIn = (owner: JsonObject, kind: ListedKind): Json | undefined => (kind === 'transitions' && Array.isArray(owner.transitions) ? owner[STATE_TRANSITIONS] : owner[kind]);
 
 /** The definitions written on this object, with or without `format`. What is badly written is left out: `readDiagram` is who refuses it. */
 export function definitionsIn(owner: JsonObject): Definitions {
@@ -72,18 +70,7 @@ export function definitionsIn(owner: JsonObject): Definitions {
   return {
     colors: Object.fromEntries(entriesOf(owner.colors).filter(isColor)),
     styles: Object.fromEntries(styles),
-    ...present({
-      motions: Object.fromEntries(entriesOf(owner.motions).filter(isMotion)),
-      packets: Object.fromEntries(entriesOf(owner.packets).filter(isPacket)),
-      icons: Object.fromEntries(entriesOf(owner.icons).filter(isIcon)),
-      datasets: Object.fromEntries(entriesOf(owner.datasets).filter(isDataset)),
-      bodies: Object.fromEntries(entriesOf(owner.bodies).filter(isBody)),
-      values: Object.fromEntries(entriesOf(owner.values).filter(isValue)),
-      templates: Object.fromEntries(entriesOf(owner.templates).filter(isTemplate)),
-      transitions: Object.fromEntries(entriesOf(Array.isArray(owner.transitions) ? owner[STATE_TRANSITIONS] : owner.transitions).filter(isTransition)),
-      effects: Object.fromEntries(entriesOf(owner.effects).filter(isEffect)),
-      packages: Object.fromEntries(entriesOf(owner.packages).filter(isPackage)),
-    }),
+    ...listed((kind) => Object.fromEntries(wellWritten(writtenIn(owner, kind), PROBLEMS[kind]))),
   };
 }
 
@@ -120,19 +107,8 @@ export function joinDefinitions(shared: Definitions, page: Definitions): Definit
   return {
     colors: { ...shared.colors, ...page.colors },
     styles: Object.fromEntries(rules.map(([selector, rule], i) => [selector, { ...rule, order: i + 1 }])),
-    ...present({
-      motions: { ...shared.motions, ...page.motions },
-      packets: { ...shared.packets, ...page.packets },
-      icons: { ...shared.icons, ...page.icons },
-      datasets: { ...shared.datasets, ...page.datasets },
-      bodies: { ...shared.bodies, ...page.bodies },
-      values: { ...shared.values, ...page.values },
-      templates: { ...shared.templates, ...page.templates },
-      transitions: { ...shared.transitions, ...page.transitions },
-      effects: { ...shared.effects, ...page.effects },
-      packages: { ...shared.packages, ...page.packages },
-      ...(palette === undefined ? {} : { palette }),
-    }),
+    ...listed((kind) => ({ ...shared[kind], ...page[kind] })),
+    ...(hasSome(palette) ? { palette } : {}),
     ...format,
   };
 }

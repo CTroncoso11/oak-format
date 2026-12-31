@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { Box, Point } from '../render/geometry.js';
+import type { Box, Point } from './box.js';
 import { apart, lengthOf, segments } from './geometry.js';
 import { COST, findRoute, meetingsOf, type RouteAnswer, type RouteTask } from './routing.js';
-import { numbersFrom, rect, spot } from './testing.js';
+import { numbersFrom, rect, spot } from './visual-lint/testing.js';
 
 const task = (extra: Partial<RouteTask> = {}): RouteTask => ({ from: { point: { x: 0, y: 50 }, normal: { x: 1, y: 0 }, stub: 10 }, to: { point: { x: 200, y: 50 }, normal: { x: -1, y: 0 }, stub: 10 }, obstacles: [], others: [], gap: 10, ...extra });
 const found = (answer: RouteAnswer): Extract<RouteAnswer, { status: 'found' }> => {

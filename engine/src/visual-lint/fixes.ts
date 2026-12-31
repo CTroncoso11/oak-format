@@ -8,7 +8,7 @@ import { getAt, joinPath, objectAt, patchAt } from '../model/path.js';
 import { sha256 } from '../sha256.js';
 import { parseSource } from '../source-map.js';
 import { lint, revisionOf, type LintOptions } from './lint.js';
-import { RANK } from './policy.js';
+import { RANK, ruleInfo } from './policy.js';
 import type { Finding, Patch, Report } from './types.js';
 import type { TextFormat } from '../text-format.js';
 
@@ -69,8 +69,6 @@ interface Candidate {
 /* ---------- What can be tried ---------- */
 
 const SIDES = ['left', 'right', 'top', 'bottom'] as const;
-const LINE_RULES = new Set(['G03', 'R01', 'R02', 'R03', 'R04', 'R05', 'R06', 'R07', 'R08', 'R09', 'R10', 'R11']);
-const TEXT_RULES = new Set(['G04', 'G05', 'R04', 'R08', 'R09', 'R10']);
 /** The kinds whose lines can have a way of their own. */
 const WITH_WAYS = new Set(['flow', 'architecture', 'state', 'er', 'class']);
 const WAY = ['via', 'exit', 'enter', 'labelAt'] as const;
@@ -99,11 +97,12 @@ const without = (...keys: string[]): Record<string, undefined> => Object.fromEnt
 function* lineCandidates(finding: Finding, line: Target): Generator<Candidate> {
   const one = (set: Candidate['changes'][number]['set']): Candidate => ({ changes: [{ path: line.path, set }] });
   const said = WAY.filter((key) => line.data[key] !== undefined);
-  if (TEXT_RULES.has(finding.id)) {
+  const { isByLine, isByLabel } = ruleInfo(finding.id);
+  if (isByLabel) {
     if (line.data.labelAt !== undefined) yield one(without('labelAt'));
     if (line.data.label !== undefined) for (const labelAt of [0.5, 0.33, 0.67, 0.25, 0.75]) if (labelAt !== line.data.labelAt) yield one({ labelAt });
   }
-  if (!LINE_RULES.has(finding.id)) return;
+  if (!isByLine) return;
   const way = said.filter((key) => key !== 'labelAt');
   if (way.length > 0) yield one(without(...way));
   if (said.length > way.length && way.length > 0) yield one(without(...said));

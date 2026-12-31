@@ -1,12 +1,10 @@
 import type { Box, Point } from '../../render/geometry.js';
 import { isSeen, isUnder, pairsOf, type Check } from '../check.js';
-import { comesNear, apart, areaOutside, bottom, boxOf, contains, insideShares, lineRegionGap, mix, regionArea, regionOfBox, right, sharedArea, strokeParts, unionOf, wayOut, type Region } from '../geometry.js';
+import { comesNear, apart, areaOutside, bottom, boxOf, contains, insideShares, lineRegionGap, mix, regionArea, regionOfBox, right, sharedArea, strokeParts, unionOf, wayOut, type Region } from '../../geometry.js';
 import { Index, pairs } from '../indexing.js';
 import type { LabelItem, NodeItem, RouteItem, TextRun } from '../types.js';
+import { SEEN } from './common.js';
 import { center } from '../../geometry-rotation.js';
-
-/** The least area and the least length that a person sees, in pixels. */
-export const SEEN = 0.5;
 
 /** The frames that hold a piece, from the nearest one. */
 export function framesOf(node: NodeItem, nodes: ReadonlyMap<string, NodeItem>): Set<string> {

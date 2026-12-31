@@ -2,7 +2,7 @@ import { dslTexts } from '../i18n/dsl.js';
 import type { Diagnostic } from '../source-map.js';
 import { NestingError, buildTree } from './lexer.js';
 import type { ReadError } from './hints.js';
-import { parseDocument, writeDocument, type Family } from './document.js';
+import { UnsupportedConversionError, parseDocument, writeDocument, type Family } from './document.js';
 import { isPagesData, isPagesHead, parsePagesDocument, writePagesDocument } from './pages.js';
 import { architecture, flow, state } from './families/graph.js';
 import { gantt } from './families/gantt.js';
@@ -13,8 +13,10 @@ import { sankey } from './families/sankey.js';
 import { gitgraph } from './families/simple.js';
 import { topic } from './families/topic.js';
 import { mindmap, wireframe } from './families/trees.js';
+import { NESTING_MAX } from '../model/limits.js';
+import { isTooDeep } from '../model/read-json.js';
 
-export { UnsupportedConversionError } from './document.js';
+export { UnsupportedConversionError };
 
 /**
  * The ".oak" text language: a short, line-based way to write every diagram type (grammar: docs/DSL.md).
@@ -57,5 +59,6 @@ export function parseOak(text: string): OakResult {
 
 /** Canonical text for a diagram or a multi-page document. Throws for anything else. */
 export function toOak(data: unknown): string {
+  if (isTooDeep(data)) throw new UnsupportedConversionError(dslTexts().source.tooDeep(NESTING_MAX));
   return isPagesData(data) ? writePagesDocument(data, FAMILIES) : writeDocument(data, FAMILIES);
 }

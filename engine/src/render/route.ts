@@ -1,6 +1,7 @@
-import { rotatedCorners, rotatePoint } from '../geometry-rotation.js';
+import { rotatePoint } from '../geometry-rotation.js';
 import { fanOf, FIGURE_END } from './figure-ends.js';
 import { center, grown, overlaps, type Box, type Point, type Size, type Axis } from './geometry.js';
+import { isRunInside, isRunNear } from '../box.js';
 import { BoxGrid, spanOf } from './grid.js';
 import { footprint, footprints, innerReach, landEnds, landing, straightLanding, targetOf, turnIn, type Turn, type Turns } from './turn.js';
 import { clean, horizontalSide, LABEL_GAP, labelBoxAt, labelSides, manualPoints, NORMAL, pointAlong, STUB } from './route-manual.js';
@@ -246,20 +247,6 @@ function openFans(ends: End[], faces: Faces, centered: Set<string>): void {
       end.point = sidePoint(box, side, offsets[i] ?? 0);
     });
   });
-}
-
-function segmentHits(a: Point, b: Point, r: Box): boolean {
-  const minX = Math.min(a.x, b.x);
-  const maxX = Math.max(a.x, b.x);
-  const minY = Math.min(a.y, b.y);
-  const maxY = Math.max(a.y, b.y);
-  return maxX > r.x && minX < r.x + r.width && maxY > r.y && minY < r.y + r.height;
-}
-
-/** Whether the segment itself goes into the box, not only the upright box around it. */
-function segmentMeets(a: Point, b: Point, r: Box): boolean {
-  const sides = rotatedCorners(r, 0).map((p) => Math.sign((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)));
-  return segmentHits(a, b, r) && new Set(sides).size > 1;
 }
 
 function length(points: Point[]): number {
@@ -573,7 +560,7 @@ const segmentsOf = ({ points }: LaidEdge): Segment[] => points.slice(1).map((b, 
  * `all`: the edges that take room, when only the labels of some of them are placed again.
  */
 function placeLabels(edges: LayoutEdgeIn[], laid: Map<string, LaidEdge>, nodes: Box[], all?: LayoutEdgeIn[]): void {
-  const crosses = all ? segmentMeets : segmentHits;
+  const crosses = all ? isRunInside : isRunNear;
   const nodeGrid = new BoxGrid<Box>((b) => b);
   nodes.forEach((b) => nodeGrid.add(b));
   const placed = new BoxGrid<Box>((b) => b);
@@ -639,7 +626,7 @@ export function clearOfLoops(edges: LayoutEdgeIn[], laid: Map<string, LaidEdge>,
     });
   const isCovered = ({ id }: LayoutEdgeIn, boxes: Box[], lines: ReturnType<typeof linesOf>): boolean => {
     const label = laid.get(id)?.label;
-    return label !== undefined && (boxes.some((b) => overlaps(b, label)) || lines.some((l) => l.id !== id && segmentMeets(l.seg.a, l.seg.b, grown(label, l.side))));
+    return label !== undefined && (boxes.some((b) => overlaps(b, label)) || lines.some((l) => l.id !== id && isRunInside(l.seg.a, l.seg.b, grown(label, l.side))));
   };
   const pinned = edges.filter(({ labelAt }) => labelAt !== undefined);
   placeLabels(pinned, laid, [], edges);

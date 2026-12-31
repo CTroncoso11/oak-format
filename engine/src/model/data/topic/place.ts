@@ -71,23 +71,24 @@ function eventLimits(events: readonly TopicEvent[]): TopicProblem[] {
 function eventProblems(events: readonly TopicEvent[], partitions: number): TopicProblem[] {
   if (!positive(partitions)) return [];
   const found: TopicProblem[] = [];
-  const used = new Map<number, Set<number>>();
+  const used = new Map<number, { offsets: Set<number>; highest: number }>();
   placeEvents(events, partitions).forEach(({ partition, offset, order }) => {
     const written = events[order];
     const path = ['events', order] as const;
     if (written?.partition !== undefined && !(isOffset(written.partition) && written.partition < partitions)) {
       found.push({ code: 'badPartition', path: [...path, 'partition'] });
     }
-    const offsets = used.get(partition) ?? new Set<number>();
-    used.set(partition, offsets);
+    const taken = used.get(partition) ?? { offsets: new Set<number>(), highest: -1 };
+    used.set(partition, taken);
     if (!isOffset(offset)) {
       found.push({ code: 'badOffset', path: [...path, 'offset'] });
       return;
     }
     // Only a written offset can be at or under one before it: a derived one is always past them.
-    if (offsets.has(offset)) found.push({ code: 'repeatedOffset', path: [...path, 'offset'] });
-    else if (offset < Math.max(-1, ...offsets)) found.push({ code: 'smallerOffset', path: [...path, 'offset'] });
-    offsets.add(offset);
+    if (taken.offsets.has(offset)) found.push({ code: 'repeatedOffset', path: [...path, 'offset'] });
+    else if (offset < taken.highest) found.push({ code: 'smallerOffset', path: [...path, 'offset'] });
+    taken.offsets.add(offset);
+    taken.highest = Math.max(taken.highest, offset);
   });
   return found;
 }

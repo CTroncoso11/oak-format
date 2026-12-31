@@ -13,6 +13,7 @@ import { TECH, isTech } from '../tech.js';
 import './zod-locale.js';
 import { AnimateSchema } from '../motion/types.js';
 import {
+  DIRECTIONS,
   EDGE_KINDS,
   FREE_SHAPE_KINDS,
   LIST_STYLES,
@@ -70,7 +71,7 @@ export type Icon = z.infer<typeof IconSchema>;
 
 export const TechKeySchema = z.string().refine(isTech, { error: ({ input }) => `${dslTexts().spec.unknownTech(String(input))}${suggest(String(input), TECH.keys())}` });
 
-export const DirectionSchema = z.enum(['right', 'down']);
+export const DirectionSchema = z.enum(DIRECTIONS);
 export type Direction = z.infer<typeof DirectionSchema>;
 
 export const EdgeKindSchema = z.enum(EDGE_KINDS);

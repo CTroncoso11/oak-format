@@ -4,7 +4,7 @@ import { DIAGRAM_TYPES } from './diagram-types.js';
 import { GRAPHS, isGraphKind, type GraphDescriptor } from './graph.js';
 import { ID_PATTERN, takeId } from './ids.js';
 import { NODE_SIDE_MAX } from './kinds.js';
-import { applyPatch, objectAt, put } from './path.js';
+import { applyPatch, objectAt, produce, put } from './path.js';
 import { removeShapes, shapesById, shapesOf } from './shapes.js';
 import type { Definitions } from '../specs/look.js';
 import { placedSize } from '../size/node.js';
@@ -24,7 +24,7 @@ import {
   type Selection,
   type VisualKind,
 } from './model.js';
-import { jsonList } from './read-json.js';
+import { jsonList, objects, strings } from './read-json.js';
 
 /* Pure, immutable operations over a parsed spec document. Each returns a NEW object; the input is never mutated. */
 
@@ -40,12 +40,9 @@ interface ZoneHit {
   list: Json[];
 }
 
-
 const FALLBACK_OFFSET = 24;
 
 const isDiagramType = (v: Json | undefined): v is (typeof DIAGRAM_TYPES)[number] => DIAGRAM_TYPES.some((t) => t === v);
-const strings = (v: Json | undefined): string[] => jsonList(v).filter((s): s is string => typeof s === 'string');
-const objects = (v: Json | undefined): JsonObject[] => jsonList(v).filter(isObject);
 const idOf = (o: JsonObject): string | undefined => (typeof o.id === 'string' ? o.id : undefined);
 const jsonPoint = (x: number, y: number): JsonObject => ({ x: Math.round(x) + 0, y: Math.round(y) + 0 });
 const asPoint = (v: Json | undefined): Point | undefined =>
@@ -61,12 +58,6 @@ const isZoneIn = (g: GraphDescriptor, o: JsonObject): boolean => g.zones !== und
 const isNodeIn = (g: GraphDescriptor, o: JsonObject): boolean => g.zones !== g.nodes || !isZoneIn(g, o);
 const nodesOf = (g: GraphDescriptor, list: Json | undefined): JsonObject[] => objects(list).filter((o) => isNodeIn(g, o));
 const isEmptyZone = (g: GraphDescriptor, z: JsonObject): boolean => jsonList(z[g.nodes]).length === 0 && (g.zones === undefined || jsonList(z[g.zones]).length === 0);
-
-function produce(doc: JsonObject, fn: (draft: JsonObject) => void): JsonObject {
-  const draft = structuredClone(doc);
-  fn(draft);
-  return draft;
-}
 
 function walkZones(g: GraphDescriptor, owner: JsonObject, parent: JsonObject | undefined, fn: (zone: JsonObject, parent: JsonObject | undefined) => void): void {
   if (g.zones === undefined) return;

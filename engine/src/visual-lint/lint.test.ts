@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseOak } from '../dsl/index.js';
+import { readDiagram } from '../read-diagram.js';
+import { renderDiagram, withoutEditor } from '../render/index.js';
 import { lint } from './lint.js';
 import type { Report } from './types.js';
 
@@ -51,4 +53,39 @@ describe('what moves', () => {
     expect(at(narrow, 'M02')).toEqual(at(own, 'M02'));
   });
   it('looks only at the rounds that it is asked for', async () => expect(at(await lint(moving, { rules: ['M02'], scenarios: ['other'] }), 'M02')).toEqual([]));
+});
+
+describe('a drawing that is already made', () => {
+  const FLOW = 'flow right\na "One"\nb "Two"\na -> b\n';
+  const GANTT = JSON.stringify({ type: 'gantt', sections: [{ title: 'Work', tasks: [{ id: 'one', name: 'One', start: '2026-01-01', duration: '5d' }] }] });
+  const NOTHING = { svg: '<svg xmlns="http://www.w3.org/2000/svg" data-oak="flow" viewBox="0 0 10 10" width="10" height="10"></svg>', width: 10, height: 10, legend: '' };
+  const drawnFor = (source: string, editor: boolean) => renderDiagram(readDiagram(source.startsWith('{') ? JSON.parse(source) : parseOak(source).data).spec, { editor });
+
+  it('gives the same report, also when the one of the editor is given without what is only for it', async () => {
+    // The caret that folds the section is only for the editor.
+    expect((await drawnFor(GANTT, true)).svg).toContain('g-fold');
+    for (const source of [FLOW, GANTT]) {
+      const format = source.startsWith('{') ? 'json' : 'oak';
+      const report = await lint(source, { format });
+      expect(withoutEditor(await drawnFor(source, true))).toEqual(await drawnFor(source, false));
+      expect(await lint(source, { format, drawn: { text: source, rendered: withoutEditor(await drawnFor(source, true)) } })).toEqual(report);
+    }
+  });
+
+  it('is used only for its text, its page and the options of the review', async () => {
+    const report = await lint(FLOW);
+    const withDrawn = (more: object) => lint(FLOW, { drawn: { text: FLOW, rendered: NOTHING, ...more } });
+    // An empty drawing gives another report: that is how it shows that it was used.
+    expect(await withDrawn({})).not.toEqual(report);
+    for (const other of [{ text: `${FLOW}\n` }, { page: 'p' }, { options: { editor: true } }]) expect(await withDrawn(other)).toEqual(report);
+  });
+
+  it('serves the page that it is of, and no other', async () => {
+    const diagram = { type: 'flow', nodes: [{ id: 'a', label: 'One' }, { id: 'b', label: 'Two' }], edges: [{ from: 'a', to: 'b' }] };
+    const file = JSON.stringify({ type: 'pages', pages: [{ id: 'p', name: 'P', diagram }, { id: 'q', name: 'Q', diagram }] });
+    const [p, q] = [await lint(file, { format: 'json', page: 'p' }), await lint(file, { format: 'json', page: 'q' })];
+    const drawn = { text: file, page: 'p', rendered: NOTHING };
+    expect(await lint(file, { format: 'json', page: 'p', drawn })).not.toEqual(p);
+    expect(await lint(file, { format: 'json', page: 'q', drawn })).toEqual(q);
+  });
 });

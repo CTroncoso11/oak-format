@@ -2,7 +2,7 @@ import { addStyle, attributeOf, classesOf, elementsIn, readMarkup, type MarkupEl
 import { SMALL, TITLE } from '../../size/arch.js';
 import { SHAPE_TEXT } from '../../render/text-style.js';
 import { esc, type Anchor } from '../../render/pen.js';
-import { measure, wrap, type TextStyle } from '../../text.js';
+import { longestThat, measure, wrap, type TextStyle } from '../../text.js';
 import { textsIn } from '../parts.js';
 import type { ScenePiece } from '../types.js';
 import { usualText } from '../usual-look.js';
@@ -108,9 +108,9 @@ export interface Fitted {
 
 function cutTo(text: string, width: number, style: TextStyle): string {
   if (measure(text, style) <= width) return text;
-  let letters = [...text];
-  while (letters.length > 1 && measure(`${letters.join('')}…`, style) > width) letters = letters.slice(0, -1);
-  return `${letters.join('').trimEnd()}…`;
+  const letters = [...text];
+  const first = (n: number): string => letters.slice(0, n).join('');
+  return `${first(longestThat(letters.length, (n) => measure(`${first(n)}…`, style) <= width)).trimEnd()}…`;
 }
 
 export function fitText(slot: TextSlot, text: string): Fitted {

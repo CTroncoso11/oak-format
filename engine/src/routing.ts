@@ -1,4 +1,4 @@
-import type { Box, Point, Axis } from '../render/geometry.js';
+import type { Box, Point, Axis } from './box.js';
 import { bottom, right, segments, simplified } from './geometry.js';
 
 /*

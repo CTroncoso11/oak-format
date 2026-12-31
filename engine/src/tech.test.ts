@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isIconName } from './icons.js';
-import { isTech, TECH, techCatalogText } from './tech.js';
+import { isTech, TECH, techCatalogText, type TechKind } from './tech.js';
 import { Id } from './types.js';
 
 const catalogEntries = (text: string): string[] => text.split('\n').filter((l) => l.length > 0 && !l.startsWith('## '));
@@ -24,6 +24,15 @@ describe('TECH', () => {
 
   it('has no key declared twice (the Map would silently keep only the last one)', () => {
     expect(catalogEntries(techCatalogText())).toHaveLength(TECH.size);
+  });
+
+  it('says with a fixed word what keeps data and what carries messages', () => {
+    const keysOf = (kind: TechKind): string[] => [...TECH.values()].filter((tech) => tech.kind === kind).map(({ key }) => key);
+    expect(keysOf('store')).toEqual(expect.arrayContaining(['postgres', 'redis', 'aws.s3', 'gcp.bigquery', 'db']));
+    expect(keysOf('queue')).toEqual(expect.arrayContaining(['kafka', 'aws.sqs', 'gcp.pubsub', 'queue', 'topic']));
+    expect(keysOf('other')).toEqual(expect.arrayContaining(['nestjs', 'user', 'gcp.cloudrun']));
+    // A key written wrong in the lists would be nobody's kind.
+    expect([keysOf('store').length, keysOf('queue').length]).toEqual([42, 19]);
   });
 
   it('isTech() matches the catalog', () => {

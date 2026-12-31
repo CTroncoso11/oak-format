@@ -37,7 +37,7 @@ export function ymd(day: number): { y: number; m: number; d: number; dow: number
 export function dayIn(iso: string): number | string {
   const [y, m, d] = iso.split('-').map(Number);
   if (y === undefined || m === undefined || d === undefined) return serverTexts().gantt.badDate(iso);
-  const day = Math.round(Date.UTC(y, m - 1, d) / DAY_MS);
+  const day = dayOf(y, m - 1, d);
   const back = ymd(day);
   return back.y !== y || back.m !== m - 1 || back.d !== d ? serverTexts().gantt.noSuchDate(iso) : day;
 }
@@ -51,7 +51,8 @@ export function parseDay(iso: string): number {
 /** YYYY-MM-DD of a day number. */
 export const isoDay = (day: number): string => new Date(day * DAY_MS).toISOString().slice(0, 10);
 
-export const dayOf = (y: number, m: number, d = 1): number => Math.round(Date.UTC(y, m, d) / DAY_MS);
+/** `Date.UTC` takes the years 0 to 99 for those of 1900. */
+export const dayOf = (y: number, m: number, d = 1): number => Math.round(new Date(0).setUTCFullYear(y, m, d) / DAY_MS);
 
 /** The first day that YYYY-MM-DD cannot write; a plan can end right before it. */
 const PAST_YEARS = dayOf(10_000, 0);

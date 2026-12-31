@@ -36,8 +36,9 @@ import {
   ArrowMotionSchema,
   ArrowSpeedSchema,
 } from '../types.js';
-import { checkDiagram } from '../read-diagram.js';
-import { parseOak, toOak } from './index.js';
+import { dslTexts } from '../i18n/dsl.js';
+import { checkDiagram, inspect } from '../read-diagram.js';
+import { parseOak, toOak, UnsupportedConversionError } from './index.js';
 import * as vocab from './vocab.js';
 import { jsonPath } from '../path-text.js';
 
@@ -478,5 +479,28 @@ describe('a box whose id ends in a question mark', () => {
 
   test('is still a decision when a person writes it without quotes', () => {
     expect(parseOak('flow\n  node pay? "Pay"\n').data).toMatchObject({ nodes: [{ id: 'pay', kind: 'decision' }] });
+  });
+});
+
+describe('a document that nests a lot', () => {
+  /** A map whose data has this many objects and lists, one inside the other. */
+  const mapOf = (levels: number): unknown => {
+    let node: Record<string, unknown> = { label: 'last' };
+    for (let i = 1; i < levels; i++) node = { label: `n${i}`, children: [node] };
+    return { type: 'mindmap', root: node };
+  };
+
+  test('comes back the same as text when the drawing takes it', () => {
+    const doc = mapOf(240);
+    expect(inspect(doc).issues).toEqual([]);
+    const back = parseOak(toOak(doc));
+    expect(back.errors).toEqual([]);
+    expect(back.data).toEqual(doc);
+  });
+
+  test('is not written when no reader would take it', () => {
+    expect(inspect(mapOf(260)).issues).toHaveLength(1);
+    expect(() => toOak(mapOf(260))).toThrow(UnsupportedConversionError);
+    expect(() => toOak(mapOf(5000))).toThrow(dslTexts().source.tooDeep(500));
   });
 });

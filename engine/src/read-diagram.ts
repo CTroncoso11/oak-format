@@ -1,7 +1,9 @@
 import { ZodError, type z } from 'zod';
 import { dslTexts } from './i18n/dsl.js';
 import { lookTexts } from './i18n/look.js';
+import { NESTING_MAX } from './model/limits.js';
 import { isObject, type Json, type JsonObject } from './model/model.js';
+import { isTooDeep } from './model/read-json.js';
 import { ALL_DEFINITION_KEYS, DATA_KEYS, DEFINITION_KEYS, SCENE_KEYS, definitionsIn, definitionsOf, formatOf, readsLook, type DefinitionKey } from './model/look/definitions.js';
 import { expandFour } from './model/four/expand.js';
 import { otherNotices } from './model/four/notices.js';
@@ -43,12 +45,7 @@ export interface Reading<T> {
 const asIssue = ({ path, message }: LookIssue): Issue => ({ code: 'custom', path, message });
 const refused = (issue: LookIssue): Reading<never> => ({ issues: [asIssue(issue)], notices: [] });
 
-/** Deepest nesting of a document. No text gives this much, but one that comes from other people over the network can. */
-const MAX_NESTING = 500;
-
-const nestsOver = (v: unknown, left: number): boolean => typeof v === 'object' && v !== null && (left === 0 || Object.values(v).some((child) => nestsOver(child, left - 1)));
-
-const tooDeep = (raw: unknown): Reading<never> | undefined => (nestsOver(raw, MAX_NESTING) ? refused({ path: [], message: dslTexts().source.tooDeep(MAX_NESTING) }) : undefined);
+const tooDeep = (raw: unknown): Reading<never> | undefined => (isTooDeep(raw) ? refused({ path: [], message: dslTexts().source.tooDeep(NESTING_MAX) }) : undefined);
 
 function readingOf<T>(parsed: { success: true; data: T } | { success: false; error: ZodError }, before: Issue[] = [], notices: LookIssue[] = []): Reading<T> {
   return parsed.success ? { value: parsed.data, issues: before, notices } : { issues: [...before, ...parsed.error.issues], notices };

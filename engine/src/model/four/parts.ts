@@ -12,7 +12,7 @@ import { isObject, type Json, type JsonObject } from '../model.js';
  */
 
 export const PART_KINDS = ['text', 'icon', 'figure', 'line', 'status', 'port'] as const;
-export type PartKind = (typeof PART_KINDS)[number];
+export type TemplatePartKind = (typeof PART_KINDS)[number];
 export const PART_PLACES = ['top-left', 'top', 'top-right', 'left', 'center', 'right', 'bottom-left', 'bottom', 'bottom-right'] as const;
 export type PartPlace = (typeof PART_PLACES)[number];
 export const PORT_SIDES = ['left', 'right', 'top', 'bottom'] as const;
@@ -30,7 +30,7 @@ const FAR = 2000;
 export const OWN_PARTS = ['title', 'sub', 'icon'] as const;
 
 export type Part = {
-  kind: PartKind;
+  kind: TemplatePartKind;
   at?: PartPlace;
   /** From the place to the part, always inwards; from the middle, to the right and down. */
   x?: number;
@@ -72,7 +72,7 @@ const label: Check = (key, v) => (typeof v === 'string' && LOOK_NAME.test(v) ? u
 const PLACE = { group: label, at: oneOf(PART_PLACES), x: number(-FAR, FAR), y: number(-FAR, FAR) };
 
 /** The fields of each kind, in the order in which they are written. */
-export const PART_FIELDS: Readonly<Record<PartKind, Readonly<Record<string, Check>>>> = {
+export const PART_FIELDS: Readonly<Record<TemplatePartKind, Readonly<Record<string, Check>>>> = {
   text: { ...PLACE, w: LENGTH, size: number(6, 96), bold: yesNo, maxLines: number(1, 8), color: paint, fill: paint, radius: number(0, 999), label: words, sample: words },
   icon: { ...PLACE, size: number(6, 256), icon: words, color: paint, fill: paint, radius: number(0, 999) },
   figure: { ...PLACE, w: LENGTH, h: LENGTH, figure: oneOf(PART_FIGURES), fill: paint, stroke: paint, radius: number(0, 999) },
@@ -82,7 +82,7 @@ export const PART_FIELDS: Readonly<Record<PartKind, Readonly<Record<string, Chec
 };
 export const PART_PAINTS = ['color', 'fill', 'stroke'] as const;
 
-const isKind = (v: unknown): v is PartKind => PART_KINDS.some((kind) => kind === v);
+const isKind = (v: unknown): v is TemplatePartKind => PART_KINDS.some((kind) => kind === v);
 
 function partProblems(part: unknown, isWhole: boolean): LookProblem[] {
   if (!isObject(part)) return problem([], partsTexts().notRecord);

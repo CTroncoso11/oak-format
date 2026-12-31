@@ -113,6 +113,15 @@ describe('topicProblems', () => {
     ]);
   });
 
+  it('tells a smaller offset from the highest one of its partition, not from the last one', () => {
+    const at = (offset: number, partition = 0): TopicEvent => ({ label: 'e', partition, offset });
+    expect(topicProblems([at(5), at(2), at(4), at(5), at(1, 1), at(6)], 2)).toEqual([
+      { code: 'smallerOffset', path: ['events', 1, 'offset'] },
+      { code: 'smallerOffset', path: ['events', 2, 'offset'] },
+      { code: 'repeatedOffset', path: ['events', 3, 'offset'] },
+    ]);
+  });
+
   it('accepts a topic object and enforces the limits', () => {
     const events: TopicEvent[] = Array.from({ length: 201 }, (_, i) => ({ label: `e${i}` }));
     const codes = topicProblems({ events, partitions: 13, groups: Array.from({ length: 7 }, (_, i) => ({ id: `g${i}` })) }).map((p) => p.code);

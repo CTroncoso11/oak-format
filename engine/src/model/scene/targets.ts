@@ -1,4 +1,4 @@
-import { GRAPH_KEYS, isGraphKind } from '../graph-keys.js';
+import { GRAPH_KEYS, isGraphKind, type GraphKeys } from '../graph-keys.js';
 import { lookElements, type LookElement } from '../look/elements.js';
 import type { AnimatedRole } from '../look/animated.js';
 import { FORMAT_DATA, FORMAT_SIX } from '../look/rules.js';
@@ -27,8 +27,8 @@ export interface PieceIndex {
   of: (target: ActionTarget) => PieceTarget | undefined;
 }
 
-/** Where each type keeps the groups that only have opacity; a composite state is a box. */
-const GROUP_KEYS: Readonly<Record<string, string>> = { architecture: 'zones', flow: 'lanes', class: 'namespaces' };
+/** Where a type keeps the groups that only have opacity; a composite state is a box. */
+const groupKeyOf = ({ nodes, zones, members }: GraphKeys): string | undefined => members?.key ?? (zones === nodes ? undefined : zones);
 
 function groupsIn(owner: JsonObject, key: string, path: LookElement['path']): PieceTarget[] {
   const list: Json | undefined = owner[key];
@@ -59,7 +59,7 @@ function writtenEnd(line: JsonObject, end: 'from' | 'to'): Json | undefined {
 export function pieceIndex(diagram: JsonObject, format = diagram.format): PieceIndex {
   const type = typeof diagram.type === 'string' ? diagram.type : undefined;
   const elements = lookElements(diagram);
-  const groupKey = isGraphKind(type) ? GROUP_KEYS[type] : undefined;
+  const groupKey = isGraphKind(type) ? groupKeyOf(GRAPH_KEYS[type]) : undefined;
   const edgeKey = isGraphKind(type) ? GRAPH_KEYS[type].edges : undefined;
   const isEdge = ({ path }: PieceTarget): boolean => path.length === 2 && path[0] === edgeKey;
   const hasData = typeof format === 'number' && format >= FORMAT_DATA;

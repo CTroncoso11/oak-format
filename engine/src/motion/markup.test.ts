@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseDiagram, renderDiagram } from '../render/index.js';
-import { addClass, addStyle, attributeOf, classesOf, elementsIn, isElement, readMarkup, setAttribute, wrapChildren, writeMarkup, elementsOf, hasClass } from './markup.js';
+import { addClass, addStyle, attributeOf, classesOf, elementsIn, isElement, readMarkup, setAttribute, wrapChildren, writeMarkup, elementsOf, hasClass, unescapeXml } from './markup.js';
 
 const first = (markup: string) => {
   const el = readMarkup(markup).children.find(isElement);
@@ -77,5 +77,16 @@ describe('the attributes of an element', () => {
     if (!el) throw new Error('no element');
     classesOf(el).push('b');
     expect(classesOf(el)).toEqual(['a']);
+  });
+});
+
+describe('unescapeXml', () => {
+  it('reads the names and the numbers of the characters', () => {
+    expect(unescapeXml('a &lt;b&gt; &amp;amp; &quot;c&quot; &#65;&#x1F600;')).toBe('a <b> &amp; "c" A\u{1F600}');
+  });
+
+  it('leaves as it is a number that no character has', () => {
+    for (const text of ['&#x110000;', '&#9999999999;']) expect(unescapeXml(text)).toBe(text);
+    expect(unescapeXml('&#x10FFFF;')).toBe('\u{10FFFF}');
   });
 });

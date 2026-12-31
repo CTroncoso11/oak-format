@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Check } from '../check.js';
 import { readColor, type Rgba } from '../color.js';
-import { regionOfBox } from '../geometry.js';
+import { regionOfBox } from '../../geometry.js';
 import type { LabelItem, NodeItem, PaintItem, RouteItem, Snapshot, TextRun } from '../types.js';
 import { COLOR_RULES, checkThemes, readingsOf, tonesOf } from './color-rules.js';
 

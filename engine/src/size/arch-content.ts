@@ -9,10 +9,10 @@ import type { ArchNode } from '../types.js';
 /* What an architecture box shows under its texts: the rows of its endpoints, a live table and a meter. Its size comes only from what the box says, never from the data, so a scene cannot change it. */
 
 export type BoxContent = Pick<ArchNode, 'endpoints' | 'table' | 'show' | 'rows' | 'meter' | 'meterAs' | 'value' | 'warn' | 'crit' | 'max' | 'unit'>;
-export type PartKind = 'endpoints' | 'table' | 'meter';
+export type BoxContentKind = 'endpoints' | 'table' | 'meter';
 
 export interface ContentPart {
-  kind: PartKind;
+  kind: BoxContentKind;
   /** From the top of the content. */
   y: number;
   height: number;
@@ -61,7 +61,7 @@ export const rowsSeen = ({ rows }: Pick<BoxContent, 'rows'>): number => rows ?? 
 /** What a row has beside its path. */
 export const besidePath = ({ status }: Endpoint): number => ENDPOINT.pad * 2 + ENDPOINT.badge + 14 + (status === undefined ? 0 : ENDPOINT.status + 6);
 
-function sizesOf(n: BoxContent): (Omit<ContentSize, 'parts'> & { kind: PartKind })[] {
+function sizesOf(n: BoxContent): (Omit<ContentSize, 'parts'> & { kind: BoxContentKind })[] {
   const { endpoints = [], show, table, meter, meterAs = 'bar' } = n;
   const columns = show?.length ?? TABLE.usualColumns;
   const longest = Math.max(0, ...endpoints.map((row) => besidePath(row) + measure(row.path, PATH_TEXT)));
@@ -86,7 +86,7 @@ export function contentSize(n: BoxContent): ContentSize | undefined {
   return { width: Math.max(...sizes.map(({ width }) => width)), least: Math.max(...sizes.map(({ least }) => least)), height: y - CONTENT_GAP, parts };
 }
 
-export const partOf = ({ parts }: PlacedContent, kind: PartKind): ContentPart | undefined => parts.find((part) => part.kind === kind);
+export const partOf = ({ parts }: PlacedContent, kind: BoxContentKind): ContentPart | undefined => parts.find((part) => part.kind === kind);
 
 /** The content of a box as it is written, without the schema, which the browser does not have; what is badly written is left out. */
 export function readBoxContent(o: JsonObject): BoxContent {

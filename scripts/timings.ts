@@ -26,7 +26,7 @@ async function timeOf(work: () => unknown): Promise<number> {
   return performance.now() - start;
 }
 
-async function medianOf(work: (run: number) => unknown, before: () => unknown = () => undefined): Promise<number> {
+export async function medianOf(work: (run: number) => unknown, before: () => unknown = () => undefined): Promise<number> {
   const times: number[] = [];
   for (let run = 0; run < RUNS; run++) {
     await before();

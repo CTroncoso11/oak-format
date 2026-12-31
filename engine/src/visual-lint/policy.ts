@@ -31,49 +31,60 @@ export interface RuleInfo {
   name: string;
   /** It gives an opinion about the design: it never blocks. */
   isAdvice?: true;
+  /** It looks at time: the still rules do not run it. */
+  isMotion?: true;
+  /** Another way for a line can put it right. */
+  isByLine?: true;
+  /** Another place for the text of a line can put it right. */
+  isByLabel?: true;
 }
 
-const rule = (id: RuleId, name: string, isAdvice?: true): RuleInfo => ({ id, name, ...(isAdvice ? { isAdvice } : {}) });
+const ADVICE = { isAdvice: true } as const;
+const MOTION = { isMotion: true } as const;
+const LINE = { isByLine: true } as const;
+const LABEL = { isByLabel: true } as const;
+
+const rule = (id: RuleId, name: string, ...flags: Omit<RuleInfo, 'id' | 'name'>[]): RuleInfo => flags.reduce<RuleInfo>((info, flag) => ({ ...info, ...flag }), { id, name });
 
 export const RULES: readonly RuleInfo[] = [
   rule('G01', 'geometry-integrity'),
   rule('G02', 'node-overlap'),
-  rule('G03', 'edge-through-node'),
-  rule('G04', 'label-overlap'),
-  rule('G05', 'container-overflow'),
+  rule('G03', 'edge-through-node', LINE),
+  rule('G04', 'label-overlap', LABEL),
+  rule('G05', 'container-overflow', LABEL),
   rule('G06', 'canvas-clearance'),
-  rule('R01', 'route-orientation'),
-  rule('R02', 'edge-crossing'),
-  rule('R03', 'ambiguous-corridor'),
-  rule('R04', 'arrowhead-collision'),
-  rule('R05', 'route-rhythm'),
-  rule('R06', 'unnecessary-bends'),
-  rule('R07', 'container-border-run'),
-  rule('R08', 'label-route-clearance'),
-  rule('R09', 'label-ownership'),
-  rule('R10', 'label-drift'),
-  rule('R11', 'port-crowding'),
+  rule('R01', 'route-orientation', LINE),
+  rule('R02', 'edge-crossing', LINE),
+  rule('R03', 'ambiguous-corridor', LINE),
+  rule('R04', 'arrowhead-collision', LINE, LABEL),
+  rule('R05', 'route-rhythm', LINE),
+  rule('R06', 'unnecessary-bends', LINE),
+  rule('R07', 'container-border-run', LINE),
+  rule('R08', 'label-route-clearance', LINE, LABEL),
+  rule('R09', 'label-ownership', LINE, LABEL),
+  rule('R10', 'label-drift', LINE, LABEL),
+  rule('R11', 'port-crowding', LINE),
   rule('R12', 'legend-clearance'),
   rule('T01', 'effective-font-size'),
   rule('T02', 'text-overflow'),
   rule('T03', 'text-truncation'),
-  rule('T04', 'typographic-hierarchy', true),
+  rule('T04', 'typographic-hierarchy', ADVICE),
   rule('C01', 'text-contrast'),
   rule('C02', 'non-text-contrast'),
   rule('C03', 'semantic-color-conflict'),
   rule('C04', 'dark-mode-compatibility'),
-  rule('C05', 'palette-consistency', true),
-  rule('P01', 'alignment', true),
-  rule('P02', 'inconsistent-spacing', true),
-  rule('P03', 'visual-density', true),
-  rule('P04', 'excessive-whitespace', true),
-  rule('P05', 'visual-balance', true),
-  rule('M01', 'animation-collision'),
-  rule('M02', 'motion-readability'),
-  rule('M03', 'packet-visibility'),
-  rule('M04', 'event-synchronization'),
-  rule('M05', 'motion-controls'),
-  rule('M06', 'flash-risk'),
+  rule('C05', 'palette-consistency', ADVICE),
+  rule('P01', 'alignment', ADVICE),
+  rule('P02', 'inconsistent-spacing', ADVICE),
+  rule('P03', 'visual-density', ADVICE),
+  rule('P04', 'excessive-whitespace', ADVICE),
+  rule('P05', 'visual-balance', ADVICE),
+  rule('M01', 'animation-collision', MOTION),
+  rule('M02', 'motion-readability', MOTION),
+  rule('M03', 'packet-visibility', MOTION),
+  rule('M04', 'event-synchronization', MOTION),
+  rule('M05', 'motion-controls', MOTION),
+  rule('M06', 'flash-risk', MOTION),
 ];
 
 export const RULE_IDS: readonly RuleId[] = RULES.map(({ id }) => id);

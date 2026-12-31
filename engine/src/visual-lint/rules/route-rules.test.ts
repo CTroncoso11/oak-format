@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readPath, regionOfBox } from '../geometry.js';
+import { readPath, regionOfBox } from '../../geometry.js';
 import { frame, label, look, marker, node, rect, ring, route, scene, withHead, type Rect, type Scene, type Spot } from '../testing.js';
 import type { RouteItem, RuleId, Snapshot } from '../types.js';
 

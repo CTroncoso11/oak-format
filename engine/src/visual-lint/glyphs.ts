@@ -2,7 +2,7 @@ import { FONT_STACK } from '../render/text-style.js';
 import type { Point } from '../render/geometry.js';
 import { measure } from '../text.js';
 import type { Style } from './css.js';
-import type { Region } from './geometry.js';
+import type { Region } from '../geometry.js';
 
 /*
  * The ink of a text without a browser: how wide its letters are and how far they go up and down from the baseline. A browser measures

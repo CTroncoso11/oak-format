@@ -8,6 +8,8 @@ import {
   EDGE_LINES,
   EDGE_MARKERS,
   EDGE_ROUTES,
+  RECT_SIDES,
+  STATUSES,
   EDGE_WEIGHTS,
   FONTS,
   FREE_DIRECTIONS,
@@ -33,7 +35,7 @@ import { FONT_SIZE_MAX, FONT_SIZE_MIN } from './font-size.js';
 
 /* Style field schemas of the spec. Free of Node-only imports (no icons, no tech catalogue) so the command core and the web can validate with them. */
 
-export const StatusSchema = z.enum(['exist', 'prop', 'risk', 'open']);
+export const StatusSchema = z.enum(STATUSES);
 export type Status = z.infer<typeof StatusSchema>;
 
 export const ShapeColorSchema = z.enum(Object.keys(PALETTE) as [PaletteName, ...PaletteName[]]);
@@ -77,7 +79,7 @@ export type EdgeWeight = z.infer<typeof EdgeWeightSchema>;
 const opacityError = (): string => lookTexts().opacity;
 export const OpacitySchema = z.number({ error: opacityError }).min(0, { error: opacityError }).max(1, { error: opacityError });
 
-export const EdgeSideSchema = z.enum(['top', 'right', 'bottom', 'left']);
+export const EdgeSideSchema = z.enum(RECT_SIDES);
 export type EdgeSide = z.infer<typeof EdgeSideSchema>;
 
 export const ShadowSchema = z.enum(SHADOWS);

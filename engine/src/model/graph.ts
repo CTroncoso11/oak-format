@@ -1,6 +1,7 @@
 import { modelTexts } from '../i18n/model.js';
 import { catalogEntry } from './catalog.js';
 import { GRAPH_KEYS, isGraphKind, type GraphKeys } from './graph-keys.js';
+import { NOTE_SUFFIX } from './kinds.js';
 import { takeId, type IdSeparator } from './ids.js';
 import type { FlowShape, Json, JsonObject, PaletteItem, Selection, StateShape, VisualKind } from './model.js';
 
@@ -23,8 +24,6 @@ export interface GraphDescriptor extends GraphKeys {
   container: 'zone' | 'lane' | 'group' | 'none';
   /** Deleting a container hands its contents to the parent (hoist) or deletes them too (cascade); a group always keeps its nodes. */
   zoneRemoval: 'hoist' | 'cascade';
-  /** Root id-list groups that reference nodes (flow lanes, class namespaces). */
-  members: { key: string; ids: string } | undefined;
   /** A node with this text field gets its own canvas box `<id><suffix>` (state notes), positioned like a node. */
   attached: { field: string; suffix: string } | undefined;
   place: (item: PaletteItem, taken: Set<string>) => Placement | undefined;
@@ -159,7 +158,6 @@ export const GRAPHS: Record<VisualKind, GraphDescriptor> = {
     ...GRAPH_KEYS.architecture,
     container: 'zone',
     zoneRemoval: 'hoist',
-    members: undefined,
     attached: undefined,
     place: (item, taken) => placeArchitecture(item, taken, GRAPHS.architecture.idSep),
   },
@@ -168,7 +166,6 @@ export const GRAPHS: Record<VisualKind, GraphDescriptor> = {
     ...GRAPH_KEYS.flow,
     container: 'lane',
     zoneRemoval: 'hoist',
-    members: { key: 'lanes', ids: 'nodes' },
     attached: undefined,
     place: (item, taken) => placeFlow(item, taken, GRAPHS.flow.idSep),
   },
@@ -177,7 +174,6 @@ export const GRAPHS: Record<VisualKind, GraphDescriptor> = {
     ...GRAPH_KEYS.er,
     container: 'none',
     zoneRemoval: 'hoist',
-    members: undefined,
     attached: undefined,
     place: (item, taken) =>
       item.type === 'shape'
@@ -191,7 +187,6 @@ export const GRAPHS: Record<VisualKind, GraphDescriptor> = {
     ...GRAPH_KEYS.class,
     container: 'group',
     zoneRemoval: 'hoist',
-    members: { key: 'namespaces', ids: 'classes' },
     attached: undefined,
     place: (item, taken) => {
       if (item.type === 'shape') return placeShape('class', item, taken, GRAPHS.class.idSep);
@@ -205,8 +200,7 @@ export const GRAPHS: Record<VisualKind, GraphDescriptor> = {
     ...GRAPH_KEYS.state,
     container: 'zone',
     zoneRemoval: 'cascade',
-    members: undefined,
-    attached: { field: 'note', suffix: '__note' },
+    attached: { field: 'note', suffix: NOTE_SUFFIX },
     place: (item, taken) => placeState('state', item, taken, GRAPHS.state.idSep),
   },
 };
