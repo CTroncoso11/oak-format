@@ -203,6 +203,9 @@ export const unknownProperty = (key: string): string => lookTexts().unknownPrope
 /** What is wrong with a property of a style and its value, or undefined. */
 export const valueProblem = (key: string, value: unknown): string | undefined => (isLookKey(key) ? VALUES[key]?.(value) : unknownProperty(key));
 
+/** The same as a yes or no: the message for a name that is not a property looks for the most similar one, which is slow. */
+export const isLookValue = (key: string, value: unknown): boolean => isLookKey(key) && valueProblem(key, value) === undefined;
+
 /** The roles that an animation moves as a box, and not along a line. */
 const BOXES: ReadonlySet<DressRole> = new Set(['node', 'shape', 'piece', 'zone']);
 

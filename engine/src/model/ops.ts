@@ -3,8 +3,9 @@ import { modelTexts } from '../i18n/model.js';
 import { DIAGRAM_TYPES } from './diagram-types.js';
 import { GRAPHS, isGraphKind, type GraphDescriptor } from './graph.js';
 import { ID_PATTERN, takeId } from './ids.js';
-import { applyPatch, put } from './path.js';
-import { removeShapes, shapesOf } from './shapes.js';
+import { NODE_SIDE_MAX } from './kinds.js';
+import { applyPatch, objectAt, put } from './path.js';
+import { removeShapes, shapesById, shapesOf } from './shapes.js';
 import type { Definitions } from '../specs/look.js';
 import { placedSize } from '../size/node.js';
 import { nearSpot, sidesFor, snap, turnedRoom, unionBox } from './edit/placement.js';
@@ -106,6 +107,36 @@ function locateZone(obj: JsonObject, id: string): ZoneHit | undefined {
   return hit;
 }
 
+/** Every node by its id, for who asks about many: the one that `locateNode` finds. */
+function nodeHits(obj: JsonObject): Map<string, NodeHit> {
+  const g = graphOf(obj);
+  const hits = new Map<string, NodeHit>();
+  for (const { list, zone } of nodeLists(g, obj)) {
+    for (const node of nodesOf(g, list)) {
+      const id = idOf(node);
+      if (id !== undefined && !hits.has(id)) hits.set(id, { node, list, zone });
+    }
+  }
+  return hits;
+}
+
+/** The same for zones: the one that `locateZone` finds. */
+function zoneHits(obj: JsonObject): Map<string, ZoneHit> {
+  const g = graphOf(obj);
+  const hits = new Map<string, ZoneHit>();
+  const add = (zone: JsonObject, parent: JsonObject | undefined, list: Json[]): void => {
+    const id = idOf(zone);
+    if (id !== undefined && !hits.has(id)) hits.set(id, { zone, parent, list });
+  };
+  if (g.container === 'group') {
+    if (g.members) for (const zone of groupZones(g, obj)) add(zone, undefined, jsonList(obj[g.members.key]));
+    return hits;
+  }
+  const key = g.zones;
+  if (key !== undefined) walkZones(g, obj, undefined, (zone, parent) => add(zone, parent, jsonList((parent ?? obj)[key])));
+  return hits;
+}
+
 const idsOf = (list: readonly JsonObject[]): string[] => list.flatMap((n) => idOf(n) ?? []);
 
 function zoneIds(obj: JsonObject, onlyEmpty: boolean): string[] {
@@ -178,19 +209,33 @@ function pinInto(obj: JsonObject, boxes: Record<string, Box>): JsonObject {
   const pos: JsonObject = isObject(obj.positions) ? obj.positions : {};
   obj.positions = pos;
   for (const id of placedIds(obj)) {
+    // The boxes are read only for what has no place yet: who draws them late does not draw for a page that is all placed.
+    if (Object.hasOwn(pos, id) && isObject(pos[id])) continue;
     const b = Object.hasOwn(boxes, id) ? boxes[id] : undefined;
-    if (b && !(Object.hasOwn(pos, id) && isObject(pos[id]))) put(pos, id, jsonPoint(b.x, b.y));
+    if (b) put(pos, id, jsonPoint(b.x, b.y));
   }
   return pos;
 }
 
 /** Layout boxes (and, defensively, node objects) with `locked: true` keep their place: no drag, nudge, align or auto-layout. */
-export function isLocked(doc: JsonObject, id: string): boolean {
+export const isLocked = (doc: JsonObject, id: string): boolean => holds(doc, id, findNode(doc, id));
+
+function holds(doc: JsonObject, id: string, node: JsonObject | undefined): boolean {
   const pos = isObject(doc.positions) ? doc.positions[id] : undefined;
-  return (isObject(pos) && pos.locked === true) || findNode(doc, id)?.locked === true;
+  return (isObject(pos) && pos.locked === true) || node?.locked === true;
 }
 
-export const unlocked = (doc: JsonObject, ids: readonly string[]): string[] => ids.filter((id) => !isLocked(doc, id));
+/** `isLocked` for who asks about many ids of the same document. */
+export function lockTest(doc: JsonObject): (id: string) => boolean {
+  const hits = nodeHits(doc);
+  return (id) => holds(doc, id, hits.get(id)?.node);
+}
+
+export function unlocked(doc: JsonObject, ids: readonly string[]): string[] {
+  if (ids.length === 0) return [];
+  const isHeld = lockTest(doc);
+  return ids.filter((id) => !isHeld(id));
+}
 
 /** Writes a rounded position, keeping the entry's `locked` flag (schema: `{ x, y, locked?: boolean }`). */
 function setPos(pos: JsonObject, id: string, x: number, y: number): void {
@@ -499,32 +544,66 @@ export function moveNodes(doc: JsonObject, to: Record<string, Point>): JsonObjec
   });
 }
 
-export function moveZone(doc: JsonObject, zoneId: string, delta: Point, boxes: Record<string, Box>): JsonObject {
-  if (!locateZone(doc, zoneId)) return doc;
+export const moveZone = (doc: JsonObject, zoneId: string, delta: Point, boxes: Record<string, Box>): JsonObject => moveZones(doc, [{ id: zoneId, delta }], boxes);
+
+/** Moves zones one after the other, in one copy: what is in two of them moves twice. */
+export function moveZones(doc: JsonObject, moves: readonly { id: string; delta: Point }[], boxes: Record<string, Box>): JsonObject {
+  const known = moves.length === 0 ? undefined : zoneHits(doc);
+  if (!moves.some(({ id }) => known?.has(id))) return doc;
   return withPins(doc, boxes, (d, pos) => {
-    const z = locateZone(d, zoneId);
-    if (!z) return;
-    const { nodes, empty } = zoneContents(graphOf(d), z.zone);
-    for (const id of unlocked(d, [...nodes, ...empty])) {
-      const q = asPoint(pos[id]);
-      if (q) setPos(pos, id, q.x + delta.x, q.y + delta.y);
+    const g = graphOf(d);
+    const hits = zoneHits(d);
+    const isHeld = lockTest(d);
+    for (const { id: zoneId, delta } of moves) {
+      const hit = hits.get(zoneId);
+      if (!hit) continue;
+      const { nodes, empty } = zoneContents(g, hit.zone);
+      for (const id of [...nodes, ...empty]) {
+        const q = isHeld(id) ? undefined : asPoint(pos[id]);
+        if (q) setPos(pos, id, q.x + delta.x, q.y + delta.y);
+      }
     }
   });
 }
 
-function regroup(doc: JsonObject, nodeId: string, target: Container): JsonObject {
+/** Says how a node goes into the container, or undefined when it stays where it is. */
+function regrouping(doc: JsonObject, nodeId: string, target: Container): (() => void) | undefined {
   const key = graphOf(doc).members?.ids;
-  if (key === undefined || target.kind === 'lane' || !nodeIds(doc).includes(nodeId)) return doc;
+  if (key === undefined || target.kind === 'lane' || locateNode(doc, nodeId) === undefined) return undefined;
   const from = memberGroupOf(doc, nodeId);
   const to = target.kind === 'zone' ? findZone(doc, target.id) : undefined;
-  if ((target.kind === 'zone' && !to) || from === to) return doc;
-  return produce(doc, (d) => {
-    const src = memberGroupOf(d, nodeId);
-    if (src) src[key] = jsonList(src[key]).filter((n) => n !== nodeId);
-    const dst = target.kind === 'zone' ? findZone(d, target.id) : undefined;
-    if (dst) dst[key] = [...jsonList(dst[key]), nodeId];
-  });
+  if ((target.kind === 'zone' && !to) || from === to) return undefined;
+  return () => {
+    if (from) from[key] = jsonList(from[key]).filter((n) => n !== nodeId);
+    if (to) to[key] = [...jsonList(to[key]), nodeId];
+  };
 }
+
+function relaning(doc: JsonObject, nodeId: string, target: Container): (() => void) | undefined {
+  if (target.kind !== 'lane' || locateNode(doc, nodeId) === undefined) return undefined;
+  const from = laneOf(doc, nodeId);
+  const to = findLane(doc, target.id);
+  if (!to || from === to) return undefined;
+  return () => {
+    if (from) from.nodes = jsonList(from.nodes).filter((n) => n !== nodeId);
+    to.nodes = [...jsonList(to.nodes), nodeId];
+  };
+}
+
+function rezoning(doc: JsonObject, nodeId: string, target: Container): (() => void) | undefined {
+  if (target.kind === 'lane') return undefined;
+  const { nodes: key } = graphOf(doc);
+  const dest = target.kind === 'zone' ? locateZone(doc, target.id) : undefined;
+  const hit = locateNode(doc, nodeId);
+  if (!hit || (target.kind === 'zone' && !dest) || hit.zone === dest?.zone) return undefined;
+  return () => {
+    hit.list.splice(hit.list.indexOf(hit.node), 1);
+    const owner = zoneOwner(doc, target);
+    owner[key] = [...jsonList(owner[key]), hit.node];
+  };
+}
+
+const REPARENTING = { none: () => undefined, group: regrouping, lane: relaning, zone: rezoning } as const satisfies Record<GraphDescriptor['container'], (doc: JsonObject, nodeId: string, target: Container) => (() => void) | undefined>;
 
 /**
  * Flow: moves lane membership (target must be a lane; other targets are ignored, as in the vanilla editor).
@@ -532,40 +611,23 @@ function regroup(doc: JsonObject, nodeId: string, target: Container): JsonObject
  * Class: the id moves to the target namespace's list, or leaves its namespace for the root.
  * ER: no containers, nothing moves.
  */
-export function reparent(doc: JsonObject, nodeId: string, target: Container): JsonObject {
-  const g = graphOf(doc);
-  if (g.container === 'none') return doc;
-  if (g.container === 'group') return regroup(doc, nodeId, target);
-  if (g.container === 'lane') {
-    if (target.kind !== 'lane' || !nodeIds(doc).includes(nodeId)) return doc;
-    const lane = findLane(doc, target.id);
-    if (!lane || laneOf(doc, nodeId) === lane) return doc;
-    return produce(doc, (d) => {
-      const from = laneOf(d, nodeId);
-      if (from) from.nodes = jsonList(from.nodes).filter((n) => n !== nodeId);
-      const to = findLane(d, target.id);
-      if (to) to.nodes = [...jsonList(to.nodes), nodeId];
-    });
-  }
-  if (target.kind === 'lane') return doc;
-  const dest = target.kind === 'zone' ? locateZone(doc, target.id) : undefined;
-  const hit = locateNode(doc, nodeId);
-  if (!hit || (target.kind === 'zone' && !dest) || hit.zone === dest?.zone) return doc;
+export const reparent = (doc: JsonObject, nodeId: string, target: Container): JsonObject => reparentNodes(doc, [nodeId], target);
+
+/** `reparent` for some nodes, one after the other, in one copy. */
+export function reparentNodes(doc: JsonObject, nodeIds: readonly string[], target: Container): JsonObject {
+  const moveOf = REPARENTING[graphOf(doc).container];
+  if (!nodeIds.some((id) => moveOf(doc, id, target) !== undefined)) return doc;
   return produce(doc, (d) => {
-    const f = locateNode(d, nodeId);
-    if (!f) return;
-    f.list.splice(f.list.indexOf(f.node), 1);
-    const owner = zoneOwner(d, target);
-    owner[g.nodes] = [...jsonList(owner[g.nodes]), f.node];
+    for (const id of nodeIds) moveOf(d, id, target)?.();
   });
 }
 
 /** The containers around a zone, from the outermost to the zone itself; none for the root. */
-function chainOf(doc: JsonObject, zone: JsonObject | undefined): string[] {
+function chainOf(hits: ReadonlyMap<string, ZoneHit>, zone: JsonObject | undefined): string[] {
   const chain: string[] = [];
   for (let id = zone && idOf(zone); id !== undefined; ) {
     chain.unshift(id);
-    const parent: JsonObject | undefined = locateZone(doc, id)?.parent;
+    const parent: JsonObject | undefined = hits.get(id)?.parent;
     id = parent && idOf(parent);
   }
   return chain;
@@ -585,7 +647,7 @@ export function reparentZone(doc: JsonObject, zoneId: string, target: Container)
   const hit = locateZone(doc, zoneId);
   if (g.container !== 'zone' || key === undefined || !hit || target.kind === 'lane') return doc;
   const dest = target.kind === 'zone' ? locateZone(doc, target.id) : undefined;
-  if ((target.kind === 'zone' && !dest) || hit.parent === dest?.zone || chainOf(doc, dest?.zone).includes(zoneId)) return doc;
+  if ((target.kind === 'zone' && !dest) || hit.parent === dest?.zone || chainOf(zoneHits(doc), dest?.zone).includes(zoneId)) return doc;
   return produce(doc, (d) => {
     const f = locateZone(d, zoneId);
     if (!f) return;
@@ -598,12 +660,16 @@ export function reparentZone(doc: JsonObject, zoneId: string, target: Container)
 
 /** The outermost of some boxes and zones: what is inside a zone that is also there goes with it. */
 function outermostOf(doc: JsonObject, { nodes, zones }: { nodes: readonly string[]; zones: readonly string[] }): { nodes: string[]; zones: string[] } {
-  const inside = zones.flatMap((id) => zoneMembers(doc, id) ?? []);
-  const isFree = (id: string, key: 'nodes' | 'zones'): boolean => !inside.some((held) => held[key].includes(id));
-  return {
-    nodes: [...new Set(nodes)].filter((id) => isFree(id, 'nodes') && nodeIds(doc).includes(id)),
-    zones: [...new Set(zones)].filter((id) => isFree(id, 'zones') && locateZone(doc, id) !== undefined),
-  };
+  const g = graphOf(doc);
+  const known = { nodes: nodeHits(doc), zones: zoneHits(doc) };
+  const inside = { nodes: new Set<string>(), zones: new Set<string>() };
+  for (const zone of new Set(zones)) {
+    const hit = known.zones.get(zone);
+    const held = hit && zoneContents(g, hit.zone);
+    for (const key of ['nodes', 'zones'] as const) for (const id of held?.[key] ?? []) inside[key].add(id);
+  }
+  const outer = (ids: readonly string[], key: 'nodes' | 'zones'): string[] => [...new Set(ids)].filter((id) => !inside[key].has(id) && known[key].has(id));
+  return { nodes: outer(nodes, 'nodes'), zones: outer(zones, 'zones') };
 }
 
 /**
@@ -619,20 +685,25 @@ export function wrapInZone(doc: JsonObject, chosen: { nodes: readonly string[]; 
   const id = takeId(title, allIds(doc), g.idSep);
   const { members } = g;
   if (members) {
+    const taken = new Set(nodes);
     const next = produce(doc, (d) => {
-      for (const group of memberGroups(g, d)) if (Array.isArray(group[members.ids])) group[members.ids] = jsonList(group[members.ids]).filter((n) => typeof n !== 'string' || !nodes.includes(n));
+      for (const group of memberGroups(g, d)) if (Array.isArray(group[members.ids])) group[members.ids] = jsonList(group[members.ids]).filter((n) => typeof n !== 'string' || !taken.has(n));
       d[members.key] = [...jsonList(d[members.key]), { id, title, [members.ids]: nodes }];
     });
     return { doc: next, id };
   }
   const key = g.zones;
   if (key === undefined) return { doc, id: undefined };
-  const chains = [...nodes.map((n) => chainOf(doc, locateNode(doc, n)?.zone)), ...zones.map((z) => chainOf(doc, locateZone(doc, z)?.parent))];
+  const places = { nodes: nodeHits(doc), zones: zoneHits(doc) };
+  // Boxes of the same container have the same chain.
+  const holders = new Set([...nodes.map((n) => places.nodes.get(n)?.zone), ...zones.map((z) => places.zones.get(z)?.parent)]);
+  const chains = [...holders].map((holder) => chainOf(places.zones, holder));
   const common = (chains[0] ?? []).filter((one, i) => chains.every((chain) => chain[i] === one)).at(-1);
   const next = produce(doc, (d) => {
     // Found before anything goes out: a composite state with nothing left in it is not found as a container.
     const owner = zoneOwner(d, common === undefined ? { kind: 'root' } : { kind: 'zone', id: common });
-    const hits = [...nodes.flatMap((n) => { const f = locateNode(d, n); return f ? [{ obj: f.node, list: f.list, isZone: false }] : []; }), ...zones.flatMap((z) => { const f = locateZone(d, z); return f ? [{ obj: f.zone, list: f.list, isZone: true }] : []; })];
+    const found = { nodes: nodeHits(d), zones: zoneHits(d) };
+    const hits = [...nodes.flatMap((n) => { const f = found.nodes.get(n); return f ? [{ obj: f.node, list: f.list, isZone: false }] : []; }), ...zones.flatMap((z) => { const f = found.zones.get(z); return f ? [{ obj: f.zone, list: f.list, isZone: true }] : []; })];
     for (const { obj, list } of hits) list.splice(list.indexOf(obj), 1);
     const held = (isZone: boolean): JsonObject[] => hits.flatMap((hit) => (hit.isZone === isZone ? [hit.obj] : []));
     const made: JsonObject = key === g.nodes ? { id, label: title, [key]: [...held(false), ...held(true)] } : { id, title, [g.nodes]: held(false), ...(zones.length > 0 ? { [key]: held(true) } : {}) };
@@ -642,13 +713,19 @@ export function wrapInZone(doc: JsonObject, chosen: { nodes: readonly string[]; 
 }
 
 /** Takes a container away and leaves what it holds where it was: in the container around it, in the first lane left, or loose. */
-export function unwrapZone(doc: JsonObject, id: string): JsonObject {
-  if (findLane(doc, id)) return produce(doc, (d) => removeLane(d, id));
-  if (!locateZone(doc, id)) return doc;
+export const unwrapZone = (doc: JsonObject, id: string): JsonObject => unwrapZones(doc, [id]);
+
+/** `unwrapZone` for some containers, one after the other, in one copy. */
+export function unwrapZones(doc: JsonObject, ids: readonly string[]): JsonObject {
+  if (!ids.some((id) => findLane(doc, id) !== undefined || locateZone(doc, id) !== undefined)) return doc;
   return produce(doc, (d) => {
-    const note = withAttached(d, [id]);
-    if (graphOf(d).zoneRemoval === 'cascade') forgetIds(d, note);
-    hoistZone(d, id);
+    for (const id of ids) {
+      if (findLane(d, id)) removeLane(d, id);
+      else if (locateZone(d, id)) {
+        if (graphOf(d).zoneRemoval === 'cascade') forgetIds(d, withAttached(d, [id]));
+        hoistZone(d, id);
+      }
+    }
   });
 }
 
@@ -686,9 +763,10 @@ function placeIn(d: JsonObject, g: GraphDescriptor, obj: JsonObject, key: string
 /** Adds ready-made node objects (ids already unique) into `target`, each with its top-left `at` snapped to the grid. */
 export function insertNodes(doc: JsonObject, nodes: readonly { obj: JsonObject; at: Point }[], target: Container): JsonObject {
   const g = graphOf(doc);
+  const taken = allIds(doc);
   const fresh = nodes.filter(({ obj }) => {
     const id = idOf(obj);
-    return id !== undefined && ID_PATTERN.test(id) && !allIds(doc).has(id);
+    return id !== undefined && ID_PATTERN.test(id) && !taken.has(id);
   });
   if (fresh.length === 0) return doc;
   return withPins(doc, {}, (d, pos) => {
@@ -749,6 +827,67 @@ export function patchEdge(doc: JsonObject, index: number, patch: Patch): JsonObj
   return patchFound(doc, (d) => edgeAt(d, index), patch);
 }
 
+/** An element of a diagram: a box, a container or a free shape by its id, a connection by its place, and anything else by its path. */
+export type ElementRef = { kind: 'node' | 'zone' | 'lane' | 'shape'; id: string } | { kind: 'edge'; index: number } | { kind: 'part'; path: string };
+
+/** Gives the objects that a reference names, with one walk for all of them. A free shape is every one with its id. */
+function finder(doc: JsonObject): (ref: ElementRef) => JsonObject[] {
+  let nodes: Map<string, NodeHit> | undefined;
+  let zones: Map<string, ZoneHit> | undefined;
+  let shapes: ReadonlyMap<string, JsonObject[]> | undefined;
+  const only = (o: JsonObject | undefined): JsonObject[] => (o ? [o] : []);
+  return (ref) => {
+    switch (ref.kind) {
+      case 'node':
+        nodes ??= nodeHits(doc);
+        return only(nodes.get(ref.id)?.node);
+      case 'zone':
+        zones ??= zoneHits(doc);
+        return only(zones.get(ref.id)?.zone);
+      case 'lane':
+        return only(findLane(doc, ref.id));
+      case 'shape':
+        shapes ??= shapesById(doc);
+        return shapes.get(ref.id) ?? [];
+      case 'edge':
+        return only(edgeAt(doc, ref.index));
+      case 'part':
+        return only(objectAt(doc, ref.path));
+    }
+  };
+}
+
+/** Patches many elements in one copy, one after the other; what is not there is left out. */
+export function patchElements(doc: JsonObject, patches: readonly { ref: ElementRef; patch: Patch }[]): JsonObject {
+  if (patches.length === 0) return doc;
+  const inDoc = finder(doc);
+  if (!patches.some(({ ref }) => inDoc(ref).length > 0)) return doc;
+  return produce(doc, (d) => {
+    const find = finder(d);
+    for (const { ref, patch } of patches) for (const o of find(ref)) applyPatch(o, patch);
+  });
+}
+
+/** Gives some nodes the box that they are drawn in, locked ones too, in one copy; the rest of the canvas is pinned first. */
+export function resizeNodes(doc: JsonObject, sizes: readonly { id: string; box: Box }[], boxes: Record<string, Box>): JsonObject {
+  const known = nodeHits(doc);
+  const found = sizes.filter(({ id }) => known.has(id));
+  if (found.length === 0) return doc;
+  const side = (v: number): number => Math.min(NODE_SIDE_MAX, Math.round(v));
+  return produce(doc, (d) => {
+    pinInto(d, boxes);
+    tidyPositions(d);
+    const pos: JsonObject = isObject(d.positions) ? d.positions : {};
+    d.positions = pos;
+    const hits = nodeHits(d);
+    for (const { id, box } of found) {
+      const node = hits.get(id)?.node;
+      if (node) applyPatch(node, { w: side(box.w), h: side(box.h), width: undefined });
+      setPos(pos, id, box.x, box.y);
+    }
+  });
+}
+
 export function patchRoot(doc: JsonObject, patch: Patch): JsonObject {
   return patchFound(doc, (d) => d, patch);
 }
@@ -799,19 +938,28 @@ export function removeSelection(doc: JsonObject, sel: Selection): JsonObject {
     case 'shape':
       return removeShapes(doc, sel.ids);
     case 'mixed':
-      return sel.zones.reduce((d, id) => removeSelection(d, { kind: 'zone', id }), removeShapes(produce(doc, (d) => removeNodes(d, sel.nodes)), sel.shapes));
+      return removeZones(removeShapes(produce(doc, (d) => removeNodes(d, sel.nodes)), sel.shapes), sel.zones);
     case 'zone':
-      return produce(doc, (d) => removeZone(d, sel.id));
+      return removeZones(doc, [sel.id]);
     case 'lane':
-      return produce(doc, (d) => removeLane(d, sel.id));
-    case 'edge': {
-      const key = graphOf(doc).edges;
-      if (sel.index < 0 || sel.index >= jsonList(doc[key]).length) return doc;
-      return produce(doc, (d) => {
-        d[key] = jsonList(d[key]).filter((_, i) => i !== sel.index);
-      });
-    }
+      return removeLanes(doc, [sel.id]);
+    case 'edge':
+      return removeEdges(doc, [sel.index]);
   }
+}
+
+/** Zones that go away one after the other, in one copy. */
+export const removeZones = (doc: JsonObject, ids: readonly string[]): JsonObject => (ids.length === 0 ? doc : produce(doc, (d) => ids.forEach((id) => removeZone(d, id))));
+export const removeLanes = (doc: JsonObject, ids: readonly string[]): JsonObject => (ids.length === 0 ? doc : produce(doc, (d) => ids.forEach((id) => removeLane(d, id))));
+
+/** Connections that go away together: every index is a place in `doc`. */
+export function removeEdges(doc: JsonObject, indexes: readonly number[]): JsonObject {
+  const key = graphOf(doc).edges;
+  const gone = new Set(indexes);
+  if (!jsonList(doc[key]).some((_, i) => gone.has(i))) return doc;
+  return produce(doc, (d) => {
+    d[key] = jsonList(d[key]).filter((_, i) => !gone.has(i));
+  });
 }
 
 /** Shift that puts a copy of `ids` in the first free spot beside them (no overlap with any placed box). */

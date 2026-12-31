@@ -12,7 +12,7 @@ export default defineConfig({
     projects: [
       {
         plugins: [engine(), cacheByEngine],
-        test: { name: 'oak-format', include: ['test/**/*.test.{ts,tsx}'], testTimeout: 20_000 },
+        test: { name: 'oak-format', include: ['{test,src}/**/*.test.{ts,tsx}'], testTimeout: 20_000 },
       },
       {
         test: {

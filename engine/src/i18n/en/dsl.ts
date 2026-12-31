@@ -286,6 +286,7 @@ export const dslEn: typeof dslEs = {
     archNodeName: 'node: missing title or tech',
     isoDate: 'date: YYYY-MM-DD',
     duration: 'duration: 5d or 2w',
+    longSpan: (max: number) => `The duration is too long: use ${max}d or ${max}w at most.`,
     taskStart: 'task: missing start or after',
     taskEnd: 'task: missing duration or end (or milestone: true)',
   },

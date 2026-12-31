@@ -58,6 +58,20 @@ export function pathOf(root: Json, target: Json): string | undefined {
   return undefined;
 }
 
+/** `pathOf` for many objects, with one walk. */
+export function pathsOf(root: Json, targets: ReadonlySet<Json>): Map<Json, string> {
+  const found = new Map<Json, string>();
+  const visit = (v: Json, path: string): void => {
+    if (typeof v !== 'object' || v === null) return;
+    if (targets.has(v) && !found.has(v)) found.set(v, path);
+    const inside = path === '' ? '' : `${path}.`;
+    if (Array.isArray(v)) v.forEach((child, i) => visit(child, `${inside}${i}`));
+    else for (const key of Object.keys(v)) visit(v[key] ?? null, `${inside}${key}`);
+  };
+  visit(root, '');
+  return found;
+}
+
 /** Sets a field whose name is data, such as an id: assigning `__proto__` would change the object itself. */
 export function put<T>(obj: Record<string, T>, key: string, value: T): void {
   Object.defineProperty(obj, key, { value, enumerable: true, configurable: true, writable: true });

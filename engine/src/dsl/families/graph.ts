@@ -3,7 +3,7 @@ import { latencyProblem } from '../../model/data/trace-rules.js';
 import { METER_KINDS } from '../../model/data/types.js';
 import { ENDPOINT_WORD, areWritableEndpoints, isEndpointLine, readEndpoint, writeEndpoints } from '../endpoint.js';
 import { addsBefore, arrowHint, nearHint, usesInstead, type Hint } from '../hints.js';
-import { formatWord, looksLikeArrow, type SourceLine, type Token } from '../lexer.js';
+import { formatWord, looksLikeArrow, quote, type SourceLine, type Token } from '../lexer.js';
 import { isArrowTok, type Path } from '../context.js';
 import type { DocParser, DocWriter, Family } from '../document.js';
 import { list, type FieldTable, type JsonObject } from '../values.js';
@@ -161,8 +161,9 @@ function flowNodeLine(w: DocWriter, n: Record<string, unknown>): string {
     const idPart = id === kind ? undefined : formatWord(id);
     return declLine([kind, idPart], n.label, n, table, { labelKey: 'label', skip: ['id', 'kind'] }, w.pos(n.id));
   }
-  const prefix = w.isReserved(id) || id.endsWith('?') || typeof n.id !== 'string' ? 'node' : undefined;
-  return declLine([prefix, formatWord(id)], n.label, n, table, { labelKey: 'label', skip: ['id'] }, w.pos(n.id));
+  const prefix = w.isReserved(id) || typeof n.id !== 'string' ? 'node' : undefined;
+  // Without quotes, the `?` says that it is a decision, also after `node`.
+  return declLine([prefix, id.endsWith('?') ? quote(id) : formatWord(id)], n.label, n, table, { labelKey: 'label', skip: ['id'] }, w.pos(n.id));
 }
 
 export const flow: Family = {

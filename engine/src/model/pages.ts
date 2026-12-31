@@ -1,6 +1,6 @@
 import { takeId } from './ids.js';
 import { isObject, type Json, type JsonObject } from './model.js';
-import { joinPath, produce } from './path.js';
+import { joinPath } from './path.js';
 
 /* Multi-page documents: `{ type: 'pages', title?, pages: [{ id, name, diagram: <spec> | { file } }] }`. */
 
@@ -56,19 +56,19 @@ export function editView(doc: JsonObject, active: string | undefined, fn: (view:
   if (!view || view.kind === 'file') return undefined;
   const next = fn(view.doc);
   if (!next || view.kind === 'plain') return next;
-  const index = view.page.index;
-  return produce(doc, (d) => {
-    const page = rawPages(d)[index];
-    if (isObject(page)) page.diagram = next;
+  if (next === view.doc) return doc;
+  const { index } = view.page;
+  return withPages(doc, (pages) => {
+    const page = pages[index];
+    if (isObject(page)) pages[index] = { ...page, diagram: next };
   });
 }
 
+/** A new file with the pages that `fn` leaves. The pages that do not change are the same objects, so what is remembered of them stays. */
 function withPages(doc: JsonObject, fn: (pages: Json[]) => void): JsonObject {
-  return produce(doc, (d) => {
-    const pages = [...rawPages(d)];
-    fn(pages);
-    d.pages = pages;
-  });
+  const pages = [...rawPages(doc)];
+  fn(pages);
+  return { ...doc, pages };
 }
 
 export function addPage(doc: JsonObject, name: string, diagram: JsonObject): { doc: JsonObject; id: string } {

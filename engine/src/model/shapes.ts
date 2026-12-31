@@ -69,6 +69,18 @@ const num = (v: Json | undefined): number | undefined => (typeof v === 'number' 
 
 export const shapesOf = (doc: JsonObject): JsonObject[] => objects(doc.shapes);
 
+/** Every shape with each id; there is only one in a right document. */
+export function shapesById(doc: JsonObject): ReadonlyMap<string, JsonObject[]> {
+  const byId = new Map<string, JsonObject[]>();
+  for (const shape of shapesOf(doc)) {
+    if (typeof shape.id !== 'string') continue;
+    const same = byId.get(shape.id);
+    if (same) same.push(shape);
+    else byId.set(shape.id, [shape]);
+  }
+  return byId;
+}
+
 export const findShape = (doc: JsonObject, id: string): JsonObject | undefined => shapesOf(doc).find((s) => s.id === id);
 
 export const isShapeKind = (v: Json | undefined): v is ShapeKind => typeof v === 'string' && SHAPE_KINDS.some((k) => k === v);
@@ -149,25 +161,57 @@ export function patchShape(doc: JsonObject, id: string, patch: Patch): JsonObjec
   return eachShape(doc, [id], (s) => applyPatch(s, patch));
 }
 
+function shift(s: JsonObject, delta: Point): void {
+  if (delta.x === 0 && delta.y === 0) return;
+  for (const [kx, ky] of [['x', 'y'], ['x2', 'y2']] as const) {
+    const x = num(s[kx]);
+    const y = num(s[ky]);
+    if (x !== undefined) s[kx] = round(x + delta.x);
+    if (y !== undefined) s[ky] = round(y + delta.y);
+  }
+}
+
 export function moveShapes(doc: JsonObject, ids: readonly string[], delta: Point): JsonObject {
   if (delta.x === 0 && delta.y === 0) return doc;
-  return eachShape(doc, ids, (s) => {
-    for (const [kx, ky] of [['x', 'y'], ['x2', 'y2']] as const) {
-      const x = num(s[kx]);
-      const y = num(s[ky]);
-      if (x !== undefined) s[kx] = round(x + delta.x);
-      if (y !== undefined) s[ky] = round(y + delta.y);
-    }
+  return eachShape(doc, ids, (s) => shift(s, delta));
+}
+
+/** A shape that goes to a point (its `x`, `y`) or that moves by `delta`. */
+export interface ShapeMove {
+  id: string;
+  to?: Point;
+  delta: Point;
+}
+
+/** Runs one edit for each item, one after the other, on every shape with its id, in one copy. */
+function eachOf<T extends { id: string }>(doc: JsonObject, items: readonly T[], fn: (shapes: readonly JsonObject[], item: T) => void): JsonObject {
+  const known = shapesById(doc);
+  const found = items.filter(({ id }) => known.has(id));
+  if (found.length === 0) return doc;
+  return produce(doc, (d) => {
+    const byId = shapesById(d);
+    for (const item of found) fn(byId.get(item.id) ?? [], item);
   });
 }
 
-/** New box of an outlined/text shape, or new ends of an arrow (x,y → x2,y2). */
-export function reshape(doc: JsonObject, id: string, box: Box): JsonObject {
-  return eachShape(doc, [id], (s) => {
-    if (shapeKind(s) === 'arrow') Object.assign(s, { x: round(box.x), y: round(box.y), x2: round(box.x + box.w), y2: round(box.y + box.h) });
-    else Object.assign(s, { x: round(box.x), y: round(box.y), width: round(Math.max(MIN_SIDE, box.w)), height: round(Math.max(MIN_SIDE, box.h)) });
+/** Moves shapes, each one its own way. */
+export const shiftShapes = (doc: JsonObject, moves: readonly ShapeMove[]): JsonObject =>
+  eachOf(doc, moves, (shapes, { to, delta }) => {
+    const [first] = shapes;
+    const by = to ? { x: to.x - (num(first?.x) ?? 0), y: to.y - (num(first?.y) ?? 0) } : delta;
+    for (const s of shapes) shift(s, by);
   });
-}
+
+/** New box of an outlined/text shape, or new ends of an arrow (x,y → x2,y2). */
+export const reshape = (doc: JsonObject, id: string, box: Box): JsonObject => reshapeAll(doc, [{ id, box }]);
+
+export const reshapeAll = (doc: JsonObject, items: readonly { id: string; box: Box }[]): JsonObject =>
+  eachOf(doc, items, (shapes, { box }) => {
+    for (const s of shapes) {
+      if (shapeKind(s) === 'arrow') Object.assign(s, { x: round(box.x), y: round(box.y), x2: round(box.x + box.w), y2: round(box.y + box.h) });
+      else Object.assign(s, { x: round(box.x), y: round(box.y), width: round(Math.max(MIN_SIDE, box.w)), height: round(Math.max(MIN_SIDE, box.h)) });
+    }
+  });
 
 export function removeShapes(doc: JsonObject, ids: readonly string[]): JsonObject {
   const gone = new Set(ids);

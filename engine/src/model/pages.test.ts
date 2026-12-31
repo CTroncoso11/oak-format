@@ -51,3 +51,20 @@ describe('pages', () => {
     expect(resolvePageFile('plataforma.oak', './flujo.oak')).toBe('flujo.oak');
   });
 });
+
+describe('what an edit of a page shares with the file', () => {
+  const third = { id: 'three', name: 'Three', diagram: { type: 'flow', nodes: [], edges: [] } };
+  const file: JsonObject = { ...DOC, pages: [...(DOC.pages as JsonObject[]), third] };
+
+  it('keeps the same objects for the pages that do not change', () => {
+    const before = structuredClone(file);
+    const next = editView(file, 'uno', (d) => ({ ...d, title: 'New' }));
+    expect((next?.pages as JsonObject[])[2]).toBe(third);
+    expect((movePage(file, 'three', 0).pages as JsonObject[])[0]).toBe(third);
+    expect(file).toEqual(before);
+  });
+
+  it('gives back the same file when the edit changes nothing', () => {
+    expect(editView(file, 'uno', (d) => d)).toBe(file);
+  });
+});

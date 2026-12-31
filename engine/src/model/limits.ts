@@ -22,6 +22,9 @@ export const CARRY_EVERY_MIN_MS = 200;
 export const CARRY_EVERY_MAX_MS = 60_000;
 export const CARRY_EVERY_MS = 1200;
 
+/** The most days or weeks of a `duration` or a `lag` of a plan: the drawing and the analysis go through them day by day. */
+export const PLAN_SPAN_MAX = 9999;
+
 export const FRAMES_MAX = 20;
 export const MOTION_MIN_MS = 100;
 export const MOTION_MAX_MS = 60_000;

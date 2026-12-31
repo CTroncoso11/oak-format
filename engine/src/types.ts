@@ -17,6 +17,8 @@ import {
   TechKeySchema,
   TextStyleShape,
 } from './specs/common.js';
+import { PLAN_SPAN, SHORT_PLAN_SPAN } from './model/duration.js';
+import { PLAN_SPAN_MAX } from './model/limits.js';
 import { withTech } from './tech.js';
 import { ChartSpecSchema } from './specs/chart.js';
 import { ClassSpecSchema } from './specs/class.js';
@@ -177,7 +179,10 @@ export type ArchSpec = z.infer<typeof ArchSpecSchema>;
 /* ---------- Gantt ---------- */
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: () => dslTexts().spec.isoDate });
-const Duration = z.string().regex(/^\d+(\.\d+)?[dw]$/, { error: () => dslTexts().spec.duration });
+const Duration = z
+  .string()
+  .regex(PLAN_SPAN, { error: () => dslTexts().spec.duration, abort: true })
+  .regex(SHORT_PLAN_SPAN, { error: () => dslTexts().spec.longSpan(PLAN_SPAN_MAX) });
 
 export const GanttTaskStatusSchema = z.enum(['planned', 'active', 'done', 'prop', 'risk']);
 export type GanttTaskStatus = z.infer<typeof GanttTaskStatusSchema>;

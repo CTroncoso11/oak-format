@@ -10,7 +10,7 @@ import { effectProblems, packageProblems, templateProblems, transitionProblems, 
 import type { MotionDefinition, PacketDefinition } from '../scene/data.js';
 import { iconProblems, motionProblems, packetProblems } from '../scene/rules.js';
 import { FORMAT_DATA, FORMAT_STYLES, colorProblems, isStyleSelector, type LookProblem } from './rules.js';
-import { valueProblem } from './table.js';
+import { isLookValue } from './table.js';
 import { entriesOf } from '../read-json.js';
 
 /* The colours, the styles, the animations, the packets and the icons that a diagram sees: its own ones, and those that its file shares between pages. */
@@ -18,7 +18,7 @@ import { entriesOf } from '../read-json.js';
 /** What a file without `format` gives. It is this same object, which says that the file does not have the key to read a look. */
 export const NO_DEFINITIONS: Definitions = { colors: {}, styles: {} };
 
-const isLookValue = (entry: [string, Json]): entry is [string, StyleRule[string]] => valueProblem(...entry) === undefined;
+const isLook = (entry: [string, Json]): entry is [string, StyleRule[string]] => isLookValue(...entry);
 
 const wellWritten =
   <T extends Json>(problemsOf: (name: string, value: unknown) => LookProblem[]) =>
@@ -67,7 +67,7 @@ function present({ motions, packets, icons, datasets, bodies, values, templates,
 /** The definitions written on this object, with or without `format`. What is badly written is left out: `readDiagram` is who refuses it. */
 export function definitionsIn(owner: JsonObject): Definitions {
   const styles = entriesOf(owner.styles).flatMap(([selector, rule]): [string, StyleRule][] =>
-    isStyleSelector(selector) && isObject(rule) ? [[selector, { ...Object.fromEntries(entriesOf(rule).filter(isLookValue)), order: typeof rule.order === 'number' ? rule.order : 0 }]] : [],
+    isStyleSelector(selector) && isObject(rule) ? [[selector, { ...Object.fromEntries(entriesOf(rule).filter(isLook)), order: typeof rule.order === 'number' ? rule.order : 0 }]] : [],
   );
   return {
     colors: Object.fromEntries(entriesOf(owner.colors).filter(isColor)),

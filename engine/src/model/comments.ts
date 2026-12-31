@@ -84,12 +84,11 @@ export function addComment(doc: JsonObject, c: NewComment): { doc: JsonObject; i
   return { doc: next, id };
 }
 
-function withComment(doc: JsonObject, id: string, fn: (c: JsonObject, list: JsonObject[], d: JsonObject) => void): JsonObject {
+function withComment(doc: JsonObject, id: string, fn: (c: JsonObject) => void): JsonObject {
   if (!objects(doc.comments).some((c) => c.id === id)) return doc;
   return produce(doc, (d) => {
-    const list = objects(d.comments);
-    const c = list.find((x) => x.id === id);
-    if (c) fn(c, list, d);
+    const c = objects(d.comments).find((x) => x.id === id);
+    if (c) fn(c);
   });
 }
 
@@ -112,9 +111,13 @@ export function editComment(doc: JsonObject, id: string, text: string): JsonObje
   });
 }
 
-export function removeComment(doc: JsonObject, id: string): JsonObject {
-  return withComment(doc, id, (_c, list, d) => {
-    const keep = list.filter((x) => x.id !== id);
+export const removeComment = (doc: JsonObject, id: string): JsonObject => removeComments(doc, [id]);
+
+export function removeComments(doc: JsonObject, ids: readonly string[]): JsonObject {
+  const gone = new Set<Json | undefined>(ids);
+  if (!objects(doc.comments).some((c) => gone.has(c.id))) return doc;
+  return produce(doc, (d) => {
+    const keep = objects(d.comments).filter((c) => !gone.has(c.id));
     if (keep.length > 0) d.comments = keep;
     else delete d.comments;
   });

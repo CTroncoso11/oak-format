@@ -3,7 +3,8 @@ import { dslTexts } from './i18n/dsl.js';
 import { lookTexts } from './i18n/look.js';
 import { isObject, type Json, type JsonObject } from './model/model.js';
 import { ALL_DEFINITION_KEYS, DATA_KEYS, DEFINITION_KEYS, SCENE_KEYS, definitionsIn, definitionsOf, formatOf, readsLook, type DefinitionKey } from './model/look/definitions.js';
-import { expandFour, fourNotices } from './model/four/expand.js';
+import { expandFour } from './model/four/expand.js';
+import { otherNotices } from './model/four/notices.js';
 import { partsProblems } from './model/four/parts.js';
 import { writtenPath } from './model/four/places.js';
 import { STATE_TRANSITIONS } from './model/four/types.js';
@@ -131,12 +132,12 @@ function plain(raw: JsonObject): JsonObject {
 
 const placeOf = (path: readonly PropertyKey[]): string => path.map(String).join('\0');
 
-/** Both, each thing once: `lookIssues` tells the names of `format 4` too. */
+/** Both, each thing once: `lookIssues` already tells the names of `format 4`. */
 function noticesOf(raw: JsonObject, shared?: Definitions): LookIssue[] {
   const found = lookIssues(raw, shared);
   const idOf = ({ path, message }: LookIssue): string => `${placeOf(path)}\n${message}`;
   const told = new Set(found.map(idOf));
-  return [...found, ...fourNotices(raw, shared).filter((notice) => !told.has(idOf(notice)))];
+  return [...found, ...otherNotices(raw, shared).filter((notice) => !told.has(idOf(notice)))];
 }
 
 /** What the schema says of the document that it reads, in the place where the person wrote it. */

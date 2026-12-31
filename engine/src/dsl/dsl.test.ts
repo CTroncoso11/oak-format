@@ -466,3 +466,17 @@ test('writes the columns of a table that are not columns as they are', () => {
   const doc = { type: 'er', entities: [{ id: 'n', columns: ['y'] }] };
   expect(parseOak(toOak(doc)).data).toEqual(doc);
 });
+
+describe('a box whose id ends in a question mark', () => {
+  const flow = (node: object): unknown => ({ type: 'flow', nodes: [{ id: 'pay?', ...node }], edges: [{ from: 'pay?', to: 'pay?' }] });
+
+  test.each([{}, { label: 'Pay now' }, { kind: 'decision', label: 'Pay now' }, { kind: 'start', label: 'Go' }])('comes back the same: %j', (node) => {
+    const back = parseOak(toOak(flow(node)));
+    expect(back.errors).toEqual([]);
+    expect(back.data).toEqual(flow(node));
+  });
+
+  test('is still a decision when a person writes it without quotes', () => {
+    expect(parseOak('flow\n  node pay? "Pay"\n').data).toMatchObject({ nodes: [{ id: 'pay', kind: 'decision' }] });
+  });
+});

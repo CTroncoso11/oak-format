@@ -381,3 +381,14 @@ describe('styles that stand on each other through a package', () => {
     expect(looksOf([2, 1])).toEqual(looksOf([1, 2]));
   });
 });
+
+describe('what a file of pages tells', () => {
+  it('has each notice once, and those of the pages in their place', () => {
+    const page = { type: 'flow', nodes: [{ id: 'a', as: 'nobody', label: '{{none}}' }], edges: [] };
+    const file: JsonObject = { type: 'pages', format: 4, templates: { t: { sub: 'x' } }, pages: ['p', 'q'].map((id) => ({ id, name: id, diagram: page })) };
+    const told = readPages(file).notices.map(({ path, message }) => `${path.join('.')} ${message}`);
+    expect(new Set(told).size).toBe(told.length);
+    expect(told).toEqual(expect.arrayContaining(fourNotices(file).map(({ path, message }) => `${path.join('.')} ${message}`)));
+    expect(told.some((notice) => notice.startsWith('pages.1.diagram.nodes.0'))).toBe(true);
+  });
+});

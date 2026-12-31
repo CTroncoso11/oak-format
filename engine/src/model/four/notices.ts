@@ -141,8 +141,15 @@ function partNotices(diagram: JsonObject, shared: Definitions = NO_DEFINITIONS):
 }
 
 /** What does not stop the drawing of a diagram or of a pages file, for the panel of problems. `shared` are the definitions of the file of a page. */
-export function fourNotices(file: JsonObject, shared?: Definitions): FourNotice[] {
+export const fourNotices = (file: JsonObject, shared?: Definitions): FourNotice[] => noticesIn(file, shared, true);
+
+/** The same without `nameNotices`, for who already has those of `lookIssues`. */
+export const otherNotices = (file: JsonObject, shared?: Definitions): FourNotice[] => noticesIn(file, shared, false);
+
+function noticesIn(file: JsonObject, shared: Definitions | undefined, hasNames: boolean): FourNotice[] {
   if (formatOf(file, shared) < FORMAT_FOUR) return [];
-  const ofPages = inlinePages(file).flatMap(({ diagram, path }) => fourNotices(diagram, definitionsOf(file)).map((notice) => ({ ...notice, path: [...path, ...notice.path] })));
-  return [...packageNotices(file), ...nameNotices(file, shared), ...partNotices(file, shared), ...ofPages];
+  const pages = inlinePages(file);
+  const common = pages.length > 0 ? definitionsOf(file) : undefined;
+  const ofPages = pages.flatMap(({ diagram, path }) => noticesIn(diagram, common, hasNames).map((notice) => ({ ...notice, path: [...path, ...notice.path] })));
+  return [...packageNotices(file), ...(hasNames ? nameNotices(file, shared) : []), ...partNotices(file, shared), ...ofPages];
 }
