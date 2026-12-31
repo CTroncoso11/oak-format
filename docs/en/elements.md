@@ -57,6 +57,8 @@ Three names are special: `title` writes the name of the box, `sub` its second li
 
 A text that does not fit is cut with `…`. A line or a figure without `w` goes from one margin to the other.
 
+`group: heading` joins several parts: in the editor they move as one. It does not change the drawing, and a port does not have it.
+
 ## Ports
 
 `side` is `left`, `right`, `top` or `bottom`. `along` is the place on that side, from 0 to 1. Ports that do not say it share the side in equal parts.

@@ -420,6 +420,8 @@ export const modelEs = {
     childState: 'Subestado',
     newNode: 'Nuevo nodo',
     newZone: 'Nueva zona',
+    newGroup: 'Nuevo grupo',
+    newLane: 'Nuevo carril',
   },
   parts: {
     copy: (name: string) => `${name} (copia)`,

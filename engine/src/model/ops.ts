@@ -285,21 +285,27 @@ function removeZone(obj: JsonObject, id: string): void {
   const g = graphOf(obj);
   const f = locateZone(obj, id);
   if (!f) return;
+  if (g.zoneRemoval === 'hoist') return hoistZone(obj, id);
+  f.list.splice(f.list.indexOf(f.zone), 1);
+  const { nodes, zones } = zoneContents(g, f.zone);
+  forgetIds(obj, [id, ...nodes, ...zones]);
+}
+
+/** Takes the zone away and hands what it holds to the one around it. */
+function hoistZone(obj: JsonObject, id: string): void {
+  const g = graphOf(obj);
+  const f = locateZone(obj, id);
+  if (!f) return;
   f.list.splice(f.list.indexOf(f.zone), 1);
   if (g.container === 'group') {
     if (f.list.length === 0 && g.members) delete obj[g.members.key];
     dropIds(obj, [id]);
     return;
   }
-  if (g.zoneRemoval === 'cascade') {
-    const { nodes, zones } = zoneContents(g, f.zone);
-    forgetIds(obj, [id, ...nodes, ...zones]);
-    return;
-  }
   const owner = f.parent ?? obj;
   const nodes = jsonList(f.zone[g.nodes]);
   if (nodes.length > 0) owner[g.nodes] = [...jsonList(owner[g.nodes]), ...nodes];
-  if (g.zones !== undefined) {
+  if (g.zones !== undefined && g.zones !== g.nodes) {
     const zones = jsonList(f.zone[g.zones]);
     if (zones.length > 0) owner[g.zones] = [...jsonList(owner[g.zones]), ...zones];
   }
@@ -551,6 +557,98 @@ export function reparent(doc: JsonObject, nodeId: string, target: Container): Js
     f.list.splice(f.list.indexOf(f.node), 1);
     const owner = zoneOwner(d, target);
     owner[g.nodes] = [...jsonList(owner[g.nodes]), f.node];
+  });
+}
+
+/** The containers around a zone, from the outermost to the zone itself; none for the root. */
+function chainOf(doc: JsonObject, zone: JsonObject | undefined): string[] {
+  const chain: string[] = [];
+  for (let id = zone && idOf(zone); id !== undefined; ) {
+    chain.unshift(id);
+    const parent: JsonObject | undefined = locateZone(doc, id)?.parent;
+    id = parent && idOf(parent);
+  }
+  return chain;
+}
+
+/** The zone that holds another one; the root for an outermost zone. */
+export function zoneContainer(doc: JsonObject, zoneId: string): Container {
+  const parent = locateZone(doc, zoneId)?.parent;
+  const id = parent && idOf(parent);
+  return id === undefined ? { kind: 'root' } : { kind: 'zone', id };
+}
+
+/** Takes a zone, with all that it holds, into another one or out to the root; never into itself. Only where zones nest. */
+export function reparentZone(doc: JsonObject, zoneId: string, target: Container): JsonObject {
+  const g = graphOf(doc);
+  const key = g.zones;
+  const hit = locateZone(doc, zoneId);
+  if (g.container !== 'zone' || key === undefined || !hit || target.kind === 'lane') return doc;
+  const dest = target.kind === 'zone' ? locateZone(doc, target.id) : undefined;
+  if ((target.kind === 'zone' && !dest) || hit.parent === dest?.zone || chainOf(doc, dest?.zone).includes(zoneId)) return doc;
+  return produce(doc, (d) => {
+    const f = locateZone(d, zoneId);
+    if (!f) return;
+    // The owner first: a composite state with nothing left in it is not found as a container.
+    const owner = zoneOwner(d, target);
+    f.list.splice(f.list.indexOf(f.zone), 1);
+    owner[key] = [...jsonList(owner[key]), f.zone];
+  });
+}
+
+/** The outermost of some boxes and zones: what is inside a zone that is also there goes with it. */
+function outermostOf(doc: JsonObject, { nodes, zones }: { nodes: readonly string[]; zones: readonly string[] }): { nodes: string[]; zones: string[] } {
+  const inside = zones.flatMap((id) => zoneMembers(doc, id) ?? []);
+  const isFree = (id: string, key: 'nodes' | 'zones'): boolean => !inside.some((held) => held[key].includes(id));
+  return {
+    nodes: [...new Set(nodes)].filter((id) => isFree(id, 'nodes') && nodeIds(doc).includes(id)),
+    zones: [...new Set(zones)].filter((id) => isFree(id, 'zones') && locateZone(doc, id) !== undefined),
+  };
+}
+
+/**
+ * Puts a new container around some boxes and zones, in the innermost one that holds them all: a zone, a composite state, a namespace
+ * or a lane. Without `id` nothing changed: nothing to put in it, or a diagram that does not nest that.
+ */
+export function wrapInZone(doc: JsonObject, chosen: { nodes: readonly string[]; zones: readonly string[] }): { doc: JsonObject; id: string | undefined } {
+  const g = graphOf(doc);
+  const { nodes, zones } = outermostOf(doc, chosen);
+  if (g.container === 'none' || nodes.length + zones.length === 0 || (g.container !== 'zone' && zones.length > 0)) return { doc, id: undefined };
+  const { graph, names } = modelTexts();
+  const title = g.container === 'lane' ? graph.newLane : g.container === 'group' ? graph.newGroup : g.zones === g.nodes ? names.compositeState : graph.newZone;
+  const id = takeId(title, allIds(doc), g.idSep);
+  const { members } = g;
+  if (members) {
+    const next = produce(doc, (d) => {
+      for (const group of memberGroups(g, d)) if (Array.isArray(group[members.ids])) group[members.ids] = jsonList(group[members.ids]).filter((n) => typeof n !== 'string' || !nodes.includes(n));
+      d[members.key] = [...jsonList(d[members.key]), { id, title, [members.ids]: nodes }];
+    });
+    return { doc: next, id };
+  }
+  const key = g.zones;
+  if (key === undefined) return { doc, id: undefined };
+  const chains = [...nodes.map((n) => chainOf(doc, locateNode(doc, n)?.zone)), ...zones.map((z) => chainOf(doc, locateZone(doc, z)?.parent))];
+  const common = (chains[0] ?? []).filter((one, i) => chains.every((chain) => chain[i] === one)).at(-1);
+  const next = produce(doc, (d) => {
+    // Found before anything goes out: a composite state with nothing left in it is not found as a container.
+    const owner = zoneOwner(d, common === undefined ? { kind: 'root' } : { kind: 'zone', id: common });
+    const hits = [...nodes.flatMap((n) => { const f = locateNode(d, n); return f ? [{ obj: f.node, list: f.list, isZone: false }] : []; }), ...zones.flatMap((z) => { const f = locateZone(d, z); return f ? [{ obj: f.zone, list: f.list, isZone: true }] : []; })];
+    for (const { obj, list } of hits) list.splice(list.indexOf(obj), 1);
+    const held = (isZone: boolean): JsonObject[] => hits.flatMap((hit) => (hit.isZone === isZone ? [hit.obj] : []));
+    const made: JsonObject = key === g.nodes ? { id, label: title, [key]: [...held(false), ...held(true)] } : { id, title, [g.nodes]: held(false), ...(zones.length > 0 ? { [key]: held(true) } : {}) };
+    owner[key] = [...jsonList(owner[key]), made];
+  });
+  return { doc: next, id };
+}
+
+/** Takes a container away and leaves what it holds where it was: in the container around it, in the first lane left, or loose. */
+export function unwrapZone(doc: JsonObject, id: string): JsonObject {
+  if (findLane(doc, id)) return produce(doc, (d) => removeLane(d, id));
+  if (!locateZone(doc, id)) return doc;
+  return produce(doc, (d) => {
+    const note = withAttached(d, [id]);
+    if (graphOf(d).zoneRemoval === 'cascade') forgetIds(d, note);
+    hoistZone(d, id);
   });
 }
 

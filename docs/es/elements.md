@@ -57,6 +57,8 @@ Tres nombres son especiales: `title` escribe el nombre de la caja, `sub` su segu
 
 Un texto que no cabe se corta con `…`. Una línea o una figura sin `w` va de un margen al otro.
 
+`group: cabecera` une varias partes: en el editor se mueven como una sola. No cambia el dibujo, y un puerto no lo lleva.
+
 ## Los puertos
 
 `side` es `left`, `right`, `top` o `bottom`. `along` es el lugar en ese lado, de 0 a 1. Los puertos que no lo dicen se reparten el lado en partes iguales.

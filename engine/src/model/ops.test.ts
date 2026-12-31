@@ -34,9 +34,13 @@ import {
   removeSelection,
   renameId,
   reparent,
+  reparentZone,
   reverseEdge,
   serialize,
   uniqueId,
+  unwrapZone,
+  wrapInZone,
+  zoneContainer,
   zoneMembers,
 } from './ops.js';
 
@@ -439,6 +443,72 @@ describe('renameId', () => {
     expect(renameId(arch, 'api', 'with space')).toBe(arch);
     expect(renameId(arch, 'api', 'api')).toBe(arch);
     expect(renameId(arch, 'ghost', 'fresh')).toBe(arch);
+  });
+});
+
+describe('zones around what there is', () => {
+  const parentOf = (doc: JsonObject, id: string): Json | undefined => {
+    const at = zoneContainer(doc, id);
+    return at.kind === 'root' ? 'root' : at.id;
+  };
+
+  it('takes a zone into another one and out to the root, with all that it holds', () => {
+    const out = reparentZone(arch, 'inner', { kind: 'root' });
+    expect(parentOf(out, 'inner')).toBe('root');
+    expect(zoneMembers(out, 'inner')).toEqual({ nodes: ['cache'], zones: [] });
+    const back = reparentZone(out, 'inner', { kind: 'zone', id: 'empty' });
+    expect(parentOf(back, 'inner')).toBe('empty');
+    expect(zoneMembers(back, 'gcp')).toEqual({ nodes: ['db', 'cache'], zones: ['empty', 'inner'] });
+  });
+
+  it('never takes a zone into itself, into what it holds or where it is already', () => {
+    for (const id of ['gcp', 'inner', 'nope']) expect(reparentZone(arch, 'gcp', { kind: 'zone', id })).toBe(arch);
+    expect(reparentZone(arch, 'inner', { kind: 'zone', id: 'gcp' })).toBe(arch);
+    expect(reparentZone(arch, 'gcp', { kind: 'root' })).toBe(arch);
+    expect(reparentZone(flow, 'l1', { kind: 'zone', id: 'l2' })).toBe(flow);
+  });
+
+  it('puts a new zone in the innermost one that holds all of what it takes', () => {
+    const made = wrapInZone(arch, { nodes: ['db', 'cache'], zones: ['inner'] });
+    if (made.id === undefined) throw new Error('no zone');
+    expect(parentOf(made.doc, made.id)).toBe('gcp');
+    expect(zoneMembers(made.doc, made.id)).toEqual({ nodes: ['db', 'cache'], zones: ['inner'] });
+    const wide = wrapInZone(arch, { nodes: ['api', 'cache'], zones: [] });
+    expect(wide.id && parentOf(wide.doc, wide.id)).toBe('root');
+    expect(containerOf(wide.doc, 'cache')).toEqual({ kind: 'zone', id: wide.id });
+    expect(wrapInZone(arch, { nodes: ['nope'], zones: [] })).toEqual({ doc: arch, id: undefined });
+  });
+
+  it('takes the zone away and leaves its content where it was', () => {
+    const made = wrapInZone(arch, { nodes: ['db'], zones: ['inner'] });
+    const free = unwrapZone(made.doc, made.id ?? '');
+    expect(zoneMembers(free, 'gcp')).toEqual({ nodes: ['db', 'cache'], zones: ['empty', 'inner'] });
+    expect(unwrapZone(arch, 'nope')).toBe(arch);
+  });
+
+  it('makes a composite state, and takes it away without its states', () => {
+    const doc = frozen({ type: 'state', states: [{ id: 'idle', label: 'Idle' }, { id: 'paid', label: 'Paid' }, { id: 'sent', label: 'Sent' }], transitions: [{ from: 'paid', to: 'sent' }] });
+    const made = wrapInZone(doc, { nodes: ['paid', 'sent'], zones: [] });
+    if (made.id === undefined) throw new Error('no state');
+    expect(zoneMembers(made.doc, made.id)).toEqual({ nodes: ['paid', 'sent'], zones: [] });
+    const twice = wrapInZone(made.doc, { nodes: ['paid', 'sent'], zones: [] });
+    expect(twice.id && parentOf(twice.doc, twice.id)).toBe(made.id);
+    const free = unwrapZone(addEdge(made.doc, 'idle', made.id).doc, made.id);
+    expect(nodeIds(free)).toEqual(['idle', 'paid', 'sent']);
+    expect(free.transitions).toEqual([{ from: 'paid', to: 'sent' }]);
+  });
+
+  it('makes a namespace and a lane, which do not nest', () => {
+    const classes = frozen({ type: 'class', classes: [{ id: 'User' }, { id: 'Order' }], namespaces: [{ id: 'sales', title: 'Sales', classes: ['Order'] }], relations: [] });
+    const made = wrapInZone(classes, { nodes: ['User', 'Order'], zones: [] });
+    expect(made.id && zoneMembers(made.doc, made.id)?.nodes).toEqual(['User', 'Order']);
+    expect(zoneMembers(made.doc, 'sales')?.nodes).toEqual([]);
+    expect(wrapInZone(classes, { nodes: ['User'], zones: ['sales'] }).id).toBeUndefined();
+    const lane = wrapInZone(flow, { nodes: ['a', 'loose'], zones: [] });
+    expect(laneNodes(lane.doc, lane.id ?? '')).toEqual(['a', 'loose']);
+    expect(laneNodes(lane.doc, 'l1')).toEqual(['start']);
+    expect(laneNodes(unwrapZone(lane.doc, 'l1'), 'l2')).toEqual(['b', 'start']);
+    expect(wrapInZone({ type: 'er', entities: [{ id: 'a' }], relations: [] }, { nodes: ['a'], zones: [] }).id).toBeUndefined();
   });
 });
 

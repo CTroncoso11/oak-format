@@ -13,7 +13,7 @@ import { put, record, type FieldTable, type JsonObject } from './values.js';
 export const PART_WORD = 'part';
 export const PORT_WORD = 'port';
 
-const PLACE: FieldTable = { at: { enum: PART_PLACES }, x: 'num', y: 'num' };
+const PLACE: FieldTable = { group: 'str', at: { enum: PART_PLACES }, x: 'num', y: 'num' };
 const BOX: FieldTable = { w: 'num', h: 'num' };
 const PORT: FieldTable = { side: { enum: PORT_SIDES }, along: 'num', color: 'str', label: 'str' };
 const PART: Readonly<Record<Exclude<PartKind, 'port'>, FieldTable>> = {

@@ -55,6 +55,8 @@ export type Part = {
   side?: PortSide;
   /** Along the side, from 0 to 1. */
   along?: number;
+  /** Parts with the same one move together in the editor. */
+  group?: string;
 };
 export type Parts = Record<string, Part>;
 
@@ -65,8 +67,10 @@ const words: Check = (key, v) => (typeof v === 'string' && v.length <= TEXT_MAX 
 const paint: Check = (key, v) => (typeof v === 'string' && (isHexColor(v) || LOOK_NAME.test(v) || isPackageRef(v)) ? undefined : partsTexts().color(key));
 const yesNo: Check = (key, v) => (typeof v === 'boolean' ? undefined : partsTexts().oneOf(key, ['true', 'false']));
 
-const PLACE = { at: oneOf(PART_PLACES), x: number(-FAR, FAR), y: number(-FAR, FAR) };
 const LENGTH = number(1, FAR);
+const label: Check = (key, v) => (typeof v === 'string' && LOOK_NAME.test(v) ? undefined : partsTexts().group(key));
+const PLACE = { group: label, at: oneOf(PART_PLACES), x: number(-FAR, FAR), y: number(-FAR, FAR) };
+
 /** The fields of each kind, in the order in which they are written. */
 export const PART_FIELDS: Readonly<Record<PartKind, Readonly<Record<string, Check>>>> = {
   text: { ...PLACE, w: LENGTH, size: number(6, 96), bold: yesNo, maxLines: number(1, 8), color: paint, fill: paint, radius: number(0, 999), label: words, sample: words },

@@ -421,6 +421,8 @@ export const modelEn: typeof modelEs = {
     childState: 'Substate',
     newNode: 'New node',
     newZone: 'New zone',
+    newGroup: 'New group',
+    newLane: 'New lane',
   },
   parts: {
     copy: (name: string) => `${name} (copy)`,

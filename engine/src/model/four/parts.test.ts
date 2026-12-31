@@ -47,6 +47,14 @@ describe('the parts of a template', () => {
     expect(toOak(dataOf(toOak(data)))).toBe(toOak(data));
   });
 
+  it('go in groups, which change nothing of the drawing', async () => {
+    const grouped = FILE.replace('part title [x', 'part title [group: heading, x').replace('part icon [kind: icon, ', 'part icon [kind: icon, group: heading, ');
+    expect(dataOf(toOak(dataOf(grouped)))).toEqual(dataOf(grouped));
+    expect(await drawn(grouped)).toBe(await drawn(FILE));
+    expect(partsProblems({ title: { kind: 'text', group: 'Not Good' } })).toMatchObject([{ path: ['title', 'group'] }]);
+    expect(partsProblems({ in: { kind: 'port', group: 'heading' } })).toHaveLength(1);
+  });
+
   it('are drawn with the texts of the box, and an empty one is not there', async () => {
     const svg = await drawn(FILE);
     expect(svg).toMatch(/data-part="title">.*?Payments/);

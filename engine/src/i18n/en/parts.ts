@@ -9,6 +9,7 @@ export const partsEn: typeof partsEs = {
   number: (key, min, max) => `"${key}" is a number from ${min} to ${max}`,
   text: (key, max) => `"${key}" is a text of up to ${max} letters`,
   color: (key) => `"${key}" is a colour: "#2f5d50" or the name of one`,
+  group: (key) => `"${key}" is the name of a group of parts: lower case letters, numbers and hyphens`,
   unknownField: (key, kind, hint) => `A "${kind}" part does not have the field "${key}"${hint}`,
   boxValue: 'A box fills a part with a text or a number',
   unknownPart: (name, known) => (known.length > 0 ? `The element does not have the part "${name}". It has: ${known.join(', ')}` : `The element does not have the part "${name}": the template of the box has no parts`),

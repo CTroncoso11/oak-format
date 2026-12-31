@@ -7,6 +7,7 @@ export const partsEs = {
   number: (key: string, min: number, max: number) => `"${key}" es un número de ${min} a ${max}`,
   text: (key: string, max: number) => `"${key}" es un texto de hasta ${max} letras`,
   color: (key: string) => `"${key}" es un color: "#2f5d50" o el nombre de uno`,
+  group: (key: string) => `"${key}" es el nombre de un grupo de partes: letras minúsculas, números y guiones`,
   unknownField: (key: string, kind: string, hint: string) => `Una parte "${kind}" no tiene el campo "${key}"${hint}`,
   boxValue: 'Una caja llena una parte con un texto o un número',
   unknownPart: (name: string, known: readonly string[]) => (known.length > 0 ? `El elemento no tiene la parte "${name}". Tiene: ${known.join(', ')}` : `El elemento no tiene la parte "${name}": la plantilla de la caja no tiene partes`),

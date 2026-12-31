@@ -61,6 +61,8 @@ export function freeShapeFields(kind: ShapeKind): readonly FreeShapeField[] {
 export { NOT_PIECES, allDocIds } from './doc-ids.js';
 
 const DUPLICATE_OFFSET = 24;
+/** Between the names of a group and of one inside it. */
+const GROUP_SEP = '/';
 export const MIN_SIDE = 8;
 
 const num = (v: Json | undefined): number | undefined => (typeof v === 'number' ? v : undefined);
@@ -177,8 +179,20 @@ export function removeShapes(doc: JsonObject, ids: readonly string[]): JsonObjec
   });
 }
 
+/** The groups that hold a shape, from the outermost: `group: "header/buttons"` is the group `buttons` inside `header`. */
+const groupPath = (s: JsonObject): string[] => (typeof s.group === 'string' ? s.group.split(GROUP_SEP).filter((name) => name !== '') : []);
+const isWithin = (path: readonly string[], group: readonly string[]): boolean => group.every((name, i) => path[i] === name);
+
+function setGroup(s: JsonObject, path: readonly string[]): void {
+  if (path.length > 0) s.group = path.join(GROUP_SEP);
+  else delete s.group;
+}
+
+/** The ids of what a group holds, at any depth. */
+const idsWithin = (doc: JsonObject, group: readonly string[]): string[] => shapesOf(doc).flatMap((s) => (isWithin(groupPath(s), group) ? [String(s.id)] : []));
+
 /** Ids and group names in use: a new id or group never reuses one. */
-const takenNames = (doc: JsonObject): Set<string> => new Set([...allDocIds(doc), ...shapesOf(doc).flatMap((s) => (typeof s.group === 'string' ? [s.group] : []))]);
+const takenNames = (doc: JsonObject): Set<string> => new Set([...allDocIds(doc), ...shapesOf(doc).flatMap((s) => groupPath(s))]);
 
 /** Copies shapes, by default next to themselves. */
 export function duplicateShapes(
@@ -187,7 +201,13 @@ export function duplicateShapes(
   delta: Point = { x: DUPLICATE_OFFSET, y: DUPLICATE_OFFSET },
   renamed?: ReadonlyMap<string, string>,
 ): { doc: JsonObject; ids: string[] } {
-  return insertShapes(doc, pickShapes(doc, ids), delta, renamed);
+  const sources = pickShapes(doc, ids);
+  // A copy of a part of a group stays in that group.
+  const open = sources.flatMap((s) => groupPath(s).flatMap((_, i, path) => {
+    const group = path.slice(0, i + 1);
+    return idsWithin(doc, group).every((id) => ids.includes(id)) ? [] : [group.join(GROUP_SEP)];
+  }));
+  return insertShapes(doc, sources, delta, renamed, new Set(open));
 }
 
 export function pickShapes(doc: JsonObject, ids: readonly string[]): JsonObject[] {
@@ -213,24 +233,26 @@ export function shapeBox(s: JsonObject): Box {
 
 /**
  * Adds copies of `sources`, moved by `delta`, with new ids; the copies of one group form a new group. An arrow tied to
- * something copied with it is tied to the copy; `renamed` has the ids of the nodes already copied.
+ * something copied with it is tied to the copy; `renamed` has the ids of the nodes already copied. The copies stay in the groups of `within`.
  */
-export function insertShapes(doc: JsonObject, sources: readonly JsonObject[], delta: Point, renamed: ReadonlyMap<string, string> = new Map()): { doc: JsonObject; ids: string[] } {
+export function insertShapes(doc: JsonObject, sources: readonly JsonObject[], delta: Point, renamed: ReadonlyMap<string, string> = new Map(), within: ReadonlySet<string> = new Set()): { doc: JsonObject; ids: string[] } {
   if (sources.length === 0) return { doc, ids: [] };
   const known = allDocIds(doc);
   const taken = takenNames(doc);
   const groups = new Map<string, string>();
+  const copyOf = (name: string): string => {
+    const known = groups.get(name) ?? takeId(name, taken);
+    groups.set(name, known);
+    return known;
+  };
   const ids = new Map(renamed);
   for (const s of sources) if (typeof s.id === 'string') ids.set(s.id, takeId(s.id, taken));
   const copies = sources.map((s) => {
     const copy = structuredClone(s);
     copy.id = (typeof s.id === 'string' ? ids.get(s.id) : undefined) ?? takeId('forma', taken);
     retie(copy, ids, known);
-    if (typeof s.group === 'string') {
-      const g = groups.get(s.group) ?? takeId(s.group, taken);
-      groups.set(s.group, g);
-      copy.group = g;
-    }
+    const path = groupPath(s);
+    setGroup(copy, path.map((name, i) => (within.has(path.slice(0, i + 1).join(GROUP_SEP)) ? name : copyOf(name))));
     return copy;
   });
   const next = moveShapes(
@@ -243,25 +265,79 @@ export function insertShapes(doc: JsonObject, sources: readonly JsonObject[], de
   return { doc: next, ids: copies.flatMap((c) => (typeof c.id === 'string' ? [c.id] : [])) };
 }
 
-/** The ids plus every shape sharing a group with one of them (a click on a grouped shape takes its group). */
+/** The ids plus every shape in the outermost group of one of them (a click on a grouped shape takes its group). */
 export function withGroups(doc: JsonObject, ids: readonly string[]): string[] {
   const shapes = shapesOf(doc);
-  const groups = new Set(shapes.filter((s) => ids.includes(String(s.id)) && typeof s.group === 'string').map((s) => String(s.group)));
-  const out = shapes.filter((s) => ids.includes(String(s.id)) || (typeof s.group === 'string' && groups.has(s.group))).map((s) => String(s.id));
+  const groups = new Set(shapes.flatMap((s) => (ids.includes(String(s.id)) ? groupPath(s).slice(0, 1) : [])));
+  const out = shapes.filter((s) => ids.includes(String(s.id)) || groups.has(groupPath(s)[0] ?? '')).map((s) => String(s.id));
   return out.length > 0 ? out : [...ids];
 }
 
-export function groupShapes(doc: JsonObject, ids: readonly string[]): JsonObject {
-  if (ids.length < 2) return doc;
-  const group = takeId('grupo', takenNames(doc));
-  return eachShape(doc, ids, (s) => {
-    s.group = group;
+/**
+ * What a click on a shape takes when `chosen` is selected: its outermost group; or, when all that is selected is a part of a group
+ * that also holds the shape, what goes next inside that group: another group, or the shape alone.
+ */
+export function pickedWith(doc: JsonObject, id: string, chosen: readonly string[]): string[] {
+  const path = groupPath(findShape(doc, id) ?? {});
+  for (let depth = path.length; depth > 0; depth--) {
+    const held = idsWithin(doc, path.slice(0, depth));
+    if (chosen.length > 0 && chosen.length < held.length && chosen.every((one) => held.includes(one))) return depth === path.length ? [id] : idsWithin(doc, path.slice(0, depth + 1));
+  }
+  return withGroups(doc, [id]);
+}
+
+/** One step into the group that is selected whole, towards a shape of it; undefined when there is no group to go into. */
+export function insideGroup(doc: JsonObject, id: string, chosen: readonly string[]): string[] | undefined {
+  const path = groupPath(findShape(doc, id) ?? {});
+  for (let depth = path.length; depth > 0; depth--) {
+    const held = idsWithin(doc, path.slice(0, depth));
+    if (held.length < 2 || held.length !== chosen.length || !held.every((one) => chosen.includes(one))) continue;
+    return depth === path.length ? [id] : idsWithin(doc, path.slice(0, depth + 1));
+  }
+  return undefined;
+}
+
+/** How deep the groups go that `ids` hold whole: the first of them in the path of a shape, or its length when there is none. */
+function wholeFrom(doc: JsonObject, path: readonly string[], ids: readonly string[]): number {
+  const at = path.findIndex((_, i) => idsWithin(doc, path.slice(0, i + 1)).every((id) => ids.includes(id)));
+  return at < 0 ? path.length : at;
+}
+
+/** The name of the group that the shapes are, when they are a whole one and nothing else. */
+export function wholeGroup(doc: JsonObject, ids: readonly string[]): string | undefined {
+  const path = groupPath(findShape(doc, ids[0] ?? '') ?? {});
+  return path.find((_, i) => {
+    const held = idsWithin(doc, path.slice(0, i + 1));
+    return held.length === ids.length && held.every((id) => ids.includes(id));
   });
 }
 
-export function ungroupShapes(doc: JsonObject, ids: readonly string[]): JsonObject {
-  if (!shapesOf(doc).some((s) => ids.includes(String(s.id)) && 'group' in s)) return doc;
+/** A new group with the shapes. A group that is there whole goes inside it, and what is chosen inside of one group stays in that one. */
+export function groupShapes(doc: JsonObject, ids: readonly string[]): JsonObject {
+  const paths = pickShapes(doc, ids).map(groupPath);
+  const [first = []] = paths;
+  if (paths.length < 2) return doc;
+  const shared = first.filter((_, i) => paths.every((path) => isWithin(path, first.slice(0, i + 1)))).length;
+  const around = first.slice(0, Math.min(shared, wholeFrom(doc, first, ids)));
+  // It is a group already.
+  if (shared > around.length) return doc;
+  const group = takeId('grupo', takenNames(doc));
   return eachShape(doc, ids, (s) => {
-    delete s.group;
+    const path = groupPath(s);
+    setGroup(s, [...around, group, ...path.slice(Math.max(around.length, wholeFrom(doc, path, ids)))]);
+  });
+}
+
+/** Takes away one level: the outermost group that the shapes hold whole, or else the one that holds each of them. */
+export function ungroupShapes(doc: JsonObject, ids: readonly string[]): JsonObject {
+  const gone = pickShapes(doc, ids).flatMap((s) => {
+    const path = groupPath(s);
+    return path.length === 0 ? [] : [path.slice(0, wholeFrom(doc, path, ids) + 1)];
+  });
+  if (gone.length === 0) return doc;
+  return eachShape(doc, shapesOf(doc).map((s) => String(s.id)), (s) => {
+    const path = groupPath(s);
+    const group = gone.find((one) => isWithin(path, one));
+    if (group) setGroup(s, path.filter((_, i) => i !== group.length - 1));
   });
 }

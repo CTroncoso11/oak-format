@@ -38,7 +38,7 @@ shape arrow1 arrow "¿por qué?" [color: red, from: note1, to: db] @ 380,190 -> 
 | `radius` | esquinas redondas, de 0 a 999 píxeles. Funciona en las formas que son una caja, como `rect`, `table`, `list` o `frame`, y en un `text` con `fill` |
 | `fixed` | conserva la proporción de la forma; entonces el dibujo puede ser más grande que el tamaño que escribes |
 | `z` | cuál queda delante |
-| `group` | las formas del mismo grupo se mueven juntas en un editor |
+| `group` | las formas del mismo grupo se mueven juntas en un editor; `group: "tarjeta/botones"` es el grupo `botones` dentro de `tarjeta` |
 | `textColor`, `font`, `fontSize`, `align`, `valign` | igual que en el [texto](style-fields.md#texto) |
 | `shadow`, `rotate` | igual que en [sombra y giro](styles.md#sombra-y-giro); no en una flecha |
 | `motion`, `speed` | solo en una flecha: [se mueve](animation.md#una-flecha-que-se-mueve) |
