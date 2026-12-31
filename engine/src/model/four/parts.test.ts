@@ -155,6 +155,32 @@ describe('the ports of a box', () => {
     }
   });
 
+  describe('keep their lines straight', () => {
+    const PORTS = 'template p [w: 160, h: 70, radius: 14]\n  port in [side: left]\n  port low [side: left, along: 0.8]\n  port out [side: right]\n';
+    const pointsOf = async (body: string): Promise<LaidEdge['points'][]> => {
+      const { spec } = readDiagram(dataOf(`architecture right format 6\n${PORTS}\n${body}\n`));
+      const route = routeMeta((await renderDiagram(spec, { editor: true })).svg);
+      return route ? [...routeDrawing(route, 'architecture', true).values()].map(({ points }) => points) : [];
+    };
+
+    it('when the two are almost at one height', async () => {
+      const pair = (y: number, more = ''): Promise<LaidEdge['points'][]> => pointsOf(`one "One" [as: p] @ 0,0\ntwo "Two" [as: p] @ 400,${y}\n${more}one.out -> two.in`);
+      for (const y of [-3, -1, 2, 6]) expect((await pair(y))[0], `${y} apart`).toHaveLength(2);
+      expect((await pair(40))[0]).toHaveLength(4);
+    });
+
+    it('and the lines of one port stay together in it', async () => {
+      const [near = [], far = []] = await pointsOf('one "One" [as: p] @ 0,0\ntwo "Two" [as: p] @ 400,3\nthree "Three" [as: p] @ 400,200\none.out -> two.in\none.out -> three.in');
+      expect(near).toHaveLength(2);
+      expect(near[0]).toEqual(far[0]);
+    });
+
+    it('in the automatic order, also at ports that are not in the middle', async () => {
+      const [points = []] = await pointsOf('zone z "Zone"\n  one "One" [as: p]\ntwo "Two" [as: p]\none.out -> two.low');
+      expect(points).toHaveLength(2);
+    });
+  });
+
   it('can be named by an animation', () => {
     expect(messages(`${FILE}\nanimate\n  step payments.sql -> base : "Goes"\n`)).toEqual([]);
   });
