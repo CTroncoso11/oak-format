@@ -248,6 +248,9 @@ const barText = (spec: GanttSpec, t: GanttTask): string | undefined => {
 
 /** Small triangle before the title of a collapsed section. */
 const CARET_W = 10;
+/** The one that folds an open section, beside the title and not before it: only the editor has it. */
+const OPEN_CARET_GAP = 1.5;
+const openCaret = (x: number, yc: number): string => `<path class="g-fold" d="M${x} ${yc - 1.5}h5l-2.5 4Z"/>`;
 const caret = (x: number, yc: number): string => `<path class="g-caret" d="M${x} ${yc - 3.5}L${x + 5} ${yc}L${x} ${yc + 3.5}Z"/>`;
 
 const tasksHint = (n: number): string => `${n} ${word(n === 1 ? 'tarea' : 'tareas')}`;
@@ -258,7 +261,7 @@ function drawSectionHeader(sec: SectionRow, tableX: number, right: number, title
   const title = ellipsize(sec.title, titleEnd - textX - CELL_PAD, STYLE.zone);
   let out = `<g class="oak-node" data-path="${sec.path}" ${dataBox({ x: tableX, y: sec.y, width: right - tableX, height: SEC_H })}>`;
   out += rect('g-sec', tableX, sec.y, right - tableX, SEC_H);
-  if (sec.collapsed) out += caret(tableX + CELL_PAD, yc);
+  out += sec.collapsed ? caret(tableX + CELL_PAD, yc) : openCaret(tableX + OPEN_CARET_GAP, yc);
   out += text(textX, baseline(yc, STYLE.zone), title, 't-zone');
   if (sec.collapsed) {
     const hint = tasksHint(sec.rows.length);

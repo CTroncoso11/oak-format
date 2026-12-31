@@ -32,6 +32,8 @@ export function parseDiagram(input: DiagramSpecInput | unknown): DiagramSpec {
   return readDiagram(input).spec;
 }
 
+/** What is drawn for the hand and not for who looks: the triangles that fold the open sections of a Gantt. */
+const EDITOR_ONLY = /<path class="g-fold"[^>]*\/>/g;
 const ROUTE_META = /<metadata class="oak-(?:route|arrows)">[^<]*<\/metadata>/g;
 
 /** The mark that lets the theme (assets/theme.css) read a file with a `format` in another way, and its definitions once each. */
@@ -108,11 +110,12 @@ async function renderKind(spec: DiagramSpec): Promise<RenderedDiagram> {
   }
 }
 
-/** `editor: true` keeps the routing metadata the live editor needs to re-route edges while dragging. */
+/** `editor: true` keeps what the live editor needs: the routing metadata, to re-route edges while dragging, and what is drawn for the hand. */
 export async function renderDiagram(spec: DiagramSpec, opts: { editor?: boolean } = {}): Promise<RenderedDiagram> {
   checkOverlay(spec);
   const drawn = withOwnIcons(spec);
-  const kind = await drawIn(spec.lang, () => renderKind(beforeDraw(drawn)));
+  const laid = await drawIn(spec.lang, () => renderKind(beforeDraw(drawn)));
+  const kind = opts.editor ? laid : { ...laid, svg: laid.svg.replace(EDITOR_ONLY, '') };
   const placed = withFrames(drawn, withOverlay(drawn, withLinesFrame(kind)));
   const whole = withDress({ ...placed, svg: withOwnSymbols(withFormat(applyStack(spec, placed.svg), spec.format), spec.icons) }, spec.pieceLooks, spec.pageLook);
   const framed = withSceneFrame(spec, whole);

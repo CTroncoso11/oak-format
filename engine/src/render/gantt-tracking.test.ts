@@ -1,3 +1,4 @@
+import { parseDiagram, renderDiagram } from './index.js';
 import { describe, expect, it } from 'vitest';
 import { GanttSpecSchema, type GanttSpec } from '../types.js';
 import { renderGantt } from './gantt.js';
@@ -61,6 +62,13 @@ describe('gantt baseline', () => {
 });
 
 describe('gantt collapsed sections', () => {
+  it('has a triangle that folds each open section, only for the editor', async () => {
+    const spec = parseDiagram({ type: 'gantt', sections: collapse(0) });
+    const folds = async (editor: boolean): Promise<number> => count((await renderDiagram(spec, { editor })).svg, /class="g-fold"/g);
+    expect(await folds(true)).toBe(SECTIONS.length - 1);
+    expect(await folds(false)).toBe(0);
+  });
+
   it('keeps the header group, adds a caret and a task count, and hides the rows', () => {
     const svg = svgOf({}, collapse(0));
     expect(svg).toMatch(/<g class="oak-node" data-path="sections\.0" data-x="10" data-y="[\d.]+" data-w="[\d.]+" data-h="24"><rect class="g-sec"[^>]*\/><path class="g-caret"/);
