@@ -1,5 +1,5 @@
 import { unionBox } from '../render/chart-common.js';
-import { center, grown, type Box } from '../render/geometry.js';
+import { center, grown, overlaps, type Box } from '../render/geometry.js';
 import { measure, type TextStyle } from '../text.js';
 import { groupOf, isElement, readMarkup, setAttribute, type MarkupElement } from '../motion/markup.js';
 import { letters, text, windowChannel } from './card.js';
@@ -104,15 +104,13 @@ export function tagRooms(tags: readonly SceneTag[]): ReadonlyMap<number, Box> {
 
 const elements = (markup: string): MarkupElement[] => readMarkup(markup).children.flatMap((child) => (typeof child === 'string' ? [] : [child]));
 
-const overlap = (a: Box, b: Box): boolean => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-
 /** Draws the boxes with tags after the other boxes, so none of them covers a tag. One that has another box over it stays under it. */
 function raise(parent: MarkupElement, tagged: ReadonlySet<MarkupElement>, boxes: ReadonlyMap<MarkupElement, Box>): void {
   const over = (el: MarkupElement, i: number): boolean => {
     const own = boxes.get(el);
     return own !== undefined && parent.children.slice(i + 1).some((next) => {
       const box = isElement(next) ? boxes.get(next) : undefined;
-      return box !== undefined && overlap(own, box);
+      return box !== undefined && overlaps(own, box);
     });
   };
   const last = Math.max(...parent.children.map((child, i) => (isElement(child) && boxes.has(child) ? i : -1)));

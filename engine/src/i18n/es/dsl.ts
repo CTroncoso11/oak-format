@@ -285,6 +285,7 @@ export const dslEs = {
     archNodeName: 'nodo: falta title o tech',
     isoDate: 'fecha: YYYY-MM-DD',
     duration: 'duración: 5d o 2w',
+    longSpan: (max: number) => `La duración es demasiado larga: usa como máximo ${max}d o ${max}w.`,
     taskStart: 'tarea: falta start o after',
     taskEnd: 'tarea: falta duration o end (o milestone: true)',
   },

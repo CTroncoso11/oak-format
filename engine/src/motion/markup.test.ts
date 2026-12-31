@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseDiagram, renderDiagram } from '../render/index.js';
-import { addClass, addStyle, attributeOf, classesOf, elementsIn, isElement, readMarkup, setAttribute, wrapChildren, writeMarkup } from './markup.js';
+import { addClass, addStyle, attributeOf, classesOf, elementsIn, isElement, readMarkup, setAttribute, wrapChildren, writeMarkup, elementsOf, hasClass, unescapeXml } from './markup.js';
 
 const first = (markup: string) => {
   const el = readMarkup(markup).children.find(isElement);
@@ -57,5 +57,36 @@ describe('the tree of a drawing', () => {
     wrapChildren(el, 'in', ({ name }) => name === 'defs');
     expect(writeMarkup(el)).toBe('<g><title>t</title><defs/><g class="in"><rect/></g></g>');
     expect([...elementsIn(el)].map(({ name }) => name)).toEqual(['title', 'defs', 'g', 'rect']);
+  });
+});
+
+describe('the attributes of an element', () => {
+  it('are those of its tag also when somebody writes the tag by hand', () => {
+    const [el] = elementsOf('<rect class="a b" x="1"/>');
+    if (!el) throw new Error('no element');
+    expect([attributeOf(el, 'x'), hasClass(el, 'a')]).toEqual(['1', true]);
+    el.open = '<path class="c" x="2"/>';
+    expect([attributeOf(el, 'x'), classesOf(el)]).toEqual(['2', ['c']]);
+    setAttribute(el, 'x', '3');
+    addClass(el, 'd');
+    expect([attributeOf(el, 'x'), classesOf(el), el.open]).toEqual(['3', ['c', 'd'], '<path class="c d" x="3"/>']);
+  });
+
+  it('do not change with the list that they give', () => {
+    const [el] = elementsOf('<g class="a"></g>');
+    if (!el) throw new Error('no element');
+    classesOf(el).push('b');
+    expect(classesOf(el)).toEqual(['a']);
+  });
+});
+
+describe('unescapeXml', () => {
+  it('reads the names and the numbers of the characters', () => {
+    expect(unescapeXml('a &lt;b&gt; &amp;amp; &quot;c&quot; &#65;&#x1F600;')).toBe('a <b> &amp; "c" A\u{1F600}');
+  });
+
+  it('leaves as it is a number that no character has', () => {
+    for (const text of ['&#x110000;', '&#9999999999;']) expect(unescapeXml(text)).toBe(text);
+    expect(unescapeXml('&#x10FFFF;')).toBe('\u{10FFFF}');
   });
 });

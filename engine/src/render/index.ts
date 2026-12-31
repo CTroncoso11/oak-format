@@ -110,8 +110,16 @@ async function renderKind(spec: DiagramSpec): Promise<RenderedDiagram> {
   }
 }
 
+/** What `renderDiagram` can do in more than one way. */
+export interface RenderOptions {
+  editor?: boolean;
+}
+
+/** The drawing that who looks sees, from one made for the editor: the same letters that `renderDiagram` gives without `editor`. */
+export const withoutEditor = <T extends { svg: string }>(drawn: T): T => ({ ...drawn, svg: drawn.svg.replace(EDITOR_ONLY, '').replace(ROUTE_META, '') });
+
 /** `editor: true` keeps what the live editor needs: the routing metadata, to re-route edges while dragging, and what is drawn for the hand. */
-export async function renderDiagram(spec: DiagramSpec, opts: { editor?: boolean } = {}): Promise<RenderedDiagram> {
+export async function renderDiagram(spec: DiagramSpec, opts: RenderOptions = {}): Promise<RenderedDiagram> {
   checkOverlay(spec);
   const drawn = withOwnIcons(spec);
   const laid = await drawIn(spec.lang, () => renderKind(beforeDraw(drawn)));

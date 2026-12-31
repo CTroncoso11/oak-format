@@ -1,3 +1,4 @@
+import { partTable } from '../../dsl/parts.js';
 import { actionFields, readTargets } from '../../dsl/actions.js';
 import type { AttrItem, Path } from '../../dsl/context.js';
 import { DocParser } from '../../dsl/document.js';
@@ -120,6 +121,9 @@ export function attributesAt(facts: Facts, spot: Spot, open: number): Attributes
       return { table: pointFields(facts.format), written: [] };
     case 'template':
       return { table: templateTable(facts, holder, head), written: [] };
+    case 'part':
+    case 'port':
+      return { table: partTable(kind, raw), written: [] };
     case 'shape':
       return shapeFields(probe(facts, holder, head), words[2]?.value);
     case 'style': {

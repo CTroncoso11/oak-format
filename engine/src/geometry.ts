@@ -1,8 +1,8 @@
-import type { Box, Point } from '../render/geometry.js';
-import { center } from '../geometry-rotation.js';
+import { boxAround, type Box, type Point } from './box.js';
+import { center } from './geometry-rotation.js';
 
 /*
- * The measures of the linter. All of it is pure: no DOM, no rounding, and lengths in the unit of what it is given.
+ * The measures of the plane, for the router and the review. All of it is pure: no DOM, no rounding, and lengths in the unit of what it is given.
  * A `Region` is a set of rings with the even-odd rule, so a hole is one more ring.
  */
 
@@ -79,16 +79,10 @@ export const ringOfBox = (b: Box): Ring => [
 ];
 export const regionOfBox = (b: Box): Region => [ringOfBox(b)];
 
-/** The box of the points; missing when there are none. A plain loop: a big drawing has more points than a call takes arguments. */
+/** The box of the points; missing when there are none. */
 export function boxOf(points: Iterable<Point>): Box | undefined {
-  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const { x, y } of points) {
-    x0 = Math.min(x0, x);
-    y0 = Math.min(y0, y);
-    x1 = Math.max(x1, x);
-    y1 = Math.max(y1, y);
-  }
-  return x0 > x1 ? undefined : { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
+  const box = boxAround(points);
+  return box.width < 0 ? undefined : box;
 }
 export const boxOfRegion = (region: Region): Box | undefined => boxOf(region.flat());
 export function unionOf(boxes: Iterable<Box>): Box | undefined {
@@ -97,7 +91,6 @@ export function unionOf(boxes: Iterable<Box>): Box | undefined {
   return boxOf(corners);
 }
 export const touching = (a: Box, b: Box, room = 0): boolean => a.x <= right(b) + room && right(a) >= b.x - room && a.y <= bottom(b) + room && bottom(a) >= b.y - room;
-export const grownBox = (b: Box, by: number): Box => ({ x: b.x - by, y: b.y - by, width: b.width + 2 * by, height: b.height + 2 * by });
 export const boxGap = (a: Box, b: Box): number => Math.hypot(Math.max(0, a.x - right(b), b.x - right(a)), Math.max(0, a.y - bottom(b), b.y - bottom(a)));
 export const contains = (outer: Box, inner: Box, room = 0): boolean => inner.x >= outer.x - room && inner.y >= outer.y - room && right(inner) <= right(outer) + room && bottom(inner) <= bottom(outer) + room;
 

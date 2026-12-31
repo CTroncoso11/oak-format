@@ -102,6 +102,7 @@ Los tipos de gráfico son `bar`, `hbar`, `stacked`, `line`, `area`, `pie`, `donu
 | desenfocada, o con luz | `set api [blur: 6]`, `[glow: 12]` | 4 | [Desenfoque y brillo](style-fields.md#desenfoque-y-brillo) |
 | un aspecto completo, listo | `style .tarjeta [radius: 14, shadow: soft]` | 2 | [Aspectos para copiar](looks.md) |
 | el fondo, las zonas y las siluetas, en cualquier tipo | `style page [fill: "#05080f", pattern: grid]` | 5 | [El aspecto completo](full-look.md) |
+| una caja con sus propios lugares para textos, íconos y puertos | `part version [at: top-right]`, `port sql [side: right]` | 6 | [Elementos](elements.md) |
 | oscuro o para imprimir | `render(text, { theme: 'dark' })` | — | [Tema](styles.md#tema-y-fondo) |
 | un color para claro y para oscuro | `palette teal "#d7eef2" "#0e3b45"`, en un paquete | 4 | [Dos tonos](style-fields.md#una-paleta-con-dos-tonos) |
 

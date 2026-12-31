@@ -14,6 +14,7 @@ import { r } from '../svg.js';
 import { chartBody } from './chart.js';
 import { accumulated } from './chart-combo.js';
 import { decimalsOf } from './chart-common.js';
+import { maxOf } from './extremes.js';
 import { resolveChart, type ResolvedChart } from './chart-data.js';
 import type { HeldSpec, ScaleHold, Span } from './chart-frame.js';
 import type { Box } from './geometry.js';
@@ -202,7 +203,7 @@ export function between(a: HeldSpec, b: HeldSpec, share: number): HeldSpec {
   const { matrix, points } = b;
   return {
     ...b,
-    decimals: Math.max(0, ...[...valuesOf(a), ...valuesOf(b)].map(decimalsOf)),
+    decimals: maxOf([...valuesOf(a), ...valuesOf(b)].map(decimalsOf), 0),
     series: b.series.map((one, s) => ({ ...one, values: one.values.map((v, i) => lerp(a.series[s]?.values[i] ?? 0, v, share)) })),
     ...(matrix ? { matrix: { ...matrix, values: matrix.values.map((row, y) => row.map((v, x) => cell(a.matrix?.values[y]?.[x], v))) } } : {}),
     ...(points ? { points: points.map((p, i) => ({ ...p, x: lerp(a.points?.[i]?.x ?? p.x, p.x, share), y: lerp(a.points?.[i]?.y ?? p.y, p.y, share) })) } : {}),

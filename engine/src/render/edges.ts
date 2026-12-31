@@ -120,6 +120,8 @@ export function edgePath(e: EdgePath): EdgePath {
     ...(e.via && e.via.length > 0 ? { via: e.via } : {}),
     ...(e.exit ? { exit: e.exit } : {}),
     ...(e.enter ? { enter: e.enter } : {}),
+    ...(e.exitAt !== undefined ? { exitAt: e.exitAt } : {}),
+    ...(e.enterAt !== undefined ? { enterAt: e.enterAt } : {}),
     ...(e.labelAt !== undefined ? { labelAt: e.labelAt } : {}),
   };
 }

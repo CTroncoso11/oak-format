@@ -19,6 +19,11 @@ export type ArchVariant = (typeof ARCH_VARIANTS)[number];
 export const COLUMN_KEYS = ['pk', 'fk', 'uk'] as const;
 export type ColumnKey = (typeof COLUMN_KEYS)[number];
 
+export const STATUSES = ['exist', 'prop', 'risk', 'open'] as const;
+
+/** The note of a state has a box of its own, with the id of the state and this. */
+export const NOTE_SUFFIX = '__note';
+
 export const DIRECTIONS = ['right', 'down'] as const;
 export type Direction = (typeof DIRECTIONS)[number];
 
@@ -33,6 +38,12 @@ export const SPEC_ZONE_KINDS = [
   'enterprise-boundary', 'system-boundary', 'container-boundary', 'deployment-node',
 ] as const;
 export type SpecZoneKind = (typeof SPEC_ZONE_KINDS)[number];
+
+/** What a tile of the palette adds without the catalogue: a part of the kinds of each type. */
+export const FLOW_TILES = ['action', 'decision', 'start', 'end', 'fork', 'note'] as const satisfies readonly FlowKind[];
+export const ZONE_TILES = ['gcp', 'country', 'store', 'plain'] as const satisfies readonly SpecZoneKind[];
+export const CLASS_TILES = ['class', 'interface'] as const;
+export const STATE_TILES = ['state', 'start', 'end', 'choice', 'fork', 'composite'] as const;
 
 export const STATE_KINDS = ['state', 'start', 'end', 'choice', 'fork', 'join', 'history', 'junction', 'deep-history', 'entry-point', 'exit-point', 'terminate'] as const;
 export type StateKind = (typeof STATE_KINDS)[number];

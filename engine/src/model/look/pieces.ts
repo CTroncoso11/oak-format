@@ -69,6 +69,13 @@ const OF_KIND: Readonly<Record<string, (diagram: JsonObject) => DressPiece[]>> =
 /** The pieces whose whole look came with `format 5`. */
 export const dressPieces = (diagram: JsonObject): DressPiece[] => (typeof diagram.type === 'string' && Object.hasOwn(OF_KIND, diagram.type) ? (OF_KIND[diagram.type]?.(diagram) ?? []) : []);
 
+/** The role of each piece by its path (`steps.2`), for who asks about many. */
+export function pieceRoles(diagram: JsonObject): ReadonlyMap<string, DressRole> {
+  const roles = new Map<string, DressRole>();
+  for (const { role, path } of dressPieces(diagram)) if (!roles.has(pathName(path))) roles.set(pathName(path), role);
+  return roles;
+}
+
 /** How the drawing calls an element that could have a look before: only its new properties are drawn apart. */
 export function placeOfElement({ role, element, path }: LookElement): string | undefined {
   if (role === 'edge' || role === 'relation') return atEdge(Number(path.at(-1)));

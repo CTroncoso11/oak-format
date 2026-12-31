@@ -7,7 +7,7 @@ import { definitionsOf } from '../model/look/definitions.js';
 import { isPagesDoc, pagesOf, viewOf } from '../model/pages.js';
 import { parseOak } from '../dsl/index.js';
 import { readDiagram } from '../read-diagram.js';
-import { renderDiagram } from '../render/index.js';
+import { renderDiagram, type RenderOptions } from '../render/index.js';
 import { sha256 } from '../sha256.js';
 import { LineIndex, parseSource } from '../source-map.js';
 import type { ExportTheme } from '../theme.js';
@@ -16,13 +16,23 @@ import { Check } from './check.js';
 import type { Indexing } from './indexing.js';
 import { checkMotion } from './motion/index.js';
 import { roundsOf } from './motion/rounds.js';
-import { RULE_IDS, type Limits } from './policy.js';
+import { RULE_IDS, ruleInfo, type Limits } from './policy.js';
 import { reportOf, type Plan } from './report.js';
 import { checkThemes } from './rules/color-rules.js';
 import { STILL_RULES } from './rules/index.js';
 import { snapshotOf, type SnapshotOptions } from './snapshot.js';
 import type { Exception, Pending, Profile, Report, RuleId, Snapshot, SourceSpot } from './types.js';
 import type { TextFormat } from '../text-format.js';
+
+/** A drawing that somebody made already, and what it is of. */
+export interface FinishedDrawing {
+  text: string;
+  /** The id of its page; a file without pages has none. */
+  page?: string;
+  /** How `renderDiagram` made it. */
+  options?: RenderOptions;
+  rendered: RenderedDiagram;
+}
 
 export interface LintOptions {
   profile?: Profile;
@@ -37,6 +47,8 @@ export interface LintOptions {
   format?: TextFormat;
   /** The id of the only page to look at. */
   page?: string;
+  /** Saves making this drawing again. One of another text, of another page or made with other options is not used. */
+  drawn?: FinishedDrawing;
   indexing?: Indexing;
   /** The only rounds of the animation to look at: the id of a case, `initial`, or `tap:<box>`. */
   scenarios?: readonly string[];
@@ -49,6 +61,7 @@ interface Leaf {
   path: (string | number)[];
   spec: DiagramSpec;
   page?: number;
+  id?: string;
 }
 
 /** What the rules without time say of a snapshot. */
@@ -69,7 +82,7 @@ function leaveOut({ findings, counts }: Check, keys: ReadonlySet<string>): void 
   findings.splice(0, findings.length, ...kept);
 }
 
-type DrawingOptions = Omit<LintOptions, 'page'> & Pick<SnapshotOptions, 'legend' | 'page'>;
+type DrawingOptions = Omit<LintOptions, 'page' | 'drawn'> & Pick<SnapshotOptions, 'legend' | 'page'>;
 
 interface Seen {
   theme: ExportTheme;
@@ -84,7 +97,7 @@ const shotOf = (drawn: RenderedDiagram, spec: DiagramSpec, theme: ExportTheme, w
 /** What the rules of time say, in each theme. They look at the drawing at its own size, whatever the widths are. */
 function motionChecks(drawn: RenderedDiagram, spec: DiagramSpec, seen: readonly Seen[], options: DrawingOptions): Check[] {
   const { themes = ['light'], widths, profile = 'standard', rules = RULE_IDS, indexing, limits, scenarios, hasControls } = options;
-  if (!rules.some((id) => id.startsWith('M'))) return [];
+  if (!rules.some((id) => ruleInfo(id).isMotion)) return [];
   // What does not move only needs a snapshot to say so: any one will do.
   const isOther = widths !== undefined && roundsOf(spec, drawn, scenarios).length > 0;
   return themes.flatMap((theme, i) => {
@@ -167,7 +180,7 @@ function leavesOf(data: JsonObject, only: string | undefined): Leaf[] {
   return pagesOf(data).flatMap(({ id, index }) => {
     if (only !== undefined && only !== id) return [];
     const view = viewOf(data, id);
-    return view?.kind === 'inline' ? [{ path: ['pages', index, 'diagram'], spec: readDiagram(view.doc, definitionsOf(data)).spec, page: index }] : [];
+    return view?.kind === 'inline' ? [{ path: ['pages', index, 'diagram'], spec: readDiagram(view.doc, definitionsOf(data)).spec, page: index, id }] : [];
   });
 }
 
@@ -187,10 +200,11 @@ export async function lint(text: string, options: LintOptions = {}): Promise<Rep
   const plan: Plan = { profile, revision: revisionOf(text), rules, themes, widths: widths ?? [null], pages: 0, pending, ...(exceptions ? { exceptions } : {}), ...(today === undefined ? {} : { today }), locate };
   if (!isObject(drawable)) return reportOf([], { ...plan, isBroken: true });
   const leaves = leavesOf(drawable, options.page);
-  const { page: _only, ...rest } = options;
+  const { page: _only, drawn: made, ...rest } = options;
+  const isMade = (id: string | undefined): boolean => made?.text === text && made.page === id && made.options?.editor !== true;
   const checks: Check[] = [];
-  for (const { path, spec, page } of leaves) {
-    const drawn = await renderDiagram(spec);
+  for (const { path, spec, page, id } of leaves) {
+    const drawn = made && isMade(id) ? made.rendered : await renderDiagram(spec);
     const given = { ...rest, ...(page === undefined ? {} : { page }) };
     const { checks: still, seen } = lookAt(drawn, spec, given);
     const own = [...still, ...motionChecks(drawn, spec, seen, given)];

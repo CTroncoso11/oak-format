@@ -160,6 +160,7 @@ const CLASS: FieldTable = {
   methods: 'strs',
 };
 const CLASS_4: FieldTable = { ...CLASS, as: 'str' };
+const CLASS_6: FieldTable = { ...CLASS_4, parts: 'any' };
 const NAMESPACE: FieldTable = { title: 'str', classes: 'strs' };
 const CLASS_RELATION: FieldTable = { label: 'str', kind: { enum: CLASS_RELATION_KINDS }, fromCard: 'str', toCard: 'str', fromRole: 'str', toRole: 'str', ...MOTION_FIELDS, ...EDGE_PATH, ...RELATION_LOOK };
 
@@ -234,7 +235,7 @@ function readClass(doc: DocParser, line: SourceLine, ns: JsonObject | undefined)
   const cls: JsonObject = { id };
   doc.mark(path, line);
   doc.mark([...path, 'id'], line, line.tokens[1]);
-  readDeclTail(doc, line, 2, cls, path, 'label', doc.dress(doc.hasFour ? CLASS_4 : CLASS, 'node'), dslTexts().what.class, true);
+  readDeclTail(doc, line, 2, cls, path, 'label', doc.dress(doc.hasSix ? CLASS_6 : doc.hasFour ? CLASS_4 : CLASS, 'node'), dslTexts().what.class, true);
   classes.push(cls);
   if (ns) list(ns, 'classes').push(id);
   for (const member of flatten(line.children)) {
@@ -277,7 +278,7 @@ function writtenClassRelation(rel: Record<string, unknown>): WrittenLink {
 const memberSafe = (s: string): boolean => s !== '' && s === s.trim() && !/[#\n\r\t]/.test(s) && !/^(attr|method)\s/.test(s);
 
 function writeClass(w: DocWriter, c: Record<string, unknown>, depth: number): void {
-  w.line(depth, declLine(['class', formatWord(String(c.id))], c.label, c, w.dress(w.hasFour ? CLASS_4 : CLASS, 'node'), { labelKey: 'label', skip: ['id'], structural: ['attributes', 'methods'] }, w.pos(c.id)));
+  w.line(depth, declLine(['class', formatWord(String(c.id))], c.label, c, w.dress(w.hasSix ? CLASS_6 : w.hasFour ? CLASS_4 : CLASS, 'node'), { labelKey: 'label', skip: ['id'], structural: ['attributes', 'methods'] }, w.pos(c.id)));
   const write = (values: unknown, method: boolean): void => {
     for (const m of listOf(values)) {
       const text = typeof m === 'string' ? m : String(m);

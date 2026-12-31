@@ -4,6 +4,7 @@ import { lookTexts } from '../i18n/look.js';
 import { PACKAGES_BYTES_MAX, PACKAGES_MAX } from '../model/four/limits.js';
 import { effectProblems, jsonBytes, packageProblems, templateProblems, transitionProblems, valueProblems } from '../model/four/rules.js';
 import { STATE_TRANSITIONS, type EffectDefinition, type PackageCopy, type PackagePalette, type Template, type TransitionDefinition } from '../model/four/types.js';
+import { isParts, type Parts } from '../model/four/parts.js';
 import { isNameRef } from '../model/look/table.js';
 import { named } from './look.js';
 
@@ -35,4 +36,8 @@ export const FourBaseShape = {
 export const FourDefinitionsShape = { ...FourBaseShape, ...TransitionsShape };
 
 /** The name of a template, or of one of a package: `brand.service`. */
-export const AsShape = { as: z.string().refine(isNameRef).optional().catch(undefined) };
+export const AsShape = {
+  as: z.string().refine(isNameRef).optional().catch(undefined),
+  /** What `expandFour` leaves of the parts of its template and its own ones. */
+  drawnParts: z.custom<Parts>(isParts).optional().catch(undefined),
+};

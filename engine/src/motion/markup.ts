@@ -7,13 +7,13 @@ export interface Tag {
   selfClose: boolean;
 }
 
-export const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 
 export function unescapeXml(s: string): string {
   return s.replace(/&(#x[\da-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (whole, e: string) => {
     if (e[0] !== '#') return ENTITIES[e.toLowerCase()] ?? whole;
     const code = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
-    return Number.isFinite(code) ? String.fromCodePoint(code) : whole;
+    return code <= 0x10ffff ? String.fromCodePoint(code) : whole;
   });
 }
 
@@ -114,10 +114,27 @@ export function* elementsIn(el: MarkupElement): Generator<MarkupElement> {
   }
 }
 
-export const attributeOf = (el: MarkupElement, name: string): string | undefined => attrsOf(el.open).get(name);
+interface ReadTag {
+  open: string;
+  attrs: ReadonlyMap<string, string>;
+  classes: readonly string[];
+}
+const readTags = new WeakMap<MarkupElement, ReadTag>();
+
+/** The attributes of an element, read once for each open tag that it has: `open` can be written from anywhere, so what was read counts only while it is the same text. */
+function tagOf(el: MarkupElement): ReadTag {
+  const known = readTags.get(el);
+  if (known?.open === el.open) return known;
+  const attrs = attrsOf(el.open);
+  const tag = { open: el.open, attrs, classes: classList(attrs) };
+  readTags.set(el, tag);
+  return tag;
+}
+
+export const attributeOf = (el: MarkupElement, name: string): string | undefined => tagOf(el).attrs.get(name);
 export const numberOf = (el: MarkupElement, name: string): number => Number(attributeOf(el, name) ?? 0);
-export const classesOf = (el: MarkupElement): string[] => classList(attrsOf(el.open));
-export const hasClass = (el: MarkupElement, name: string): boolean => classesOf(el).includes(name);
+export const classesOf = (el: MarkupElement): string[] => [...tagOf(el).classes];
+export const hasClass = (el: MarkupElement, name: string): boolean => tagOf(el).classes.includes(name);
 
 const escapeAttribute = (value: string): string => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 

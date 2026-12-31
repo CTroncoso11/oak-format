@@ -51,7 +51,7 @@ function read(text: string, env: Env): Facts {
 let last: { text: string; page: number | undefined; facts: Facts } | undefined;
 
 /** The lines that hold things of the diagram, which are there also while their own line is being written. */
-const HOLDERS: readonly LineKind[] = ['page', 'zone', 'block', 'else', 'section', 'package', 'transition', 'effect'];
+const HOLDERS: readonly LineKind[] = ['page', 'zone', 'block', 'else', 'section', 'package', 'transition', 'effect', 'template'];
 
 /** The same facts while the person writes in one line. */
 export function factsOf(text: string, { start, raw, kind, env, below }: Spot): Facts {
@@ -100,9 +100,9 @@ export function faceOf(facts: Facts, id: string): Picture {
 const ENDS: Readonly<Record<string, readonly [string, number, string]>> = { sequence: ['steps', 0, 'from'], sankey: ['links', 0, 'from'] };
 
 /** What a connection can join. */
-export function endsIn({ diagram, type, format }: Facts): readonly string[] {
+export function endsIn({ diagram, type, format, defs }: Facts): readonly string[] {
   const path = isGraphKind(type) ? ([GRAPH_KEYS[type].edges, 0, 'from'] as const) : ownOf(ENDS, type);
-  return (path && knownNames(diagram, [...path], format)) ?? [];
+  return (path && knownNames(diagram, [...path], format, defs)) ?? [];
 }
 
 export function linksIn({ diagram, type }: Facts): Link[] {

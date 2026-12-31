@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boxGap, regionGap, regionOfBox } from './geometry.js';
+import { boxGap, regionGap, regionOfBox } from '../geometry.js';
 import { checkSnapshot } from './lint.js';
 import { reportOf, type Plan } from './report.js';
 import { cutInParts, frame, label, marker, moved, node, numbersFrom, rect, ring, route, scene, withHead, type Rect, type Spot } from './testing.js';

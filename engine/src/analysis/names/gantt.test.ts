@@ -62,6 +62,15 @@ describe('the names and the dates of a gantt', () => {
     expect(found(plan(half, { workdays: true, holidays: ['nunca', 3] }))).toEqual([]);
   });
 
+  it('counts the days of a plan only up to a limit, and still finds what is wrong in it', () => {
+    const chain = Array.from({ length: 2000 }, (_, i) => task(`t${i}`, { ...(i === 0 ? { start: '2027-01-04' } : { after: `t${i - 1}` }), duration: '9999w', lag: '9999w' }));
+    const tasks = [...chain, task('last', { after: ['t1999', 'nobody'] })];
+    const began = performance.now();
+    expect(found(plan(tasks, { workdays: true }))).toEqual(['sections.0.tasks.2000.after.1 | Gantt: la tarea "last" depende de "nobody", que no existe']);
+    // Each day was counted one by one, more than 10 s in all; the room is for a busy computer.
+    expect(performance.now() - began).toBeLessThan(3000);
+  });
+
   it('follows a plan of thousands of tasks, each before the one that it needs', () => {
     const tasks = Array.from({ length: 20_000 }, (_, i) => task(`t${i}`, { after: `t${i + 1}`, duration: '1d' }));
     expect(found(plan(tasks))).toEqual(['sections.0.tasks.19999.after | Gantt: la tarea "t19999" depende de "t20000", que no existe']);

@@ -1,4 +1,4 @@
-import type { Box, Point, Axis } from '../render/geometry.js';
+import type { Box, Point, Axis } from './box.js';
 import { bottom, right, segments, simplified } from './geometry.js';
 
 /*
@@ -34,9 +34,11 @@ export interface RouteTask {
   /** Borders that it can cross and not follow. */
   rails?: readonly (readonly [Point, Point])[];
   limit?: number;
+  /** Only ways that cost less than this, with their stubs, are worth having: when there are none, the answer is `costly`. */
+  under?: number;
 }
 
-export type RouteAnswer = { status: 'found'; points: Point[]; cost: number; bends: number; crossings: number } | { status: 'exhausted' | 'none' };
+export type RouteAnswer = { status: 'found'; points: Point[]; cost: number; bends: number; crossings: number } | { status: 'exhausted' | 'none' | 'costly' };
 
 export const COST = { bend: 20, crossing: 80, shared: 3, near: 10 } as const;
 const LIMIT = 40_000;
@@ -137,7 +139,7 @@ export function meetingsOf(line: readonly Point[], others: readonly (readonly Po
 
 const WAYS: readonly Point[] = [{ x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }, { x: 0, y: -1 }];
 
-export function findRoute({ from, to, obstacles, others: drawn, via = [], gap, near = [], rails = [], own = [], limit = LIMIT, work }: RouteTask): RouteAnswer {
+export function findRoute({ from, to, obstacles, others: drawn, via = [], gap, near = [], rails = [], own = [], limit = LIMIT, work, under = Infinity }: RouteTask): RouteAnswer {
   // A corner in the middle of a straight run would hide a crossing.
   const others = drawn.map((line) => simplified(line));
   const out = ({ point, normal, stub }: RouteEnd): Point => ({ x: point.x + normal.x * stub, y: point.y + normal.y * stub });
@@ -195,8 +197,15 @@ export function findRoute({ from, to, obstacles, others: drawn, via = [], gap, n
   const last = (wayOf(to.normal) + 2) % 4;
   if (si < 0 || sj < 0 || first < 0 || wayOf(to.normal) < 0 || goals.some(([i, j]) => i < 0 || j < 0)) return { status: 'none' };
   const heap = new Heap();
+  const most = under - from.stub - to.stub;
+  let isCostly = false;
   const reach = (key: number, cost: number, rank: number, before: number): void => {
     if (cost >= (best[key] as number) - 1e-9) return;
+    // The rank is never more than the whole way costs.
+    if (rank >= most) {
+      isCostly = true;
+      return;
+    }
     best[key] = cost;
     back[key] = before;
     heap.push(rank, key);
@@ -241,7 +250,7 @@ export function findRoute({ from, to, obstacles, others: drawn, via = [], gap, n
     // The end asks for a way in: turning in its own place costs a bend too.
     if (isThere && way !== last && way !== (last + 2) % 4) reach(code(i, j, last, stop), spent + COST.bend, spent + COST.bend, value);
   }
-  return { status: 'none' };
+  return { status: isCostly ? 'costly' : 'none' };
 }
 
 /** The price of each step of a lane, from one corner of the grid to the next one; `Infinity` through a wall. */

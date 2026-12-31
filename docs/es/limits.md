@@ -148,7 +148,7 @@ a "Pedido"
 ```
 
 ```text
-1:13 Este archivo usa el formato 9 y este programa entiende hasta el 5.
+1:13 Este archivo usa el formato 9 y este programa entiende hasta el 6.
 ```
 
 Estas son las versiones que leen cada uno:
@@ -160,6 +160,7 @@ Estas son las versiones que leen cada uno:
 | `3` | datos, toques, escenarios, `sankey` y `topic` | `oak-format` 0.2.0 |
 | `4` | valores, plantillas, cadenas, efectos y paquetes | `oak-format` 0.8.0 |
 | `5` | el aspecto de cada pieza en los trece tipos, las zonas y la página | `oak-format` 0.9.0 |
+| `6` | plantillas con partes y puertos | `oak-format` 0.10.0 |
 
 **Una etiqueta sin los dos puntos.** Escribe `a -> b : paga`.
 
@@ -422,6 +423,7 @@ Más en [Formato 4](format4.md), [Transiciones](transitions.md#límites-y-trampa
 - Un dibujo que tarda más de un minuto se detiene con un error.
 - `validate` da todos los problemas del texto de una vez. Los pocos que solo ve el dibujo salen cuando el resto está bien, y de esos cada diagrama da el primero.
 - `gantt`, `chart`, `sequence`, `mindmap`, `gitgraph`, `wireframe`, `sankey` y `topic` no aceptan posiciones a mano: ahí `@ x,y` es un error, o parte del texto si el texto no tiene comillas.
+- En `gantt`, una `duration` o un `lag` llega hasta `9999d` o `9999w`, y un plan termina a más tardar en el año 9999. Una escala de días o semanas que necesitaría más de 40.000 columnas va por meses.
 - `via` acepta 64 puntos como máximo, `fontSize` va de 8 a 48 y `rotate` de -360 a 360.
 - Con más de 1000 piezas el motor usa una disposición más rápida y menos ordenada. `render` te avisa en `warnings`.
 - `stringify` escribe el texto siempre de la misma forma. Tus notas con `#` y tus espacios se pierden.

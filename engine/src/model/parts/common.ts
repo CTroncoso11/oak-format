@@ -1,7 +1,7 @@
 import { modelTexts } from '../../i18n/model.js';
 import { ID_PATTERN } from '../ids.js';
 import { isObject, type Json, type JsonObject } from '../model.js';
-import { comparePaths, getAt, insertAt, listAt, pathOf, produce, removeAll, splitPath } from '../path.js';
+import { comparePaths, getAt, insertAt, listAt, pathsOf, produce, removeAll, splitPath } from '../path.js';
 import type { PartEdit } from './types.js';
 
 export { objects, str, strings } from '../read-json.js';
@@ -12,8 +12,13 @@ export const takenBeside = (doc: JsonObject, ids: readonly string[]): Set<string
 
 /** Paths without those nested inside another selected path (deleting a parent already takes its children). */
 export function outermost(paths: readonly string[]): string[] {
-  const sorted = [...new Set(paths)].sort(comparePaths);
-  return sorted.filter((p, i) => !sorted.slice(0, i).some((q) => p.startsWith(`${q}.`)));
+  let last: string | undefined;
+  // In document order, what is inside a path comes right after it.
+  return [...new Set(paths)].sort(comparePaths).filter((path) => {
+    if (last !== undefined && path.startsWith(`${last}.`)) return false;
+    last = path;
+    return true;
+  });
 }
 
 /** Copies each element right after itself; `fresh` adjusts the copy (new id, …) and sees the copies made so far. */
@@ -30,10 +35,11 @@ export function duplicateAfter(doc: JsonObject, paths: readonly string[], fresh:
       const copy = structuredClone(src);
       fresh(copy, d);
       arr.splice(at.index + 1, 0, copy);
-      copies.unshift(copy);
+      copies.push(copy);
     }
   });
-  const out = copies.flatMap((c) => pathOf(next, c) ?? []);
+  const placeOf = pathsOf(next, new Set(copies));
+  const out = copies.reverse().flatMap((c) => placeOf.get(c) ?? []);
   return out.length > 0 ? { doc: next, paths: out } : undefined;
 }
 

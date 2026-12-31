@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { rotatedCorners } from '../geometry-rotation.js';
 import type { GeometryParams, ShapeGeometry } from '../model/kinds.js';
 import type { Effects } from '../specs/style.js';
-import { unescapeXml } from './boxes.js';
+import { unescapeXml } from '../motion/markup.js';
 import { angleOf } from './effects.js';
 import { boxAround, overlaps, type Box, type Point, type Size } from './geometry.js';
 import { outlineLines } from './geometry/outline.js';

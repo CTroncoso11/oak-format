@@ -255,23 +255,26 @@ function labelLines(title: string): string[] {
 
 const round = (n: number): number => Math.round(n * 100) / 100;
 
+/** A sum over the largest number there is would be infinite, and no size comes out of that. */
+const finite = (sum: number): number => Math.min(sum, Number.MAX_VALUE);
+
 export function layoutSankey(input: SankeyInput): SankeyLayout {
   const { nodes, links, direction = 'right', detail = () => '', seen = (_id, _box, p) => p } = input;
   const right = direction === 'right';
   const level = sankeyLevels(nodes, links);
   const ids = [...level.keys()];
   const titles = new Map(nodes.map((n) => [n.id, n.title]));
-  const sum = (list: readonly FlowLink[]): number => list.reduce((n, l) => n + l.value, 0);
+  const sum = (list: readonly FlowLink[]): number => finite(list.reduce((n, l) => n + l.value, 0));
   const into = new Map(ids.map((id) => [id, links.filter((l) => l.to === id)]));
   const from = new Map(ids.map((id) => [id, links.filter((l) => l.from === id)]));
   const value = new Map(ids.map((id) => [id, Math.max(sum(into.get(id) ?? []), sum(from.get(id) ?? []))]));
-  const total = ids.filter((id) => !into.get(id)?.length).reduce((n, id) => n + (value.get(id) ?? 0), 0);
+  const total = ids.filter((id) => !into.get(id)?.length).reduce((n, id) => finite(n + (value.get(id) ?? 0)), 0);
   const depth = Math.max(0, ...level.values());
   const columns = Array.from({ length: depth + 1 }, (_, l) => ids.filter((id) => level.get(id) === l));
   const span = SPAN[direction];
   const crossing = (l: number): number => sum(links.filter((k) => (level.get(k.from) ?? 0) < l && (level.get(k.to) ?? 0) > l));
   const scales = columns.map((column, l) => {
-    const flow = column.reduce((n, id) => n + (value.get(id) ?? 0), crossing(l));
+    const flow = finite(column.reduce((n, id) => n + (value.get(id) ?? 0), crossing(l)));
     return flow ? Math.max(span - GAP * (column.length - 1), span * 0.4) / flow : Infinity;
   });
   const fit = Math.min(...scales);

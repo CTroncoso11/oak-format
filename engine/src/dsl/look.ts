@@ -167,7 +167,7 @@ const DATA_READERS: Record<(typeof DATA_WORDS)[number], Reader> = { dataset: rea
 
 function readOne(doc: DocParser, line: SourceLine, word: (typeof PACKAGE_WORDS)[number]): void {
   READERS[word](doc, line);
-  const hasLines = word === 'motion' || word === 'transition' || word === 'effect' || (word === 'packet' && doc.hasData);
+  const hasLines = word === 'motion' || word === 'template' || word === 'transition' || word === 'effect' || (word === 'packet' && doc.hasData);
   if (!hasLines && line.children[0]) doc.error(line.children[0], dslTexts().look.withChildren);
 }
 
@@ -202,7 +202,7 @@ const hasNo =
 function isWritablePackage(name: string, copy: unknown): boolean {
   if (!isObject(copy) || packageProblems(name, copy).length > 0) return false;
   const { version: _version, order: _order, title: _title, author: _author, license: _license, hash: _hash, palette, ...content } = copy;
-  const written = writableDefinitions(content, FORMAT_FIVE);
+  const written = writableDefinitions(content, FORMAT_MAX);
   return (palette === undefined || (isObject(palette) && Object.keys(palette).length > 0)) && Object.keys(content).every((key) => Object.hasOwn(written, key));
 }
 

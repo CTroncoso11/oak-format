@@ -1,4 +1,6 @@
+import { dslTexts } from '../i18n/dsl.js';
 import { serverTexts } from '../i18n/server.js';
+import { PLAN_SPAN_MAX } from '../model/limits.js';
 
 /* Gantt calendar and dependency resolution (UTC day numbers). Dependency free: the live panel imports it too. */
 
@@ -35,7 +37,7 @@ export function ymd(day: number): { y: number; m: number; d: number; dow: number
 export function dayIn(iso: string): number | string {
   const [y, m, d] = iso.split('-').map(Number);
   if (y === undefined || m === undefined || d === undefined) return serverTexts().gantt.badDate(iso);
-  const day = Math.round(Date.UTC(y, m - 1, d) / DAY_MS);
+  const day = dayOf(y, m - 1, d);
   const back = ymd(day);
   return back.y !== y || back.m !== m - 1 || back.d !== d ? serverTexts().gantt.noSuchDate(iso) : day;
 }
@@ -49,7 +51,11 @@ export function parseDay(iso: string): number {
 /** YYYY-MM-DD of a day number. */
 export const isoDay = (day: number): string => new Date(day * DAY_MS).toISOString().slice(0, 10);
 
-export const dayOf = (y: number, m: number, d = 1): number => Math.round(Date.UTC(y, m, d) / DAY_MS);
+/** `Date.UTC` takes the years 0 to 99 for those of 1900. */
+export const dayOf = (y: number, m: number, d = 1): number => Math.round(new Date(0).setUTCFullYear(y, m, d) / DAY_MS);
+
+/** The first day that YYYY-MM-DD cannot write; a plan can end right before it. */
+const PAST_YEARS = dayOf(10_000, 0);
 
 /**
  * Which days count. `workdays` skips Saturdays and Sundays; `holidays` (day numbers) are skipped in both modes, as
@@ -112,16 +118,29 @@ export function subDays(end: number, days: number, cal: Calendar): number {
 
 export function countDays(start: number, end: number, cal: Calendar): number {
   if (plain(cal)) return end - start;
-  let n = 0;
-  for (let d = start; d < end; d++) if (isWorkday(d, cal)) n++;
+  if (end <= start) return 0;
+  // Whole weeks have the same days wherever they start, and a plan can be centuries long.
+  const weeks = Math.floor((end - start) / 7);
+  let n = weeks * weekDays(cal);
+  for (let d = start + weeks * 7; d < end; d++) if (!(cal.workdays && isWeekend(d))) n++;
+  for (const day of cal.holidays) if (day >= start && day < end && !(cal.workdays && isWeekend(day))) n--;
   return n;
 }
 
 /** Days per week in durations like '2w': 7 calendar days, or 5 when counting workdays. */
 export const weekDays = (cal: Calendar): number => (cal.workdays ? 5 : 7);
 
+/** Longer than this is not of a plan, and its days are counted one by one. */
+const isTooLong = (span: string): boolean => Number.parseFloat(span) >= PLAN_SPAN_MAX + 1;
+
+/** The amount of '5d' or '2w'. It can come from a document that no schema has read yet. */
+function amountOf(span: string): number {
+  if (isTooLong(span)) throw new Error(dslTexts().spec.longSpan(PLAN_SPAN_MAX));
+  return Number.parseFloat(span);
+}
+
 export function durationDays(duration: string, cal: Calendar): number {
-  const n = Number.parseFloat(duration);
+  const n = amountOf(duration);
   const perUnit = duration.endsWith('w') ? weekDays(cal) : 1;
   return Math.max(1, Math.round(n * perUnit));
 }
@@ -130,7 +149,7 @@ export function durationDays(duration: string, cal: Calendar): number {
 export function lagDays(lag: string | undefined, cal: Calendar): number {
   if (lag === undefined) return 0;
   const perUnit = lag.endsWith('w') ? weekDays(cal) : 1;
-  return Math.max(0, Math.round(Number.parseFloat(lag) * perUnit));
+  return Math.max(0, Math.round(amountOf(lag) * perUnit));
 }
 
 /** The first day a successor may start: `lag` working days after its predecessor's end. */
@@ -147,7 +166,7 @@ export function predecessors(task: TaskDates): string[] {
 /** What stops one task: `field` is the wrong one, and `index` its place in `after`. */
 export interface TaskProblem<T extends TaskDates = TaskDates> {
   task: T;
-  field: 'id' | 'start' | 'after' | 'duration' | 'end';
+  field: 'id' | 'start' | 'after' | 'lag' | 'duration' | 'end';
   index?: number;
   message: string;
 }
@@ -200,13 +219,14 @@ export function resolveTasks<T extends TaskDates>(sections: readonly { tasks: re
     const from: Waiting<T> = { task, preds: predecessors(task), next: 0, start: Number.NEGATIVE_INFINITY, isKnown: true };
     const day = task.start === undefined ? undefined : dayOfField(from, 'start', task.start);
     if (day !== undefined) from.start = day + (task.milestone ? 1 : 0);
+    if (task.lag !== undefined && isTooLong(task.lag)) wrong(from, 'lag', dslTexts().spec.longSpan(PLAN_SPAN_MAX));
     open.set(task.id, from);
     return from;
   };
   /** Takes the tasks before one until it finds one that has no place yet. */
   const nextBefore = (from: Waiting<T>): T | undefined => {
     const { task, preds } = from;
-    const lag = lagDays(task.lag, cal);
+    const lag = from.isKnown ? lagDays(task.lag, cal) : 0;
     for (; from.next < preds.length; from.next++) {
       const name = preds[from.next] ?? '';
       const before = byId.get(name);
@@ -231,9 +251,11 @@ export function resolveTasks<T extends TaskDates>(sections: readonly { tasks: re
     else if (task.end !== undefined) {
       const last = dayOfField(from, 'end', task.end);
       end = last === undefined ? undefined : last + 1;
-    } else if (task.duration !== undefined) end = addDays(start, durationDays(task.duration, cal), cal);
+    } else if (task.duration !== undefined && isTooLong(task.duration)) wrong(from, 'duration', dslTexts().spec.longSpan(PLAN_SPAN_MAX));
+    else if (task.duration !== undefined) end = addDays(start, durationDays(task.duration, cal), cal);
     else wrong(from, 'duration', serverTexts().gantt.noDuration(task.id));
     if (end === undefined) return undefined;
+    if (from.isKnown && end > PAST_YEARS) wrong(from, 'end', serverTexts().gantt.badDate(String(ymd(end).y)));
     // What is known of the start is the earliest it can be: a task that ends before that is wrong anyway.
     if (end <= start && !task.milestone && (from.isKnown || Number.isFinite(start))) wrong(from, 'end', serverTexts().gantt.endsBeforeStart(task.id));
     return from.isKnown ? { task, start, end, preds } : undefined;

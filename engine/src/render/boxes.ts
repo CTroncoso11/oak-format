@@ -1,4 +1,4 @@
-import { ENTITIES } from '../motion/markup.js';
+import { unescapeXml } from '../motion/markup.js';
 /** A box of the diagram in diagram units, as the renderer writes it in `data-x/y/w/h`. */
 export interface Box {
   x: number;
@@ -22,15 +22,6 @@ export const groupSelector = (cls: BoxGroupClass): string => `g.${cls}[data-path
 
 const GROUP_TAG = /<g\s[^>]*>/g;
 const ATTRIBUTE = /([\w:-]+)\s*=\s*"([^"]*)"/g;
-
-export const unescapeXml = (value: string): string =>
-  value.replace(/&(#x[\da-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (whole, name: string) => {
-    if (name.startsWith('#')) {
-      const code = name[1] === 'x' || name[1] === 'X' ? parseInt(name.slice(2), 16) : Number(name.slice(1));
-      return Number.isInteger(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
-    }
-    return ENTITIES[name.toLowerCase()] ?? whole;
-  });
 
 const attributesOf = (tag: string): Map<string, string> => {
   const attrs = new Map<string, string>();

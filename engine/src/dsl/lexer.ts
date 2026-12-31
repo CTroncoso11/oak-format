@@ -1,4 +1,5 @@
 import { dslTexts } from '../i18n/dsl.js';
+import { NESTING_MAX } from '../model/limits.js';
 import { FORMAT_DATA, isHexColor } from '../model/look/rules.js';
 import type { Hint } from './hints.js';
 
@@ -130,21 +131,19 @@ function indentOf(raw: string): number {
   return n;
 }
 
-/** Deepest nesting of a text: lines inside lines, and the lists and objects of a line. */
-const MAX_NESTING = 200;
-
 export class NestingError extends Error {
   constructor(readonly span: { line: number; col: number; endCol: number }) {
-    super(dslTexts().source.tooDeep(MAX_NESTING));
+    super(dslTexts().source.tooDeep(NESTING_MAX));
   }
 }
 
+/** Lines inside lines, and the lists and objects of a line. */
 function checkNesting(line: SourceLine, level: number): void {
   let depth = level;
   for (const { kind, value, start, end } of line.tokens) {
     if (kind === 'punct' && (value === '[' || value === '{')) depth++;
     else if (kind === 'punct' && (value === ']' || value === '}')) depth--;
-    if (depth > MAX_NESTING) throw new NestingError({ line: line.no, col: start + 1, endCol: end + 1 });
+    if (depth > NESTING_MAX) throw new NestingError({ line: line.no, col: start + 1, endCol: end + 1 });
   }
 }
 

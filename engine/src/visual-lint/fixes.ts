@@ -8,7 +8,7 @@ import { getAt, joinPath, objectAt, patchAt } from '../model/path.js';
 import { sha256 } from '../sha256.js';
 import { parseSource } from '../source-map.js';
 import { lint, revisionOf, type LintOptions } from './lint.js';
-import { RANK } from './policy.js';
+import { RANK, ruleInfo } from './policy.js';
 import type { Finding, Patch, Report } from './types.js';
 import type { TextFormat } from '../text-format.js';
 
@@ -25,9 +25,16 @@ export interface FixOptions extends LintOptions {
   preserveManualRoutes?: boolean;
   /** How many different drawings it can try in all. */
   maxCandidates?: number;
+  /** How long the search can last, for who has a person waiting. Without it the clock is never read, so the same text always gives the same fix. */
+  limitMs?: number;
+  /** The clock of `limitMs`, in milliseconds. */
+  now?: () => number;
+  /** What `lint` said of this same text with these same options, to not look at it twice. One of another text is not used. */
+  first?: Report;
 }
 
-export type LeftReason = 'manual' | 'no-way' | 'not-supported' | 'budget';
+/** `budget`: it tried as many drawings as it can. `time`: it got to `limitMs`. */
+export type LeftReason = 'manual' | 'no-way' | 'not-supported' | 'budget' | 'time';
 
 export interface FixResult {
   /** The revision of the text that it started from. */
@@ -51,6 +58,8 @@ const ROUNDS = 5;
 const MOST_CANDIDATES = 64;
 /** How many of the ones that work are compared for a finding. */
 const ENOUGH = 3;
+/** With a limit of time, a finding has at least this part of it: with less, none of a long list would get to the change that works. */
+const LEAST_SHARE = 1 / 8;
 
 /** A change of some elements: what each one says now, by its path. */
 interface Candidate {
@@ -60,8 +69,6 @@ interface Candidate {
 /* ---------- What can be tried ---------- */
 
 const SIDES = ['left', 'right', 'top', 'bottom'] as const;
-const LINE_RULES = new Set(['G03', 'R01', 'R02', 'R03', 'R04', 'R05', 'R06', 'R07', 'R08', 'R09', 'R10', 'R11']);
-const TEXT_RULES = new Set(['G04', 'G05', 'R04', 'R08', 'R09', 'R10']);
 /** The kinds whose lines can have a way of their own. */
 const WITH_WAYS = new Set(['flow', 'architecture', 'state', 'er', 'class']);
 const WAY = ['via', 'exit', 'enter', 'labelAt'] as const;
@@ -90,11 +97,12 @@ const without = (...keys: string[]): Record<string, undefined> => Object.fromEnt
 function* lineCandidates(finding: Finding, line: Target): Generator<Candidate> {
   const one = (set: Candidate['changes'][number]['set']): Candidate => ({ changes: [{ path: line.path, set }] });
   const said = WAY.filter((key) => line.data[key] !== undefined);
-  if (TEXT_RULES.has(finding.id)) {
+  const { isByLine, isByLabel } = ruleInfo(finding.id);
+  if (isByLabel) {
     if (line.data.labelAt !== undefined) yield one(without('labelAt'));
     if (line.data.label !== undefined) for (const labelAt of [0.5, 0.33, 0.67, 0.25, 0.75]) if (labelAt !== line.data.labelAt) yield one({ labelAt });
   }
-  if (!LINE_RULES.has(finding.id)) return;
+  if (!isByLine) return;
   const way = said.filter((key) => key !== 'labelAt');
   if (way.length > 0) yield one(without(...way));
   if (said.length > way.length && way.length > 0) yield one(without(...said));
@@ -324,10 +332,10 @@ interface State {
 
 /** Looks for changes of the text that leave fewer things wrong. It only proposes: the text given stays as it is. */
 export async function fixDiagram(text: string, options: FixOptions = {}): Promise<FixResult> {
-  const { findings: asked, preserveManualRoutes: keepsManual = true, maxCandidates = MOST_CANDIDATES, ...rest } = options;
+  const { findings: asked, preserveManualRoutes: keepsManual = true, maxCandidates = MOST_CANDIDATES, limitMs, now = () => performance.now(), first, ...rest } = options;
   const format: TextFormat = rest.format ?? 'oak';
   const own = withoutBom(text);
-  const before = await lint(own, rest);
+  const before = first && first.revision === revisionOf(own) ? first : await lint(own, rest);
   const revision = revisionOf(text);
   const start = dataOf(own, format);
   const isAsked = (f: Finding): boolean => !f.suppressed && (asked === undefined || asked.includes(f.key));
@@ -336,18 +344,28 @@ export async function fixDiagram(text: string, options: FixOptions = {}): Promis
 
   let state: State = { data: start, paths: [], edits: [], report: before };
   let tries = 0;
+  const end = limitMs === undefined ? undefined : now() + limitMs;
+  /** Why the search cannot go on, if it cannot. */
+  const stopped = (): LeftReason | undefined => (tries >= maxCandidates ? 'budget' : end !== undefined && now() >= end ? 'time' : undefined);
+  /** When the turn of a finding ends: one without a way out would take all the time of those that wait after it. */
+  const turnEnd = (waiting: number): number | undefined => {
+    if (end === undefined || limitMs === undefined) return undefined;
+    const at = now();
+    return at + Math.max((end - at) / waiting, limitMs * LEAST_SHARE);
+  };
   const reasons = new Map<string, LeftReason>();
   const seen = new Set([said(start)]);
 
-  /** The state with the best change for this finding, or nothing. */
-  const better = async (finding: Finding): Promise<State | undefined> => {
+  /** The state with the best change for this finding, or nothing. `until` is when its turn ends. */
+  const better = async (finding: Finding, until = Number.POSITIVE_INFINITY): Promise<State | undefined> => {
     const targets = targetsOf(finding, state.data);
     let best: State | undefined;
     let [good, offered] = [0, 0];
     for (const { changes } of candidatesOf(finding, targets, state.data, keepsManual)) {
       offered++;
-      if (tries >= maxCandidates) {
-        if (!best) reasons.set(finding.key, 'budget');
+      const stop = stopped() ?? (end !== undefined && now() >= until ? 'time' : undefined);
+      if (stop) {
+        if (!best) reasons.set(finding.key, stop);
         return best;
       }
       const data = changes.reduce((doc, { path, set }) => patchAt(doc, path, set), state.data);
@@ -367,19 +385,21 @@ export async function fixDiagram(text: string, options: FixOptions = {}): Promis
     return best;
   };
 
-  for (let round = 0; round < ROUNDS; round++) {
+  for (let n = 0; n < ROUNDS; n++) {
     let isBetter = false;
-    for (const { key } of state.report.findings.filter(isAsked)) {
+    const round = state.report.findings.filter(isAsked);
+    for (const [i, { key }] of round.entries()) {
       const finding = state.report.findings.find((f) => f.key === key);
-      const next = finding && (await better(finding));
+      const next = finding && (await better(finding, turnEnd(round.length - i)));
       if (!next) continue;
       state = next;
       isBetter = true;
     }
-    if (!isBetter || tries >= maxCandidates) break;
+    if (!isBetter || stopped()) break;
   }
 
-  const left = state.report.findings.filter(isAsked).map(({ key }) => ({ key, reason: reasons.get(key) ?? ('budget' as const) }));
+  const unseen = stopped() ?? 'budget';
+  const left = state.report.findings.filter(isAsked).map(({ key }) => ({ key, reason: reasons.get(key) ?? unseen }));
   if (state.edits.length === 0) return { ...same, left };
   const by = text.length - own.length;
   const edits = state.edits.map(({ from, to, insert }) => ({ from: from + by, to: to + by, insert })).sort((a, b) => a.from - b.from);

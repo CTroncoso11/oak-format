@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, calendarOf, isoDay, parseDay, resolveTasks, subDays, type TaskDates } from './gantt-calendar.js';
+import { addDays, calendarOf, countDays, durationDays, isWorkday, isoDay, lagDays, parseDay, resolveTasks, subDays, type TaskDates } from './gantt-calendar.js';
 import { criticalIds, taskSlack } from './gantt-critical.js';
 
 const plan = (tasks: TaskDates[], workdays = false, holidays: string[] = []): { slack: Map<string, number>; critical: string[] } => {
@@ -152,5 +152,51 @@ describe('lag', () => {
       ['2026-12-22'],
     );
     expect(critical).toEqual(['a', 'b']);
+  });
+});
+
+describe('a long plan', () => {
+  it('has a critical path also with more tasks in a row than the stack holds', () => {
+    const tasks: TaskDates[] = Array.from({ length: 12_000 }, (_, i) => ({ id: `t${i}`, duration: '1d', ...(i === 0 ? { start: '2026-01-05' } : { after: `t${i - 1}` }) }));
+    const cal = calendarOf(false);
+    expect(criticalIds(resolveTasks([{ tasks }], cal), cal).size).toBe(12_000);
+  });
+});
+
+describe('countDays', () => {
+  it('counts the same as day by day', () => {
+    const start = parseDay('2026-01-01');
+    for (const cal of [calendarOf(true), calendarOf(false, ['2026-01-06', '2026-01-10']), calendarOf(true, ['2026-01-06', '2026-01-10', '2026-02-02'])])
+      for (let from = 0; from < 14; from++)
+        for (let to = -3; to < 60; to++) {
+          let n = 0;
+          for (let day = start + from; day < start + to; day++) if (isWorkday(day, cal)) n++;
+          expect(countDays(start + from, start + to, cal)).toBe(n);
+        }
+  });
+});
+
+describe('a time that is not of a plan', () => {
+  const work = calendarOf(true);
+  const plan = (task: Partial<TaskDates>): (() => unknown) => () => resolveTasks([{ tasks: [{ id: 'a', start: '2026-01-05', duration: '1d' }, { id: 'b', after: 'a', duration: '1d', ...task }] }], work);
+
+  it('is refused and not counted day by day', () => {
+    expect(plan({ duration: '99999999999d' })).toThrow(/9999d/);
+    expect(plan({ lag: '99999999999d' })).toThrow(/9999d/);
+    expect(() => durationDays('10000w', work)).toThrow(/9999d/);
+    expect(() => lagDays('10000d', work)).toThrow(/9999d/);
+    expect(plan({ duration: '9999d', lag: '9999d' })).not.toThrow();
+  });
+
+  it('is said of its own field, and the other tasks keep their place', () => {
+    const problems: string[] = [];
+    const resolved = resolveTasks([{ tasks: [{ id: 'a', start: '2026-01-05', duration: '1d' }, { id: 'b', after: 'a', lag: '123456d', duration: '1d' }, { id: 'c', after: 'a', duration: '2d' }] }], work, ({ task, field }) => problems.push(`${task.id}.${field}`));
+    expect(problems).toEqual(['b.lag']);
+    expect([...resolved.keys()]).toEqual(['a', 'c']);
+  });
+
+  it('cannot take a plan past the years that a date can write', () => {
+    const tasks: TaskDates[] = Array.from({ length: 60 }, (_, i) => ({ id: `t${i}`, duration: '9999w', ...(i === 0 ? { start: '2026-01-05' } : { after: `t${i - 1}` }) }));
+    expect(() => resolveTasks([{ tasks }], calendarOf(false))).toThrow(/Gantt/);
   });
 });

@@ -247,15 +247,17 @@ export async function renderFlow(spec: FlowSpec): Promise<RenderedDiagram> {
   const ids = spec.nodes.map((n) => n.id);
   const centered = new Set(spec.nodes.filter((n) => n.kind === 'decision' || n.kind === 'start' || n.kind === 'end').map((n) => n.id));
   const leaves = ids.map(leaf);
+  const leafById = new Map(leaves.map((one) => [one.id, one]));
+  const measuredLeaf = (id: string): LayoutItem => leafById.get(id) ?? leaf(id);
   if (allPinned(leaves, spec.positions)) layout = unplaced(leaves);
   else if (lanesIn.length > 0 && horizontal) {
     const all: FlowLane[] = loose.length > 0 ? [{ id: '__loose', title: '', nodes: loose }, ...lanesIn] : lanesIn;
-    ({ layout, laneBoxes } = await stackedLanes(all, edges, leaf, spec.aspect, turns, looks));
+    ({ layout, laneBoxes } = await stackedLanes(all, edges, measuredLeaf, spec.aspect, turns, looks));
     layout = withManualPaths(layout, ids, edges, laneTitles(lanesIn, laneBoxes, looks), centered, turns);
   } else {
     const items: LayoutItem[] = [
-      ...loose.map(leaf),
-      ...lanesIn.map((lane): LayoutItem => ({ kind: 'group', id: `lane__${lane.id}`, padTop: isTitleOut(lookAt(looks, lane.id)) ? 18 : 34, children: lane.nodes.map(leaf) })),
+      ...loose.map(measuredLeaf),
+      ...lanesIn.map((lane): LayoutItem => ({ kind: 'group', id: `lane__${lane.id}`, padTop: isTitleOut(lookAt(looks, lane.id)) ? 18 : 34, children: lane.nodes.map(measuredLeaf) })),
     ];
     layout = await layoutGraph(items, edgeInputs(edges), horizontal ? 'right' : 'down', spec.aspect);
     for (const lane of lanesIn) {
@@ -276,16 +278,17 @@ export async function renderFlow(spec: FlowSpec): Promise<RenderedDiagram> {
     lanes += `<g class="oak-lane" data-id="${esc(lane.id)}" ${dataBox(b)}><rect class="z-gcp" x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}" rx="8"/></g>`;
     titles += `<rect class="lane-title-bg" x="${b.x + 8}" y="${b.y + 8}" width="${r(measure(lane.title, COMPOSITE_TITLE) + 12)}" height="17"/>` + text(b.x + 14, b.y + 20, lane.title, 't-zone');
   }
+  const outlines = outlinesOf(measured);
   let shapes = '';
   for (const [id, n] of nodes) {
     const b = layout.boxes.get(id);
     const m = measured.get(id);
-    if (b && m) shapes += nodeGroup(n, b, flowPaint(n, m.geom), drawFlowNode(n, m, b, ICONS, spec.iconColor === 'brand'));
+    if (b && m) shapes += nodeGroup(n, b, flowPaint(n, m.geom), drawFlowNode(n, m, b, ICONS, spec.iconColor === 'brand'), '', turnIn(outlines, n.id), ICONS);
   }
   const route = routeContext(placedLeaves(ids, layout.boxes, turns), layout.boxes, edgeInputs(edges), laneTitles(lanesIn, laneBoxes, looks), centered);
   const lined = tidied(placedLines({ ...layout, route }, spec.pieceLooks, 'flow', spec.format !== undefined), {
     frames: [...laneBoxes.values()],
-    outlines: outlinesOf(measured),
+    outlines,
     titles: lanesIn.flatMap((lane) => {
       const b = lane.title ? laneBoxes.get(lane.id) : undefined;
       const [look, width] = [lookAt(looks, lane.id), measure(lane.title, COMPOSITE_TITLE)];

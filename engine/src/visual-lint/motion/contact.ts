@@ -1,5 +1,5 @@
 import type { Box, Point } from '../../render/geometry.js';
-import { regionOfBox, ringOfEllipse, sharedArea, type Region } from '../geometry.js';
+import { regionOfBox, ringOfEllipse, sharedArea, type Region } from '../../geometry.js';
 
 /*
  * When two things that move touch, with formulas and not with frames: between two of their points both go straight at an even pace,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readPath, regionOfBox } from '../geometry.js';
+import { readPath, regionOfBox } from '../../geometry.js';
 import { frame, label, look, marker, node, rect, ring, route, scene, withHead, type Rect, type Scene, type Spot } from '../testing.js';
 import type { RouteItem, RuleId, Snapshot } from '../types.js';
 
@@ -101,6 +101,9 @@ describe('R03 ambiguous-corridor', () => {
 
   it('lets a trunk that was said be one line', () => {
     expect(values('R03', lines({ ...long, bundle: 't' }, route(1, 'a>d', [[10, 0], [50, 0]], { bundle: 't' })))).toEqual([]);
+    const ports = (one: string[], two: string[]): Snapshot => lines({ ...long, ports: one }, route(1, 'a>d', [[10, 0], [50, 0]], { ports: two }));
+    expect(values('R03', ports(['a:right:0.5', 'b:left:0.5'], ['a:right:0.5']))).toEqual([]);
+    expect(values('R03', ports(['a:right:0.5'], ['a:right:0.2']))).not.toEqual([]);
   });
 
   it('warns of two lines too near for a while', () => {
@@ -209,6 +212,35 @@ describe('R06 unnecessary-bends', () => {
     expect(values('R06', scene({ ...own, labels: [label('edge:9', 'uno', [40, -300, 20, 316])] }))).toEqual([]);
     expect(values('R06', scene({ ...own, labels: [label('edge:0', 'uno', [40, -6, 20, 12])] }))).toEqual([4]);
     expect(values('R06', scene({ ...own, nodes: [...ends, frame('k', [20, 0, 60, 90])] }))).toEqual([]);
+  });
+
+  describe('in a large drawing', () => {
+    const LINES = 120;
+    /** Rows of boxes, and lines to one with four walls around it: each search looks at all the room before it knows that there is no way. */
+    const crowd = (boxes: number): Snapshot => {
+      const walls = [node('w0', [-60, -60, 220, 10]), node('w1', [-60, 90, 220, 10]), node('w2', [-60, -50, 10, 140]), node('w3', [150, -50, 10, 140])];
+      const rows = Array.from({ length: boxes - 5 }, (_, i) => node(`n${i}`, [300 + (i % 12) * 97, -500 + Math.floor(i / 12) * 83, 60, 40]));
+      const routes = Array.from({ length: LINES }, (_, i) => {
+        const { x, y } = rows[i]?.box ?? { x: 0, y: 0 };
+        return route(i, `n${i}>goal`, [[x, y + 20], [x - 15, y + 20], [x - 15, 700 + i], [-200 - i, 700 + i], [-200 - i, 20], [0, 20]]);
+      });
+      return scene({ nodes: [node('goal', [0, 0, 100, 40]), ...walls, ...rows], routes });
+    };
+
+    it('searches all of one of 150 boxes, however much there is to look at', () => {
+      expect(look('R06', crowd(150)).counts.unknown).toBe(0);
+    });
+
+    it('has one limit of work for all the lines of a larger one, and says what it did not look at', () => {
+      const { counts, check } = look('R06', crowd(151));
+      const looked = counts.pass + counts.fail;
+      expect(counts.unknown).toBeGreaterThan(0);
+      expect(looked).toBeGreaterThan(0);
+      expect(looked + counts.unknown).toBe(LINES);
+      expect(check.pending).toEqual([{ id: 'R06', reason: check.texts.pending.budget, count: counts.unknown }]);
+      // The limit is of work and not of time: it is always the same.
+      expect(look('R06', crowd(151)).findings).toEqual(check.findings);
+    });
   });
 
   it('has nothing to say of a loop or of a curve', () => {

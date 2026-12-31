@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { applyMotion, timelineDurationMs } from './apply.js';
+import { parseOak } from '../dsl/index.js';
+import { readDiagram } from '../read-diagram.js';
+import { renderDiagram } from '../render/index.js';
+import { applyMotion, motionTimeline, playedMotion, timelineDurationMs } from './apply.js';
 import { CHAIN, fixtureSvg } from './fixtures/svg.js';
 import { motionGraph } from './graph.js';
+import { motionOptionsOf } from './options.js';
 
 const marches = (svg: string): number => (svg.match(/class="oak-march"/g) ?? []).length;
 
@@ -77,5 +81,14 @@ describe('timelineDurationMs', () => {
     expect(timelineDurationMs(CHAIN, { preset: 'build' })).toBe(5100);
     expect(timelineDurationMs(CHAIN, { preset: 'pulse' })).toBe(1800);
     expect(timelineDurationMs(CHAIN, {})).toBe(0);
+  });
+});
+
+describe('playedMotion', () => {
+  it('gives the drawing and the time of the two functions that it joins', async () => {
+    const { spec } = readDiagram(parseOak('flow right format 3\nanimate [steps: [{ focus: a }, { focus: b }]]\na "One"\nb "Two"\na -> b\n').data);
+    const { svg } = await renderDiagram(spec);
+    for (const options of [{}, { hover: true }, ...(['pulse', 'build', 'walkthrough', 'scene'] as const).map((preset) => motionOptionsOf(spec, { motion: preset, hover: true }))])
+      expect(playedMotion(svg, options)).toEqual({ svg: applyMotion(svg, options), timeline: motionTimeline(svg, options) });
   });
 });

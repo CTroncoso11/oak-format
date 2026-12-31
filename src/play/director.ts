@@ -35,8 +35,12 @@ export class Director {
   private readonly stopListening: () => void;
   /** A drawing was asked for and is not here yet. */
   private isWaiting = false;
+  /** The frame that it waits for; 0 when it does not look. */
   private frame = 0;
+  private isGone = false;
   private endedAt: number | undefined;
+  /** The end of this round is already told. The same case gives the same result again, so the result does not say it. */
+  private isTold = false;
   private focused: string | undefined;
   /** What the play button of the viewer says of the animation of the file. */
   private isOwnPlaying: boolean | undefined;
@@ -71,11 +75,12 @@ export class Director {
   }
 
   shown(svg: SVGSVGElement, { play = NOTHING, round }: Drawing, scenery: Scenery): void {
-    cancelAnimationFrame(this.frame);
+    this.stopLooking();
     this.play = play;
     this.svg = svg;
     this.scenery = scenery;
     this.isWaiting = false;
+    this.isTold = false;
     this.endedAt = undefined;
     const isCalm = this.host.isCalm();
     const showing = showingOf(scenery, (id) => this.nameOf(id));
@@ -122,7 +127,8 @@ export class Director {
   }
 
   destroy(): void {
-    cancelAnimationFrame(this.frame);
+    this.isGone = true;
+    this.stopLooking();
     this.stopListening();
     this.listeners.clear();
   }
@@ -133,7 +139,7 @@ export class Director {
 
   private playing(svg: SVGSVGElement, { timeline }: Round, isCalm: boolean): Pick<StageState, 'playback' | 'timeline'> {
     const page = { getAnimations: () => (svg.getAnimations?.({ subtree: true }) ?? []).filter((animation) => !isHint(animation)) };
-    const playback = new Playback(page, timeline, { clock: now, calm: isCalm, keepsMoving: !isCalm });
+    const playback = new Playback(page, timeline, { clock: now, calm: isCalm, keepsMoving: !isCalm, onMove: () => this.wake() });
     // This part may come after its drawing, which moves since then.
     playback.seek(0);
     return { playback, timeline };
@@ -192,17 +198,42 @@ export class Director {
   }
 
   private ask(scenery: Scenery): void {
-    cancelAnimationFrame(this.frame);
+    this.stopLooking();
     this.isWaiting = true;
     this.host.go(scenery).catch(() => {
       this.isWaiting = false;
       this.set({ isAll: false });
+      this.wake();
     });
   }
 
-  /** At each frame: the end of what plays is where the next thing starts. */
+  private stopLooking(): void {
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+  }
+
+  /** Looks at the next frame, when it had stopped looking. */
+  private wake(): void {
+    if (this.frame === 0 && !this.isWaiting && !this.isGone) this.frame = requestAnimationFrame(this.look);
+  }
+
+  /** Whether the next frame can bring something by itself. A drawing that is still, or that a person stopped, does not wake the page. */
+  private get isBusy(): boolean {
+    const { playback, timeline, isAll } = this.state;
+    if (!playback || this.isWaiting || this.isGone) return false;
+    if (playback.playing || this.queue.length > 0) return true;
+    return isAll && timeline !== undefined && playback.now >= timeline.totalMs - 1;
+  }
+
   private readonly look = (): void => {
-    this.frame = requestAnimationFrame(this.look);
+    this.advance();
+    // What it started may have asked for a frame already.
+    this.stopLooking();
+    if (this.isBusy) this.frame = requestAnimationFrame(this.look);
+  };
+
+  /** At each frame: the end of what plays is where the next thing starts. */
+  private advance(): void {
     const { playback, showing, timeline } = this.state;
     if (!playback) return;
     const at = playback.tick();
@@ -223,11 +254,12 @@ export class Director {
     }
     const tap = this.queue.shift();
     if (tap !== undefined) this.startTap(tap);
-  };
+  }
 
   private finish(id: string): void {
     const result: CaseResult | undefined = this.round?.result;
-    if (!result || this.state.results.get(id) === result) return;
+    if (!result || this.isTold) return;
+    this.isTold = true;
     this.set({ results: new Map(this.state.results).set(id, result) });
     const scenario = this.play.scenarios.find((item) => item.id === id);
     const { answer, isAsExpected } = result;

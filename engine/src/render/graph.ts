@@ -1,4 +1,4 @@
-import type { ElkExtendedEdge, ElkNode, LayoutOptions } from '@openedges/elk-layout';
+import type { ElkExtendedEdge, ElkNode, ElkPort, LayoutOptions } from '@openedges/elk-layout';
 import type { Direction, RenderedDiagram } from '../types.js';
 import { platform } from '../platform/index.js';
 import type { NodePaint } from '../specs/common.js';
@@ -8,7 +8,7 @@ import { shadowPaint } from './shadow.js';
 import { boxAround, center, grown, type Box, type Point, type Size } from './geometry.js';
 import { reachFigures } from './figure-ends.js';
 import type { CornerRoom } from './corner-loops.js';
-import { routeContext as contextOf, clearOfLoops, hasManualPath, routeFromContext, type LaidEdge, type LayoutEdgeIn, type Obstacle, type RouteContext } from './route.js';
+import { portPoint, routeContext as contextOf, clearOfLoops, hasManualPath, routeFromContext, type LaidEdge, type LayoutEdgeIn, type Obstacle, type RouteContext, type Side } from './route.js';
 import { footprint, footprints, landEnds, turnIn, type Turn, type Turns } from './turn.js';
 import { serverTexts } from '../i18n/server.js';
 import { isWide } from './paint.js';
@@ -132,10 +132,33 @@ const roomOfLeaf = (item: LayoutLeaf): Size => (item.turn ? footprint({ x: 0, y:
 /** As wide as the title of the group. ELK turns a drawing that goes down, but not the least size of its groups. */
 const atLeast = (width: number, direction: Direction): string => (direction === 'down' ? `(0, ${Math.ceil(width)})` : `(${Math.ceil(width)}, 0)`);
 
-function toElk(item: LayoutItem, spacing: LayoutOptions, direction: Direction): ElkNode {
+const ELK_SIDE = { top: 'NORTH', right: 'EAST', bottom: 'SOUTH', left: 'WEST' } as const satisfies Record<Side, string>;
+
+/** The ports in use of each box, so that the boxes go where the lines between them are straight. ELK knows nothing of a turned box. */
+function elkPorts(items: LayoutItem[], edges: readonly LayoutEdgeIn[]): { ports: Map<string, ElkPort[]>; end: (id: string, side: Side | undefined, along: number | undefined) => string } {
+  const leaves = new Map(items.flatMap(leavesOf).flatMap((leaf) => ((leaf.turn?.angle ?? 0) === 0 ? [[leaf.id, leaf] as const] : [])));
+  const ports = new Map<string, ElkPort[]>();
+  const end = (id: string, side: Side | undefined, along: number | undefined): string => {
+    const leaf = leaves.get(id);
+    if (!leaf || side === undefined || along === undefined) return id;
+    const port = `${id}(${side} ${along})`;
+    const own = ports.get(id) ?? [];
+    if (!own.some((p) => p.id === port)) own.push({ id: port, ...portPoint({ x: 0, y: 0, width: leaf.width, height: leaf.height }, side, along, leaf.turn), width: 0, height: 0, layoutOptions: { 'elk.port.side': ELK_SIDE[side] } });
+    ports.set(id, own);
+    return port;
+  };
+  for (const e of edges) {
+    end(e.from, e.exit, e.exitAt);
+    end(e.to, e.enter, e.enterAt);
+  }
+  return { ports, end };
+}
+
+function toElk(item: LayoutItem, spacing: LayoutOptions, direction: Direction, ports: ReadonlyMap<string, ElkPort[]>): ElkNode {
   if (item.kind === 'leaf') {
     const { width, height } = roomOfLeaf(item);
-    return { id: item.id, width, height };
+    const own = ports.get(item.id);
+    return { id: item.id, width, height, ...(own ? { ports: own, layoutOptions: { 'elk.portConstraints': 'FIXED_POS' } } : {}) };
   }
   return {
     id: item.id,
@@ -144,7 +167,7 @@ function toElk(item: LayoutItem, spacing: LayoutOptions, direction: Direction): 
       'elk.padding': `[top=${item.padTop},left=${GROUP_PAD},bottom=${GROUP_PAD + (item.padBottom ?? 0)},right=${GROUP_PAD}]`,
       ...(item.minWidth === undefined ? {} : { 'elk.nodeSize.constraints': 'MINIMUM_SIZE', 'elk.nodeSize.minimum': atLeast(item.minWidth, direction) }),
     },
-    children: item.children.map((child) => toElk(child, spacing, direction)),
+    children: item.children.map((child) => toElk(child, spacing, direction, ports)),
   };
 }
 
@@ -333,10 +356,11 @@ export async function layoutGraph(
 
 async function runElk(items: LayoutItem[], edges: LayoutEdgeIn[], direction: Direction, aspect?: number, corner?: CornerRoom): Promise<Layout> {
   const hasGroups = items.some((i) => i.kind === 'group');
+  const { ports, end } = elkPorts(items, edges);
   const elkEdges: ElkExtendedEdge[] = edges.map((e) => ({
     id: e.id,
-    sources: [e.from],
-    targets: [e.to],
+    sources: [end(e.from, e.exit, e.exitAt)],
+    targets: [end(e.to, e.enter, e.enterAt)],
     labels: e.label ? [{ id: `${e.id}__label`, text: ' ', width: e.label.width, height: e.label.height }] : [],
   }));
   const leaves = items.flatMap(leafIds).length;
@@ -347,8 +371,13 @@ async function runElk(items: LayoutItem[], edges: LayoutEdgeIn[], direction: Dir
     ...(loop > LOOP_GAP ? { 'elk.spacing.nodeSelfLoop': String(loop) } : {}),
   });
   const layoutOptions = { ...rootOptions(direction, hasGroups ? undefined : aspect), ...spacing(LAYER_GAP, NODE_GAP), ...bigGraphOptions(leaves) };
-  const inGroups = spacing(GROUP_GAP, GROUP_GAP);
-  const graph: ElkNode = { id: ROOT_ID, layoutOptions, children: items.map((item) => toElk(item, inGroups, direction)), edges: elkEdges };
+  // A line needs room in front of each port, also inside a group.
+  const hasPorts = edges.some((e) => e.exitAt !== undefined || e.enterAt !== undefined);
+  const inGroups = {
+    ...(hasPorts ? { 'elk.layered.spacing.nodeNodeBetweenLayers': String(LAYER_GAP), 'elk.spacing.nodeNode': String(NODE_GAP) } : {}),
+    ...(hasPorts ? spacing(LAYER_GAP, NODE_GAP) : spacing(GROUP_GAP, GROUP_GAP)),
+  };
+  const graph: ElkNode = { id: ROOT_ID, layoutOptions, children: items.map((item) => toElk(item, inGroups, direction, ports)), edges: elkEdges };
   const warned = (layout: Layout): Layout => (fast ? { ...layout, warnings: [serverTexts().render.fastLayout(leaves)] } : layout);
   const key = JSON.stringify(graph);
   const cached = layoutCache.get(key);

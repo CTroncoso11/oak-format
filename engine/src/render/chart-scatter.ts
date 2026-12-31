@@ -1,7 +1,8 @@
 import type { ChartPoint, ChartSpec } from '../types.js';
 import { r, text } from '../svg.js';
 import { measure } from '../text.js';
-import { CHART_TEXT, LabelPlacer, baseline, colorClass, labelBox, niceDomain, part } from './chart-common.js';
+import { maxOf, minOf } from './extremes.js';
+import { CHART_TEXT, LabelPlacer, baseline, colorClass, drawable, labelBox, niceDomain, part } from './chart-common.js';
 import { WIDTH, box, drawGridY, fmtTick, line, padOf, scaleY, ticksFor, unitCaption, type ChartBox, type Drawing, type HeldSpec, type LegendMark } from './chart-frame.js';
 
 const HEIGHT = 340;
@@ -55,7 +56,7 @@ export function drawScatter(spec: HeldSpec, size?: ChartBox): Drawing {
   const top = pad + (spec.unit || yName ? 18 : 8);
   const bottom = pad + (xName ? 34 : 20);
   const plotH = Math.max(20, height - top - bottom);
-  const extent = (values: number[]): [number, number] => (values.length === 0 ? [0, 1] : [Math.min(...values), Math.max(...values)]);
+  const extent = (values: number[]): [number, number] => (values.length === 0 ? [0, 1] : [minOf(values), maxOf(values)]);
   const yDomain = niceDomain(...extent([...points.map((p) => p.y), ...(spec.hold?.y ?? [])]), { min: spec.yMin, max: spec.yMax }, ticksFor(size ? plotH : undefined));
   const tickW = Math.max(...yDomain.ticks.map((t) => measure(fmtTick(yDomain, t), CHART_TEXT.tick)));
   const left = pad + tickW + (size ? 8 : 10);
@@ -65,7 +66,7 @@ export function drawScatter(spec: HeldSpec, size?: ChartBox): Drawing {
   const whole = points.every((p) => Number.isInteger(p.x)) && nice.ticks.some(Number.isInteger);
   const xDomain = whole ? { ...nice, ticks: nice.ticks.filter(Number.isInteger), decimals: 0 } : nice;
   const yOf = scaleY(yDomain, plot);
-  const xOf = (v: number): number => plot.x + ((v - xDomain.min) / (xDomain.max - xDomain.min)) * plot.width;
+  const xOf = (v: number): number => plot.x + ((drawable(v) - xDomain.min) / (xDomain.max - xDomain.min)) * plot.width;
 
   let body = yName ? text(pad, pad + 9, spec.unit ? `${yName} · ${spec.unit}` : yName, 'ch-unit', 'start') : unitCaption(spec, pad, pad + 9, 'start');
   body += drawGridY({ spec, domain: yDomain, fmt: String, plot });
@@ -76,7 +77,7 @@ export function drawScatter(spec: HeldSpec, size?: ChartBox): Drawing {
   if (xName) body += text(plot.x + plot.width, plot.y + plot.height + 30, xName, 'ch-unit', 'end');
 
   const groups = groupsOf(points);
-  const biggest = Math.max(0, ...points.map((p) => p.size ?? 0));
+  const biggest = maxOf(points.map((p) => p.size ?? 0), 0);
   const placer = new LabelPlacer({ x: 0, y: 0, width, height });
   let labels = '';
   points.forEach((p, i) => {

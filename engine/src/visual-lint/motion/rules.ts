@@ -1,4 +1,4 @@
-import type { Box } from '../../render/geometry.js';
+import { boxAround, type Box } from '../../render/geometry.js';
 import { captioned } from '../../motion/captions.js';
 import { MOTION_TIMING } from '../../motion/timeline.js';
 import { Playback } from '../../player/playback.js';
@@ -7,7 +7,7 @@ import { pointsAt } from '../../scene/content/data.js';
 import type { Scene, ScenePiece } from '../../scene/types.js';
 import type { Check, Fault } from '../check.js';
 import { contrast, faded, over, type Rgba } from '../color.js';
-import { boxGap, contains, regionArea, regionOfBox, type Region } from '../geometry.js';
+import { boxGap, contains, regionArea, regionOfBox, type Region } from '../../geometry.js';
 import type { NodeItem, Snapshot } from '../types.js';
 import { Budget, coveredSpans, endOf, joined, lengthOfSpans, placeAt, startOf, touches, without, worstOf, type Mover, type Shape, type Span } from './contact.js';
 import { causesOf, waitFault } from './events.js';
@@ -290,7 +290,7 @@ function coversOf(packet: Packet, check: Check, scene: Scene, most: number): Cov
     for (const { mask, owner, id } of snapshot.labels) {
       const [first] = mask ?? [];
       if (!first || (owner !== undefined && packet.routes.includes(owner))) continue;
-      const box = boxOfRing(first);
+      const box = boxAround(first);
       if (boxGap(room, box) === 0) covers.push({ name: check.texts.labelOf(check.nameOf(id)), spans: coveredSpans(packet, stillAs(packet, box), most) });
     }
   }
@@ -307,12 +307,6 @@ function coversOf(packet: Packet, check: Check, scene: Scene, most: number): Cov
 }
 
 const longestOf = (spans: readonly Span[]): Span | undefined => spans.reduce<Span | undefined>((best, s) => (!best || s[1] - s[0] > best[1] - best[0] ? s : best), undefined);
-
-const boxOfRing = (ring: Region[number]): Box => {
-  const [xs, ys] = [ring.map((p) => p.x), ring.map((p) => p.y)];
-  const [x, y] = [Math.min(...xs), Math.min(...ys)];
-  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
-};
 
 /** What is under a packet at an instant: the page, and the frames that it goes through. */
 function groundOf(packet: Packet, atMs: number, { paints, nodes, background }: Snapshot): Rgba {

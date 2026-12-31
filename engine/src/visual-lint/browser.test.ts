@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { measuredRun, measuredSnapshot, measuredWhenReady, paired, type Measured } from './browser.js';
 import { BLACK, WHITE, readColor } from './color.js';
-import { regionOfBox } from './geometry.js';
+import { regionOfBox } from '../geometry.js';
 import type { Snapshot, TextRun } from './types.js';
 
 const box = { x: 10, y: 10, width: 40, height: 10 };

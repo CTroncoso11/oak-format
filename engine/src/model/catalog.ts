@@ -4,16 +4,20 @@ import {
   BPMN_GEOMETRIES,
   C4_GEOMETRIES,
   CLASS_KINDS,
+  CLASS_TILES,
   CORE_GEOMETRIES,
   ER_GEOMETRIES,
   ER_KINDS,
   FLOWCHART_GEOMETRIES,
   FLOW_KINDS,
+  FLOW_TILES,
   GENERAL_GEOMETRIES,
   SPEC_ZONE_KINDS,
   STATE_KINDS,
+  STATE_TILES,
   UML_BEHAVIOR_GEOMETRIES,
   UML_STRUCTURE_GEOMETRIES,
+  ZONE_TILES,
   type ArchKind,
   type ClassKind,
   type EdgeMarker,
@@ -23,6 +27,7 @@ import {
   type SpecZoneKind,
   type StateKind,
 } from './kinds.js';
+import { isGraphKind } from './graph-keys.js';
 import { isObject, paletteItemKey, type FileKind, type JsonObject, type PaletteItem, type VisualKind } from './model.js';
 import { parseIconName } from './icons/names.js';
 import { MODEL_LANGS, modelTexts } from '../i18n/model.js';
@@ -38,7 +43,9 @@ import { GENERAL_EDGE_PRESETS, GENERAL_ENTRIES } from './catalog/general.js';
 import { FAMILY_LABEL, FAMILY_ORDER, type CatalogEntry, type CatalogScope, type CatalogSection, type EdgePreset, type PaletteKind, type ShapeFamily } from './catalog/types.js';
 import { UML_EDGE_PRESETS, UML_STRUCTURE_ENTRIES } from './catalog/uml-structure.js';
 import { UML_BEHAVIOR_ENTRIES } from './catalog/uml-behavior.js';
+import { isPackageRef } from './look/table.js';
 import { objects } from './read-json.js';
+import { LOOK_NAME } from '../specs/color.js';
 
 export * from './catalog/types.js';
 export * from './catalog/edge-look.js';
@@ -282,9 +289,7 @@ export function fallbackEntry(kind: CatalogScope, nodeKind: string): CatalogEntr
   };
 }
 
-const VISUAL_KINDS: ReadonlySet<string> = new Set<VisualKind>(['architecture', 'flow', 'er', 'class', 'state']);
-
-const isVisualKind = (v: unknown): v is VisualKind => typeof v === 'string' && VISUAL_KINDS.has(v);
+const isVisualKind = (v: unknown): v is VisualKind => typeof v === 'string' && isGraphKind(v);
 
 function findInTree(owner: JsonObject, nodesKey: string, zonesKey: string | undefined, id: string): JsonObject | undefined {
   const direct = objects(owner[nodesKey]).find((n) => n.id === id);
@@ -333,12 +338,7 @@ export function createsContainer(item: PaletteItem): boolean {
   return catalogEntry(item.id)?.create?.into === 'zone';
 }
 
-const FLOW_SHAPES: ReadonlySet<string> = new Set(['action', 'decision', 'start', 'end', 'fork', 'note']);
-const ZONE_KINDS: ReadonlySet<string> = new Set(['gcp', 'country', 'store', 'plain']);
-const CLASS_SHAPES: ReadonlySet<string> = new Set(['class', 'interface']);
-const STATE_SHAPES: ReadonlySet<string> = new Set(['state', 'start', 'end', 'choice', 'fork', 'composite']);
-
-const oneOf = (v: unknown, set: ReadonlySet<string>): boolean => typeof v === 'string' && set.has(v);
+const oneOf = (v: unknown, list: readonly string[]): boolean => typeof v === 'string' && list.includes(v);
 
 export function isPaletteItem(v: unknown): v is PaletteItem {
   if (!isObject(v)) return false;
@@ -350,17 +350,19 @@ export function isPaletteItem(v: unknown): v is PaletteItem {
     case 'entity':
       return true;
     case 'flow':
-      return oneOf(v.shape, FLOW_SHAPES);
+      return oneOf(v.shape, FLOW_TILES);
     case 'zone':
-      return oneOf(v.zoneKind, ZONE_KINDS);
+      return oneOf(v.zoneKind, ZONE_TILES);
     case 'class':
-      return oneOf(v.shape, CLASS_SHAPES);
+      return oneOf(v.shape, CLASS_TILES);
     case 'state':
-      return oneOf(v.shape, STATE_SHAPES);
+      return oneOf(v.shape, STATE_TILES);
     case 'part':
       return typeof v.key === 'string';
     case 'shape':
       return typeof v.id === 'string' && catalogEntry(v.id) !== undefined;
+    case 'template':
+      return typeof v.name === 'string' && (LOOK_NAME.test(v.name) || isPackageRef(v.name)) && typeof v.title === 'string';
     case 'icon':
       return (
         typeof v.ref === 'string' &&

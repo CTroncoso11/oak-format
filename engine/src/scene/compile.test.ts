@@ -5,6 +5,7 @@ import type { AnimateSpec, AnimateStep } from '../motion/types.js';
 import { expectBestTime } from '../test-utils/best-time.js';
 import { compileScene } from './compile.js';
 import { valueAt, type Curve } from './curve.js';
+import { compileTap, stateOfRound } from './tap.js';
 import type { Scene, SceneInput, ScenePiece, SceneProperty, SceneTrack, SceneValue } from './types.js';
 
 type PieceSpec = Omit<Partial<ScenePiece>, 'rest'> & { rest?: ScenePiece['rest'] };
@@ -322,6 +323,56 @@ describe('show and hide', () => {
     expect(at('hide', 'slide-left', 'x')).toEqual([10, -2]);
     expect(at('hide', 'slide-down', 'y')).toEqual([0, 12]);
     expect(seen(oneStep([{ do: 'hide', on: ['a'], with: 'slide-left', overMs: 100, ease: 'linear' }]), 'opacity', [0, 50, 100])).toEqual([1, 0.5, 0]);
+  });
+
+  describe('a connection that no action names', () => {
+    const [AB, BC] = [3, 4];
+    const bring = (on: string, more: Partial<Action> = {}): Action => show({ on: [on], delayMs: 0, ...more } as Partial<Action>);
+    const leave = (on: string): Action => ({ do: 'hide', on: [on], overMs: 100, ease: 'linear' });
+
+    it('waits for its two boxes and is drawn with the last one', () => {
+      const scene = sceneOf([{ actions: [bring('a')] }, { actions: [bring('b')] }, { actions: [bring('c')] }]);
+      expect(seen(scene, 'opacity', [0, 99, 100, 300], AB)).toEqual([0, 0, 1, 1]);
+      expect(seen(scene, 'drawn', [100, 150, 200], AB)).toEqual([0, 0.5, 1]);
+      expect(seen(scene, 'opacity', [0, 199, 200], BC)).toEqual([0, 0, 1]);
+      expect(seen(scene, 'drawn', [200, 250, 300], BC)).toEqual([0, 0.5, 1]);
+    });
+
+    it('goes out with the first box that leaves, and comes back with it', () => {
+      const scene = sceneOf([{ actions: [leave('b')] }, { actions: [leave('a')] }, { actions: [bring('b')] }, { actions: [bring('a')] }]);
+      expect(seen(scene, 'opacity', [0, 50, 100, 250, 299, 300], AB)).toEqual([1, 0.5, 0, 0, 0, 1]);
+      expect(seen(scene, 'opacity', [0, 100, 199, 200], BC)).toEqual([1, 0, 0, 1]);
+    });
+
+    it('stays as it is when its boxes do, and when the diagram shows it or sets its opacity', () => {
+      expect(trackOf(oneStep([bring('a')]), BC, 'opacity')).toBeUndefined();
+      const named = sceneOf([{ actions: [show({ on: [{ from: 'a', to: 'b' }], delayMs: 0 } as Partial<Action>)] }, { actions: [bring('b')] }]);
+      expect(seen(named, 'opacity', [0, 50, 100], AB)).toEqual([0, 0.5, 1]);
+      const dim = oneStep([{ do: 'set', on: { from: 'a', to: 'b' }, look: { opacity: 0.4 }, overMs: 0 }, bring('b', { delayMs: 100 })]);
+      expect(seen(dim, 'opacity', [50, 150, 200], AB)).toEqual([0.4, 0.4, 0.4]);
+      const red = oneStep([{ do: 'set', on: { from: 'a', to: 'b' }, look: { color: '#ff0000' }, overMs: 0 }, bring('b', { delayMs: 100 })]);
+      expect(seen(red, 'opacity', [0, 99, 100], AB)).toEqual([0, 0, 1]);
+    });
+
+    it('comes with the packet that goes to a box not seen yet, and stays', () => {
+      const scene = oneStep([{ do: 'send', packet: 'pedido', path: ['a', 'b'], delayMs: 100, then: [{ do: 'show', on: ['b'] }] }]);
+      expect(seen(scene, 'opacity', [0, 99, 100, 1000, 1400], AB)).toEqual([0, 0, 1, 1, 1]);
+      expect(trackOf(scene, AB, 'drawn')?.points.at(-1)?.value).toBe(1);
+      expect(seenAt(scene, AB, 'drawn', 500)).toBe(1);
+    });
+
+    it('waits for the box of the row where it ends', () => {
+      const rows = pieces(box('a', 0), box('b', 200), box('b.list', 200, { path: ['nodes', 1, 'endpoints', 0] }), edge(0, 'a', 'b.list', 100, 200));
+      expect(seen(oneStep([bring('b', { delayMs: 100 })], { pieces: rows }), 'opacity', [0, 99, 100], 3)).toEqual([0, 0, 1]);
+    });
+
+    it('comes back in a tap over a round that left its box hidden', () => {
+      const input: SceneInput = { frame: { x: 0, y: 0, width: 500, height: 100 }, pieces: TRIO, definitions: {}, preset: 'scene', animate: { steps: [{ actions: [leave('b')] }] } };
+      const start = stateOfRound(input, 100);
+      const tap = compileTap({ on: 'a', actions: [bring('b')] }, { input, start });
+      expect(seen(tap, 'opacity', [0, 100], 1)).toEqual([0, 1]);
+      expect(seen(tap, 'drawn', [0, 50, 100], AB)).toEqual([0, 0.5, 1]);
+    });
   });
 
   it('draws a line, and what is not a line fades', () => {

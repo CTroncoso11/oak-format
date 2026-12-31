@@ -13,6 +13,8 @@ export interface PlaybackOptions {
   calm?: boolean;
   /** At the end, what never stops goes on. */
   keepsMoving?: boolean;
+  /** Each time that it goes to another time, starts or stops: from there on something may have to be looked at. */
+  onMove?: () => void;
 }
 
 /** The step that is seen at a time; the last one stays. */
@@ -152,5 +154,6 @@ export class Playback {
     this.isOver = false;
     this.count(at);
     this.show(at);
+    this.options.onMove?.();
   }
 }

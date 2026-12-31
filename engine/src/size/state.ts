@@ -1,5 +1,4 @@
 import { catalogFor, fallbackEntry, type CatalogEntry } from '../model/catalog.js';
-import type { Size } from '../model/edit/placement.js';
 import type { GeometryParams, ShapeGeometry, StateKind } from '../model/kinds.js';
 import { ROWS_RADIUS } from '../render/geometry/paths.js';
 import { geometryParams } from '../render/shape-geometry.js';
@@ -64,10 +63,10 @@ function choiceMetrics(s: StateNode): StateMetrics {
   const floor = entry.size;
   if (!s.label) return { width: Math.max(floor.w, s.w ?? 0), height: Math.max(floor.h, s.h ?? 0), name: [], compartments: [], geom: 'diamond' };
   const blocks = [labelBlock(s.label, textLook(s, SHAPE_TEXT.size))];
-  const run = (size: Size): FittedLabel => fitLabel({ geometry: 'diamond', params: {}, blocks, floor, requested: size });
-  const fit = fitDiamond(run, floor);
+  const request = { geometry: 'diamond', params: {}, blocks, floor } as const;
+  const fit = fitDiamond(request);
   const w = Math.max(fit.size.w, s.w ?? 0);
-  const final = run({ w, h: Math.max(fit.size.h, s.h ?? 0, Math.ceil((w * 2) / 3)) });
+  const final = fitLabel({ ...request, requested: { w, h: Math.max(fit.size.h, s.h ?? 0, Math.ceil((w * 2) / 3)) } });
   return { width: final.size.w, height: final.size.h, name: [...(final.lines[0] ?? [])], compartments: [], geom: 'diamond' };
 }
 

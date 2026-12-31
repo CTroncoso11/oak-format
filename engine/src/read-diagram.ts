@@ -1,9 +1,13 @@
 import { ZodError, type z } from 'zod';
 import { dslTexts } from './i18n/dsl.js';
 import { lookTexts } from './i18n/look.js';
+import { NESTING_MAX } from './model/limits.js';
 import { isObject, type Json, type JsonObject } from './model/model.js';
+import { isTooDeep } from './model/read-json.js';
 import { ALL_DEFINITION_KEYS, DATA_KEYS, DEFINITION_KEYS, SCENE_KEYS, definitionsIn, definitionsOf, formatOf, readsLook, type DefinitionKey } from './model/look/definitions.js';
-import { expandFour, fourNotices } from './model/four/expand.js';
+import { expandFour } from './model/four/expand.js';
+import { otherNotices } from './model/four/notices.js';
+import { partsProblems } from './model/four/parts.js';
 import { writtenPath } from './model/four/places.js';
 import { STATE_TRANSITIONS } from './model/four/types.js';
 import { boxesIn, inlinePages, lookElements } from './model/look/elements.js';
@@ -12,10 +16,11 @@ import { formatIssue, lookIssues, type LookIssue } from './model/look/names.js';
 import { withoutData } from './model/look/newer.js';
 import { DRAWN_KEYS, resolveLook } from './model/look/resolve.js';
 import { dressPieces, newKeysOf } from './model/look/pieces.js';
-import { FORMAT_FIVE, FORMAT_FOUR } from './model/look/rules.js';
+import { FORMAT_FIVE, FORMAT_FOUR, FORMAT_SIX } from './model/look/rules.js';
 import { TITLE_KEYS, isNameRef, lookKeys, valueProblem } from './model/look/table.js';
 import { pageTransitionProblem } from './model/scene/rules.js';
 import { pathText } from './path-text.js';
+import { sizeNotices } from './render/drawing-size.js';
 import { BodiesSchema, DatasetsSchema } from './specs/data.js';
 import { EffectsSchema, PackagesSchema, TemplatesSchema, TransitionsSchema, ValuesSchema } from './specs/four.js';
 import { ColorsSchema, FORMAT_DATA, IconsSchema, MotionsSchema, PacketsSchema, StylesSchema, type Definitions } from './specs/look.js';
@@ -41,12 +46,7 @@ export interface Reading<T> {
 const asIssue = ({ path, message }: LookIssue): Issue => ({ code: 'custom', path, message });
 const refused = (issue: LookIssue): Reading<never> => ({ issues: [asIssue(issue)], notices: [] });
 
-/** Deepest nesting of a document. No text gives this much, but one that comes from other people over the network can. */
-const MAX_NESTING = 500;
-
-const nestsOver = (v: unknown, left: number): boolean => typeof v === 'object' && v !== null && (left === 0 || Object.values(v).some((child) => nestsOver(child, left - 1)));
-
-const tooDeep = (raw: unknown): Reading<never> | undefined => (nestsOver(raw, MAX_NESTING) ? refused({ path: [], message: dslTexts().source.tooDeep(MAX_NESTING) }) : undefined);
+const tooDeep = (raw: unknown): Reading<never> | undefined => (isTooDeep(raw) ? refused({ path: [], message: dslTexts().source.tooDeep(NESTING_MAX) }) : undefined);
 
 function readingOf<T>(parsed: { success: true; data: T } | { success: false; error: ZodError }, before: Issue[] = [], notices: LookIssue[] = []): Reading<T> {
   return parsed.success ? { value: parsed.data, issues: before, notices } : { issues: [...before, ...parsed.error.issues], notices };
@@ -77,7 +77,7 @@ const isDefinition = (owner: JsonObject, key: DefinitionKey): boolean => key !==
 function definitionIssues(owner: JsonObject, format: number, at: LookIssue['path'] = []): Issue[] {
   const found = keysOf(format).flatMap((key) => (isDefinition(owner, key) ? issuesAt([...at, key], DEFINITIONS[key], owner[key]) : []));
   if (format < FORMAT_FOUR) return found;
-  const fields = [...fourFieldIssues(owner), ...(format < FORMAT_FIVE ? [] : fiveFieldIssues(owner))];
+  const fields = [...fourFieldIssues(owner, format), ...(format < FORMAT_FIVE ? [] : fiveFieldIssues(owner))];
   return [...found, ...fields.map((issue) => asIssue({ ...issue, path: [...at, ...issue.path] }))];
 }
 
@@ -99,10 +99,11 @@ function fiveFieldIssues(owner: JsonObject): LookIssue[] {
 }
 
 /** The fields of `format 4` that are not definitions. A file of before can say something else with these words. */
-function fourFieldIssues(owner: JsonObject): LookIssue[] {
+function fourFieldIssues(owner: JsonObject, format: number): LookIssue[] {
   const turn = pageTransitionProblem(owner.pageTransition);
   return [
     ...(turn === undefined ? [] : [{ path: ['pageTransition'], message: turn }]),
+    ...(format < FORMAT_SIX ? [] : boxesIn(owner).flatMap(({ element: { parts }, path }) => (parts === undefined ? [] : partsProblems(parts, false).map(({ path: at, message }) => ({ path: [...path, 'parts', ...at], message }))))),
     ...boxesIn(owner).flatMap(({ element: { as }, path }) => (as === undefined || isNameRef(as) ? [] : [{ path: [...path, 'as'], message: lookTexts().badName(typeof as === 'string' ? as : '') }])),
   ];
 }
@@ -129,19 +130,33 @@ function plain(raw: JsonObject): JsonObject {
 
 const placeOf = (path: readonly PropertyKey[]): string => path.map(String).join('\0');
 
-/** Both, each thing once: `lookIssues` tells the names of `format 4` too. */
+/** Both, each thing once: `lookIssues` already tells the names of `format 4`. */
 function noticesOf(raw: JsonObject, shared?: Definitions): LookIssue[] {
   const found = lookIssues(raw, shared);
   const idOf = ({ path, message }: LookIssue): string => `${placeOf(path)}\n${message}`;
   const told = new Set(found.map(idOf));
-  return [...found, ...fourNotices(raw, shared).filter((notice) => !told.has(idOf(notice)))];
+  return [...found, ...otherNotices(raw, shared).filter((notice) => !told.has(idOf(notice)))];
 }
 
 /** What the schema says of the document that it reads, in the place where the person wrote it. */
 const inWritten = (issues: readonly Issue[], raw: JsonObject, shared?: Definitions): Issue[] =>
   issues.map((issue) => ({ ...issue, path: writtenPath(raw, expandFour(raw, shared), issue.path.filter((key) => typeof key !== 'symbol')) }));
 
-function inspectDiagram(raw: unknown, shared?: Definitions, hasNotices = true): Reading<DiagramSpec> {
+/** Adds what is said of the size of a drawing that can be made. */
+function sized<T>(reading: Reading<T>, hasNotices: boolean, noticesIn: (value: T) => LookIssue[]): Reading<T> {
+  if (!hasNotices || reading.value === undefined || reading.issues.length > 0) return reading;
+  const found = noticesIn(reading.value);
+  return found.length === 0 ? reading : { ...reading, notices: [...reading.notices, ...found] };
+}
+
+const inspectDiagram = (raw: unknown, shared?: Definitions, hasNotices = true): Reading<DiagramSpec> => sized(readingOfDiagram(raw, shared, hasNotices), hasNotices, (spec) => sizeNotices(spec));
+
+const inspectPages = (raw: unknown, hasNotices = true): Reading<PagesSpec> =>
+  sized(readingOfPages(raw, hasNotices), hasNotices, ({ pages }) =>
+    pages.flatMap(({ diagram }, i) => ('file' in diagram ? [] : sizeNotices(diagram).map((notice) => ({ ...notice, path: ['pages', i, 'diagram', ...notice.path] })))),
+  );
+
+function readingOfDiagram(raw: unknown, shared: Definitions | undefined, hasNotices: boolean): Reading<DiagramSpec> {
   const deep = tooDeep(raw);
   if (deep) return deep;
   if (!isObject(raw) || isPagesInput(raw)) return readingOf(DiagramSpecSchema.safeParse(raw));
@@ -166,7 +181,7 @@ function limitIssues(levels: { owner: JsonObject; path: LookIssue['path'] }[], f
   });
 }
 
-function inspectPages(raw: unknown, hasNotices = true): Reading<PagesSpec> {
+function readingOfPages(raw: unknown, hasNotices: boolean): Reading<PagesSpec> {
   const deep = tooDeep(raw);
   if (deep) return deep;
   if (!isObject(raw)) return readingOf(PagesSpecSchema.safeParse(raw));

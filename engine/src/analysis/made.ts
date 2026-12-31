@@ -4,7 +4,7 @@ import { lookTexts } from '../i18n/look.js';
 import { sceneTexts } from '../i18n/scene.js';
 import { GRAPH_KEYS } from '../model/graph-keys.js';
 import { ALL_DEFINITION_KEYS, type DefinitionKey } from '../model/look/definitions.js';
-import { FORMAT_DATA, FORMAT_FIVE, FORMAT_FOUR, FORMAT_MAX, FORMAT_STYLES, isLookName } from '../model/look/rules.js';
+import { FORMAT_DATA, FORMAT_FIVE, FORMAT_FOUR, FORMAT_MAX, FORMAT_SIX, FORMAT_STYLES, isLookName } from '../model/look/rules.js';
 import { isObject, type Json, type JsonObject } from '../model/model.js';
 import { Id } from '../specs/id.js';
 import { idsIn } from './declared.js';
@@ -275,7 +275,7 @@ export function addsTitle({ index }: ReadText, name: string, line: number, endCo
 }
 
 /** The `format` that a message asks for. */
-export const formatNeeded = (message: string): number | undefined => [FORMAT_DATA, FORMAT_STYLES, FORMAT_FIVE, FORMAT_FOUR, FORMAT_FIVE].find((format) => message === lookTexts().needsFormat(format));
+export const formatNeeded = (message: string): number | undefined => [FORMAT_DATA, FORMAT_STYLES, FORMAT_SIX, FORMAT_FOUR, FORMAT_FIVE].find((format) => message === lookTexts().needsFormat(format));
 
 /** The `format` that the file needs, in its first line. */
 export function addsFormat({ index, lines }: ReadText, format: number): Fix | undefined {

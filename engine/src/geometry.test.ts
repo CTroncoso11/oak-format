@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { apply, areaOutside, borderGap, boxGap, boxOf, clipToBox, contains, convexIntersection, epsilonOf, hull, insideRegion, insideShares, lengthOf, matrixOf, moveRegion, pointAt, pointSegment, readPath, regionArea, regionGap, regionOfBox, ringOfEllipse, ringOfRect, segmentGap, segments, sharedArea, simplified, stretch, strokeParts, times, touching, wayOut, type Region } from './geometry.js';
-import { numbersFrom, rect, ring, spot, type Spot } from './testing.js';
+import { numbersFrom, rect, ring, spot, type Spot } from './visual-lint/testing.js';
 
 const box = (x: number, y: number, width: number, height: number): Region => regionOfBox({ x, y, width, height });
 const meet = (a: Spot, b: Spot, c: Spot, d: Spot): ReturnType<typeof segments> => segments(spot(a), spot(b), spot(c), spot(d));

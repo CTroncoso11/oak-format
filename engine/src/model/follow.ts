@@ -1,4 +1,5 @@
-import { FORMAT_DATA } from './look/rules.js';
+import { formatOf } from './look/definitions.js';
+import { FORMAT_DATA, FORMAT_SIX } from './look/rules.js';
 import { isObject, type Json, type JsonObject } from './model.js';
 import { objects, str, strings } from './parts/common.js';
 import { produce } from './path.js';
@@ -134,11 +135,12 @@ export const isEndpoint = (path: readonly (string | number)[] | undefined): bool
 /** The new name of what `from` named, and of the rows of a renamed box: `api.crear` goes with `api`. */
 function swapper(doc: JsonObject, from: string, to: string): (id: string) => string {
   const pieces = pieceIndex(doc, FORMAT_DATA);
+  const hasPorts = formatOf(doc) >= FORMAT_SIX;
   return (id) => {
     if (id === from) return to;
     if (!id.startsWith(`${from}.`) || pieces.piece(id)) return id;
     const moved = `${to}${id.slice(from.length)}`;
-    return isEndpoint(pieces.piece(moved)?.path) ? moved : id;
+    return isEndpoint(pieces.piece(moved)?.path) || (hasPorts && pieces.piece(to)) ? moved : id;
   };
 }
 

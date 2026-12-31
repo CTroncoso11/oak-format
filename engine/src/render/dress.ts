@@ -25,7 +25,7 @@ import { FONT_STACK, INK_HEX, inkColor } from './text-style.js';
 
 const SHAPES: ReadonlySet<string> = new Set(['rect', 'path', 'circle', 'ellipse', 'polygon']);
 /** What is not the body of a piece: what catches the pointer, copies for shadows, tiles, marks and bands. */
-const NOT_BODY = /^(?:oak-hit|g-hit|wf-(?:device|island|chrome|url|sb|home|dim)|oak-cast|oak-detail|ic-|mm-tile|tg-|edge-bg|lane-title-bg|gg-tag|gg-leader|sq-tab|sq-else|sq-guard|sq-div-line|sq-num|zb-|sm-band|sm-sep|sm-outline|cls-ns-tab)/;
+const NOT_BODY = /^(?:oak-hit|g-hit|wf-(?:device|island|chrome|url|sb|home|dim)|oak-cast|oak-detail|oak-part|ic-|mm-tile|tg-|edge-bg|lane-title-bg|gg-tag|gg-leader|sq-tab|sq-else|sq-guard|sq-div-line|sq-num|zb-|sm-band|sm-sep|sm-outline|cls-ns-tab)/;
 const BANDS = /^(?:zb-|sm-band|cls-ns-tab|sq-tab$|lane-title-bg)/;
 /** The heads of the boxes with rows, which have the corners of the body. */
 const HEADS = /^(?:er-head|er-hdr|cls-head|zb-|sm-band)/;
@@ -210,10 +210,13 @@ function dressText(el: MarkupElement, { color, font, k = 1, isFree = false }: Te
   const room = isFree ? wanted : Math.max(usual, roomIn(body, el) ?? Math.max(usual * Math.max(1, k) * LOOSE, usual + LOOSE_PX));
   const size = face.size * k * Math.min(1, wanted > 0 ? room / wanted : 1);
   // The dark theme insists on the colour of what is written over a screen.
-  const mark = hasClass(el, 'wf-screen-title') || hasClass(el, 'wf-screen-sub') ? ' !important' : '';
+  const mark = isOverScreen(el) ? ' !important' : '';
   const style = [color && `fill:${color}${mark}`, font && `font-family:${FONT_STACK[font]}`, Math.abs(size - face.size) > 0.05 && `font-size:${r(size)}px`].filter(Boolean);
   if (style.length > 0) addStyle(el, style.join(';'));
 }
+
+/** What is written over a screen is on the page, not on the background of the screen. */
+const isOverScreen = (el: MarkupElement): boolean => hasClass(el, 'wf-screen-title') || hasClass(el, 'wf-screen-sub');
 
 const isTag = (el: MarkupElement): boolean => hasClass(el, 'tgt') || hasClass(el, 'gg-tag-t') || hasClass(el, 'sq-num-t') || hasClass(el, 'wf-note-nt') || hasClass(el, 'er-key-t');
 
@@ -321,7 +324,8 @@ function dressBody(el: MarkupElement, all: MarkupElement[], body: MarkupElement,
     const width = look.weight === undefined ? undefined : weightPx(look.weight, BORDER_WIDTH);
     const dash = look.dash ? ownDash(look.dash, width ?? BORDER_WIDTH.normal).array : look.line && BORDER_DASH[look.line];
     const border = [stroke && `stroke:${cssColor(stroke)}`, width !== undefined && `stroke-width:${width}`, dash && `stroke-dasharray:${dash}`, look.line === 'dotted' && 'stroke-linecap:round'].filter(Boolean).join(';');
-    if (border !== '') for (const part of [body, ...twins]) addStyle(part, border);
+    // The invisible box that takes the clicks stays invisible.
+    if (border !== '') for (const part of [body, ...twins]) if (part === body || attributeOf(part, 'stroke') !== 'none') addStyle(part, border);
   }
   if (d !== undefined) {
     for (const part of all) if (matches(part, HEADS) || hasClass(part, 'sq-else')) setAttribute(part, 'clip-path', defs.clip(d));
@@ -425,7 +429,8 @@ function dressScreen(el: MarkupElement, look: PieceLook): void {
   if (ink === undefined) return;
   const muted = inkOf(look.subColor) ?? `color-mix(in srgb, ${ink} 62%, transparent)`;
   addClass(el, 'oak-screen-own');
-  addStyle(el, `--ink:${ink};--navy:${ink};--muted:${muted};--wf:${fill === undefined ? '#FFFFFF' : opaqueHex(fill)}`);
+  const tones = `--ink:${ink};--navy:${ink};--muted:${muted};--wf:${fill === undefined ? '#FFFFFF' : opaqueHex(fill)}`;
+  for (const part of el.children) if (isElement(part) && !isOverScreen(part)) addStyle(part, tones);
 }
 
 /** A figure that can be the body of a piece. */
@@ -463,7 +468,7 @@ function dressBox(el: MarkupElement, look: PieceLook, dressing: Dressing): void 
   const k = isOwn && first && look.fontSize !== undefined ? look.fontSize / faceOf(first).size : 1;
   for (const text of texts) {
     const isTitle = classesOf(text).join(' ') === titled;
-    const color = isTitle ? (onBand ?? own) : (sub ?? own);
+    const color = isOverScreen(text) ? inkOf(hasClass(text, 'wf-screen-title') ? look.textColor : (look.subColor ?? look.textColor)) : isTitle ? (onBand ?? own) : (sub ?? own);
     dressText(text, { color, ...(isOwn ? { font: look.font, k } : {}) }, bodyBox);
   }
   if (isOwn && body && bodyBox) {

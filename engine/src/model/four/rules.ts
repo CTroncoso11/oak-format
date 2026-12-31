@@ -9,6 +9,7 @@ import { isBetween } from '../look/table.js';
 import { isObject, type JsonObject } from '../model.js';
 import { fieldProblems, isFields, within, type Check, type Checks, type Fields } from '../scene/checks.js';
 import { actionProblems, countActions, frameProblems, iconProblems, motionProblems, packetProblems } from '../scene/rules.js';
+import { partsProblems } from './parts.js';
 import { PACKAGE_LICENSES, PACKAGE_NAME, PACKAGE_VERSION_MAX } from './limits.js';
 import { EFFECT_TARGET, PACKAGE_CONTENT_KEYS, type PackageContent, type PackagePalette } from './types.js';
 
@@ -31,7 +32,9 @@ export const valueProblems: Problems = named((value) => {
 const TEMPLATE_BANNED = ['id', 'x', 'y', 'locked'] as const;
 
 export const templateProblems: Problems = named((value) =>
-  isObject(value) ? TEMPLATE_BANNED.flatMap((key) => (value[key] === undefined ? [] : problem([key], lookTexts().templateKey(key)))) : problem([], lookTexts().templateObject),
+  isObject(value)
+    ? [...TEMPLATE_BANNED.flatMap((key) => (value[key] === undefined ? [] : problem([key], lookTexts().templateKey(key)))), ...(value.parts === undefined ? [] : within(['parts'], partsProblems(value.parts)))]
+    : problem([], lookTexts().templateObject),
 );
 
 /* ---------- transitions ---------- */

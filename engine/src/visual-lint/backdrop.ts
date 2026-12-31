@@ -1,6 +1,6 @@
 import type { Point, Axis } from '../render/geometry.js';
 import { luminance, over, faded, type Rgba } from './color.js';
-import { apply, insideRegion, pointSegment } from './geometry.js';
+import { apply, insideRegion, pointSegment } from '../geometry.js';
 import { Index, type Indexing } from './indexing.js';
 import type { PaintItem, Ramp, Snapshot, TextRun } from './types.js';
 

@@ -44,13 +44,13 @@ export {
   SHADOWS,
   SPEC_ZONE_KINDS,
   STATE_KINDS,
+  STATUSES,
   TEXT_ALIGNS,
   TEXT_VALIGNS,
   FLOW_KINDS as FLOW_NODE_KINDS,
+  RECT_SIDES as EDGE_SIDES,
   SPEC_ZONE_KINDS as ZONE_KINDS,
 } from '../model/kinds.js';
-export const STATUSES = ['exist', 'prop', 'risk', 'open'] as const satisfies readonly Status[];
-export const EDGE_SIDES = ['top', 'right', 'bottom', 'left'] as const satisfies readonly EdgeSide[];
 export const GANTT_STATUSES = ['planned', 'active', 'done', 'prop', 'risk'] as const satisfies readonly GanttTaskStatus[];
 export const GANTT_SCALES = ['auto', 'day', 'week', 'month'] as const;
 export const GANTT_BAR_TEXTS = ['label', 'owner', 'name', 'none'] as const;

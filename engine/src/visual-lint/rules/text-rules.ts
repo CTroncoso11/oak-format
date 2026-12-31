@@ -1,14 +1,10 @@
 import type { Box, Point } from '../../render/geometry.js';
 import { isUnder, type Check } from '../check.js';
-import { apart, areaOutside, bottom, boxOfRegion, insideRegion, mix, regionOfBox, right, type Region } from '../geometry.js';
+import { apart, areaOutside, bottom, boxOfRegion, insideRegion, mix, regionOfBox, right, type Region } from '../../geometry.js';
 import type { LabelItem, NodeItem, TextRun } from '../types.js';
+import { GHOST, ODD, SEEN, grouped, median } from './common.js';
 import type { Rule } from './index.js';
 import { center } from '../../geometry-rotation.js';
-
-/** Under this opacity a text is a ghost that nobody is asked to read. */
-const GHOST = 0.3;
-/** The least area that a person sees, in square pixels. */
-const SEEN = 0.5;
 
 interface Line {
   label: LabelItem;
@@ -17,13 +13,7 @@ interface Line {
   isMain: boolean;
 }
 
-const grouped = <T>(items: readonly T[], keyOf: (item: T) => string): [string, T[]][] => {
-  const out = new Map<string, T[]>();
-  for (const item of items) out.set(keyOf(item), [...(out.get(keyOf(item)) ?? []), item]);
-  return [...out].sort(([a], [b]) => (a < b ? -1 : 1));
-};
-
-function linesOf({ snapshot, nodes }: Check): Line[] {
+function linesOf({ snapshot, nodes }: Check): readonly Line[] {
   const biggest = new Map<string, number>();
   for (const { owner, runs } of snapshot.labels) if (owner !== undefined) biggest.set(owner, Math.max(biggest.get(owner) ?? 0, ...runs.map((r) => r.size)));
   // A note is drawn as a piece, but its text is not the name of anything.
@@ -44,7 +34,7 @@ const HALF = 0.5;
 
 export function fontSize(check: Check): void {
   const { limits, snapshot } = check;
-  const lines = linesOf(check);
+  const lines = check.once(linesOf);
   if (lines.length === 0) return check.na();
   const { scale } = snapshot.context;
   check.unknown(
@@ -113,7 +103,7 @@ export function textOverflow(check: Check): void {
   let looked = 0;
   let failed = 0;
   let doubts = 0;
-  for (const line of linesOf(check).sort((a, b) => (a.run.id < b.run.id ? -1 : 1))) {
+  for (const line of [...check.once(linesOf)].sort((a, b) => (a.run.id < b.run.id ? -1 : 1))) {
     const { label, run } = line;
     const owner = label.owner === undefined ? undefined : nodes.get(label.owner);
     const body = roomOf(line, owner);
@@ -159,7 +149,8 @@ export function textOverflow(check: Check): void {
 /* ---------- T03 ---------- */
 
 const splitter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
-const plain = (text: string): string[] => [...splitter.segment(text.normalize('NFC').replace(/\s+/g, ''))].map((s) => s.segment);
+const bare = (text: string): string => text.normalize('NFC').replace(/\s+/g, '');
+const plain = (text: string): string[] => [...splitter.segment(bare(text))].map((s) => s.segment);
 const ELLIPSIS = /(?:…|\.\.\.)\s*$/;
 
 export interface Loss {
@@ -173,6 +164,8 @@ export interface Loss {
 
 /** What a shown text leaves out of the whole one; `undefined` when it is another text, and nothing can be said. */
 export function lossOf(whole: string, shown: string): Loss | undefined {
+  // Most texts are whole, and to split them in letters is slow.
+  if (bare(whole) === bare(shown) && ELLIPSIS.test(whole) === ELLIPSIS.test(shown)) return bare(whole) === '' ? undefined : { lost: [], kept: 1, isMeaning: false };
   const [all, seen] = [plain(whole), plain(ELLIPSIS.test(whole) ? shown : shown.replace(ELLIPSIS, ''))];
   if (all.length === 0) return undefined;
   const fold = (c: string | undefined): string | undefined => c?.toLocaleLowerCase('und');
@@ -229,12 +222,6 @@ export function textTruncation(check: Check): void {
 
 /* ---------- T04 ---------- */
 
-const median = (values: readonly number[]): number => {
-  const sorted = [...values].sort((a, b) => a - b);
-  const half = sorted.length / 2;
-  return sorted.length % 2 === 1 ? (sorted[Math.floor(half)] as number) : ((sorted[half - 1] as number) + (sorted[half] as number)) / 2;
-};
-
 /** How many alike there must be before one of them can be the odd one. */
 const ALIKE = 4;
 
@@ -255,7 +242,7 @@ export function hierarchy(check: Check): void {
   }
   // Only the names are alike: what goes with them (a chip, a value, a unit) has a size for each job. A piece with a scale of its own
   // was made bigger or smaller on purpose.
-  const names = linesOf(check).filter(({ label, run, isMain }) => (isMain || label.role === 'edge' || label.role === 'frame') && Math.abs(run.shown / (run.size * scale) - 1) < 0.01);
+  const names = check.once(linesOf).filter(({ label, run, isMain }) => (isMain || label.role === 'edge' || label.role === 'frame') && Math.abs(run.shown / (run.size * scale) - 1) < 0.01);
   const groups = grouped(names, ({ label, run, isMain }) => {
     const owner = label.owner === undefined ? undefined : nodes.get(label.owner);
     // A group and what is inside it are different levels, and the topics of a mind map get smaller with each one.
@@ -265,7 +252,7 @@ export function hierarchy(check: Check): void {
   for (const [, all] of groups) {
     const usual = median(all.map(({ run }) => run.shown));
     const spread = median(all.map(({ run }) => Math.abs(run.shown - usual)));
-    const most = Math.max(1, 0.1 * usual, 3 * 1.4826 * spread);
+    const most = Math.max(1, 0.1 * usual, ODD * spread);
     let failed = 0;
     for (const { label, run } of all) {
       const off = Math.abs(run.shown - usual);

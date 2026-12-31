@@ -1,6 +1,7 @@
 import type { MindNode, MindmapSpec } from '../types.js';
 import { TAG_HEIGHT, tagWidth } from '../size/tag.js';
 import { measure, wrap, type TextStyle } from '../text.js';
+import { maxOf, minOf } from './extremes.js';
 import type { Box, Point } from './geometry.js';
 import { evenUp } from '../round.js';
 
@@ -156,9 +157,9 @@ export function layoutMindmap(spec: Pick<MindmapSpec, 'root' | 'layout'>): MindL
   placeChildren(root, root.children.slice(0, k), 1, boxes, links);
   placeChildren(root, root.children.slice(k).reverse(), -1, boxes, links);
 
-  const minX = Math.min(...boxes.map((b) => b.x));
-  const minY = Math.min(...boxes.map((b) => b.y));
-  const maxX = Math.max(...boxes.map((b) => b.x + b.width));
-  const maxY = Math.max(...boxes.map((b) => b.y + b.height));
+  const minX = minOf(boxes.map((b) => b.x));
+  const minY = minOf(boxes.map((b) => b.y));
+  const maxX = maxOf(boxes.map((b) => b.x + b.width));
+  const maxY = maxOf(boxes.map((b) => b.y + b.height));
   return { boxes, links, bounds: { x: minX, y: minY, width: maxX - minX, height: maxY - minY } };
 }

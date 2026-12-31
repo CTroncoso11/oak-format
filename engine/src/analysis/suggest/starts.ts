@@ -19,6 +19,9 @@ import { kindHelp, lineHelp, wordHelp } from './help.js';
 import { arrowOptions, connectionText } from './links.js';
 import { freePalette, newFour, newPackage } from './four-options.js';
 import { around, glyph, type Option } from './option.js';
+import { PART_WORD, PORT_WORD } from '../../dsl/parts.js';
+import { OWN_PARTS } from '../../model/four/parts.js';
+import { FORMAT_SIX } from '../../model/look/rules.js';
 import { isTop, type LineKind, type Visit } from './outline.js';
 import { SQL_TYPES, newColor, newDataset, newIcon, newMotion, newBody, newName, newPacket, newScenario, newStyle, newTask } from './samples.js';
 import { dayText } from './values.js';
@@ -208,6 +211,15 @@ function pointLines({ spot }: Ctx): Option[] {
   return Object.entries(at).filter(([moment]) => !used.includes(moment)).map(([moment, help]) => ({ label: `at ${moment}`, insert: `at ${moment} [scale: 1.1]`, word: 'at', help, picture: glyph('motion') }));
 }
 
+/** What an element has inside, from format 6 on. */
+function partLines({ facts, spot }: Ctx): Option[] {
+  if (facts.format < FORMAT_SIX) return [];
+  const { samples, lines } = suggestTexts();
+  const names = spot.above.filter(({ holder }) => holder === spot.holder).map(({ line: { tokens } }) => tokens[1]?.value ?? '');
+  const own = OWN_PARTS.filter((name) => !names.includes(name)).map((name) => line(PART_WORD, name === 'icon' ? 'icon [kind: icon]' : name, 'text', { label: `${PART_WORD} ${name}`, help: lines.part }));
+  return [...own, line(PART_WORD, `${fresh(samples.part, names)} [at: top-right]`, 'text', { help: lines.part }), line(PORT_WORD, `${fresh(samples.port, names)} [side: right]`, 'endpoint', { help: lines.port })];
+}
+
 const stepLine = (): Option => filled('step', ': "', '"', 'step');
 
 /** A block of messages has no lines about the whole diagram. */
@@ -221,6 +233,7 @@ const UNDER: Partial<Record<LineKind, (ctx: Ctx) => Option[]>> = {
   motion: pointLines,
   transition: pointLines,
   effect: actionOptions,
+  template: partLines,
   package: (ctx) => definitionLines(ctx, PACKAGE_WORDS),
   packet: (ctx) => (hasData(ctx.facts) ? rowLines(ctx, 'field') : []),
   dataset: datasetLines,

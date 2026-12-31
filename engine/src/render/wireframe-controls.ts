@@ -1,7 +1,7 @@
 import { word } from './lang.js';
 import type { WireControl, WireDevice, WireElement } from '../types.js';
 import { icon, r, text, type Anchor } from '../svg.js';
-import { measure, wrap, type TextStyle } from '../text.js';
+import { ellipsize, measure, wrap, type TextStyle } from '../text.js';
 import type { Box } from './geometry.js';
 
 export type LeafControl = Exclude<WireControl, 'row' | 'column' | 'card' | 'section' | 'modal'>;
@@ -51,12 +51,7 @@ export function tx(x: number, yc: number, content: string, cls: string, style: T
   return text(x, yc + style.size * 0.35, content, cls, anchor);
 }
 
-export function fit(value: string, max: number, style: TextStyle): string {
-  if (measure(value, style) <= max) return value;
-  let out = value;
-  while (out.length > 1 && measure(`${out}…`, style) > max) out = out.slice(0, -1);
-  return `${out.trimEnd()}…`;
-}
+export const fit = ellipsize;
 
 const chevron = (cls: string, cx: number, cy: number, dir: 'down' | 'right' | 'left', s = 4): string => {
   const d =

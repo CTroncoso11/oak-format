@@ -1,6 +1,7 @@
 import { ZodError } from 'zod';
 import { parseOak } from './dsl/index.js';
 import { dslTexts } from './i18n/dsl.js';
+import { NESTING_MAX } from './model/limits.js';
 import { jsonPath, pathText } from './path-text.js';
 import { diagnose, parseSource, type Diagnostic } from './source-map.js';
 import type { TextFormat } from './text-format.js';
@@ -33,10 +34,10 @@ export function textDiagnostic(text: string, message: string): Diagnostic {
   return { ...FIRST_LINE, message, path: '' };
 }
 
-/** Deepest nesting of objects and arrays a JSON source may have: deeper ones are not diagrams and overflow the parser. */
+/** Deepest nesting of blocks that the importers of other formats take. */
 export const MAX_NESTING = 200;
 
-/** Where a JSON text first nests deeper than MAX_NESTING, or undefined. Strings are skipped. */
+/** Where a JSON text first nests deeper than NESTING_MAX, or undefined. Strings are skipped. */
 export function tooDeep(text: string): Diagnostic | undefined {
   let depth = 0;
   let inString = false;
@@ -52,9 +53,9 @@ export function tooDeep(text: string): Diagnostic | undefined {
       else if (c === '"') inString = false;
     } else if (c === '"') inString = true;
     else if (c === '{' || c === '[') {
-      if (++depth > MAX_NESTING) {
+      if (++depth > NESTING_MAX) {
         const col = i - lineStart + 1;
-        return { line, col, endCol: col + 1, message: dslTexts().source.tooDeep(MAX_NESTING), path: '' };
+        return { line, col, endCol: col + 1, message: dslTexts().source.tooDeep(NESTING_MAX), path: '' };
       }
     } else if (c === '}' || c === ']') depth--;
   }

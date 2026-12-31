@@ -13,6 +13,7 @@ import { TECH, isTech } from '../tech.js';
 import './zod-locale.js';
 import { AnimateSchema } from '../motion/types.js';
 import {
+  DIRECTIONS,
   EDGE_KINDS,
   FREE_SHAPE_KINDS,
   LIST_STYLES,
@@ -70,7 +71,7 @@ export type Icon = z.infer<typeof IconSchema>;
 
 export const TechKeySchema = z.string().refine(isTech, { error: ({ input }) => `${dslTexts().spec.unknownTech(String(input))}${suggest(String(input), TECH.keys())}` });
 
-export const DirectionSchema = z.enum(['right', 'down']);
+export const DirectionSchema = z.enum(DIRECTIONS);
 export type Direction = z.infer<typeof DirectionSchema>;
 
 export const EdgeKindSchema = z.enum(EDGE_KINDS);
@@ -134,12 +135,17 @@ export const EdgePathShape = {
   exit: EdgeSideSchema.optional(),
   enter: EdgeSideSchema.optional(),
   labelAt: LabelAtSchema.optional(),
+  /** Where on its side the line touches the box, from 0 to 1: the place of a port. */
+  exitAt: z.number().min(0).max(1).optional().catch(undefined),
+  enterAt: z.number().min(0).max(1).optional().catch(undefined),
 };
 export interface EdgePath {
   via?: PathPoint[];
   exit?: EdgeSide;
   enter?: EdgeSide;
   labelAt?: number;
+  exitAt?: number;
+  enterAt?: number;
 }
 
 /** Free colours, border and opacity of a node body, which override the look of its kind, variant and status, and its own animation. */

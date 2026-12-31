@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matrixOf, moveRegion, regionOfBox } from '../geometry.js';
+import { matrixOf, moveRegion, regionOfBox } from '../../geometry.js';
 import { frame, label, look, node, paint, ring, route, run, scene, type Rect, type Scene, type Spot } from '../testing.js';
 import type { Snapshot } from '../types.js';
 

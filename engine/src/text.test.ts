@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { measure, snap, wrap, type TextStyle } from './text.js';
+import { ellipsize, measure, snap, wrap, type TextStyle } from './text.js';
 
 const BODY: TextStyle = { size: 10 };
 
@@ -99,5 +99,26 @@ describe('snap', () => {
 
   it('uses a grid of 10 by default', () => {
     expect(snap(23)).toBe(30);
+  });
+});
+
+describe('ellipsize', () => {
+  /** One letter less at a time: slow, and right. */
+  const byLetter = (value: string, max: number, style: TextStyle): string => {
+    if (measure(value, style) <= max) return value;
+    let out = value;
+    while (out.length > 1 && measure(`${out}…`, style) > max) out = out.slice(0, -1);
+    return `${out.trimEnd()}…`;
+  };
+
+  it.each([BODY, { size: 9, weight: 700 }, { size: 10, mono: true }, { size: 10, upper: true, letterSpacing: 0.1 }])('cuts where the longest text that fits ends: %o', (style) => {
+    for (const value of ['', 'a', 'two words', '   ', 'straße und Weg', '😀😀😀 faces', 'iiiiWWWWiiii', 'word '.repeat(20)])
+      for (let max = -5; max < 130; max += 3.7) expect(ellipsize(value, max, style)).toBe(byLetter(value, max, style));
+  });
+
+  it('does not measure a long text once for each of its letters', () => {
+    const start = performance.now();
+    expect(ellipsize('a'.repeat(100_000), 60, BODY).length).toBeLessThan(20);
+    expect(performance.now() - start).toBeLessThan(1000);
   });
 });

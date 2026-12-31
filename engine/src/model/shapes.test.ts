@@ -6,6 +6,8 @@ import {
   findShape,
   freeShapeFields,
   groupShapes,
+  insideGroup,
+  pickedWith,
   moveShapes,
   removeShapes,
   reshape,
@@ -15,6 +17,7 @@ import {
   shapeObject,
   shapesOf,
   ungroupShapes,
+  wholeGroup,
   withGroups,
 } from './shapes.js';
 
@@ -74,6 +77,61 @@ describe('shapes', () => {
     expect(withGroups(grouped, ['s3'])).toEqual(['s3']);
     expect(groupShapes(doc, ['s1'])).toBe(doc);
     expect(findShape(ungroupShapes(grouped, ['s1', 's2']), 's1')).not.toHaveProperty('group');
+  });
+
+  it('keeps groups inside groups, and takes away one level at a time', () => {
+    const doc = withShapes(['s1', 's2', 's3', 's4'].map((id) => ({ id, kind: 'rect', x: 0, y: 0 })));
+    const groupsOf = (d: JsonObject): unknown[] => ['s1', 's2', 's3', 's4'].map((id) => findShape(d, id)?.group);
+    const nested = groupShapes(groupShapes(doc, ['s1', 's2']), ['s1', 's2', 's3']);
+    expect(groupsOf(nested)).toEqual(['grupo-2/grupo', 'grupo-2/grupo', 'grupo-2', undefined]);
+    expect(withGroups(nested, ['s1'])).toEqual(['s1', 's2', 's3']);
+    expect(groupShapes(nested, ['s1', 's2', 's3'])).toBe(nested);
+    expect(groupShapes(nested, ['s1', 's2'])).toBe(nested);
+    expect([['s1', 's2', 's3'], ['s2', 's1'], ['s1'], ['s4']].map((ids) => wholeGroup(nested, ids))).toEqual(['grupo-2', 'grupo', undefined, undefined]);
+    expect(groupsOf(ungroupShapes(nested, ['s1', 's2', 's3']))).toEqual(['grupo', 'grupo', undefined, undefined]);
+    expect(groupsOf(ungroupShapes(nested, ['s1', 's2']))).toEqual(['grupo-2', 'grupo-2', 'grupo-2', undefined]);
+    expect(groupsOf(ungroupShapes(nested, ['s3']))).toEqual(['grupo', 'grupo', undefined, undefined]);
+    // A shape alone leaves its group for the new one.
+    expect(groupsOf(groupShapes(nested, ['s3', 's4']))).toEqual(['grupo-2/grupo', 'grupo-2/grupo', 'grupo-3', 'grupo-3']);
+  });
+
+  it('groups what is chosen inside of a group without leaving it', () => {
+    const doc = withShapes(['s1', 's2', 's3'].map((id) => ({ id, kind: 'rect', x: 0, y: 0, group: 'card' })));
+    const next = groupShapes(doc, ['s1', 's2']);
+    expect(findShape(next, 's1')?.group).toBe('card/grupo');
+    expect(findShape(next, 's3')?.group).toBe('card');
+  });
+
+  it('goes into a group one step at a time, and a click then stays inside', () => {
+    const doc = withShapes([
+      { id: 's1', kind: 'rect', x: 0, y: 0, group: 'card/buttons' },
+      { id: 's2', kind: 'rect', x: 0, y: 0, group: 'card/buttons' },
+      { id: 's3', kind: 'rect', x: 0, y: 0, group: 'card' },
+      { id: 's4', kind: 'rect', x: 0, y: 0 },
+    ]);
+    const whole = pickedWith(doc, 's1', []);
+    expect(whole).toEqual(['s1', 's2', 's3']);
+    expect(insideGroup(doc, 's1', whole)).toEqual(['s1', 's2']);
+    expect(insideGroup(doc, 's1', ['s1', 's2'])).toEqual(['s1']);
+    expect(insideGroup(doc, 's1', ['s1'])).toBeUndefined();
+    expect(insideGroup(doc, 's3', whole)).toEqual(['s3']);
+    expect(insideGroup(doc, 's4', ['s4'])).toBeUndefined();
+    expect(pickedWith(doc, 's2', ['s1'])).toEqual(['s2']);
+    expect(pickedWith(doc, 's3', ['s1'])).toEqual(['s3']);
+    expect(pickedWith(doc, 's1', ['s3'])).toEqual(['s1', 's2']);
+    expect(pickedWith(doc, 's4', ['s1'])).toEqual(['s4']);
+    expect(pickedWith(doc, 's1', ['s4'])).toEqual(whole);
+  });
+
+  it('copies the groups inside a group, and leaves in its group the copy of a part of it', () => {
+    const doc = withShapes([
+      { id: 's1', kind: 'rect', x: 0, y: 0, group: 'card/buttons' },
+      { id: 's2', kind: 'rect', x: 0, y: 0, group: 'card/buttons' },
+      { id: 's3', kind: 'rect', x: 0, y: 0, group: 'card' },
+    ]);
+    const all = duplicateShapes(doc, ['s1', 's2', 's3']).doc;
+    expect(['s1-2', 's2-2', 's3-2'].map((id) => findShape(all, id)?.group)).toEqual(['card-2/buttons-2', 'card-2/buttons-2', 'card-2']);
+    expect(findShape(duplicateShapes(doc, ['s1']).doc, 's1-2')?.group).toBe('card/buttons');
   });
 
   it('duplicates with an offset; copies of a group form a new group', () => {

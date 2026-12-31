@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Check } from '../check.js';
-import { regionOfBox } from '../geometry.js';
+import { regionOfBox } from '../../geometry.js';
 import type { LabelItem, NodeItem, PaintItem, Snapshot, TextRun } from '../types.js';
 import { TEXT_RULES, lossOf } from './text-rules.js';
 

@@ -2,6 +2,7 @@ import type { ChartSpec } from '../types.js';
 import { r, text } from '../svg.js';
 import { measure } from '../text.js';
 import { chartTexts } from '../i18n/chart.js';
+import { maxOf, minOf } from './extremes.js';
 import { CHART_TEXT, LabelPlacer, drawCategories, labelBox, niceDomain, part, valueFormatter, type Domain } from './chart-common.js';
 import { drawBars } from './chart-bars.js';
 import { WIDTH, box, categoriesFor, drawGridY, fmtTick, fmtValue, padOf, scaleY, ticksFor, type ChartBox, type Drawing, type Frame, type HeldSpec, type LegendMark } from './chart-frame.js';
@@ -32,12 +33,12 @@ export function drawCombo(spec: HeldSpec, size?: ChartBox): Drawing {
   const lineH = free === undefined ? LINE_H : free * 0.38;
   const barsH = free === undefined ? BARS_H : free - lineH;
   const domainOf = (values: number[], h: number): Domain =>
-    niceDomain(Math.min(0, ...values), Math.max(0, ...values), {}, ticksFor(size ? h : undefined));
+    niceDomain(minOf(values, 0), maxOf(values, 0), {}, ticksFor(size ? h : undefined));
   const full = domainOf([...sums, ...(spec.hold?.total ?? [])], lineH);
   /* A panel too low for its ticks keeps those of its ends. */
   const top = lineH < TICKS_ROOM ? { ...full, ticks: [full.min, full.max] } : full;
   const reach = [...bars, ...(spec.hold?.y ?? [])];
-  const low = niceDomain(Math.min(0, ...reach), Math.max(0, ...reach), { min: spec.yMin, max: spec.yMax }, ticksFor(size ? barsH : undefined));
+  const low = niceDomain(minOf(reach, 0), maxOf(reach, 0), { min: spec.yMin, max: spec.yMax }, ticksFor(size ? barsH : undefined));
   const tickW = Math.max(...[top, low].flatMap((d) => d.ticks.map((t) => measure(fmtTick(d, t), CHART_TEXT.tick))));
   const left = pad + tickW + (size ? 8 : 10);
   const width = size ? size.width : Math.max(WIDTH, left + n * (spec.series.length * 14 + 14) + pad + 6);

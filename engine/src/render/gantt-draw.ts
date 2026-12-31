@@ -2,10 +2,13 @@
 import type { GanttTask, ShapeColor } from '../types.js';
 import { path, r, text } from '../svg.js';
 import { dayOf, isoDay, ymd } from './gantt-calendar.js';
-import { measure, type TextStyle } from '../text.js';
+import { ellipsize, measure, type TextStyle } from '../text.js';
 import type { Resolved as ResolvedDates } from './gantt-calendar.js';
+import { snap2, type Unit } from './gantt-scale.js';
 import { evenUp } from '../round.js';
 import { baseline } from './chart-common.js';
+
+export { ellipsize };
 
 export const PAD = 10;
 export const ROW_H = 26;
@@ -14,7 +17,6 @@ export const HDR_TOP = 20;
 export const HDR_BOT = 18;
 export const BAR_H = 14;
 export const MS_R = 6;
-export const TARGET_W = 810;
 export const CELL_PAD = 8;
 export const LABEL_GAP = 6;
 export const ARROW_LEG = 12;
@@ -29,7 +31,6 @@ export const STYLE = {
   slip: { size: 8.5, weight: 700 },
 } satisfies Record<string, TextStyle>;
 
-export type Unit = 'day' | 'week' | 'month';
 export type PeriodKind = Unit | 'quarter' | 'year';
 export type Resolved = ResolvedDates<GanttTask>;
 
@@ -81,8 +82,6 @@ export interface Period {
   to: number;
 }
 
-export const snap2 = (v: number): number => Math.round(v / 2) * 2;
-
 export const xAt = (s: Scale, day: number): number => s.x0 + snap2((day - s.from) * s.ppd);
 /** Middle of a day: where the "Hoy" line and the markers stand. */
 export const dayMidX = (s: Scale, day: number): number => s.x0 + snap2((day + 0.5 - s.from) * s.ppd);
@@ -93,13 +92,6 @@ export const dateAttrs = (s: Scale, first: number, last: number): string =>
 
 /** Classes that give an element a hue from the ShapeColor palette (see assets/types/gantt.css). */
 export const hueClass = (color: ShapeColor | undefined): string => (color ? ` gc gc-${color}` : '');
-
-export function ellipsize(value: string, max: number, style: TextStyle): string {
-  if (measure(value, style) <= max) return value;
-  let out = value;
-  while (out.length > 1 && measure(`${out}…`, style) > max) out = out.slice(0, -1);
-  return `${out.trimEnd()}…`;
-}
 
 export const rect = (cls: string, x: number, y: number, w: number, h: number, rx = 0): string =>
   `<rect class="${cls}" x="${r(x)}" y="${r(y)}" width="${r(w)}" height="${r(h)}"${rx ? ` rx="${rx}"` : ''}/>`;

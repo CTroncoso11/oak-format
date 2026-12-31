@@ -68,7 +68,7 @@ And with a look, a transition of your own and an effect, it can tell [a change o
 
 ## Which format do I write?
 
-The number at the end of the first line says which version of the language the file needs. In a new file, write `format 4`, as in `flow right format 4`: it has all of the ones before. Write `format 5` for [the full look](full-look.md). The table is for old files.
+The number at the end of the first line says which version of the language the file needs. In a new file, write `format 4`, as in `flow right format 4`: it has all of the ones before. Write `format 5` for [the full look](full-look.md), and `format 6` for [elements](elements.md). The table is for old files.
 
 | Format | It adds | It needs |
 |---|---|---|
@@ -77,6 +77,7 @@ The number at the end of the first line says which version of the language the f
 | `3` | data, touch, scenarios, `sankey` and `topic` | `oak-format` 0.2.0 |
 | `4` | values, templates, chains, effects and packages | `oak-format` 0.8.0 |
 | `5` | the look of each piece in the thirteen types, the zones and the page | `oak-format` 0.9.0 |
+| `6` | elements: boxes with parts and ports | `oak-format` 0.10.0 |
 
 The [editor](https://editor.openarchkit.dev) reads them all. An old file stays as it is: you do not have to change its number. If a program says that it does not understand a format, [update it](limits.md#common-errors).
 
@@ -104,6 +105,7 @@ The [editor](https://editor.openarchkit.dev) reads them all. An old file stays a
 - [Style fields](style-fields.md): the reference, with every field and its values.
 - [Looks to copy](looks.md): eleven finished looks.
 - [The full look](full-look.md): the background, the zones, the outlines and each piece, in all the types.
+- [Elements](elements.md): boxes that you design, with parts and ports.
 - [Icons and technologies](icons.md): the logos, and icons of your own.
 - [Layout](layout.md): direction, order, and positions and routes by hand.
 - [Free shapes](shapes-and-comments.md): arrows, notes, tables and comments, anywhere.

@@ -1,4 +1,4 @@
-import type { Box, Point } from './render/geometry.js';
+import type { Box, Point } from './box.js';
 
 const FULL_TURN = 360;
 const EPSILON = 1e-9;

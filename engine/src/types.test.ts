@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { dslTexts } from './i18n/dsl.js';
+import { PLAN_SPAN_MAX } from './model/limits.js';
 import { issuePaths, MINIMAL_SPECS } from './test-utils.js';
 import {
   ArchSpecSchema,
@@ -281,5 +283,18 @@ describe('wireframe', () => {
   ])('reports an invalid nested element %j at its path', (child, path) => {
     const issues = issuesOf({ type: 'wireframe', screens: [{ elements: [{ kind: 'card', children: [child] }] }] });
     expect(issues[0]?.path).toBe(path);
+  });
+});
+
+describe('how long something of a plan takes', () => {
+  const plan = (task: object): unknown => ({ type: 'gantt', sections: [{ title: 'S', tasks: [{ id: 'a', name: 'A', start: '2027-01-04', duration: '1d' }, { id: 'b', name: 'B', after: 'a', duration: '1d', ...task }] }] });
+  const messages = (task: object): string[] => DiagramSpecSchema.safeParse(plan(task)).error?.issues.map(({ message }) => message) ?? [];
+
+  it.each(['duration', 'lag'])('limits %s, and says only one thing of it', (key) => {
+    expect(messages({ [key]: '9999d' })).toEqual([]);
+    expect(messages({ [key]: '9999.5w' })).toEqual([]);
+    expect(messages({ [key]: '10000d' })).toEqual([dslTexts().spec.longSpan(PLAN_SPAN_MAX)]);
+    expect(messages({ [key]: `${'9'.repeat(400)}w` })).toEqual([dslTexts().spec.longSpan(PLAN_SPAN_MAX)]);
+    expect(messages({ [key]: '5h' })).toEqual([dslTexts().spec.duration]);
   });
 });

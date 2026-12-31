@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GanttSpecSchema, type GanttSpec } from '../types.js';
+import { isoDay, parseDay } from './gantt-calendar.js';
 import { renderGantt } from './gantt.js';
 import { count, example } from './test-helpers.js';
 
@@ -125,5 +126,12 @@ describe('gantt opt-in features', () => {
       { title: 'S', tasks: [{ id: 'a', name: 'A', start: '2027-01-06', duration: '1d', label: long }, { id: 'z', name: 'Z', start: '2027-01-04', duration: '7d' }] },
     ]);
     expect(out).toMatch(/class="t-sm t-ink">Texto muy largo[^<]*…</);
+  });
+
+  it('takes the dates of the first hundred years', () => {
+    const out = svgOf({}, [{ title: 'S', tasks: [{ id: 'a', name: 'A', start: '0050-01-01', end: '0050-02-10' }] }]);
+    expect(out).toMatch(/data-start="00(49|50)-/);
+    expect(isoDay(parseDay('0050-02-28') + 1)).toBe('0050-03-01');
+    expect(() => parseDay('0050-02-29')).toThrow();
   });
 });

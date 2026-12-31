@@ -1,5 +1,5 @@
 import type { GitGraphSpec } from '../types.js';
-import { measure, wrap, type TextStyle } from '../text.js';
+import { longestThat, measure, wrap, type TextStyle } from '../text.js';
 import type { Box, Point } from './geometry.js';
 import { simulateGit, type GitCommit } from './gitgraph-sim.js';
 
@@ -99,9 +99,10 @@ export const pillWidth = (name: string): number => measure(name, STYLE.pill) + P
 function clamp(lines: string[], maxWidth: number, style: TextStyle): string[] {
   if (lines.length <= MAX_LINES) return lines;
   const kept = lines.slice(0, MAX_LINES);
-  let last = `${kept[MAX_LINES - 1] ?? ''} ${lines.slice(MAX_LINES).join(' ')}`;
-  while (last.length > 1 && measure(`${last}…`, style) > maxWidth) last = last.slice(0, -1).trimEnd();
-  kept[MAX_LINES - 1] = `${last}…`;
+  const last = `${kept[MAX_LINES - 1] ?? ''} ${lines.slice(MAX_LINES).join(' ')}`;
+  const cut = (letters: number): string => `${last.slice(0, letters).trimEnd()}…`;
+  const fits = (line: string): boolean => measure(line, style) <= maxWidth;
+  kept[MAX_LINES - 1] = fits(`${last}…`) ? `${last}…` : cut(longestThat(last.length, (n) => fits(cut(n))));
   return kept;
 }
 

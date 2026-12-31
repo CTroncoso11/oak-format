@@ -1,6 +1,7 @@
 import type { ChartMatrix, ChartSpec } from '../types.js';
 import { r, text } from '../svg.js';
 import { measure } from '../text.js';
+import { maxOf, minOf } from './extremes.js';
 import { CHART_TEXT, baseline, drawCategories, ellipsize, formatNumber, decimalsOf, part, saidOf, withUnit } from './chart-common.js';
 import { WIDTH, box, categoriesFor, padOf, rect, type ChartBox, type Drawing, type HeldSpec } from './chart-frame.js';
 
@@ -35,13 +36,13 @@ export function drawHeatmap(spec: HeldSpec, size?: ChartBox): Drawing {
   const rows = Math.max(1, m.y.length);
   const known = m.values.flat().filter((v): v is number => v !== null);
   const reach = [...known, ...(spec.hold?.y ?? [])];
-  const max = spec.data?.max ?? spec.yMax ?? Math.max(0, ...reach);
-  const min = spec.yMin ?? Math.min(0, ...reach);
+  const max = spec.data?.max ?? spec.yMax ?? maxOf(reach, 0);
+  const min = spec.yMin ?? minOf(reach, 0);
   const said = saidOf(spec);
-  const decimals = Math.min(2, Math.max(0, ...known.map((v) => decimalsOf(said(v)))));
+  const decimals = Math.min(2, maxOf(known.map((v) => decimalsOf(said(v))), 0));
   const fmt = (v: number): string => formatNumber(said(v), Math.min(decimals, decimalsOf(said(v))));
   const names = m.y.map((n) => ellipsize(n, size ? size.width * 0.25 : 180, CHART_TEXT.cat));
-  const left = pad + Math.max(0, ...names.map((n) => measure(n, CHART_TEXT.cat))) + 8;
+  const left = pad + maxOf(names.map((n) => measure(n, CHART_TEXT.cat)), 0) + 8;
   const width = size ? size.width : Math.max(WIDTH, left + cols * 22 + pad);
   const wide = (width - left - pad) / cols;
   const cats = categoriesFor(m.x, wide, size);

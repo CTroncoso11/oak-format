@@ -11,6 +11,7 @@ import { edgeInputs, edgeLegend, prepareEdges, renderEdges, withLabelLooks, with
 import { nodeGroup } from './effects.js';
 import { betweenBoxes, reachRows, rowOwners } from './row-ends.js';
 import { tidied } from './tidy.js';
+import { turnIn } from './turn.js';
 import { outlinesOf, turnOf } from './turned.js';
 import { lookAt, placedLines } from './place.js';
 import { isTitleOut, titleBox } from './zone-title.js';
@@ -169,12 +170,18 @@ export async function renderArch(spec: ArchSpec): Promise<RenderedDiagram> {
   const reached = reachRows(placedLines(between, spec.pieceLooks, 'architecture', spec.format !== undefined), edges, nodes, measured, between.boxes);
   const frames = [...zones.values()].flatMap((z) => {
     const box = between.boxes.get(z.id);
-    return box ? [{ box, title: titleBox(isOut(z) ? lookOf(z.id) : undefined, box, measure(z.title, COMPOSITE_TITLE)) }] : [];
+    if (!box) return [];
+    const title = titleBox(isOut(z) ? lookOf(z.id) : undefined, box, measure(z.title, COMPOSITE_TITLE));
+    const hasNote = z.note !== undefined && !BOUNDARY_KINDS.has(z.kind) && z.kind !== 'deployment-node';
+    // Some room at the left, or a line beside its first letter reads as one more letter.
+    const note = hasNote ? [{ x: box.x + 10, y: box.y + (isOut(z) ? 6 : 18), width: measure(z.note ?? '', { size: 11 }) + 8, height: 20 }] : [];
+    return [{ box, titles: [title, ...note] }];
   });
+  const outlines = outlinesOf(measured);
   const lined = tidied(reached, {
     frames: frames.map(({ box }) => box),
-    titles: frames.map(({ title }) => title),
-    outlines: outlinesOf(measured),
+    titles: frames.flatMap(({ titles }) => titles),
+    outlines,
     fixed: [...new Set(edges.flatMap((e) => (e.fromRow !== undefined || e.toRow !== undefined ? [e.id] : [])))],
   });
   // The boxes are drawn where the graph put them: their look moves them.
@@ -195,7 +202,7 @@ export async function renderArch(spec: ArchSpec): Promise<RenderedDiagram> {
     const b = layout.boxes.get(id);
     const m = measured.get(id);
     const title = n.source ? `<title>${esc(n.source)}</title>` : '';
-    if (b && m) nodesSvg += nodeGroup(n, b, archPaint(n), drawArchNode(n, m, b, ICONS, spec.iconColor === 'brand', spec.datasets), title);
+    if (b && m) nodesSvg += nodeGroup(n, b, archPaint(n), drawArchNode(n, m, b, ICONS, spec.iconColor === 'brand', spec.datasets), title, turnIn(outlines, id), ICONS);
   }
 
   const { lines, labels } = renderEdges(edges, lined);

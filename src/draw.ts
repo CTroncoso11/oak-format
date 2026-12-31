@@ -8,7 +8,7 @@ import { inOwnLang } from '@engine/i18n/own-lang';
 import { serverEs } from '@engine/i18n/es/server';
 import { serverTexts } from '@engine/i18n/server';
 import type { IconShard } from '@engine/model/icons/shards';
-import { MOTION_PRESETS, applyMotion, motionTimeline, presetOf, type MotionPreset } from '@engine/motion/index';
+import { MOTION_PRESETS, playedMotion, presetOf, type MotionPreset } from '@engine/motion/index';
 import { motionOptionsOf } from '@engine/motion/options';
 import { diagramHeader } from '@engine/page';
 import { readDiagram, readPages, type LookIssue } from '@engine/read-diagram';
@@ -34,7 +34,8 @@ import type { OakProblem } from './types.ts';
 
 type Sheet = Pick<Page, 'id' | 'diagram'>;
 type Path = (string | number)[];
-type Reading = OakResult & { text: string; lang: Job['lang'] };
+type Reading = OakResult & { text: string; lang: Job['lang']; sheets?: Sheets };
+type Sheets = { sheets: Sheet[]; notices: LookIssue[] } | { problems: OakProblem[] };
 
 const MAX_PASSES = 5;
 const sheetCss = hostCss(css);
@@ -85,7 +86,15 @@ function problemsAt(reading: Reading, issues: readonly { path: PropertyKey[]; me
 }
 
 /** The diagrams of the text with their final look, and what they leave out; a file with one diagram has one sheet. */
-function sheetsOf(reading: Reading): { sheets: Sheet[]; notices: LookIssue[] } | { problems: OakProblem[] } {
+function sheetsOf(reading: Reading): Sheets {
+  if (reading.sheets) return reading.sheets;
+  const sheets = readSheets(reading);
+  // What is said of an icon changes when its file comes, so only a reading that waits for none is kept.
+  if (icons.pending().length === 0 && !icons.hasStandIns()) reading.sheets = sheets;
+  return sheets;
+}
+
+function readSheets(reading: Reading): Sheets {
   const data = inOwnLang(reading.data);
   try {
     if (isPagesInput(data)) {
@@ -161,9 +170,10 @@ async function draw(reading: Reading, job: DrawJob): Promise<Answer> {
   const play = playableOf(spec);
   const program = programOf(rendered.svg, spec, job);
   const motion = program ? undefined : job.motion && motionOptionsOf(spec, { motion: askedPreset(job), hover: true });
-  const timeline = play && motion && motionTimeline(rendered.svg, motion);
+  const moving = motion && playedMotion(rendered.svg, motion);
+  const timeline = play && moving?.timeline;
   const look: Look = { ...lookOf(job), animated: motion !== undefined && !presetOf(motion) };
-  const svg = program?.svg ?? (motion ? applyMotion(rendered.svg, motion) : rendered.svg);
+  const svg = program?.svg ?? moving?.svg ?? rendered.svg;
   const round = program?.round ?? (timeline ? { timeline: playedOf(timeline) } : undefined);
   const bodies = bodiesOf(spec, play);
   const { width, height } = viewBoxOf(svg) ?? rendered;
@@ -190,11 +200,19 @@ async function draw(reading: Reading, job: DrawJob): Promise<Answer> {
   return { drawing };
 }
 
+/** The last text that was read: a tap, a moment or a theme draws the same one again. */
+let lastReading: Reading | undefined;
+
+function readingOf({ text, lang }: Job): Reading {
+  if (lastReading?.text !== text || lastReading.lang !== lang) lastReading = { ...readOak(text), text, lang };
+  return lastReading;
+}
+
 /** Icons are known only once their file is loaded, so the work is done again until nothing is missing. */
 async function run(job: Job): Promise<Answer> {
   langFrom(() => job.lang);
   icons.begin();
-  const reading: Reading = { ...readOak(job.text), text: job.text, lang: job.lang };
+  const reading = readingOf(job);
   for (let pass = 1; ; pass++) {
     const answer: Answer = job.kind === 'draw' ? await draw(reading, job) : { problems: await check(reading) };
     if (icons.pending().length === 0 || pass === MAX_PASSES) return answer;

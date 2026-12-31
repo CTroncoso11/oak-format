@@ -1,5 +1,5 @@
 import type { DIAGRAM_TYPES } from './diagram-types.js';
-import type { FreeShapeKind } from './kinds.js';
+import type { CLASS_TILES, FLOW_TILES, FreeShapeKind, STATE_TILES, ZONE_TILES } from './kinds.js';
 export type Json = string | number | boolean | null | Json[] | JsonObject;
 export interface JsonObject {
   [key: string]: Json;
@@ -18,7 +18,7 @@ export interface Box extends Point {
 export type VisualKind = 'architecture' | 'flow' | 'er' | 'class' | 'state';
 
 /** Types edited element by element: a canvas selection holds JSON paths (`steps.3`, `root.children.1`) instead of ids. */
-export type PartKind = 'sequence' | 'mindmap' | 'gantt' | 'gitgraph' | 'chart' | 'wireframe' | 'sankey' | 'topic';
+export type PartDiagramType = 'sequence' | 'mindmap' | 'gantt' | 'gitgraph' | 'chart' | 'wireframe' | 'sankey' | 'topic';
 
 export type Selection =
   | { kind: 'none' }
@@ -59,10 +59,11 @@ export function selectionOfParts({ nodes = [], shapes = [], zones = [] }: Partia
 export type ShapeKind = FreeShapeKind;
 export type ShapeColor = 'teal' | 'green' | 'amber' | 'red' | 'gray' | 'blue';
 
-export type FlowShape = 'action' | 'decision' | 'start' | 'end' | 'fork' | 'note';
-export type ZoneKind = 'gcp' | 'country' | 'store' | 'plain';
-export type ClassShape = 'class' | 'interface';
-export type StateShape = 'state' | 'start' | 'end' | 'choice' | 'fork' | 'composite';
+export type FlowShape = (typeof FLOW_TILES)[number];
+/** The zones of the palette; a file can have more kinds. */
+export type PaletteZoneKind = (typeof ZONE_TILES)[number];
+export type ClassShape = (typeof CLASS_TILES)[number];
+export type StateShape = (typeof STATE_TILES)[number];
 
 /** Architecture box looks a palette item can ask for: an external system or a proposed one. */
 export type BoxVariant = 'ext' | 'prop';
@@ -71,12 +72,14 @@ export type PaletteItem =
   | { type: 'tech'; key: string; title: string }
   | { type: 'box'; box3d?: boolean; variant?: BoxVariant }
   | { type: 'flow'; shape: FlowShape }
-  | { type: 'zone'; zoneKind: ZoneKind }
+  | { type: 'zone'; zoneKind: PaletteZoneKind }
   | { type: 'entity' }
   | { type: 'class'; shape: ClassShape }
   | { type: 'state'; shape: StateShape }
   | { type: 'part'; key: string }
   | { type: 'shape'; id: string }
+  /** A box of a template of the file, or of a package that it carries. */
+  | { type: 'template'; name: string; title: string }
   | { type: 'icon'; ref: string; title: string; free?: boolean };
 
 /** Stable key of a palette item: two items with the same key create the same kind of node. */
@@ -97,6 +100,8 @@ export function paletteItemKey(item: PaletteItem): string {
       return item.type;
     case 'shape':
       return `shape:${item.id}`;
+    case 'template':
+      return `template:${item.name}`;
     case 'icon':
       return `icon:${item.ref}${item.free ? ':free' : ''}`;
   }

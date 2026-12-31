@@ -38,7 +38,7 @@ shape arrow1 arrow "why?" [color: red, from: note1, to: db] @ 380,190 -> 380,140
 | `radius` | round corners, 0 to 999 pixels. It works in the shapes that are a box, like `rect`, `table`, `list` or `frame`, and in a `text` with `fill` |
 | `fixed` | keeps the proportion of the shape; the drawing can then be larger than the size you write |
 | `z` | which one is in front |
-| `group` | shapes with the same group move together in an editor |
+| `group` | shapes with the same group move together in an editor; `group: "card/buttons"` is the group `buttons` inside `card` |
 | `textColor`, `font`, `fontSize`, `align`, `valign` | the same as in [text](style-fields.md#text) |
 | `shadow`, `rotate` | the same as in [shadow and turn](styles.md#shadow-and-turn); not in an arrow |
 | `motion`, `speed` | only in an arrow: [it moves](animation.md#one-arrow-that-moves) |

@@ -1,4 +1,4 @@
-import type { Box } from '../../render/geometry.js';
+import { grown, type Box } from '../../render/geometry.js';
 import { caseAnimate } from '../../model/data/case-data.js';
 import { boxOfRow } from '../../model/data/endpoint-names.js';
 import { PACKET_SIZE } from '../../model/limits.js';
@@ -16,7 +16,6 @@ import { momentsOf } from '../../scene/packets.js';
 import type { TimedAction } from '../../scene/schedule.js';
 import { readScene, scenariosIn, sceneSourceOf, tapsIn, type Scene, type SceneCargo, type SceneInput, type ScenePiece } from '../../scene/index.js';
 import type { DiagramSpec, RenderedDiagram } from '../../types.js';
-import { grownBox } from '../geometry.js';
 import type { NodeItem } from '../types.js';
 import type { Key, Mover, Shape } from './contact.js';
 
@@ -122,7 +121,7 @@ export function shapesOf(packet: PacketDefinition): Shape[] {
 /** The boxes that a packet comes out of, passes under or gets into. A frame is always below it. */
 function ownOf(nodes: readonly NodeItem[], names: readonly string[], ends: readonly Key[]): Set<string> {
   const named = new Set(names.flatMap((name) => [name, boxOfRow(name)]));
-  return new Set(nodes.filter((n) => n.kind !== 'frame' && (named.has(n.name) || [ends[0], ends.at(-1)].some((p) => p && isInside(p, grownBox(n.box, 3))))).map((n) => n.id));
+  return new Set(nodes.filter((n) => n.kind !== 'frame' && (named.has(n.name) || [ends[0], ends.at(-1)].some((p) => p && isInside(p, grown(n.box, 3))))).map((n) => n.id));
 }
 const isInside = (p: Key, b: Box): boolean => p.x >= b.x && p.x <= b.x + b.width && p.y >= b.y && p.y <= b.y + b.height;
 

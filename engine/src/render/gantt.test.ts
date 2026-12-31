@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GanttSpecSchema, type GanttSpec } from '../types.js';
+import { blockersAt, indexBlockers } from './gantt-bars.js';
 import { renderGantt } from './gantt.js';
 import { count, example, svgFrame } from './test-helpers.js';
 
@@ -211,5 +212,40 @@ describe('renderGantt errors', () => {
       ),
     ).toThrow('Gantt: el id de tarea "a" está repetido');
     expect(() => renderGantt(gantt([{ id: 'a', start: '2026-01-05', end: '2026-01-01' }]))).toThrow('Gantt: la tarea "a" termina antes de empezar');
+  });
+});
+
+describe('a plan of centuries', () => {
+  const plan = (scale: string, end: string): string =>
+    renderGantt(GanttSpecSchema.parse({ type: 'gantt', scale, sections: [{ title: 'S', tasks: [{ id: 'a', name: 'A', start: '1000-01-01', end }] }] })).svg;
+
+  it.each(['day', 'week'])('goes by months when it has too many of the scale "%s"', (scale) => {
+    expect(plan(scale, '9999-12-31').length).toBeLessThan(5_000_000);
+  });
+
+  it('keeps the scale that it asks for when it can be drawn', () => {
+    expect(svgFrame(plan('day', '1020-01-01')).width).toBeGreaterThan(14_000);
+  });
+});
+
+describe('the texts beside the bars', () => {
+  it('keep off the arrows of the rows near them, however tall the plan is', () => {
+    let seed = 3;
+    const random = (most: number): number => (seed = (seed * 16_807) % 2_147_483_647) % most;
+    const arrows = Array.from({ length: 800 }, () => {
+      const [x, y] = [random(900), random(20_000)];
+      return random(2) === 0 ? [{ x, y }, { x, y: y + random(random(10) === 0 ? 15_000 : 200) }, { x: x + random(90), y }] : [{ x, y }, { x: x + random(200), y }];
+    });
+    const index = indexBlockers(arrows);
+    for (let yc = -10; yc < 21_000; yc += 13) {
+      const all = arrows.flatMap((pts) =>
+        pts.slice(1).flatMap((b, i) => {
+          const a = pts[i] ?? b;
+          if (a.x === b.x && Math.min(a.y, b.y) <= yc + 6 && Math.max(a.y, b.y) >= yc - 6) return [{ from: a.x - 1, to: a.x + 1 }];
+          return a.y === b.y && Math.abs(a.y - yc) <= 6 ? [{ from: Math.min(a.x, b.x), to: Math.max(a.x, b.x) }] : [];
+        }),
+      );
+      expect(blockersAt(index, yc)).toEqual(all);
+    }
   });
 });

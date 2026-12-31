@@ -102,6 +102,21 @@ describe('scenarios', () => {
     expect(root().querySelector('.oak-play-data')?.textContent).toContain('stock: 3');
   });
 
+  test('a case that ended asks for no more frames', async () => {
+    const onScenario = vi.fn();
+    await show(SCENARIOS, { onScenario });
+    await find('.oak-play');
+    named('It works').click();
+    await vi.waitFor(() => expect(onScenario).toHaveBeenCalled(), soon);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const frames = vi.spyOn(window, 'requestAnimationFrame');
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(frames).not.toHaveBeenCalled();
+    frames.mockRestore();
+    named('It works').click();
+    await vi.waitFor(() => expect(onScenario).toHaveBeenCalledTimes(2), soon);
+  });
+
   test('all play in a row from the handle', async () => {
     const onScenario = vi.fn<(result: OakScenarioResult) => void>();
     const made = await show(SCENARIOS, { onScenario });

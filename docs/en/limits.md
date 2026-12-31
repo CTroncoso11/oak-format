@@ -148,7 +148,7 @@ a "Order"
 ```
 
 ```text
-1:13 This file uses format 9 and this program understands up to 5.
+1:13 This file uses format 9 and this program understands up to 6.
 ```
 
 These are the versions that read each one:
@@ -160,6 +160,7 @@ These are the versions that read each one:
 | `3` | data, touch, scenarios, `sankey` and `topic` | `oak-format` 0.2.0 |
 | `4` | values, templates, chains, effects and packages | `oak-format` 0.8.0 |
 | `5` | the look of each piece in the thirteen types, the zones and the page | `oak-format` 0.9.0 |
+| `6` | templates with parts and ports | `oak-format` 0.10.0 |
 
 **A label without the colon.** Write `a -> b : pays`.
 
@@ -422,6 +423,7 @@ More in [Format 4](format4.md), [Transitions](transitions.md#limits-and-traps), 
 - A drawing that takes more than one minute is stopped with an error.
 - `validate` gives all the problems of the text at once. The few that only the drawing sees come when the rest is right, and of those each diagram gives the first one.
 - `gantt`, `chart`, `sequence`, `mindmap`, `gitgraph`, `wireframe`, `sankey` and `topic` take no positions by hand: there `@ x,y` is an error, or part of the text if the text has no quotes.
+- In `gantt`, a `duration` or a `lag` goes up to `9999d` or `9999w`, and a plan ends in the year 9999 at the latest. A scale of days or weeks that would need more than 40,000 columns goes by months.
 - `via` takes 64 points at most, `fontSize` goes from 8 to 48 and `rotate` from -360 to 360.
 - Above 1000 pieces the engine uses a faster and less tidy layout. `render` tells you in `warnings`.
 - `stringify` writes the text in one fixed form. Your `#` notes and your spaces are lost.

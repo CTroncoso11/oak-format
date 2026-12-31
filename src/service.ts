@@ -24,7 +24,7 @@ const stopNothing = (): void => undefined;
 
 class Stopped extends Error {}
 
-function remoteLayout(worker: Worker, wasm: string): Engine<ElkNode, ElkNode> {
+function remoteLayout(worker: Worker, wasm: string, broken: () => void): Engine<ElkNode, ElkNode> {
   const layouts = new Pending<ElkNode>();
   const post = (message: ToLayout): void => worker.postMessage(message);
   worker.onmessage = ({ data }: MessageEvent<FromLayout>) => {
@@ -37,12 +37,12 @@ function remoteLayout(worker: Worker, wasm: string): Engine<ElkNode, ElkNode> {
   };
   worker.onerror = () => {
     stop(new Stopped());
-    forget(layoutEngine, new Stopped());
+    broken();
   };
   return { run: (graph) => layouts.open((id) => post({ id, wasm, graph })), stop };
 }
 
-function remoteDraw(worker: Worker): Engine<Job, Answer> {
+function remoteDraw(worker: Worker, broken: () => void): Engine<Job, Answer> {
   const answers = new Pending<Answer>();
   const post = (message: ToDraw): void => worker.postMessage(message);
   const give = (need: Need, id: number): Promise<void> =>
@@ -61,20 +61,24 @@ function remoteDraw(worker: Worker): Engine<Job, Answer> {
     worker.terminate();
     answers.failAll(reason);
   };
-  worker.onerror = () => forget(drawEngine, new Stopped());
+  worker.onerror = () => {
+    stop(new Stopped());
+    broken();
+  };
   return { run: (job) => answers.open((id) => post({ type: 'job', id, job })), stop };
 }
 
 /** An engine that starts on first use and again after `forget`. */
 interface Slot<In, Out> {
   current?: Promise<Engine<In, Out>>;
-  start(): Promise<Engine<In, Out>>;
+  /** `broken` is for an engine that fails by itself. */
+  start(broken: () => void): Promise<Engine<In, Out>>;
 }
 
-async function newLayout(): Promise<Engine<ElkNode, ElkNode>> {
+async function newLayout(broken: () => void): Promise<Engine<ElkNode, ElkNode>> {
   const wasm = wholeUrl(await parts.wasmUrl()).href;
   const worker = await startWorker(await parts.layoutUrl(), LAYOUT_WORKER).catch(() => undefined);
-  if (worker) return remoteLayout(worker, wasm);
+  if (worker) return remoteLayout(worker, wasm, broken);
   const { layout } = await parts.layout().catch(notLoaded);
   return { run: (graph) => layout(graph, wasm), stop: stopNothing };
 }
@@ -82,10 +86,10 @@ async function newLayout(): Promise<Engine<ElkNode, ElkNode>> {
 let isLoadingLayout = false;
 
 const layoutEngine: Slot<ElkNode, ElkNode> = {
-  start: async () => {
+  start: async (broken) => {
     isLoadingLayout = true;
     try {
-      const engine = await newLayout();
+      const engine = await newLayout(broken);
       const load = engine.run({ id: 'empty' });
       await load.catch(engine.stop);
       await load;
@@ -97,9 +101,9 @@ const layoutEngine: Slot<ElkNode, ElkNode> = {
 };
 
 const drawEngine: Slot<Job, Answer> = {
-  start: async () => {
+  start: async (broken) => {
     const worker = await startWorker(await parts.drawUrl(), DRAW_WORKER).catch(() => undefined);
-    return worker ? remoteDraw(worker) : { run: (await parts.draw().catch(notLoaded)).createDrawer(supply), stop: stopNothing };
+    return worker ? remoteDraw(worker, broken) : { run: (await parts.draw().catch(notLoaded)).createDrawer(supply), stop: stopNothing };
   },
 };
 
@@ -110,11 +114,13 @@ const supply: Supply = {
 
 function engineOf<In, Out>(slot: Slot<In, Out>): Promise<Engine<In, Out>> {
   if (!slot.current) {
-    const starting = slot.start();
-    slot.current = starting;
-    starting.catch(() => {
+    // An engine that was already put aside can still fail, and the one in its place is good.
+    const leave = (): void => {
       if (slot.current === starting) delete slot.current;
-    });
+    };
+    const starting = slot.start(leave);
+    slot.current = starting;
+    starting.catch(leave);
   }
   return slot.current;
 }

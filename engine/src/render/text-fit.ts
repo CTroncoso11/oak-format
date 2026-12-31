@@ -1,8 +1,9 @@
 import type { GeometryParams, ShapeGeometry } from '../model/kinds.js';
 import type { Size } from '../model/edit/placement.js';
-import { measure, wrap, type TextStyle as MeasureStyle } from '../text.js';
+import { longestThat, measure, wrap, type TextStyle as MeasureStyle } from '../text.js';
 import type { Box, Point } from './geometry.js';
 import { minimalAxis } from './geometry/paths.js';
+import { Memory } from './memory.js';
 import { esc } from './pen.js';
 import { drawGeometry, recipeOf, type GeometryRecipe } from './shape-geometry.js';
 import type { LabelLayout } from './shape-label.js';
@@ -167,13 +168,9 @@ function truncateLines(
       continue;
     }
     const kept = src.slice(0, left);
-    let base = (kept[kept.length - 1] ?? '').replace(/…$/, '');
-    let candidate = `${base}…`;
-    while (base.length > 0 && measure(candidate, b.style) > wrapWidth) {
-      base = base.slice(0, -1);
-      candidate = `${base}…`;
-    }
-    kept[kept.length - 1] = candidate;
+    const base = (kept[kept.length - 1] ?? '').replace(/…$/, '');
+    const fits = (letters: number): boolean => measure(`${base.slice(0, letters)}…`, b.style) <= wrapWidth;
+    kept[kept.length - 1] = `${fits(1) ? base.slice(0, longestThat(base.length, fits)) : ''}…`;
     out[i] = kept;
     left = 0;
     cut = true;
@@ -234,7 +231,25 @@ function emptyFit(
   };
 }
 
-export function fitLabel(req: FitRequest): FittedLabel {
+/** Each draw asks again for the same texts in the same figures. */
+const fits = new Memory<FittedLabel>(4000, 4_000_000);
+
+const copyOf = ({ size, figure, textBox, lines, truncated }: FittedLabel): FittedLabel => ({ size: { ...size }, figure: { ...figure }, textBox: { ...textBox }, lines: lines.map((block) => [...block]), truncated });
+
+/** What `make` gives for this data, which has to be all that it depends on. */
+export function keptFit(from: readonly unknown[], make: () => FittedLabel): FittedLabel {
+  const key = JSON.stringify(from);
+  const known = fits.get(key);
+  if (known) return copyOf(known);
+  const made = make();
+  fits.keep(key, copyOf(made), key.length);
+  return made;
+}
+
+export const fitLabel = (req: FitRequest): FittedLabel => keptFit([req], () => freshFit(req));
+
+/** The same without looking for it in what is kept: for who tries many sizes and keeps only the last one. */
+export function freshFit(req: FitRequest): FittedLabel {
   const recipe = recipeOf(req.geometry);
   const floorW = Math.max(0, req.floor.w, recipe.minSize.w);
   const floorH = Math.max(0, req.floor.h, recipe.minSize.h);

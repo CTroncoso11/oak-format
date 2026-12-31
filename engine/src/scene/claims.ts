@@ -2,12 +2,13 @@ import type { Ease, ShowWith } from '../model/kinds.js';
 import { SHOW_WITHS } from '../model/kinds.js';
 import type { TransitionDefinition } from '../model/four/types.js';
 import { isLineRole, pointsTaken, roleProblem } from '../model/look/animated.js';
-import { SLIDE_PX } from '../model/limits.js';
+import { SHOW_MS, SLIDE_PX } from '../model/limits.js';
 import type { ActionTarget, CountAction, PlayAction, SetAction, ShowAction } from '../model/scene/data.js';
+import { boxOfRow } from '../model/data/endpoint-names.js';
 import type { SceneDefinitions } from '../specs/look.js';
 import { changedKeys, movedKeys } from './keys.js';
 import { turned } from './easing.js';
-import type { PieceFinder } from './find.js';
+import { legsOf, type PieceFinder } from './find.js';
 import { pointsFor, type Change, type Passage, type PassagePoint } from './layers.js';
 import { framesFor, setGoals, startState, type PieceState } from './looks.js';
 import { HOP_AT } from './timing.js';
@@ -28,6 +29,14 @@ export type PieceClaims = Map<SceneProperty, Claims>;
 const USUAL: Ease = 'smooth';
 /** How big a piece gets when its number jumps. */
 const HOP_SCALE = 1.28;
+
+/** A moment in which a box, or the line that goes to it, comes in or goes out. */
+interface Turn {
+  isShow: boolean;
+  startMs: number;
+  overMs: number;
+  ease: Ease;
+}
 
 type Entrance = { property: SceneProperty; far: PassagePoint };
 
@@ -67,6 +76,12 @@ class ClaimReader {
   readonly claims = new Map<ScenePiece, PieceClaims>();
   private readonly states = new Map<ScenePiece, PieceState>();
   private readonly touched = new Set<ScenePiece>();
+  /** What is not seen at the start. */
+  private readonly unseen = new Set<ScenePiece>();
+  /** When each piece that an action names with `show` or `hide` comes in and goes out, in order. */
+  private readonly turns = new Map<ScenePiece, Turn[]>();
+  /** What a `set` makes clearer or darker. */
+  private readonly dimmed = new Set<ScenePiece>();
 
   constructor(
     private readonly finder: PieceFinder,
@@ -100,7 +115,9 @@ class ClaimReader {
   begin(piece: ScenePiece, property: SceneProperty, value: SceneValue): void {
     this.claim(piece, property).changes.push({ startMs: 0, endMs: 0, value, how: 'sudden', ease: USUAL });
     const state = this.stateOf(piece);
-    if (property === 'opacity') state.opacity = value;
+    // What was hidden comes back with its own opacity.
+    if (property === 'opacity' && value === 0) this.unseen.add(piece);
+    else if (property === 'opacity') state.opacity = value;
     if (property === 'dash') state.isDashed = Array.isArray(value) && value.length > 0;
     if (property === 'shadowOpacity') state.shadow = true;
   }
@@ -110,7 +127,12 @@ class ClaimReader {
     if (this.touched.has(piece)) return;
     this.touched.add(piece);
     if (!this.claims.has(piece)) this.claims.set(piece, new Map());
-    if (isShow) this.claim(piece, 'opacity').changes.push({ startMs: 0, endMs: 0, value: 0, how: 'sudden', ease: USUAL });
+    if (isShow) this.hideFirst(piece);
+  }
+
+  private hideFirst(piece: ScenePiece): void {
+    this.unseen.add(piece);
+    this.claim(piece, 'opacity').changes.push({ startMs: 0, endMs: 0, value: 0, how: 'sudden', ease: USUAL });
   }
 
   play(action: PlayAction, timed: TimedAction): void {
@@ -145,6 +167,7 @@ class ClaimReader {
     const known: readonly string[] = changedKeys(piece.role);
     for (const key of Object.keys(look)) if (!known.includes(key)) this.notes.add(timed, ['look', key], roleProblem(piece.role, key));
     const { beginMs: startMs, overMs } = timed;
+    if (look.opacity !== undefined) this.dimmed.add(piece);
     for (const { property, value, sudden } of setGoals(piece, look, this.stateOf(piece)))
       this.claim(piece, property).changes.push({ startMs, endMs: startMs + overMs, value, how: sudden ? 'sudden' : 'gradual', ease });
   }
@@ -173,16 +196,54 @@ class ClaimReader {
       if (!piece) return;
       this.touch(piece, isShow);
       if (own) this.pass(piece, own, isShow, timed, ease);
-      const entrance = entranceOf(builtIn ?? 'fade', isShow, piece);
-      const fades = entrance === undefined || entrance.property === 'x' || entrance.property === 'y';
-      const how = fades ? 'gradual' : isShow ? 'sudden' : 'late';
-      this.claim(piece, 'opacity').changes.push({ startMs, endMs: startMs + overMs, value: isShow ? this.stateOf(piece).opacity : 0, how, ease });
-      if (entrance) this.claim(piece, entrance.property).passages.push({ startMs, overMs, times: 1, points: [{ ...entrance.far, ease }], ease });
+      const turn = { isShow, startMs, overMs, ease };
+      this.turn(piece, builtIn ?? 'fade', turn);
+      const turns = this.turns.get(piece);
+      if (turns) turns.push(turn);
+      else this.turns.set(piece, [turn]);
     });
+  }
+
+  private turn(piece: ScenePiece, kind: ShowWith, { isShow, startMs, overMs, ease }: Turn): void {
+    const entrance = entranceOf(kind, isShow, piece);
+    const fades = entrance === undefined || entrance.property === 'x' || entrance.property === 'y';
+    const how = fades ? 'gradual' : isShow ? 'sudden' : 'late';
+    this.claim(piece, 'opacity').changes.push({ startMs, endMs: startMs + overMs, value: isShow ? this.stateOf(piece).opacity : 0, how, ease });
+    if (entrance) this.claim(piece, entrance.property).passages.push({ startMs, overMs, times: 1, points: [{ ...entrance.far, ease }], ease });
+  }
+
+  /** What has to be seen for a connection that ends there: a box, or a row and its box. */
+  private endOf(id: string): ScenePiece[] {
+    const piece = this.finder.of(id);
+    const box = piece?.path?.includes('endpoints') ? this.finder.of(boxOfRow(id)) : undefined;
+    return [piece, box].filter((found) => found !== undefined);
+  }
+
+  /**
+   * A connection that no action shows, hides or makes clearer goes with its two boxes: it is drawn while the last one comes in and it
+   * goes out with the first one that leaves. A packet that goes through it before brings it.
+   */
+  follow(line: ScenePiece, sentAt: readonly Pick<Turn, 'startMs' | 'overMs'>[]): void {
+    if (line.from === undefined || line.to === undefined || this.turns.has(line) || this.dimmed.has(line)) return;
+    const ends = [...new Set([line.from, line.to].flatMap((id) => this.endOf(id)))];
+    const moments = ends.flatMap((end) => (this.turns.get(end) ?? []).map((turn) => ({ ...turn, end })));
+    if (moments.length === 0) return;
+    const away = new Set(ends.filter((end) => this.unseen.has(end)));
+    let isSeen = away.size === 0;
+    if (!isSeen) this.hideFirst(line);
+    const packets = sentAt.map((sent) => ({ ...sent, isShow: true, ease: USUAL, end: undefined }));
+    for (const { end, ...turn } of [...moments, ...packets].sort((a, b) => a.startMs - b.startMs)) {
+      if (end && turn.isShow) away.delete(end);
+      else if (end) away.add(end);
+      const isNeeded = end === undefined || (turn.isShow ? isSeen || away.size === 0 : false);
+      if (isNeeded === isSeen) continue;
+      isSeen = isNeeded;
+      this.turn(line, turn.isShow ? 'draw' : 'fade', turn);
+    }
   }
 }
 
-export function claimsOf(actions: readonly TimedAction[], finder: PieceFinder, { motions = {}, transitions = {} }: SceneOwnDefinitions, notes: Notes, start?: SceneStart): ReadonlyMap<ScenePiece, PieceClaims> {
+export function claimsOf(actions: readonly TimedAction[], finder: PieceFinder, { motions = {}, transitions = {} }: SceneOwnDefinitions, notes: Notes, start?: SceneStart, lines: readonly ScenePiece[] = []): ReadonlyMap<ScenePiece, PieceClaims> {
   const reader = new ClaimReader(finder, motions, transitions, notes);
   for (const { piece: index, property, value } of start?.looks ?? []) {
     const piece = finder.at(index);
@@ -195,5 +256,9 @@ export function claimsOf(actions: readonly TimedAction[], finder: PieceFinder, {
     else if (action.do === 'show' || action.do === 'hide') reader.show(action, timed);
     else if (action.do === 'count' && action.with === 'jump') reader.hop(action, timed);
   }
+  const sent = new Map<ScenePiece, Pick<Turn, 'startMs' | 'overMs'>[]>();
+  for (const [{ beginMs: startMs, overMs }, legs] of legsOf(actions, finder))
+    for (const leg of legs) if (leg) sent.set(leg.piece, [...(sent.get(leg.piece) ?? []), { startMs, overMs: Math.min(overMs, SHOW_MS) }]);
+  for (const line of lines) reader.follow(line, sent.get(line) ?? []);
   return reader.claims;
 }

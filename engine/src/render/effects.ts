@@ -5,9 +5,10 @@ import { EffectsShape, OpacitySchema, type EdgeMotion, type Effects } from '../s
 import { usedPaint } from './body-paint.js';
 import { center, r, type Box } from './geometry.js';
 import type { NodeLook } from './paint.js';
-import { dataBox, esc } from './pen.js';
+import { dataBox, esc, NO_ICONS, type IconPen } from './pen.js';
 import { FILTER_SPAN, bodyCast, ownShadow, shadowName, shadowPaint, shadowReach } from './shadow.js';
-import { footprint } from './turn.js';
+import { withParts, type PartedNode } from './nodes/parts.js';
+import { footprint, type Turn } from './turn.js';
 
 /** What wraps the drawing of a box. */
 export interface Wrapped extends Effects {
@@ -75,9 +76,10 @@ export function effectsRoom(e: Effects, b: Box): Box {
 }
 
 /** `<g class="oak-node">` of an element. `title`: a `<title>`, left out of the effects. */
-export function nodeGroup(n: Wrapped & { id: string }, b: Box, look: NodeLook, drawing: string, title = ''): string {
+export function nodeGroup(n: Wrapped & PartedNode, b: Box, look: NodeLook, drawing: string, title = '', outline?: Turn, pen: IconPen = NO_ICONS): string {
   const { attrs, defs } = usedPaint(look, drawing);
-  return `<g class="oak-node" data-id="${esc(n.id)}" ${dataBox(b)}${rotateAttr(n)}${attrs}>${title}${withEffects(n, b, drawing + defs)}</g>`;
+  const inside = n.drawnParts ? withParts({ ...n, drawnParts: n.drawnParts }, b, drawing, outline, pen) : drawing;
+  return `<g class="oak-node" data-id="${esc(n.id)}" ${dataBox(b)}${rotateAttr(n)}${attrs}>${title}${withEffects(n, b, inside + defs)}</g>`;
 }
 
 /** ` data-motion="dot" data-speed="fast"` of a connection, only what is set; the name of an animation of the file stays out of the drawing. */

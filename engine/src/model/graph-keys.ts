@@ -8,13 +8,15 @@ export interface GraphKeys {
   edges: string;
   /** Key of nested containers: architecture zones, or composite states (same key as `nodes`). */
   zones: string | undefined;
+  /** Root id-list groups that reference nodes (flow lanes, class namespaces). */
+  members?: { key: string; ids: string };
 }
 
 export const GRAPH_KEYS: Record<VisualKind, GraphKeys> = {
   architecture: { nodes: 'nodes', edges: 'edges', zones: 'zones' },
-  flow: { nodes: 'nodes', edges: 'edges', zones: undefined },
+  flow: { nodes: 'nodes', edges: 'edges', zones: undefined, members: { key: 'lanes', ids: 'nodes' } },
   er: { nodes: 'entities', edges: 'relations', zones: undefined },
-  class: { nodes: 'classes', edges: 'relations', zones: undefined },
+  class: { nodes: 'classes', edges: 'relations', zones: undefined, members: { key: 'namespaces', ids: 'classes' } },
   state: { nodes: 'states', edges: 'transitions', zones: 'states' },
 };
 

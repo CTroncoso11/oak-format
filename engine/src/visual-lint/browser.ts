@@ -1,6 +1,6 @@
 import type { Point } from '../render/geometry.js';
 import { CLEAR, WHITE, faded, over, readColor, type Rgba } from './color.js';
-import { apply, boxOfRegion, determinant, moveRegion, stretch, type Matrix } from './geometry.js';
+import { apply, boxOfRegion, determinant, moveRegion, stretch, type Matrix } from '../geometry.js';
 import { HIDDEN, isHelper } from './helpers.js';
 import type { PaintItem, Snapshot, TextRun } from './types.js';
 import type { Inked } from '../render/paint.js';

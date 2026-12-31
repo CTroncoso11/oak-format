@@ -1,3 +1,4 @@
+import { NOTE_SUFFIX } from '../model/kinds.js';
 import { declaredZ, hasBoxes, sortByZ } from '../stacking.js';
 import type { DiagramSpec } from '../types.js';
 
@@ -15,7 +16,6 @@ interface Item extends Group {
 }
 
 const TAG = /<g\b[^>]*>|<\/g>/g;
-const NOTE_SUFFIX = '__note';
 const EDGE_OPEN = '<g class="oak-edge"';
 const SHAPES_OPEN = '<g class="oak-shapes">';
 const CLOSE = '</g>';

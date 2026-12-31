@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { STATE_KINDS, type StateKind } from '../model/kinds.js';
 import { Base, EdgeKindSchema, EdgePathShape, EdgeStyleShape, EffectsShape, Id, NodePaintShape, NodeSizeShape, StackShape, PositionsSchema, StatusSchema, TextStyleShape, type Effects, type NodePaint, type NodeSize, type Stack, type TextStyle } from './common.js';
+import type { Parts } from '../model/four/parts.js';
 import { LineDataShape } from './data.js';
 import { AsShape, StateTransitionsShape } from './four.js';
 
@@ -18,6 +19,7 @@ export interface StateNode extends NodePaint, TextStyle, Stack, Effects, NodeSiz
   do?: string;
   note?: string;
   status?: z.infer<typeof StatusSchema>;
+  drawnParts?: Parts;
   states: StateNode[];
 }
 type StateNodeInput = Omit<StateNode, 'kind' | 'states'> & { kind?: StateKind; states?: StateNodeInput[] };

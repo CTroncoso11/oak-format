@@ -142,11 +142,14 @@ const scopedLine = (written: ReturnType<typeof builtLine>, scope: string | undef
   scope === undefined ? written : { ...(written.line ? { line: scopedNames(written.line, scope) } : {}), ...(written.layer ? { layer: scopedNames(written.layer, scope) } : {}) };
 
 /** The animated SVG: moving overlays, what the scene moves, camera wrapper, pulse class and one `<style>`. Unchanged when nothing is asked and nothing moves by itself. */
-export function applyMotion(svg: string, opts: MotionOptions): string {
+export const applyMotion = (svg: string, opts: MotionOptions): string => playedMotion(svg, opts).svg;
+
+/** What `applyMotion` and `motionTimeline` give, for who needs both: a scene is built only once. */
+export function playedMotion(svg: string, opts: MotionOptions): { svg: string; timeline: Timeline | undefined } {
   const preset = presetOf(opts);
   const hover = opts.hover ?? preset !== undefined;
   const march = preset !== undefined || hover;
-  if (!march && !opts.scene && !/\sdata-(?:motion|speed|back-(?:pattern|aura))="/.test(svg)) return svg;
+  if (!march && !opts.scene && !/\sdata-(?:motion|speed|back-(?:pattern|aura))="/.test(svg)) return { svg, timeline: undefined };
   const { scope } = opts;
   const graph = motionGraph(svg);
   const scene = sceneOf(svg, opts);
@@ -169,5 +172,5 @@ export function applyMotion(svg: string, opts: MotionOptions): string {
   const css = backMotionCss(back, totalMs) + ownMotionCss(graph.moving ?? [], totalMs) + pace + (timeline ? timelineCss(timeline, graph, carried) : '') + (hover ? hoverFocusCss(graph) : '');
   const at = rootBounds(out);
   const whole = css && at ? `${out.slice(0, at.close)}<style>${scope === undefined ? css : scopedCss(css, scope)}</style>${out.slice(at.close)}` : out;
-  return scope === undefined ? whole : addRootClass(whole, scope);
+  return { svg: scope === undefined ? whole : addRootClass(whole, scope), timeline };
 }

@@ -7,8 +7,9 @@ import { gzipSync } from 'node:zlib';
 import { DIST } from '../build/bundle.ts';
 import { hasPlaywright, openChrome } from '../build/chrome.ts';
 import { ROOT } from '../build/engine.ts';
+import { lint } from '../engine/src/visual-lint/lint.ts';
 import { engineExamples } from '../test/engine-examples.ts';
-import { timings, type NamedText, type Timings } from './timings.ts';
+import { medianOf, timings, type NamedText, type Timings } from './timings.ts';
 
 const OUT = join(ROOT, 'docs-data/measurements.json');
 const BIG = 200;
@@ -56,11 +57,18 @@ timings(() => import('./dist/index.js'), ${JSON.stringify(texts).replaceAll('<',
   }
 }
 
+/** Median time to draw each text and to say what is wrong in it. Only here: the review is not in the player that a page loads. */
+async function lintTimes(texts: readonly NamedText[]): Promise<Record<string, number>> {
+  const times: Record<string, number> = {};
+  for (const [name, text] of texts) times[name] = await medianOf(() => lint(text));
+  return times;
+}
+
 const load = (): Promise<typeof import('../dist/index.js')> => import('../dist/index.js');
 const texts: NamedText[] = [...engineExamples((await load()).stringify), [`flow of ${BIG} nodes`, bigFlow()]];
 
 const sizes = await measureSizes();
-const node: { version: string } & Timings = { version: process.version, ...(await timings(load, texts)) };
+const node: { version: string; lintMs: Record<string, number> } & Timings = { version: process.version, ...(await timings(load, texts)), lintMs: await lintTimes(texts) };
 const chrome = await measureChrome(texts);
 
 await mkdir(join(ROOT, 'docs-data'), { recursive: true });

@@ -2,7 +2,9 @@ import { GRAPH_KEYS, isGraphKind } from '../model/graph-keys.js';
 import { anchorIds } from '../model/comments.js';
 import type { LookIssue } from '../model/look/issues.js';
 import { withoutData } from '../model/look/newer.js';
-import { FORMAT_DATA } from '../model/look/rules.js';
+import { boxParts, portNames } from '../model/four/box-parts.js';
+import type { Definitions } from '../specs/look.js';
+import { FORMAT_DATA, FORMAT_SIX } from '../model/look/rules.js';
 import type { Json, JsonObject } from '../model/model.js';
 import { sankeyNodes } from '../model/parts/sankey.js';
 import { classIssues } from './names/class.js';
@@ -11,7 +13,7 @@ import { gitNamesAt, gitgraphIssues } from './names/gitgraph.js';
 import { ENDS_OF, archIssues, erIssues, flowIssues, stateIssues } from './names/graphs.js';
 import { overlayIssues, tieNames } from './names/overlay.js';
 import { namesOf, piecesIn, wordsIn, type Path } from './names/pieces.js';
-import { archIssuesWithRows } from './names/rows.js';
+import { archIssuesWithRows, withBoxEnds } from './names/rows.js';
 import { sankeyIssues } from './names/sankey.js';
 import { participantIds, sequenceIssues } from './names/sequence.js';
 import { typeOf } from '../model/read-json.js';
@@ -36,6 +38,8 @@ const asDrawn = (diagram: JsonObject, format: Json | undefined): JsonObject => (
 const checkOf = (type: string, format: Json | undefined): ((diagram: JsonObject) => LookIssue[]) | undefined =>
   type === 'architecture' && hasRows(format) ? archIssuesWithRows : Object.hasOwn(ISSUES, type) ? ISSUES[type] : undefined;
 
+const hasPorts = (type: string, format: Json | undefined): boolean => typeof format === 'number' && format >= FORMAT_SIX && isGraphKind(type);
+
 /** Lanes and namespaces with nothing in them are not drawn, so their names stop nothing. */
 function isOnlyFrames(diagram: JsonObject): boolean {
   const type = typeOf(diagram);
@@ -52,7 +56,7 @@ function isOnlyFrames(diagram: JsonObject): boolean {
 export function referenceIssues(diagram: JsonObject, format: Json | undefined = diagram.format): LookIssue[] {
   try {
     const drawn = asDrawn(diagram, format);
-    return [...overlayIssues(drawn), ...(isOnlyFrames(drawn) ? [] : (checkOf(typeOf(diagram), format)?.(drawn) ?? []))];
+    return [...overlayIssues(drawn), ...(isOnlyFrames(drawn) ? [] : (checkOf(typeOf(diagram), format)?.(hasPorts(typeOf(diagram), format) ? withBoxEnds(drawn) : drawn) ?? []))];
   } catch (err) {
     // Thousands of levels, one inside the other, do not fit in the stack: the reader tells that the file is too deep.
     if (err instanceof RangeError) return [];
@@ -84,11 +88,11 @@ function namesInType(diagram: JsonObject, path: Path): Iterable<string> | undefi
 }
 
 /** The names that the field of a path could have; undefined when the field names nothing. A name that is in the list and is wrong is there twice. */
-export function knownNames(diagram: JsonObject, path: Path, format: Json | undefined = diagram.format): readonly string[] | undefined {
+export function knownNames(diagram: JsonObject, path: Path, format: Json | undefined = diagram.format, shared?: Definitions): readonly string[] | undefined {
   const drawn = asDrawn(diagram, format);
   const [list, , key] = path;
   if (list === 'comments') return key === 'on' ? [...anchorIds(drawn)] : undefined;
   if (list === 'shapes') return isEnd(key) ? tieNames(drawn) : undefined;
   const names = namesInType(drawn, path);
-  return names && [...names];
+  return names && [...names, ...(isEnd(path[2]) && hasPorts(typeOf(diagram), format) ? portNames(boxParts(drawn, shared)) : [])];
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cutInParts, frame, label, look, moved, node, rect, route, scene, type Rect } from '../testing.js';
 import type { NodeItem, Snapshot } from '../types.js';
 import { balanceOf, framing, Mask, oddGaps } from './layout-rules.js';
-import { regionOfBox } from '../geometry.js';
+import { regionOfBox } from '../../geometry.js';
 
 const pinned = (name: string, box: Rect, extra: Partial<NodeItem> = {}): NodeItem => node(name, box, { isPinned: true, ...extra });
 const rows = (ys: readonly number[], extra: Partial<NodeItem> = {}): Snapshot => scene({ nodes: ys.map((y, i) => pinned(`n${i}`, [i * 150, y, 100, 40], extra)) });

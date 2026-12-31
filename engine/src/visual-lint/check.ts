@@ -21,6 +21,9 @@ export interface Fault {
   suggestions?: Omit<Suggestion, 'requiresRecheck'>[];
 }
 
+/** What a finding is called: its rule, its elements in any order, and what tells it apart. */
+export const faultKey = (id: RuleId, on: readonly string[], anchor = ''): string => [id, [...on].sort().join('+'), anchor].filter(Boolean).join('|');
+
 export const empty = (): Counts => ({ pass: 0, fail: 0, unknown: 0, suppressed: 0, na: 0 });
 
 /** What the rules of one snapshot find and how much of it they looked at. */
@@ -37,6 +40,7 @@ export class Check {
   private readonly paths = new Map<string, readonly (string | number)[]>();
   readonly nodes: ReadonlyMap<string, NodeItem>;
   readonly routes: ReadonlyMap<string, RouteItem>;
+  private readonly worked = new Map<(check: Check) => unknown, unknown>();
   private current: RuleId = 'G01';
 
   constructor(
@@ -79,6 +83,12 @@ export class Check {
     rule(this);
   }
 
+  /** What a function says of this check, worked out once for all the rules that ask for it. Nobody may change it. */
+  once<T>(work: (check: Check) => T): T {
+    if (!this.worked.has(work)) this.worked.set(work, work(this));
+    return this.worked.get(work) as T;
+  }
+
   private count(kind: keyof Counts, by: number): void {
     const counts = (this.counts[this.current] ??= empty());
     counts[kind] += by;
@@ -112,7 +122,7 @@ export class Check {
     const { context } = this.snapshot;
     const subject = [...new Set(on)].map((id) => this.nameOf(id));
     const finding: Finding = {
-      key: [this.current, [...on].sort().join('+'), anchor].filter(Boolean).join('|'),
+      key: faultKey(this.current, on, anchor),
       id: this.current,
       rule: ruleInfo(this.current).name,
       severity,

@@ -215,3 +215,26 @@ it('a dot at the start of a line is whole from format 5', async () => {
   const file = (format: number): string => `flow right format ${format}\nstyle edge [start: circle-filled]\na "A"\nb "B"\na -> b\n`;
   expect(await drawn(file(5))).not.toBe(await drawn(file(4)));
 });
+
+describe('what is written over a screen', () => {
+  const titleOf = (svg: string): string => /<text[^>]*wf-screen-title[^>]*>/.exec(svg)?.[0] ?? '';
+  const screen = (style: string): Promise<string> => drawn(`wireframe format 5\nscreen "Login" [${style}]\n  title Hello\n`);
+
+  it('keeps the colour of the page when the screen has a dark background', async () => {
+    const svg = await screen('fill: "#1e1b4b"');
+    expect(titleOf(svg)).not.toContain('fill:');
+    expect(/<g class="[^"]*oak-screen-own[^>]*>/.exec(svg)?.[0]).not.toContain('--ink');
+    expect(svg).toMatch(/--ink:#ffffff/i);
+  });
+
+  it('takes the colour that the screen says', async () => {
+    expect(titleOf(await screen('fill: "#1e1b4b", textColor: "#db2777"'))).toContain('fill:#db2777 !important');
+  });
+});
+
+it('the box that takes the clicks of a participant has no border of its own', async () => {
+  const svg = await drawn('sequence format 5\nparticipant a "A" [stroke: "#a78bfa", weight: 3, glow: 12]\nparticipant b "B"\na -> b : go\n');
+  const hit = /<rect[^>]*fill="transparent"[^>]*>/.exec(svg)?.[0] ?? '';
+  expect(hit).toContain('stroke="none"');
+  expect(hit).not.toContain('style=');
+});

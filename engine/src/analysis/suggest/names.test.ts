@@ -41,7 +41,7 @@ describe('names of a look in .oak', () => {
   });
 
   it('offers the format in the first line only', () => {
-    expect(offered('flow right format |\na "A"\n')).toEqual(['5']);
+    expect(offered('flow right format |\na "A"\n')).toEqual(['6']);
     expect(offered('flow right\nformat |\n')).not.toContain('4');
   });
 

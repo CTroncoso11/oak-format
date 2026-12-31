@@ -50,3 +50,29 @@ export function wrap(text: string, maxWidth: number, style: TextStyle): string[]
 }
 
 export const snap = (v: number, grid = 10): number => Math.ceil(v / grid) * grid;
+
+/** The text, cut with `…` when it is wider than `max`. */
+export function ellipsize(value: string, max: number, style: TextStyle): string {
+  if (measure(value, style) <= max) return value;
+  return `${value.slice(0, longestThat(value.length, (n) => measure(`${value.slice(0, n)}…`, style) <= max)).trimEnd()}…`;
+}
+
+/**
+ * The most letters, from 1 up to `most`, that pass `fits`, which has to refuse any cut longer than one it refuses. It doubles
+ * before it halves, so a very long text costs what its short cut costs.
+ */
+export function longestThat(most: number, fits: (letters: number) => boolean): number {
+  let low = 1;
+  let high = 2;
+  while (high <= most && fits(high)) {
+    low = high;
+    high *= 2;
+  }
+  high = Math.min(high, most + 1);
+  while (high - low > 1) {
+    const middle = Math.floor((low + high) / 2);
+    if (fits(middle)) low = middle;
+    else high = middle;
+  }
+  return low;
+}

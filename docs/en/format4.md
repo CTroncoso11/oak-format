@@ -112,6 +112,8 @@ orders -> mail
 - The `class` of the template is joined with the one of the box. More in [who wins](packages.md#who-wins).
 - It works in the participants of a sequence too: `participant api "API" [as: service]`.
 
+With `format 6`, a template can also have places for texts, icons and ports inside the box: see [Elements](elements.md).
+
 **A template or a style?** A `style` is only a look, and it is also for connections and free shapes. A `template` is what a box **is**: its technology, its icon, its size, and its style too.
 
 ## Chains

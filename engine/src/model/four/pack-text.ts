@@ -8,7 +8,7 @@ import { FORMAT_FOUR, FORMAT_MAX } from '../look/rules.js';
 import { neededFormat } from '../look/format.js';
 import { PACKAGES_BYTES_MAX } from './limits.js';
 import { iconNotices } from './notices.js';
-import type { ReadPack } from './pack.js';
+import type { ReadPack } from './pack-file.js';
 
 /* A `.oakpack`: the text of one package, with the same lines that a file carries. */
 

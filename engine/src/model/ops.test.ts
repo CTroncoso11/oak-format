@@ -21,24 +21,37 @@ import {
   moveNodes,
   movedIds,
   moveZone,
+  moveZones,
   nodeIds,
   nudge,
   parseDoc,
   patchEdge,
+  patchElements,
   patchLane,
   patchNode,
   patchRoot,
   patchZone,
   pinAll,
   placedIds,
+  removeEdges,
   removeSelection,
+  removeZones,
   renameId,
   reparent,
+  reparentNodes,
+  reparentZone,
+  resizeNodes,
   reverseEdge,
   serialize,
   uniqueId,
+  unlocked,
+  unwrapZone,
+  unwrapZones,
+  wrapInZone,
+  zoneContainer,
   zoneMembers,
 } from './ops.js';
+import { patchAt } from './path.js';
 
 function deepFreeze(v: Json): void {
   if (Array.isArray(v)) v.forEach(deepFreeze);
@@ -442,6 +455,72 @@ describe('renameId', () => {
   });
 });
 
+describe('zones around what there is', () => {
+  const parentOf = (doc: JsonObject, id: string): Json | undefined => {
+    const at = zoneContainer(doc, id);
+    return at.kind === 'root' ? 'root' : at.id;
+  };
+
+  it('takes a zone into another one and out to the root, with all that it holds', () => {
+    const out = reparentZone(arch, 'inner', { kind: 'root' });
+    expect(parentOf(out, 'inner')).toBe('root');
+    expect(zoneMembers(out, 'inner')).toEqual({ nodes: ['cache'], zones: [] });
+    const back = reparentZone(out, 'inner', { kind: 'zone', id: 'empty' });
+    expect(parentOf(back, 'inner')).toBe('empty');
+    expect(zoneMembers(back, 'gcp')).toEqual({ nodes: ['db', 'cache'], zones: ['empty', 'inner'] });
+  });
+
+  it('never takes a zone into itself, into what it holds or where it is already', () => {
+    for (const id of ['gcp', 'inner', 'nope']) expect(reparentZone(arch, 'gcp', { kind: 'zone', id })).toBe(arch);
+    expect(reparentZone(arch, 'inner', { kind: 'zone', id: 'gcp' })).toBe(arch);
+    expect(reparentZone(arch, 'gcp', { kind: 'root' })).toBe(arch);
+    expect(reparentZone(flow, 'l1', { kind: 'zone', id: 'l2' })).toBe(flow);
+  });
+
+  it('puts a new zone in the innermost one that holds all of what it takes', () => {
+    const made = wrapInZone(arch, { nodes: ['db', 'cache'], zones: ['inner'] });
+    if (made.id === undefined) throw new Error('no zone');
+    expect(parentOf(made.doc, made.id)).toBe('gcp');
+    expect(zoneMembers(made.doc, made.id)).toEqual({ nodes: ['db', 'cache'], zones: ['inner'] });
+    const wide = wrapInZone(arch, { nodes: ['api', 'cache'], zones: [] });
+    expect(wide.id && parentOf(wide.doc, wide.id)).toBe('root');
+    expect(containerOf(wide.doc, 'cache')).toEqual({ kind: 'zone', id: wide.id });
+    expect(wrapInZone(arch, { nodes: ['nope'], zones: [] })).toEqual({ doc: arch, id: undefined });
+  });
+
+  it('takes the zone away and leaves its content where it was', () => {
+    const made = wrapInZone(arch, { nodes: ['db'], zones: ['inner'] });
+    const free = unwrapZone(made.doc, made.id ?? '');
+    expect(zoneMembers(free, 'gcp')).toEqual({ nodes: ['db', 'cache'], zones: ['empty', 'inner'] });
+    expect(unwrapZone(arch, 'nope')).toBe(arch);
+  });
+
+  it('makes a composite state, and takes it away without its states', () => {
+    const doc = frozen({ type: 'state', states: [{ id: 'idle', label: 'Idle' }, { id: 'paid', label: 'Paid' }, { id: 'sent', label: 'Sent' }], transitions: [{ from: 'paid', to: 'sent' }] });
+    const made = wrapInZone(doc, { nodes: ['paid', 'sent'], zones: [] });
+    if (made.id === undefined) throw new Error('no state');
+    expect(zoneMembers(made.doc, made.id)).toEqual({ nodes: ['paid', 'sent'], zones: [] });
+    const twice = wrapInZone(made.doc, { nodes: ['paid', 'sent'], zones: [] });
+    expect(twice.id && parentOf(twice.doc, twice.id)).toBe(made.id);
+    const free = unwrapZone(addEdge(made.doc, 'idle', made.id).doc, made.id);
+    expect(nodeIds(free)).toEqual(['idle', 'paid', 'sent']);
+    expect(free.transitions).toEqual([{ from: 'paid', to: 'sent' }]);
+  });
+
+  it('makes a namespace and a lane, which do not nest', () => {
+    const classes = frozen({ type: 'class', classes: [{ id: 'User' }, { id: 'Order' }], namespaces: [{ id: 'sales', title: 'Sales', classes: ['Order'] }], relations: [] });
+    const made = wrapInZone(classes, { nodes: ['User', 'Order'], zones: [] });
+    expect(made.id && zoneMembers(made.doc, made.id)?.nodes).toEqual(['User', 'Order']);
+    expect(zoneMembers(made.doc, 'sales')?.nodes).toEqual([]);
+    expect(wrapInZone(classes, { nodes: ['User'], zones: ['sales'] }).id).toBeUndefined();
+    const lane = wrapInZone(flow, { nodes: ['a', 'loose'], zones: [] });
+    expect(laneNodes(lane.doc, lane.id ?? '')).toEqual(['a', 'loose']);
+    expect(laneNodes(lane.doc, 'l1')).toEqual(['start']);
+    expect(laneNodes(unwrapZone(lane.doc, 'l1'), 'l2')).toEqual(['b', 'start']);
+    expect(wrapInZone({ type: 'er', entities: [{ id: 'a' }], relations: [] }, { nodes: ['a'], zones: [] }).id).toBeUndefined();
+  });
+});
+
 describe('removeSelection', () => {
   it('removes nodes with their edges, positions and lane membership', () => {
     const doc = removeSelection(pinAll(flow, flowBoxes), { kind: 'node', ids: ['a'] });
@@ -826,5 +905,59 @@ describe('class namespaces as zones', () => {
     expect(renamed.positions).toMatchObject({ otro: { x: 600, y: 0 } });
     expect(idError(nsDoc, 'uno', 'A')).toBe('Ya existe «A».');
     expect(renameId(nsDoc, 'uno', 'A')).toBe(nsDoc);
+  });
+});
+
+describe('edits of many elements in one copy', () => {
+  const BOXES: Record<string, Box> = { api: { x: 0, y: 0, w: 100, h: 40 }, db: { x: 200, y: 0, w: 100, h: 40 }, cache: { x: 400, y: 0, w: 100, h: 40 } };
+  const held = frozen({ ...arch, positions: { db: { x: 10, y: 10, locked: true } }, comments: [{ id: 'q', x: 0, y: 0, text: 'x' }] });
+
+  it('patches like one after the other, and leaves out what is not there', () => {
+    const patch = { fill: 'red', title: undefined };
+    const all = patchElements(held, [
+      { ref: { kind: 'node', id: 'cache' }, patch },
+      { ref: { kind: 'zone', id: 'inner' }, patch },
+      { ref: { kind: 'edge', index: 0 }, patch },
+      { ref: { kind: 'node', id: 'nobody' }, patch },
+      { ref: { kind: 'part', path: 'comments.0' }, patch: { x: 5 } },
+    ]);
+    expect(all).toEqual(patchAt(patchEdge(patchZone(patchNode(held, 'cache', patch), 'inner', patch), 0, patch), 'comments.0', { x: 5 }));
+    expect(patchElements(held, [{ ref: { kind: 'node', id: 'nobody' }, patch }])).toBe(held);
+  });
+
+  it('moves zones like one after the other: what is in two of them moves twice', () => {
+    const delta = { x: 7, y: 3 };
+    const all = moveZones(held, [{ id: 'gcp', delta }, { id: 'inner', delta }], BOXES);
+    expect(all).toEqual(moveZone(moveZone(held, 'gcp', delta, BOXES), 'inner', delta, BOXES));
+    expect(all.positions).toMatchObject({ db: { x: 10, y: 10, locked: true }, cache: { x: 414, y: 6 } });
+  });
+
+  it('reparents, unwraps and removes like one after the other', () => {
+    const root = { kind: 'root' } as const;
+    expect(reparentNodes(held, ['cache', 'nobody', 'db'], root)).toEqual(reparent(reparent(held, 'cache', root), 'db', root));
+    expect(reparentNodes(held, ['api'], root)).toBe(held);
+    expect(unwrapZones(held, ['gcp', 'inner'])).toEqual(unwrapZone(unwrapZone(held, 'gcp'), 'inner'));
+    expect(removeZones(held, ['inner', 'empty'])).toEqual(removeSelection(removeSelection(held, { kind: 'zone', id: 'inner' }), { kind: 'zone', id: 'empty' }));
+  });
+
+  it('removes connections by the place that they have in the given document', () => {
+    const flow = frozen({ type: 'flow', nodes: [{ id: 'a' }], edges: ['0', '1', '2', '3'].map((label) => ({ from: 'a', to: 'a', label })) });
+    expect(removeEdges(flow, [0, 2, 2, 9])).toMatchObject({ edges: [{ label: '1' }, { label: '3' }] });
+    expect(removeEdges(flow, [-1, 9])).toBe(flow);
+  });
+
+  it('gives sizes to boxes, locked ones too, and pins the others', () => {
+    const next = resizeNodes(held, [{ id: 'db', box: { x: 20, y: 30, w: 150.4, h: 9_999 } }], BOXES);
+    expect(findNode(next, 'db')).toMatchObject({ w: 150, h: 4000 });
+    expect(next.positions).toEqual({ api: { x: 0, y: 0 }, cache: { x: 400, y: 0 }, db: { x: 20, y: 30, locked: true } });
+  });
+
+  it('goes through the document once, not once for each element', () => {
+    const count = 4000;
+    const nodes = Array.from({ length: count }, (_, i) => ({ id: `n${i}`, title: 'N' }));
+    let reads = 0;
+    const counted = nodes.map((node) => new Proxy(node, { get: (target, key) => (key === 'id' && reads++, Reflect.get(target, key)) }));
+    unlocked({ type: 'architecture', nodes: counted, edges: [] }, nodes.map(({ id }) => id));
+    expect(reads).toBeLessThan(count * 10);
   });
 });

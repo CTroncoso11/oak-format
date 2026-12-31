@@ -1,8 +1,9 @@
-import { rotatedCorners } from '../geometry-rotation.js';
+import { rotatePoint } from '../geometry-rotation.js';
 import { fanOf, FIGURE_END } from './figure-ends.js';
 import { center, grown, overlaps, type Box, type Point, type Size, type Axis } from './geometry.js';
+import { isRunInside, isRunNear } from '../box.js';
 import { BoxGrid, spanOf } from './grid.js';
-import { footprints, innerReach, landEnds, landing, straightLanding, targetOf, turnIn, type Turn, type Turns } from './turn.js';
+import { footprint, footprints, innerReach, landEnds, landing, straightLanding, targetOf, turnIn, type Turn, type Turns } from './turn.js';
 import { clean, horizontalSide, LABEL_GAP, labelBoxAt, labelSides, manualPoints, NORMAL, pointAlong, STUB } from './route-manual.js';
 import { tenths } from '../round.js';
 
@@ -31,6 +32,9 @@ export interface LayoutEdgeIn {
   exit?: Side;
   /** Side of the `to` node. */
   enter?: Side;
+  /** Where on that side the line ends, from 0 to 1, when it has its own place there. */
+  exitAt?: number;
+  enterAt?: number;
   /** Label position as a share (0..1) of the line length. */
   labelAt?: number;
 }
@@ -104,6 +108,8 @@ interface End {
   order: number;
   point: Point;
   fixed?: boolean;
+  /** Nothing moves it along its side: it is at a port. */
+  docked?: boolean;
 }
 
 /** What a side of a node offers to its lines: a box as long as the node, but along the side only as big as its figure, when its text goes under it. */
@@ -129,6 +135,97 @@ export function sidePoint(b: Box, side: Side, offset: number): Point {
   return { x: c.x + offset, y: b.y + b.height };
 }
 
+const sideOfWay = ({ x, y }: Point): Side => (Math.abs(x) >= Math.abs(y) ? (x < 0 ? 'left' : 'right') : y < 0 ? 'top' : 'bottom');
+
+/** The circle of a port, with its edge: its line ends there, so the head is seen whole. */
+export const PORT_R = 4;
+const PORT_ROOM = PORT_R + 1;
+
+/** What a line runs straight in front of a port, so its head and its corner are clear of the box. */
+const RUN_UP = 18;
+
+/** A route between ports. One that turns too close to a port starts farther from it. */
+function withRunUp(s: End, t: End, routeOf: (s: End, t: End, room?: { s: number; t: number }) => Point[]): Point[] {
+  const points = routeOf(s, t);
+  if (points.length < 3) return points;
+  const run = (a: Point | undefined, b: Point | undefined): number => (a && b ? Math.abs(b.x - a.x) + Math.abs(b.y - a.y) : RUN_UP);
+  const isClose = (end: End, ...ends: [Point | undefined, Point | undefined]): boolean => end.docked === true && run(...ends) < RUN_UP;
+  const [atStart, atEnd] = [isClose(s, points[0], points[1]), isClose(t, points.at(-1), points.at(-2))];
+  if (!atStart && !atEnd) return points;
+  const farther = (end: End): End => ({ ...end, point: { x: end.point.x + NORMAL[end.side].x * RUN_UP, y: end.point.y + NORMAL[end.side].y * RUN_UP } });
+  // Without coming back to the box by its side.
+  const inner = routeOf(atStart ? farther(s) : s, atEnd ? farther(t) : t, { s: atStart ? RUN_UP - 1 : SELF_CLEARANCE, t: atEnd ? RUN_UP - 1 : SELF_CLEARANCE });
+  return clean([...(atStart ? [s.point] : []), ...inner, ...(atEnd ? [t.point] : [])]);
+}
+
+function clearOfPorts(points: Point[], isStart = false, isEnd = false): Point[] {
+  const shorten = (line: Point[]): Point[] => {
+    const [a, b, ...rest] = line;
+    if (!a || !b) return line;
+    const long = Math.hypot(b.x - a.x, b.y - a.y);
+    return long <= 2 * PORT_ROOM ? line : [{ x: a.x + ((b.x - a.x) * PORT_ROOM) / long, y: a.y + ((b.y - a.y) * PORT_ROOM) / long }, b, ...rest];
+  };
+  const from = isStart ? shorten(points) : points;
+  return isEnd ? shorten([...from].reverse()).reverse() : from;
+}
+
+/** The place of a port on the box as it was before it is turned. */
+export function portPoint(b: Box, side: Side, along: number, turn?: Turn): Point {
+  const face = faceOf(b, side, turn);
+  return sidePoint(face, side, (along - 0.5) * (horizontalSide(side) ? face.height : face.width));
+}
+
+/** The end of a line at a port: on the edge of the room that the turned box takes, in front of it. */
+function portEnd(box: Box, side: Side, along: number, turn: Turn | undefined): { side: Side; point: Point } {
+  const p = portPoint(box, side, along, turn);
+  if (!turn || turn.angle === 0) return { side, point: p };
+  const at = rotatePoint(p, center(box), turn.angle);
+  const way = sideOfWay(rotatePoint(NORMAL[side], { x: 0, y: 0 }, turn.angle));
+  const edge = sidePoint(footprint(box, turn), way, 0);
+  return { side: way, point: horizontalSide(way) ? { x: edge.x, y: Math.round(at.y) } : { x: Math.round(at.x), y: edge.y } };
+}
+
+/** The end of a line at a port. The lines of a port have the same `port`. */
+export interface Dock {
+  side: Side;
+  point: Point;
+  port: string;
+}
+
+/** What a line can come off the middle of a port and still be seen in its circle. */
+const OFF_PORT = 3;
+
+/**
+ * The ends of the lines that go to ports. When two ports that look at each other are almost at one height, their line goes straight
+ * by the middle and not with a tiny step; a port with more lines keeps them all in its centre.
+ */
+export function docksOf(edges: readonly LayoutEdgeIn[], bodies: ReadonlyMap<string, Box>, turns: Turns | undefined): Map<string, { s?: Dock; t?: Dock }> {
+  const at = (id: string, side: Side | undefined, along: number | undefined): Dock | undefined => {
+    const box = bodies.get(id);
+    return box && side !== undefined && along !== undefined ? { ...portEnd(box, side, along, turnIn(turns, id)), port: JSON.stringify([id, side, along]) } : undefined;
+  };
+  const docks = new Map<string, { s?: Dock; t?: Dock }>();
+  const lines = new Map<string, number>();
+  for (const e of edges) {
+    const [s, t] = [at(e.from, e.exit, e.exitAt), at(e.to, e.enter, e.enterAt)];
+    for (const dock of [s, t]) if (dock) lines.set(dock.port, (lines.get(dock.port) ?? 0) + 1);
+    if (s || t) docks.set(e.id, { ...(s ? { s } : {}), ...(t ? { t } : {}) });
+  }
+  for (const e of edges) {
+    const { s, t } = docks.get(e.id) ?? {};
+    if (!s || !t || (e.route ?? 'ortho') !== 'ortho' || (e.via?.length ?? 0) > 0 || t.side !== OPPOSITE[s.side]) continue;
+    const axis = horizontalSide(s.side) ? 'y' : 'x';
+    const free = [s, t].filter(({ port }) => lines.get(port) === 1);
+    const level = free.length === 2 ? Math.round((s.point[axis] + t.point[axis]) / 2) : free[0] === s ? t.point[axis] : s.point[axis];
+    if (free.length === 0 || s.point[axis] === t.point[axis] || free.some(({ point }) => Math.abs(point[axis] - level) > OFF_PORT)) continue;
+    for (const dock of free) dock.point = { ...dock.point, [axis]: level };
+  }
+  return docks;
+}
+
+/** A place in front of a port where its line starts, beside its circle. */
+export const besidePort = ({ side, point }: Dock): Point => ({ x: point.x + NORMAL[side].x * PORT_ROOM, y: point.y + NORMAL[side].y * PORT_ROOM });
+
 const byText = (a: string, b: string): number => Number(a > b) - Number(a < b);
 
 /**
@@ -136,7 +233,7 @@ const byText = (a: string, b: string): number => Number(a > b) - Number(a < b);
  * there. An end that is alone, or on a node of `centered`, stays in the middle.
  */
 function openFans(ends: End[], faces: Faces, centered: Set<string>): void {
-  const sorted = ends.filter(({ node }) => !centered.has(node)).sort((a, b) => byText(a.node, b.node) || byText(a.side, b.side) || a.order - b.order);
+  const sorted = ends.filter(({ node, docked }) => !docked && !centered.has(node)).sort((a, b) => byText(a.node, b.node) || byText(a.side, b.side) || a.order - b.order);
   let first = 0;
   sorted.forEach(({ node, side }, last) => {
     const next = sorted[last + 1];
@@ -150,20 +247,6 @@ function openFans(ends: End[], faces: Faces, centered: Set<string>): void {
       end.point = sidePoint(box, side, offsets[i] ?? 0);
     });
   });
-}
-
-function segmentHits(a: Point, b: Point, r: Box): boolean {
-  const minX = Math.min(a.x, b.x);
-  const maxX = Math.max(a.x, b.x);
-  const minY = Math.min(a.y, b.y);
-  const maxY = Math.max(a.y, b.y);
-  return maxX > r.x && minX < r.x + r.width && maxY > r.y && minY < r.y + r.height;
-}
-
-/** Whether the segment itself goes into the box, not only the upright box around it. */
-function segmentMeets(a: Point, b: Point, r: Box): boolean {
-  const sides = rotatedCorners(r, 0).map((p) => Math.sign((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)));
-  return segmentHits(a, b, r) && new Set(sides).size > 1;
 }
 
 function length(points: Point[]): number {
@@ -362,9 +445,9 @@ export const SIDES: Side[] = ['left', 'right', 'top', 'bottom'];
  * Orthogonal route; when its sides force it through a node, every other pair of sides is tried from the side centres.
  * A side the user fixed is kept. `others`: the lanes without the walls that hold one of the ends.
  */
-function orthoRoute(s: End, t: End, others: Lanes, sBox: Box, tBox: Box, faces: Faces): Point[] {
-  const own = [sBox, tBox].map((b): Wall => {
-    const box = grown(b, SELF_CLEARANCE);
+function orthoRoute(s: End, t: End, others: Lanes, sBox: Box, tBox: Box, faces: Faces, room = { s: SELF_CLEARANCE, t: SELF_CLEARANCE }): Point[] {
+  const own = ([[sBox, room.s], [tBox, room.t]] as const).map(([b, clear]): Wall => {
+    const box = grown(b, clear);
     return { box, core: box, members: new Set() };
   });
   const lanes = remembered((axis, at) => [...others(axis, at), ...stopsOf(own, axis, at)]);
@@ -477,7 +560,7 @@ const segmentsOf = ({ points }: LaidEdge): Segment[] => points.slice(1).map((b, 
  * `all`: the edges that take room, when only the labels of some of them are placed again.
  */
 function placeLabels(edges: LayoutEdgeIn[], laid: Map<string, LaidEdge>, nodes: Box[], all?: LayoutEdgeIn[]): void {
-  const crosses = all ? segmentMeets : segmentHits;
+  const crosses = all ? isRunInside : isRunNear;
   const nodeGrid = new BoxGrid<Box>((b) => b);
   nodes.forEach((b) => nodeGrid.add(b));
   const placed = new BoxGrid<Box>((b) => b);
@@ -543,7 +626,7 @@ export function clearOfLoops(edges: LayoutEdgeIn[], laid: Map<string, LaidEdge>,
     });
   const isCovered = ({ id }: LayoutEdgeIn, boxes: Box[], lines: ReturnType<typeof linesOf>): boolean => {
     const label = laid.get(id)?.label;
-    return label !== undefined && (boxes.some((b) => overlaps(b, label)) || lines.some((l) => l.id !== id && segmentMeets(l.seg.a, l.seg.b, grown(label, l.side))));
+    return label !== undefined && (boxes.some((b) => overlaps(b, label)) || lines.some((l) => l.id !== id && isRunInside(l.seg.a, l.seg.b, grown(label, l.side))));
   };
   const pinned = edges.filter(({ labelAt }) => labelAt !== undefined);
   placeLabels(pinned, laid, [], edges);
@@ -615,6 +698,7 @@ const dot = (p: Point): Box => ({ x: p.x, y: p.y, width: 0, height: 0 });
 /** `unturned`: the boxes as saved; the lines are laid around the room each one takes once turned, and end on its body. */
 export function routeEdges(edges: LayoutEdgeIn[], unturned: Map<string, Box>, extra: Obstacle[], centered = new Set<string>(), turns?: Turns): Map<string, LaidEdge> {
   const boxes = footprints(unturned, turns);
+  const allDocks = docksOf(edges, unturned, turns);
   const faces: Faces = (node, side) => {
     const box = boxes.get(node);
     return box && faceOf(box, side, turnIn(turns, node));
@@ -650,9 +734,12 @@ export function routeEdges(edges: LayoutEdgeIn[], unturned: Map<string, Box>, ex
       tSide = inSide;
       side = outSide;
     }
+    const docks = allDocks.get(e.id) ?? {};
+    side = docks.s?.side ?? side;
+    tSide = docks.t?.side ?? tSide;
     used.add(`${e.from}:${side}`).add(`${e.to}:${tSide}`);
-    const s: End = { node: e.from, side, order: horizontalSide(side) ? tc.y : tc.x, point: sidePoint(faces(e.from, side) ?? sb, side, 0), fixed: e.exit !== undefined };
-    const t: End = { node: e.to, side: tSide, order: horizontalSide(tSide) ? sc.y : sc.x, point: sidePoint(faces(e.to, tSide) ?? tb, tSide, 0), fixed: e.enter !== undefined };
+    const s: End = { node: e.from, side, order: horizontalSide(side) ? tc.y : tc.x, point: sidePoint(faces(e.from, side) ?? sb, side, 0), fixed: e.exit !== undefined, ...(docks.s ? { point: docks.s.point, docked: true } : {}) };
+    const t: End = { node: e.to, side: tSide, order: horizontalSide(tSide) ? sc.y : sc.x, point: sidePoint(faces(e.to, tSide) ?? tb, tSide, 0), fixed: e.enter !== undefined, ...(docks.t ? { point: docks.t.point, docked: true } : {}) };
     ends.set(e.id, { s, t });
     all.push(s, t);
   }
@@ -686,11 +773,12 @@ export function routeEdges(edges: LayoutEdgeIn[], unturned: Map<string, Box>, ex
       else if (e.route === 'curved') points = curveRoute(pair.s, pair.t);
       else {
         const others: Lanes = (axis, at) => lanes(axis, at).filter(({ wall }) => !wall.members.has(e.from) && !wall.members.has(e.to));
-        points = orthoRoute(pair.s, pair.t, others, sb, tb, faces);
+        points = withRunUp(pair.s, pair.t, (s, t, room) => orthoRoute(s, t, others, sb, tb, faces, room));
       }
       if (e.route === 'curved') points = landEnds(points, { ...bodies.s, inward: inwardOf(pair.s.side) }, { ...bodies.t, inward: inwardOf(pair.t.side) });
       else if (!straight) points = landEnds(points, bodies.s, bodies.t);
     }
+    points = clearOfPorts(points, ends.get(e.id)?.s.docked, ends.get(e.id)?.t.docked);
     laid.set(e.id, { id: e.id, points });
   }
   placeLabels(edges, laid, [...boxes.values()]);

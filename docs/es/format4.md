@@ -112,6 +112,8 @@ orders -> mail
 - El `class` de la plantilla se junta con el de la caja. Más en [quién gana](packages.md#quién-gana).
 - También sirve en los participantes de una secuencia: `participant api "API" [as: servicio]`.
 
+Con `format 6`, una plantilla también puede tener lugares para textos, íconos y puertos dentro de la caja: mira [Elementos](elements.md).
+
 **¿Una plantilla o un estilo?** Un `style` es solo un aspecto, y sirve también para conexiones y formas libres. Un `template` es lo que una caja **es**: su tecnología, su ícono, su tamaño, y también su estilo.
 
 ## Cadenas

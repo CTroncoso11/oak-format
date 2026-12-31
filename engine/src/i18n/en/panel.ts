@@ -29,6 +29,8 @@ export const panelEn: typeof panelEs = {
   preview: {
     offline: 'No connection to the server: the drawing updates when it is back. Your changes are not lost.',
     tooLarge: 'The diagram is too large to draw.',
+    big: (why: string) => `${why} It is not drawn until you ask for it.`,
+    drawAnyway: 'Draw anyway',
     crashed: 'The drawing stopped unexpectedly.',
     newVersion: 'There is a new version. Reload the page.',
     unsupported: 'This browser is too old to draw diagrams. Use Chrome 110, Firefox 114 or Safari 16.4.',

@@ -10,6 +10,7 @@ import { over, settled } from './over.js';
 import { FORMAT_DATA, FORMAT_FIVE } from './rules.js';
 import { dressPieces, newKeysOf, placeOfElement } from './pieces.js';
 import { PAINT_KEYS, isNewLookKey, isPackageRef, lookKeys, takesAlpha, takesLook, type DressRole, type LookRole } from './table.js';
+import { PART_PAINTS } from '../four/parts.js';
 import { expandFour, expansionOf } from '../four/expand.js';
 import { FOUR_KEYS, STATE_TRANSITIONS, type FourOrigin, type PackagePalette } from '../four/types.js';
 
@@ -170,6 +171,23 @@ function dressed({ role, element }: { role: DressRole; element: JsonObject }, sh
   return changed ? over(styled, own) : element;
 }
 
+/** The parts of a box with their final colours, without the ones that do not exist. */
+function withPartPaints(box: JsonObject, { colors, palette }: Definitions): JsonObject {
+  const { drawnParts } = box;
+  if (!isObject(drawnParts)) return box;
+  const painted = mapObject(drawnParts, (part) => {
+    const out = { ...part };
+    for (const key of PART_PAINTS) {
+      const value = part[key];
+      const paint = typeof value === 'string' ? paintOf(key, value, colors, palette) : undefined;
+      if (paint === undefined) delete out[key];
+      else out[key] = paint;
+    }
+    return out;
+  });
+  return { ...box, drawnParts: painted };
+}
+
 type Branch = JsonObject | Json[];
 const isBranch = (v: Json | undefined): v is Branch => Array.isArray(v) || isObject(v);
 const childOf = (at: Branch, key: string | number): Json | undefined => (Array.isArray(at) ? at[Number(key)] : at[key]);
@@ -259,7 +277,8 @@ const resolved = remembered((diagram, shared): ResolvedDoc => {
     const own = dressed(item, sheet);
     // A box is measured with the letter of the page, so its text fits.
     const element = font !== undefined && item.role === 'node' && own.font === undefined ? { ...own, font } : own;
-    if (element !== item.element) putElement(out, item.path, element, copies);
+    const inside = item.role === 'node' ? withPartPaints(element, definitions) : element;
+    if (inside !== item.element) putElement(out, item.path, inside, copies);
   }
   if (hasData) for (const { path, element } of settledData(out, definitions)) putElement(out, path, element, copies);
   return out as ResolvedDoc;

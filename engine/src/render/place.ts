@@ -2,7 +2,8 @@ import { rotatePoint } from '../geometry-rotation.js';
 import { atId, atPath } from '../model/look/pieces.js';
 import type { PieceLook, PieceLooks } from '../specs/dress.js';
 import { routeDrawing } from './corner-loops.js';
-import { boxAround, center, overlaps, r, type Box, type Point } from './geometry.js';
+import { center, r, type Box, type Point } from './geometry.js';
+import { isLineNear } from '../box.js';
 import type { Layout } from './graph.js';
 import type { LaidEdge } from './route.js';
 import { footprint, turnIn } from './turn.js';
@@ -37,8 +38,6 @@ export function placedPoint(look: Placing | undefined, box: Box, p: Point): Poin
 /** The look of a piece that the drawing calls by its path or by its id. */
 export const lookAt = (looks: PieceLooks | undefined, name: string): PieceLook | undefined => looks?.[atPath([name])] ?? looks?.[atId(name)];
 
-const passes = ({ points }: LaidEdge, room: Box): boolean => points.slice(1).some((p, i) => overlaps(boxAround([points[i] ?? p, p]), room));
-
 /**
  * The layout with which the lines of a graph are drawn: its boxes are where the looks put them, and the lines that touch one that moved
  * are laid again. The boxes themselves are drawn with the layout of before. The same one when nothing moved.
@@ -67,7 +66,7 @@ export function placedLines(layout: Layout, looks: PieceLooks | undefined, kind:
   const changed = new Set(
     route.edges.filter(({ id, from, to }) => {
       const line = layout.edges.get(id);
-      return moved.has(from) || moved.has(to) || (line !== undefined && rooms.some((room) => passes(line, room)));
+      return moved.has(from) || moved.has(to) || (line !== undefined && rooms.some((room) => isLineNear(line.points, room)));
     }).map(({ id }) => id),
   );
   const placed = { ...route, leaves };

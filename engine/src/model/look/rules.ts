@@ -15,8 +15,10 @@ export const FORMAT_DATA = 3;
 export const FORMAT_FOUR = 4;
 /** The first format that dresses every piece of every type, the zones and the page. */
 export const FORMAT_FIVE = 5;
+/** The first format with parts and ports in the templates. */
+export const FORMAT_SIX = 6;
 /** The highest format this program reads. */
-export const FORMAT_MAX = 5;
+export const FORMAT_MAX = 6;
 /** Most colours, most styles, most animations and most packets in a file. */
 export const LOOK_LIMIT = 100;
 

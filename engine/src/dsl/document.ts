@@ -9,7 +9,7 @@ import { ANIMATE_KEYWORD, animateKeys, isAnimateLine, readAnimate, writeAnimate 
 import { FORMAT_KEYWORD, definitionWords, explainDefinitions, formatIssue, isDefinitionLine, isTooNew, isWritableFormat, readDefinition, writableDefinitions, writeDefinitions } from './look.js';
 import type { DressRole } from '../model/look/table.js';
 import { isLookOf, withLook } from './families/dress.js';
-import { FORMAT_DATA, FORMAT_FIVE, FORMAT_FOUR, FORMAT_MAX, FORMAT_STYLES } from '../model/look/rules.js';
+import { FORMAT_DATA, FORMAT_FIVE, FORMAT_FOUR, FORMAT_SIX, FORMAT_MAX, FORMAT_STYLES } from '../model/look/rules.js';
 import { sceneBlocks, writeSceneBlocks } from './scene-blocks.js';
 import { OVERLAY_KEYWORDS, isOverlayLine, overlayKeys, readOverlay, writeOverlay } from './overlay.js';
 
@@ -48,6 +48,7 @@ export class DocParser extends ParseContext {
 
   override unknownField(key: string, what: string, hint: string): string {
     if (!this.hasFive && this.isLater(key)) return lookTexts().needsFormat(FORMAT_FIVE);
+    if (!this.hasSix && key === 'parts') return lookTexts().needsFormat(FORMAT_SIX);
     return !this.hasFour && key === 'as' ? lookTexts().needsFormat(FORMAT_FOUR) : super.unknownField(key, what, hint);
   }
 
@@ -80,6 +81,11 @@ export class DocParser extends ParseContext {
   /** Whether every piece takes a look here. */
   get hasFive(): boolean {
     return this.format >= FORMAT_FIVE;
+  }
+
+  /** Whether the templates have parts here. */
+  get hasSix(): boolean {
+    return this.format >= FORMAT_SIX;
   }
 
   /** The place of the next style of the file. */
@@ -123,6 +129,10 @@ export class DocWriter extends Out {
 
   get hasFour(): boolean {
     return this.format >= FORMAT_FOUR;
+  }
+
+  get hasSix(): boolean {
+    return this.format >= FORMAT_SIX;
   }
 
   /** The fields of a line, with the look that its element takes. */

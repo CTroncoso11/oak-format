@@ -1,7 +1,7 @@
 import { CLASS_RELATION_KINDS } from '../model/kinds.js';
 import { CLASS_RELATION_LOOK, type RelationLook } from '../model/catalog.js';
 import type { ClassItem, ClassRelation, ClassRelationKind, ClassSpec, Namespace, RenderedDiagram } from '../types.js';
-import { dataBox, esc, legendBox, legendHtml, svgDoc, text, type LegendItem } from '../svg.js';
+import { ICONS, dataBox, esc, legendBox, legendHtml, svgDoc, text, type LegendItem } from '../svg.js';
 import { measure } from '../text.js';
 import { edgeInputs, turnedBody, withLabelLooks } from './edges.js';
 import { holdShadows, warningsOf, type Box, type Layout, type LayoutItem } from './graph.js';
@@ -109,6 +109,8 @@ function reversedRelation(rel: ClassRelation): ClassRelation & { backwards: true
     via: rel.via ? [...rel.via].reverse() : undefined,
     exit: rel.enter,
     enter: rel.exit,
+    exitAt: rel.enterAt,
+    enterAt: rel.exitAt,
     labelAt: rel.labelAt === undefined ? undefined : 1 - rel.labelAt,
   };
 }
@@ -171,7 +173,7 @@ export async function renderClass(spec: ClassSpec): Promise<RenderedDiagram> {
   for (const [id, c] of classes) {
     const b = layout.boxes.get(id);
     const m = measured.get(id);
-    if (b && m) nodesSvg += nodeGroup(c, b, classPaint(c, m), drawClass(c, m, b));
+    if (b && m) nodesSvg += nodeGroup(c, b, classPaint(c, m), drawClass(c, m, b), '', undefined, ICONS);
   }
 
   const ahead = new Map<string, string>();
