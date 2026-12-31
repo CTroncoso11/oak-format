@@ -11,6 +11,8 @@ export interface LookIssue {
   message: string;
   /** The file is right as it is: it is told, and it does not stop anything. */
   isHint?: true;
+  /** It says that the drawing is very big: it can be made, but not again and again without asking. */
+  isSize?: true;
 }
 
 export const issueAt = (path: LookIssue['path'], message: string | undefined): LookIssue[] => (message === undefined ? [] : [{ path, message }]);

@@ -4,6 +4,7 @@ import { path, r, text } from '../svg.js';
 import { dayOf, isoDay, ymd } from './gantt-calendar.js';
 import { ellipsize, measure, type TextStyle } from '../text.js';
 import type { Resolved as ResolvedDates } from './gantt-calendar.js';
+import { snap2, type Unit } from './gantt-scale.js';
 import { evenUp } from '../round.js';
 import { baseline } from './chart-common.js';
 
@@ -16,7 +17,6 @@ export const HDR_TOP = 20;
 export const HDR_BOT = 18;
 export const BAR_H = 14;
 export const MS_R = 6;
-export const TARGET_W = 810;
 export const CELL_PAD = 8;
 export const LABEL_GAP = 6;
 export const ARROW_LEG = 12;
@@ -31,7 +31,6 @@ export const STYLE = {
   slip: { size: 8.5, weight: 700 },
 } satisfies Record<string, TextStyle>;
 
-export type Unit = 'day' | 'week' | 'month';
 export type PeriodKind = Unit | 'quarter' | 'year';
 export type Resolved = ResolvedDates<GanttTask>;
 
@@ -82,8 +81,6 @@ export interface Period {
   from: number;
   to: number;
 }
-
-export const snap2 = (v: number): number => Math.round(v / 2) * 2;
 
 export const xAt = (s: Scale, day: number): number => s.x0 + snap2((day - s.from) * s.ppd);
 /** Middle of a day: where the "Hoy" line and the markers stand. */

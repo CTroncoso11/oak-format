@@ -98,3 +98,13 @@ export const PATTERN_SIZE = 40;
 export const PAGE_PAD_MAX = 200;
 /** The colours of the series of a chart, of the branches of a map and of the lanes of a git graph. */
 export const SERIES_COLORS_MAX = 8;
+
+/* The size of a drawing. Nothing is refused for it: over these, whoever draws at each key asks first. */
+/** The bars, cells, slices and points of a chart, and the columns and the cells of the load of a plan. With them the editor takes 0.7 s for each key; with 90,000 it takes 1.7 s, and with 250,000 the browser stops. */
+export const DRAWN_MARKS_MAX = 40_000;
+/** The values of a line weigh little without a dot on each: these make as much text as one bar. */
+export const LINE_VALUES_PER_MARK = 10;
+/** A line draws the dots of its values up to these categories. */
+export const DOTTED_CATEGORIES_MAX = 24;
+/** The height that a wireframe asks for, in pixels. A browser makes an image of 50,000, and none of 100,000. */
+export const WIREFRAME_HEIGHT_MAX = 50_000;

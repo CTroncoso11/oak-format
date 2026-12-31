@@ -29,6 +29,8 @@ export const panelEs = {
   preview: {
     offline: 'Sin conexión con el servidor: el dibujo se actualiza cuando vuelva. Tus cambios no se pierden.',
     tooLarge: 'El diagrama es demasiado grande para dibujarlo.',
+    big: (why: string) => `${why} No se dibuja hasta que lo pidas.`,
+    drawAnyway: 'Dibujar de todos modos',
     crashed: 'El dibujo se detuvo inesperadamente.',
     newVersion: 'Hay una nueva versión. Recarga la página.',
     unsupported: 'Este navegador es demasiado antiguo para dibujar diagramas. Usa Chrome 110, Firefox 114 o Safari 16.4.',

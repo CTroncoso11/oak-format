@@ -2,6 +2,7 @@ import type { ChartSeries, ChartSpec, RenderedDiagram } from '../types.js';
 import { legendHtml, r, svgDoc, text, type Anchor } from '../svg.js';
 import { measure, wrap } from '../text.js';
 import { chartNotice, chartTexts } from '../i18n/chart.js';
+import { DOTTED_CATEGORIES_MAX } from '../model/limits.js';
 import {
   CHART_TEXT,
   LabelPlacer,
@@ -150,7 +151,7 @@ function drawLines(f: Frame, yOf: (v: number) => number, xs: number[], placer: L
     return runs.filter((run) => run.length > 0);
   };
   const pts = (run: { x: number; y: number }[]): string => run.map((p, k) => `${k === 0 ? 'M' : 'L'}${r(p.x)} ${r(p.y)}`).join('');
-  const showDots = xs.length <= 24;
+  const showDots = xs.length <= DOTTED_CATEGORIES_MAX;
   let areas = '';
   let lines = '';
   let dots = '';

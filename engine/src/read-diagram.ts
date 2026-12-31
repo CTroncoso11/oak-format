@@ -20,6 +20,7 @@ import { FORMAT_FIVE, FORMAT_FOUR, FORMAT_SIX } from './model/look/rules.js';
 import { TITLE_KEYS, isNameRef, lookKeys, valueProblem } from './model/look/table.js';
 import { pageTransitionProblem } from './model/scene/rules.js';
 import { pathText } from './path-text.js';
+import { sizeNotices } from './render/drawing-size.js';
 import { BodiesSchema, DatasetsSchema } from './specs/data.js';
 import { EffectsSchema, PackagesSchema, TemplatesSchema, TransitionsSchema, ValuesSchema } from './specs/four.js';
 import { ColorsSchema, FORMAT_DATA, IconsSchema, MotionsSchema, PacketsSchema, StylesSchema, type Definitions } from './specs/look.js';
@@ -141,7 +142,21 @@ function noticesOf(raw: JsonObject, shared?: Definitions): LookIssue[] {
 const inWritten = (issues: readonly Issue[], raw: JsonObject, shared?: Definitions): Issue[] =>
   issues.map((issue) => ({ ...issue, path: writtenPath(raw, expandFour(raw, shared), issue.path.filter((key) => typeof key !== 'symbol')) }));
 
-function inspectDiagram(raw: unknown, shared?: Definitions, hasNotices = true): Reading<DiagramSpec> {
+/** Adds what is said of the size of a drawing that can be made. */
+function sized<T>(reading: Reading<T>, hasNotices: boolean, noticesIn: (value: T) => LookIssue[]): Reading<T> {
+  if (!hasNotices || reading.value === undefined || reading.issues.length > 0) return reading;
+  const found = noticesIn(reading.value);
+  return found.length === 0 ? reading : { ...reading, notices: [...reading.notices, ...found] };
+}
+
+const inspectDiagram = (raw: unknown, shared?: Definitions, hasNotices = true): Reading<DiagramSpec> => sized(readingOfDiagram(raw, shared, hasNotices), hasNotices, (spec) => sizeNotices(spec));
+
+const inspectPages = (raw: unknown, hasNotices = true): Reading<PagesSpec> =>
+  sized(readingOfPages(raw, hasNotices), hasNotices, ({ pages }) =>
+    pages.flatMap(({ diagram }, i) => ('file' in diagram ? [] : sizeNotices(diagram).map((notice) => ({ ...notice, path: ['pages', i, 'diagram', ...notice.path] })))),
+  );
+
+function readingOfDiagram(raw: unknown, shared: Definitions | undefined, hasNotices: boolean): Reading<DiagramSpec> {
   const deep = tooDeep(raw);
   if (deep) return deep;
   if (!isObject(raw) || isPagesInput(raw)) return readingOf(DiagramSpecSchema.safeParse(raw));
@@ -166,7 +181,7 @@ function limitIssues(levels: { owner: JsonObject; path: LookIssue['path'] }[], f
   });
 }
 
-function inspectPages(raw: unknown, hasNotices = true): Reading<PagesSpec> {
+function readingOfPages(raw: unknown, hasNotices: boolean): Reading<PagesSpec> {
   const deep = tooDeep(raw);
   if (deep) return deep;
   if (!isObject(raw)) return readingOf(PagesSpecSchema.safeParse(raw));

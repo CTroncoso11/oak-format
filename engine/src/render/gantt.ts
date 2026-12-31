@@ -18,7 +18,6 @@ import {
   ROW_H,
   SEC_H,
   STYLE,
-  TARGET_W,
   dayMidX,
   diamond,
   ellipsize,
@@ -28,7 +27,6 @@ import {
   periods,
   rect,
   rowEnd,
-  snap2,
   startOf,
   vline,
   xAt,
@@ -38,8 +36,8 @@ import {
   type Scale,
   type Span,
   type TaskRow,
-  type Unit,
 } from './gantt-draw.js';
+import { pixelsPerDay, snap2, unitOf } from './gantt-scale.js';
 import { drawMarkers, drawSummary, holidayBands, holidaysInRange, markerDays, overlayLegend, planMarkers, summaryGeom, summaryLeft } from './gantt-overlays.js';
 import { drawWorkload, ownerLoads, workloadHeight } from './gantt-workload.js';
 import { serverTexts } from '../i18n/server.js';
@@ -99,25 +97,17 @@ function periodLabels(kind: PeriodKind, day: number): string[] {
 
 /* ---------- Scale ---------- */
 
-/** Days or weeks have a least width: more columns than these give a drawing that nobody can open, so it goes by months. */
-const MOST_COLUMNS = 40_000;
-
 function buildScale(spec: GanttSpec, items: Resolved[], x0: number, extraDays: number[]): Scale {
   const min = minOf([...items.map((i) => i.start), ...extraDays]);
   const max = maxOf([...items.map((i) => Math.max(i.end, i.start + 1)), ...extraDays.map((d) => d + 1)]);
-  const span = max - min;
-  const asked: Unit = spec.scale !== 'auto' ? spec.scale : span <= 45 ? 'day' : span <= 200 ? 'week' : 'month';
-  const unit: Unit = asked !== 'month' && span / (asked === 'day' ? 1 : 7) > MOST_COLUMNS ? 'month' : asked;
+  const unit = unitOf(spec.scale, max - min);
 
   const align: PeriodKind = unit === 'day' ? 'week' : unit;
   const from = startOf(align, min);
   const to = startOf(align, max) === max ? max : nextOf(align, startOf(align, max));
   const days = to - from;
 
-  let ppd: number;
-  if (unit === 'day') ppd = Math.max(2, snap2(TARGET_W / days));
-  else if (unit === 'week') ppd = Math.max(4, snap2(TARGET_W / (days / 7))) / 7;
-  else ppd = TARGET_W / days;
+  const ppd = pixelsPerDay(unit, days);
 
   const top: PeriodKind = unit === 'day' ? 'week' : unit === 'week' ? 'month' : days <= 730 ? 'quarter' : 'year';
   return { unit, top, from, to, ppd, x0, width: snap2(days * ppd) };
