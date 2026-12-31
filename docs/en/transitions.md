@@ -37,7 +37,7 @@ animate
 
 ![A shop; an arrow is drawn from it, and at its end a green orders service grows from its centre](../images/en/transitions-first.svg)
 
-`show` makes a piece appear, and `with` says how. `show api [with: grow]` is all that you need. The line above it brings the arrow, because an arrow does not wait for its box. More indentation means “after”.
+`show` makes a piece appear, and `with` says how. `show api [with: grow]` is all that you need: an arrow that you do not name waits for its two boxes and is drawn with the last one. Here the line above it brings the arrow before, so that the box grows at its point. More indentation means “after”.
 
 To make a piece disappear, write `hide` in place of `show`. They are [actions of a step](scenes.md#the-actions-of-a-step), and they need `format 2` or higher at the end of the first line.
 

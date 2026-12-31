@@ -37,7 +37,7 @@ animate
 
 ![Una tienda; de ella se dibuja una flecha, y en su punta crece desde el centro un servicio de pedidos verde](../images/es/transitions-first.svg)
 
-`show` hace que una pieza aparezca, y `with` dice cómo. `show api [with: grow]` es todo lo que necesitas. La línea de arriba trae la flecha, porque una flecha no espera a su caja. Más indentación quiere decir «después».
+`show` hace que una pieza aparezca, y `with` dice cómo. `show api [with: grow]` es todo lo que necesitas: una flecha que no nombras espera a sus dos cajas y se dibuja con la última. Aquí la línea de arriba la trae antes, para que la caja crezca en su punta. Más indentación quiere decir «después».
 
 Para hacer que una pieza desaparezca, escribe `hide` en lugar de `show`. Son [acciones de un paso](scenes.md#las-acciones-de-un-paso), y necesitan `format 2` o superior al final de la primera línea.
 

@@ -55,7 +55,7 @@ export function compileRound(input: SceneInput): Compiled {
   const { preset, steps, actions, totalMs, loop } = schedule;
   if (isTooLong(schedule)) notes.at(['animate'], sceneTexts().roundTooLong(SCENE_MAX_MS / 1000));
 
-  const claims = claimsOf(actions, finder, definitions, notes, start);
+  const claims = claimsOf(actions, finder, definitions, notes, start, pieces.filter(({ ref }) => ref.in === 'edge'));
   const groundLoop = (piece: ScenePiece, property: SceneProperty, points: readonly PassagePoint[], periodMs: number, changes: readonly Change[]): NonNullable<Ground['loop']> => ({
     points,
     periodMs,
