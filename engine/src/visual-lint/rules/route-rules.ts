@@ -13,6 +13,10 @@ const DEGREES = 180 / Math.PI;
 /** The line that says where a connection goes: its corners when it has them, and what is painted for a curve. */
 export const linesOf = (route: RouteItem): Point[][] => (route.contract === 'curved' || route.corners.length === 0 ? route.subpaths.map((s) => s.points) : route.corners.map((line) => simplified(line)));
 
+/** Whether two lines go together on purpose. */
+const areTogether = (a: RouteItem | undefined, b: RouteItem | undefined): boolean =>
+  a !== undefined && b !== undefined && ((a.bundle !== undefined && a.bundle === b.bundle) || a.ports?.some((port) => b.ports?.includes(port)) === true);
+
 interface Way extends RouteItem {
   lines: Point[][];
 }
@@ -107,7 +111,7 @@ export function edgeCrossing(check: Check): void {
       if (p.way === q.way || !goesAcross(one, two, met.at)) continue;
     }
     const [a, b] = p.way.id < q.way.id ? [p.way, q.way] : [q.way, p.way];
-    if ((a !== b && a.bundle !== undefined && a.bundle === b.bundle) || isBridged(a, b, met.at, check.units(1))) continue;
+    if ((a !== b && areTogether(a, b)) || isBridged(a, b, met.at, check.units(1))) continue;
     const key = `${a.id}+${b.id}`;
     const list = found.get(key) ?? [];
     // Where a corner of one is on the other, both runs of the corner find it.
@@ -165,7 +169,7 @@ export function ambiguousCorridor(check: Check): void {
   const shared = new Map<string, { a: Way; b: Way; runs: Parameters<typeof joined>[0]; near: { gap: number; length: number; at: Point }[] }>();
   const widest = Math.max(...ways.map((w) => w.width));
   for (const [p, q] of pairs(runsOf(ways), check.units(BESIDE_PX) + widest, check.indexing)) {
-    if (p.way === q.way || (p.way.bundle !== undefined && p.way.bundle === q.way.bundle)) continue;
+    if (p.way === q.way || areTogether(p.way, q.way)) continue;
     const [one, two] = p.way.id < q.way.id ? [p, q] : [q, p];
     const key = `${one.way.id}+${two.way.id}`;
     const entry = shared.get(key) ?? { a: one.way, b: two.way, runs: [], near: [] };
@@ -220,7 +224,7 @@ export function arrowheadCollision(check: Check): void {
   let failed = 0;
   for (const [a, b] of pairs(heads, room, check.indexing)) {
     const [one, two] = [routes.get(a.route), routes.get(b.route)];
-    if (a.route === b.route || (one?.bundle !== undefined && one.bundle === two?.bundle)) continue;
+    if (a.route === b.route || areTogether(one, two)) continue;
     const shared = sharedArea(a.region, b.region);
     const area = check.px(check.px(shared.area));
     const gap = check.px(regionGap(a.region, b.region).distance);
@@ -627,13 +631,13 @@ export function portCrowding(check: Check): void {
     const axis = side === 'left' || side === 'right' ? 'y' : 'x';
     ports.sort((a, b) => a.point[axis] - b.point[axis] || a.route.index - b.route.index);
     // The lines of one trunk end in one place, so they need the room of one.
-    const apiece = ports.filter((p, i) => i === 0 || p.route.bundle === undefined || p.route.bundle !== ports[i - 1]?.route.bundle);
+    const apiece = ports.filter((p, i) => i === 0 || !areTogether(p.route, ports[i - 1]?.route));
     const needs = 2 * CORNER_ROOM + apiece.reduce((sum, p) => sum + 2 * p.half, 0) + (apiece.length - 1) * gap;
     const has = axis === 'y' ? node.box.height : node.box.width;
     let worst: { a: Port; b: Port; free: number } | undefined;
     for (let i = 1; i < ports.length; i++) {
       const [a, b] = [ports[i - 1] as Port, ports[i] as Port];
-      if (a.route.bundle !== undefined && a.route.bundle === b.route.bundle) continue;
+      if (areTogether(a.route, b.route)) continue;
       const free = apart(a.point, b.point) - a.half - b.half;
       if (free < gap - 1e-6 && free < (worst?.free ?? Infinity)) worst = { a, b, free };
     }

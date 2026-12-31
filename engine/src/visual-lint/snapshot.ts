@@ -96,6 +96,10 @@ function cutBy(region: Region, clip: Region): Region {
 }
 
 /** What each class of the drawing is, by its name in `data-id`. */
+/** The ports of a connection, each one by its box and its place there. */
+const portsIn = (edge: JsonObject): string[] =>
+  ([['from', 'exit', 'exitAt'], ['to', 'enter', 'enterAt']] as const).flatMap(([end, side, along]) => (edge[along] === undefined ? [] : [`${String(edge[end])}:${String(edge[side])}:${String(edge[along])}`]));
+
 interface Facts {
   parents: Map<string, string>;
   paths: Map<string, (string | number)[]>;
@@ -427,6 +431,7 @@ class Reader {
         ...(from === undefined ? {} : { from }),
         ...(to === undefined ? {} : { to }),
         ...(path ? { path } : {}),
+        ...(edge && portsIn(edge).length > 0 ? { ports: portsIn(edge) } : {}),
       });
     }
     if (owner.kind === 'legend') this.legend = { id: 'legend', region: [], box: { x: 0, y: 0, width: 0, height: 0 }, z: this.z, required: true };

@@ -101,6 +101,9 @@ describe('R03 ambiguous-corridor', () => {
 
   it('lets a trunk that was said be one line', () => {
     expect(values('R03', lines({ ...long, bundle: 't' }, route(1, 'a>d', [[10, 0], [50, 0]], { bundle: 't' })))).toEqual([]);
+    const ports = (one: string[], two: string[]): Snapshot => lines({ ...long, ports: one }, route(1, 'a>d', [[10, 0], [50, 0]], { ports: two }));
+    expect(values('R03', ports(['a:right:0.5', 'b:left:0.5'], ['a:right:0.5']))).toEqual([]);
+    expect(values('R03', ports(['a:right:0.5'], ['a:right:0.2']))).not.toEqual([]);
   });
 
   it('warns of two lines too near for a while', () => {

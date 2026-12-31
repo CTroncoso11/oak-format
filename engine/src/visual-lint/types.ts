@@ -82,6 +82,8 @@ export interface RouteItem extends Item {
   isManual: boolean;
   /** Lines that share a run on purpose. */
   bundle?: string;
+  /** The ports it is joined to: the lines of a port open from it, or come together to it. */
+  ports?: readonly string[];
   /** The corners of the whole line, from border to border, without its round parts. */
   corners: Point[][];
   cuts: ReadonlyMap<string, { before: number; after: number }>;
