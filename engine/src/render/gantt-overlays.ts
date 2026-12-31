@@ -5,6 +5,7 @@ import { measure } from '../text.js';
 import { parseDay, type Calendar } from './gantt-calendar.js';
 import { SEC_H, STYLE, dateAttrs, dayMidX, hueClass, overlaps, rect, vline, xAt, type BarGeom, type Scale, type Span, type TaskRow } from './gantt-draw.js';
 import { baseline } from './chart-common.js';
+import { maxOf, minOf } from './extremes.js';
 
 const LANE_H = 15;
 const LANE_PAD = 3;
@@ -90,7 +91,7 @@ const SUM_H = 9;
 /** Extent of a section's summary bracket, from its first start to its last end; also where arrows to a collapsed section end. */
 export function summaryGeom(s: Scale, sectionY: number, rows: TaskRow[]): BarGeom {
   const left = summaryLeft(s, rows);
-  const right = Math.max(left + 2, xAt(s, Math.max(...rows.map((t) => Math.max(t.res.start, t.res.end)))));
+  const right = Math.max(left + 2, xAt(s, maxOf(rows.map((t) => Math.max(t.res.start, t.res.end)))));
   return { left, right, yc: sectionY + SEC_H / 2 - 3 + SUM_H / 2, half: SUM_H / 2, milestone: false };
 }
 
@@ -103,14 +104,14 @@ export function drawSummary(s: Scale, sectionY: number, path: string, rows: Task
     right - left >= 12
       ? `M${left} ${top}H${right}V${top + SUM_H}L${right - 4} ${top + 5}H${left + 4}L${left} ${top + SUM_H}Z`
       : `M${left} ${top}H${right}V${top + 5}H${left}Z`;
-  const first = Math.min(...rows.map((t) => t.res.start));
-  const last = Math.max(...rows.map((t) => (t.res.task.milestone ? t.res.start - 1 : t.res.end - 1)));
+  const first = minOf(rows.map((t) => t.res.start));
+  const last = maxOf(rows.map((t) => (t.res.task.milestone ? t.res.start - 1 : t.res.end - 1)));
   const box = dataBox({ x: left, y: top, width: right - left, height: SUM_H });
   return `<g class="oak-node g-summary${hueClass(section.color)}" data-path="${path}" ${box} ${dateAttrs(s, first, Math.max(first, last))}><path class="g-sum" d="${d}"/></g>`;
 }
 
 /** Where the summary of a section starts, to keep its title clear of it. */
-export const summaryLeft = (s: Scale, rows: TaskRow[]): number => (rows.length === 0 ? s.x0 + s.width : xAt(s, Math.min(...rows.map((t) => t.res.start))));
+export const summaryLeft = (s: Scale, rows: TaskRow[]): number => (rows.length === 0 ? s.x0 + s.width : xAt(s, minOf(rows.map((t) => t.res.start))));
 
 const swatch = (inner: string): string => `<svg viewBox="0 0 36 12">${inner}</svg>`;
 

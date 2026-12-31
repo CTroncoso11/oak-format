@@ -247,15 +247,17 @@ export async function renderFlow(spec: FlowSpec): Promise<RenderedDiagram> {
   const ids = spec.nodes.map((n) => n.id);
   const centered = new Set(spec.nodes.filter((n) => n.kind === 'decision' || n.kind === 'start' || n.kind === 'end').map((n) => n.id));
   const leaves = ids.map(leaf);
+  const leafById = new Map(leaves.map((one) => [one.id, one]));
+  const measuredLeaf = (id: string): LayoutItem => leafById.get(id) ?? leaf(id);
   if (allPinned(leaves, spec.positions)) layout = unplaced(leaves);
   else if (lanesIn.length > 0 && horizontal) {
     const all: FlowLane[] = loose.length > 0 ? [{ id: '__loose', title: '', nodes: loose }, ...lanesIn] : lanesIn;
-    ({ layout, laneBoxes } = await stackedLanes(all, edges, leaf, spec.aspect, turns, looks));
+    ({ layout, laneBoxes } = await stackedLanes(all, edges, measuredLeaf, spec.aspect, turns, looks));
     layout = withManualPaths(layout, ids, edges, laneTitles(lanesIn, laneBoxes, looks), centered, turns);
   } else {
     const items: LayoutItem[] = [
-      ...loose.map(leaf),
-      ...lanesIn.map((lane): LayoutItem => ({ kind: 'group', id: `lane__${lane.id}`, padTop: isTitleOut(lookAt(looks, lane.id)) ? 18 : 34, children: lane.nodes.map(leaf) })),
+      ...loose.map(measuredLeaf),
+      ...lanesIn.map((lane): LayoutItem => ({ kind: 'group', id: `lane__${lane.id}`, padTop: isTitleOut(lookAt(looks, lane.id)) ? 18 : 34, children: lane.nodes.map(measuredLeaf) })),
     ];
     layout = await layoutGraph(items, edgeInputs(edges), horizontal ? 'right' : 'down', spec.aspect);
     for (const lane of lanesIn) {

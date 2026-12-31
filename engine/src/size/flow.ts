@@ -5,7 +5,7 @@ import { geometryParams } from '../render/shape-geometry.js';
 import type { FittedLabel, LabelBlock } from '../render/text-fit.js';
 import { SHAPE_TEXT, textLook, type TextLook } from '../render/text-style.js';
 import type { FlowNode } from '../types.js';
-import { cornersField, fitDiamond, fitEntry, labelBlock, roundedFigure, type Rounded } from './fit.js';
+import { cornersField, fitDiamondEntry, fitEntry, labelBlock, roundedFigure, type Rounded } from './fit.js';
 import { showTag } from './tag.js';
 
 const SUB = { size: 9.5, weight: 400 } as const;
@@ -42,7 +42,7 @@ function flowParams(entry: CatalogEntry, n: FlowNode): GeometryParams {
 }
 
 function fitDecision(n: FlowNode, entry: CatalogEntry, params: GeometryParams, blocks: LabelBlock[]): FittedLabel {
-  if (n.w === undefined && n.h === undefined) return fitDiamond((size) => fitEntry(entry, params, blocks, size), entry.size);
+  if (n.w === undefined && n.h === undefined) return fitDiamondEntry(entry, params, blocks);
   const w = Math.max(entry.size.w, n.w ?? 0);
   return fitEntry(entry, params, blocks, { w, h: Math.max(entry.size.h, n.h ?? 0, (w * 2) / 3) });
 }

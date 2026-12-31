@@ -2,10 +2,12 @@
 import type { GanttTask, ShapeColor } from '../types.js';
 import { path, r, text } from '../svg.js';
 import { dayOf, isoDay, ymd } from './gantt-calendar.js';
-import { measure, type TextStyle } from '../text.js';
+import { ellipsize, measure, type TextStyle } from '../text.js';
 import type { Resolved as ResolvedDates } from './gantt-calendar.js';
 import { evenUp } from '../round.js';
 import { baseline } from './chart-common.js';
+
+export { ellipsize };
 
 export const PAD = 10;
 export const ROW_H = 26;
@@ -93,13 +95,6 @@ export const dateAttrs = (s: Scale, first: number, last: number): string =>
 
 /** Classes that give an element a hue from the ShapeColor palette (see assets/types/gantt.css). */
 export const hueClass = (color: ShapeColor | undefined): string => (color ? ` gc gc-${color}` : '');
-
-export function ellipsize(value: string, max: number, style: TextStyle): string {
-  if (measure(value, style) <= max) return value;
-  let out = value;
-  while (out.length > 1 && measure(`${out}…`, style) > max) out = out.slice(0, -1);
-  return `${out.trimEnd()}…`;
-}
 
 export const rect = (cls: string, x: number, y: number, w: number, h: number, rx = 0): string =>
   `<rect class="${cls}" x="${r(x)}" y="${r(y)}" width="${r(w)}" height="${r(h)}"${rx ? ` rx="${rx}"` : ''}/>`;

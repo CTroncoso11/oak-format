@@ -2,6 +2,7 @@ import type { ChartSeries, ChartSpec } from '../types.js';
 import { r, text, type Anchor } from '../svg.js';
 import { CHART_TEXT, baseline, ellipsize, formatNumber, layoutCategories, withUnit, type CatLayout, type Domain, type SaidDecimals } from './chart-common.js';
 import { measure } from '../text.js';
+import { maxOf } from './extremes.js';
 import type { Box } from './geometry.js';
 
 export const WIDTH = 760;
@@ -89,7 +90,7 @@ export function drawGridY(f: Frame): string {
 
 /** In a small box the names never tilt: one in every `step` is written, cut to the room it has. */
 export function thinCategories(cats: readonly string[], band: number): CatLayout {
-  const widest = Math.max(0, ...cats.map((c) => measure(c, CHART_TEXT.cat)));
+  const widest = maxOf(cats.map((c) => measure(c, CHART_TEXT.cat)), 0);
   const step = Math.max(1, Math.ceil((Math.min(widest, 40) + 4) / band));
   const lines = cats.map((c, i) => [i % step === 0 ? ellipsize(c, band * step - 4, CHART_TEXT.cat) : '']);
   return { mode: 'flat', lines, height: 22 };

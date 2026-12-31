@@ -1,4 +1,4 @@
-export { applyMotion, motionTimeline, presetOf, timelineDurationMs, type MotionOptions } from './apply.js';
+export { applyMotion, motionTimeline, playedMotion, presetOf, timelineDurationMs, type MotionOptions } from './apply.js';
 export { cameraTransform, hoverFocusCss, nodeSelector, stepRuns, timelineCss } from './css.js';
 export { motionGraph, type MotionScene } from './graph.js';
 export { liveBackCss } from './back.js';

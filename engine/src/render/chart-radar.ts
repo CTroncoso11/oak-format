@@ -4,6 +4,7 @@ import { chartTexts } from '../i18n/chart.js';
 import { CHART_TEXT, baseline, ellipsize, niceDomain, part, seriesClass, seriesGroup, valueFormatter } from './chart-common.js';
 import { WIDTH, box, fmtTick, fmtValue, line, padOf, ticksFor, type ChartBox, type Drawing, type HeldSpec, type LegendMark } from './chart-frame.js';
 import { drawLang } from './lang.js';
+import { maxOf } from './extremes.js';
 import type { Box } from './geometry.js';
 
 export const RADAR_AXES = { min: 3, max: 8 } as const;
@@ -33,7 +34,7 @@ export function drawRadar(spec: HeldSpec, size?: ChartBox): Drawing {
   const cy = height / 2;
   const radius = Math.max(16, Math.min(height / 2 - pad - 18, width / 2 - pad - side));
   const all = [...spec.series.flatMap((s) => s.values.slice(0, n)), ...(spec.hold?.y ?? [])];
-  const domain = niceDomain(0, Math.max(0, ...all), { min: 0, max: spec.yMax }, ticksFor(size ? radius : undefined));
+  const domain = niceDomain(0, maxOf(all, 0), { min: 0, max: spec.yMax }, ticksFor(size ? radius : undefined));
   const fmt = valueFormatter(spec.series, spec);
   const at = (i: number, share: number): { x: number; y: number } => {
     const a = (i / n) * Math.PI * 2;

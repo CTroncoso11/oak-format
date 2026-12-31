@@ -51,6 +51,7 @@ export class Stage {
   private readonly stopListening: () => void;
   private frame = 0;
   private endedAt: number | undefined;
+  private isGone = false;
 
   constructor(
     private programs: Programs,
@@ -101,6 +102,7 @@ export class Stage {
   stopAll(): void {
     this.current.playback?.pause();
     this.set({ isAll: false });
+    this.wake();
   }
 
   tap(id: string): void {
@@ -117,6 +119,7 @@ export class Stage {
     this.queue.push(id);
     if (playback && !this.current.isAll) playback.endRound();
     this.set({});
+    this.wake();
   }
 
   /** The same diagram with other values in it. */
@@ -126,6 +129,7 @@ export class Stage {
   }
 
   destroy(): void {
+    this.isGone = true;
     cancelAnimationFrame(this.frame);
     this.stopListening();
     this.listeners.clear();
@@ -166,6 +170,7 @@ export class Stage {
   private show(program: Program | CaseProgram | undefined, showing: Showing, isAll = false): void {
     const { calm, place, say } = this.options;
     cancelAnimationFrame(this.frame);
+    this.frame = 0;
     this.program = program;
     this.result = program && 'result' in program ? program.result : undefined;
     this.endedAt = undefined;
@@ -182,16 +187,36 @@ export class Stage {
     if (old) old.replaceWith(svg);
     else place.append(svg);
     if (focused !== undefined) focusTap(svg, focused);
-    const playback = program && new Playback({ getAnimations: () => (svg.getAnimations?.({ subtree: true }) ?? []).filter((animation) => !isHint(animation)) }, program.timeline, { clock: CLOCK, calm, keepsMoving: !calm });
+    const playback = program && new Playback({ getAnimations: () => (svg.getAnimations?.({ subtree: true }) ?? []).filter((animation) => !isHint(animation)) }, program.timeline, { clock: CLOCK, calm, keepsMoving: !calm, onMove: () => this.wake() });
     const { playback: _playback, timeline: _timeline, ...rest } = this.current;
     this.current = { ...rest, showing, isAll, ...(playback && program ? { playback, timeline: program.timeline } : {}) };
     this.set({});
     if (playback) this.look();
   }
 
-  /** At each frame: the end of what plays is where the next thing starts. */
+  /** Looks at the next frame, when it had stopped looking. */
+  private wake(): void {
+    if (this.frame === 0 && !this.isGone) this.frame = requestAnimationFrame(this.look);
+  }
+
+  /** Whether the next frame can bring something by itself. A drawing that is still, or that a person stopped, does not wake the page. */
+  private get isBusy(): boolean {
+    const { playback, timeline, isAll } = this.current;
+    if (!playback || this.isGone) return false;
+    if (playback.playing) return true;
+    const isEnd = timeline !== undefined && playback.now >= timeline.totalMs - 1;
+    return (isEnd && isAll) || ((isEnd || playback.ended) && this.queue.length > 0);
+  }
+
   private readonly look = (): void => {
-    this.frame = requestAnimationFrame(this.look);
+    this.advance();
+    // What it started may have asked for a frame already.
+    cancelAnimationFrame(this.frame);
+    this.frame = this.isBusy ? requestAnimationFrame(this.look) : 0;
+  };
+
+  /** At each frame: the end of what plays is where the next thing starts. */
+  private advance(): void {
     const { playback, showing, timeline } = this.current;
     if (!playback) return;
     const now = playback.tick();
@@ -217,7 +242,7 @@ export class Stage {
     const id = this.queue.shift();
     const tap = id === undefined ? undefined : this.tapOf(id);
     if (tap) this.startTap(tap);
-  };
+  }
 
   private finishCase(id: string): void {
     const result = this.result;

@@ -3,7 +3,7 @@ import type { ResolvedDoc } from '../model/look/resolve.js';
 import { caseAnimate, caseDataIn } from '../model/data/case-data.js';
 import { isObject } from '../model/model.js';
 import type { Tap } from '../model/scene/data.js';
-import { applyMotion, motionTimeline } from '../motion/apply.js';
+import { applyMotion, playedMotion } from '../motion/apply.js';
 import type { AnimateSpec, MotionPreset, PlayedTimeline, Timeline } from '../motion/types.js';
 import { animateIn, applyScene, compileScenario, compileTap, presetIn, readScene, sceneSourceOf, scenariosIn, stateOfRound, tapsIn, type DiagramScenario, type ScenarioSteps, type SceneSource, type SceneStart } from '../scene/index.js';
 
@@ -101,11 +101,12 @@ export class Programs {
   private play(animate: AnimateSpec, preset: MotionPreset, seenAs: MotionPreset): Program {
     const source = this.source && { ...this.source, animate };
     const options = { preset, spec: animate, hover: false, ...(source ? { scene: source } : {}) };
-    const timeline = motionTimeline(this.svg, options);
+    const { svg, timeline } = playedMotion(this.svg, { ...options, ...this.scope });
+    let round: ReturnType<typeof readScene> | undefined;
     return {
-      svg: applyMotion(this.svg, { ...options, ...this.scope }),
+      svg,
       timeline: timeline ? playedOf(timeline) : { totalMs: 0, loop: false, steps: [] },
-      at: (ms) => source && stateOfRound(readScene(this.svg, source, seenAs), ms),
+      at: (ms) => source && stateOfRound((round ??= readScene(this.svg, source, seenAs)), ms),
     };
   }
 }

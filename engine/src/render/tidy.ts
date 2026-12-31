@@ -2,6 +2,7 @@ import { segments } from '../visual-lint/geometry.js';
 import { findRoute, type RouteEnd } from '../visual-lint/routing.js';
 import { boxAround, center, grown, overlaps, type Box, type Point } from './geometry.js';
 import type { Layout } from './graph.js';
+import { Memory } from './memory.js';
 import { horizontalSide, NORMAL, STUB } from './route-manual.js';
 import { besidePort, CLEARANCE, docksOf, facing, faceOf, hasManualPath, labelSpots, OPPOSITE, sidePoint, type Dock, type LaidEdge, type LayoutEdgeIn, type RouteContext, type Side, type TidyRoom, SIDES } from './route.js';
 import { footprint, landEnds, targetOf, turnIn, type Turn, type Turns } from './turn.js';
@@ -176,6 +177,19 @@ const portRooms = (line: Line, { docks }: Line): Box[] =>
     return [grown(boxAround([point, ahead]), HEAD.half)];
   });
 
+/*
+ * How far a line can be and still count. Each check below only sees something from less than its distance, and all the points of a
+ * line are in the box around it, so what is farther than the largest of them from that box adds nothing. The room left for rounding
+ * makes the check look at a few more, never at fewer.
+ */
+const ROUNDING = 2;
+/** `passes` needs to touch the box, and `hugs` less than HUG from its border. */
+const BOX_REACH = HUG + ROUNDING;
+/** `meetings` looks at two lines grown by 2 each, with less than 4 between two that go together; `crowded` at two ends with less than PORT and their sides. */
+const LINE_REACH = Math.max(4, PORT) + ROUNDING;
+/** `isOnHead` goes HEAD.long back from the end, also when the last run is shorter, and `passes` looks at the text with TEXT_ROOM; both add the side of the line. */
+const TEXT_REACH = Math.max(HEAD.long, HEAD.half, TEXT_ROOM) + ROUNDING;
+
 const corners = ({ x, y, width, height }: Box): Point[] => [{ x, y }, { x: x + width, y: y + height }];
 
 const sidesOf = ({ x, y, width, height }: Box): [Point, Point][] => {
@@ -183,7 +197,7 @@ const sidesOf = ({ x, y, width, height }: Box): [Point, Point][] => {
   return [[{ x, y }, { x: right, y }], [{ x: right, y }, { x: right, y: bottom }], [{ x: right, y: bottom }, { x, y: bottom }], [{ x, y: bottom }, { x, y }]];
 };
 
-class Tidy {
+export class Tidy {
   private lines = new Map<string, Line>();
   private readonly boxes = new Map<string, Box>();
   private readonly turns: Turns | undefined;
@@ -195,6 +209,8 @@ class Tidy {
   private isLanded = false;
   private tries = 0;
   private work = { corners: 0 };
+  /** The box around each list of points: a line that gets another way gets another list. */
+  private readonly arounds = new WeakMap<readonly Point[], Box>();
 
   constructor(route: RouteContext, laidOut: ReadonlyMap<string, LaidEdge>, { frames = [], titles = [], fixed, outlines = {} }: TidyRoom) {
     this.turns = route.turns;
@@ -216,6 +232,17 @@ class Tidy {
       this.isLanded ||= points !== laid.points;
       this.lines.set(edge.id, { ...laid, points, edge, isFixed, docks });
     }
+  }
+
+  private around(points: readonly Point[]): Box {
+    let box = this.arounds.get(points);
+    if (!box) this.arounds.set(points, (box = boxAround(points)));
+    return box;
+  }
+
+  /** Whether two boxes have less than `reach` between them. */
+  protected isNear(a: Box, b: Box, reach: number): boolean {
+    return overlaps(grown(a, reach), b);
   }
 
   private isSpent(): boolean {
@@ -251,6 +278,8 @@ class Tidy {
     for (const other of this.lines.values()) {
       if (other.id === line.id) continue;
       if (other.label && overlaps(ink, inner(other.label, 1, 1))) over++;
+      // The last check below counts a line up to `own - 1` from the text, or up to SHARED.
+      if (!this.isNear(label, this.around(other.points), Math.max(TEXT_REACH + (other.edge.side ?? 0), own - 1 + ROUNDING, SHARED + ROUNDING))) continue;
       if (passes(other.points, grown(room, other.edge.side ?? 0)) || isOnHead(other, ink)) mixed++;
       else {
         const gap = gapTo(other.points, label);
@@ -263,7 +292,9 @@ class Tidy {
   private faults(line: Line): Faults {
     const { points, edge, label } = line;
     let [over, mixed, crossings, small] = [0, 0, 0, 0];
+    const room = this.around(points);
     for (const [id, box] of this.boxes) {
+      if (!this.isNear(room, box, BOX_REACH)) continue;
       const isOwn = id === edge.from || id === edge.to;
       const body = inner(box, 1, 1);
       if (isOwn ? passes(points.slice(1, -1), body) : passes(points, body)) over++;
@@ -275,10 +306,14 @@ class Tidy {
       if (other.id === line.id) continue;
       // The lines of a port go together, as one that opens.
       const isTogether = sharesPort(line, other);
-      const met = meetings(points, other.points, isTogether);
-      crossings += met.crossings;
-      if (!isTogether) mixed += met.shared + this.crowded(line, other) + portRooms(line, other).filter((room) => passes(points, room)).length;
-      if (other.label && passes(points, grown(other.label, TEXT_ROOM + (edge.side ?? 0)))) mixed++;
+      if (this.isNear(room, this.around(other.points), LINE_REACH + (edge.side ?? 0) + (other.edge.side ?? 0))) {
+        const met = meetings(points, other.points, isTogether);
+        crossings += met.crossings;
+        if (!isTogether) mixed += met.shared + this.crowded(line, other);
+      }
+      // The ports and the text of a line can be away from its points.
+      if (!isTogether) mixed += portRooms(line, other).filter((port) => passes(points, port)).length;
+      if (other.label && this.isNear(room, other.label, TEXT_REACH + (edge.side ?? 0)) && passes(points, grown(other.label, TEXT_ROOM + (edge.side ?? 0)))) mixed++;
     }
     if (!line.isFixed) {
       for (let i = 1; i < points.length; i++) {
@@ -411,17 +446,26 @@ class Tidy {
     const boxes = [...this.boxes].filter(([id, b]) => id !== edge.from && id !== edge.to && overlaps(area, b)).map(([, b]) => b);
     const own = [edge.from, edge.to].flatMap((id) => this.boxes.get(id) ?? []);
     const others = [...this.lines.values()].filter((o) => o.id !== line.id);
-    const lines = others.filter((o) => !sharesPort(line, o)).map((o) => o.points).filter((points) => overlaps(area, grown(boxAround(points), 1)));
+    const lines = others.filter((o) => !sharesPort(line, o)).map((o) => o.points).filter((points) => overlaps(area, grown(this.around(points), 1)));
     const ports = others.flatMap((o) => portRooms(line, o));
     const texts = [...this.titles, ...others.flatMap((o) => (o.label ? [grown(o.label, TEXT_ROOM + 0.5)] : []))].filter((b) => overlaps(area, b));
     const end = ([side, point]: [Side, Point], stub: number): RouteEnd => ({ point, normal: NORMAL[side], stub });
     const { bodies } = this;
+    /** What the search with room and with the texts as walls looked at, when it found nothing. */
+    let strictWork = 0;
     const rails = this.frames.filter((f) => overlaps(area, f)).flatMap(sidesOf);
     for (const [clear, stub, isStrict] of [[CLEARANCE, STUB, true], [CLEARANCE, STUB, false], [4, MICRO, false]] as const) {
       if (ways.length > 0 && clear === CLEARANCE) continue;
       if (this.isSpent()) return ways;
       this.tries++;
+      if (!isStrict && clear === CLEARANCE && texts.length === 0) {
+        // Without texts this is the search that has just found nothing. It counts the same, or the lines after this one would try fewer or more ways.
+        this.work.corners += strictWork;
+        continue;
+      }
+      const before = this.work.corners;
       const found = findRoute({ from: end(from, stub), to: end(to, stub), own: own.map((b) => grown(b, Math.min(stub, OWN_ROOM))), obstacles: [...boxes.map((b) => grown(b, clear)), ...ports, ...(isStrict ? texts : [])], others: lines, gap: BESIDE, rails, near: isStrict ? [] : texts, limit: MOST_CORNERS, work: this.work });
+      if (isStrict) strictWork = this.work.corners - before;
       if (found.status !== 'found') continue;
       const [a, b] = [bodies.get(edge.from), bodies.get(edge.to)];
       ways.push(a && b ? this.landed(edge, landEnds(found.points, { box: a, turn: line.docks[0] ? undefined : this.turn(edge.from) }, { box: b, turn: line.docks[1] ? undefined : this.turn(edge.to) })) : found.points);
@@ -501,8 +545,13 @@ class Tidy {
     return best.isChanged || this.isLanded ? best.lines : undefined;
   }
 
+  /** What is wrong with each line as it is now. */
+  wrongs(): Faults[] {
+    return [...this.lines.values()].map((line) => this.faults(line));
+  }
+
   private total(): Faults {
-    return [...this.lines.values()].map((line) => this.faults(line)).reduce<Faults>((sum, f) => [sum[0] + f[0], sum[1] + f[1], sum[2] + f[2], sum[3] + f[3], sum[4] + f[4]], [0, 0, 0, 0, 0]);
+    return this.wrongs().reduce<Faults>((sum, f) => [sum[0] + f[0], sum[1] + f[1], sum[2] + f[2], sum[3] + f[3], sum[4] + f[4]], [0, 0, 0, 0, 0]);
   }
 
   private improve(order: number): boolean {
@@ -555,13 +604,31 @@ class Tidy {
   }
 }
 
+/** The lines already put right, as text so that nobody can change them: most edits of a document leave its boxes and lines in their place. */
+const tidyMemory = new Memory<string>(64, 8_000_000);
+let tidyRuns = 0;
+
+/** How many drawings were really looked at, and not found in the memory; for tests. */
+export const tidyRunCount = (): number => tidyRuns;
+
+/** The lines that get another place, or nothing when they all stay. */
+function linesPutRight(route: RouteContext, laid: ReadonlyMap<string, LaidEdge>, room: TidyRoom): LaidEdge[] | undefined {
+  // All that `Tidy` reads: a new datum there has to be here too.
+  const key = JSON.stringify([route.edges, route.leaves, route.centered, route.turns ?? null, [...laid], room]);
+  const known = tidyMemory.get(key);
+  if (known !== undefined) return (JSON.parse(known) as LaidEdge[] | null) ?? undefined;
+  tidyRuns++;
+  const lines = new Tidy(route, laid, room).run();
+  const answer = lines && [...lines.values()].map(({ id, points, label }): LaidEdge => ({ id, points, ...(label ? { label } : {}) }));
+  const text = JSON.stringify(answer ?? null);
+  tidyMemory.keep(key, text, text.length);
+  return answer;
+}
+
 /** The lines of a drawing with the ones that ran into something in a better place; the same ones when nothing gets better. */
 export function tidiedLines(route: RouteContext, laid: ReadonlyMap<string, LaidEdge>, room: TidyRoom): ReadonlyMap<string, LaidEdge> {
-  const lines = route.edges.length === 0 ? undefined : new Tidy(route, laid, room).run();
-  if (!lines) return laid;
-  const edges = new Map(laid);
-  for (const [id, { points, label }] of lines) edges.set(id, { id, points, ...(label ? { label } : {}) });
-  return edges;
+  const lines = route.edges.length === 0 ? undefined : linesPutRight(route, laid, room);
+  return lines ? new Map([...laid, ...lines.map((line) => [line.id, line] as const)]) : laid;
 }
 
 /** The layout with its lines looked at, which keeps what is needed to do it again. */

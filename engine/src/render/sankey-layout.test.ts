@@ -100,3 +100,10 @@ describe('sankey layout', () => {
     expect(layoutSankey({ nodes: [], links: chain }).nodes.at(-1)?.level).toBe(59);
   });
 });
+
+describe('sums over the largest number', () => {
+  it('still have a size', () => {
+    const { bounds, nodes } = layoutSankey({ nodes: [], links: [{ from: 'a', to: 'c', value: 1.7e308 }, { from: 'b', to: 'c', value: 1.7e308 }] });
+    expect([bounds.y, bounds.height, ...nodes.map((n) => n.box.height)].every(Number.isFinite)).toBe(true);
+  });
+});

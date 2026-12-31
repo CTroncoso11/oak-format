@@ -1,8 +1,8 @@
 /* Gantt baseline: the agreed dates of each task as a thin track under its bar, with the slip in working days. */
 import type { GanttBaseline } from '../types.js';
-import { esc, text, type Point } from '../svg.js';
+import { esc, text } from '../svg.js';
 import { measure } from '../text.js';
-import { blockersAt } from './gantt-bars.js';
+import { blockersAt, type BlockerIndex } from './gantt-bars.js';
 import { countDays, parseDay, type Calendar } from './gantt-calendar.js';
 import { ROW_H, STYLE, barGeom, diamond, rect, sideSpot, xAt, type BarGeom, type Scale, type Span, type TaskRow } from './gantt-draw.js';
 import { baseline } from './chart-common.js';
@@ -50,7 +50,7 @@ function slipLabel(s: Scale, g: BarGeom, slip: number, blockers: Span[]): string
  * One `<g class="g-base" data-task="id">` per visible task with a baseline, outside the task's own group: the agreed span as a gray
  * track (a hollow diamond for a milestone), the late part of the bar in red and `+Nd` / `−Nd` beside it.
  */
-export function drawBaselines(s: Scale, rows: readonly TaskRow[], days: ReadonlyMap<string, BaseDays>, cal: Calendar, deps: Point[][]): string {
+export function drawBaselines(s: Scale, rows: readonly TaskRow[], days: ReadonlyMap<string, BaseDays>, cal: Calendar, deps: BlockerIndex): string {
   let out = '';
   for (const row of rows) {
     const base = days.get(row.res.task.id);

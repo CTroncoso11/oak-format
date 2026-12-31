@@ -22,6 +22,7 @@ import {
   type TaskRow,
 } from './gantt-draw.js';
 import { baseline } from './chart-common.js';
+import { maxOf, minOf } from './extremes.js';
 
 export const BAR_CLASS: Record<GanttTaskStatus, string> = {
   planned: 'g-planned',
@@ -34,19 +35,52 @@ export const BAR_CLASS: Record<GanttTaskStatus, string> = {
 const SOLID: ReadonlySet<GanttTaskStatus> = new Set(['planned', 'done', 'risk']);
 const CRIT_GAP = 2.5;
 
-export function blockersAt(deps: Point[][], yc: number): Span[] {
-  const out: Span[] = [];
+/** How far from the middle of a row an arrow still gets in the way of its texts. */
+const REACH = 6;
+const BAND = 32;
+/** An arrow down the whole plan is in every band: with more of them than these, long arrows would take too much memory. */
+const MOST_BANDS = 256;
+
+interface Blocker {
+  top: number;
+  bottom: number;
+  span: Span;
+}
+
+/** The straight parts of the arrows by bands of height, so that each row looks only at those near it. */
+export interface BlockerIndex {
+  band: number;
+  bands: ReadonlyMap<number, readonly Blocker[]>;
+}
+
+export function indexBlockers(deps: readonly Point[][]): BlockerIndex {
+  const parts: Blocker[] = [];
   for (const pts of deps) {
     for (let i = 1; i < pts.length; i++) {
       const a = pts[i - 1];
       const b = pts[i];
-      if (!a || !b) continue;
-      if (a.x === b.x && Math.min(a.y, b.y) <= yc + 6 && Math.max(a.y, b.y) >= yc - 6) out.push({ from: a.x - 1, to: a.x + 1 });
-      else if (a.y === b.y && Math.abs(a.y - yc) <= 6) out.push({ from: Math.min(a.x, b.x), to: Math.max(a.x, b.x) });
+      if (!a || !b || (a.x !== b.x && a.y !== b.y)) continue;
+      const span = a.x === b.x ? { from: a.x - 1, to: a.x + 1 } : { from: Math.min(a.x, b.x), to: Math.max(a.x, b.x) };
+      parts.push({ top: Math.min(a.y, b.y), bottom: Math.max(a.y, b.y), span });
     }
   }
-  return out;
+  const height = maxOf(parts.map((p) => p.bottom), 0) - minOf(parts.map((p) => p.top), 0);
+  const band = Math.max(BAND, Math.ceil(height / MOST_BANDS));
+  const bands = new Map<number, Blocker[]>();
+  for (const part of parts) {
+    const last = Math.floor((part.bottom + REACH) / band);
+    for (let k = Math.floor((part.top - REACH) / band); k <= last; k++) {
+      const there = bands.get(k);
+      if (there) there.push(part);
+      else bands.set(k, [part]);
+    }
+  }
+  return { band, bands };
 }
+
+/** What the arrows take of the row with its middle at `yc`, in the order of the arrows. */
+export const blockersAt = ({ band, bands }: BlockerIndex, yc: number): Span[] =>
+  (bands.get(Math.floor(yc / band)) ?? []).flatMap(({ top, bottom, span }) => (top <= yc + REACH && bottom >= yc - REACH ? [span] : []));
 
 /** A text beside a bar, shortened with "…" when only part of it fits. */
 function besideBar(s: Scale, g: BarGeom, content: string, style: TextStyle, blockers: Span[]): { x: number; content: string } | undefined {

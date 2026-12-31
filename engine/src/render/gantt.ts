@@ -4,9 +4,10 @@ import type { PieceLook, PieceLooks } from '../specs/dress.js';
 import type { GanttSpec, GanttTask, GanttTaskStatus, RenderedDiagram } from '../types.js';
 import { dataBox, legendBox, legendHtml, path, svgDoc, text, type Anchor, type LegendItem, type Point } from '../svg.js';
 import { measure, type TextStyle } from '../text.js';
-import { BAR_CLASS, blockersAt, dependencyClass, dependencyPoints, drawTask, taskGroup } from './gantt-bars.js';
+import { BAR_CLASS, blockersAt, dependencyClass, dependencyPoints, drawTask, indexBlockers, taskGroup } from './gantt-bars.js';
 import { BASE_LIFT, baselineDays, baselineRange, drawBaselines } from './gantt-baseline.js';
 import { calendarOf, countDays, isRestDay, parseDay, resolveTasks, ymd, type Calendar } from './gantt-calendar.js';
+import { maxOf, minOf } from './extremes.js';
 import { criticalIds } from './gantt-critical.js';
 import {
   CELL_PAD,
@@ -98,11 +99,15 @@ function periodLabels(kind: PeriodKind, day: number): string[] {
 
 /* ---------- Scale ---------- */
 
+/** Days or weeks have a least width: more columns than these give a drawing that nobody can open, so it goes by months. */
+const MOST_COLUMNS = 40_000;
+
 function buildScale(spec: GanttSpec, items: Resolved[], x0: number, extraDays: number[]): Scale {
-  const min = Math.min(...items.map((i) => i.start), ...extraDays);
-  const max = Math.max(...items.map((i) => Math.max(i.end, i.start + 1)), ...extraDays.map((d) => d + 1));
+  const min = minOf([...items.map((i) => i.start), ...extraDays]);
+  const max = maxOf([...items.map((i) => Math.max(i.end, i.start + 1)), ...extraDays.map((d) => d + 1)]);
   const span = max - min;
-  const unit: Unit = spec.scale !== 'auto' ? spec.scale : span <= 45 ? 'day' : span <= 200 ? 'week' : 'month';
+  const asked: Unit = spec.scale !== 'auto' ? spec.scale : span <= 45 ? 'day' : span <= 200 ? 'week' : 'month';
+  const unit: Unit = asked !== 'month' && span / (asked === 'day' ? 1 : 7) > MOST_COLUMNS ? 'month' : asked;
 
   const align: PeriodKind = unit === 'day' ? 'week' : unit;
   const from = startOf(align, min);
@@ -332,9 +337,9 @@ export function renderGantt(spec: GanttSpec): RenderedDiagram {
 
   const hasOwner = visible.some((t) => t.task.owner);
   const names = [...visible.map((t) => measure(t.task.name, STYLE.lbl)), ...loads.map((l) => measure(l.owner, STYLE.lbl))];
-  const nameW = Math.min(280, Math.max(140, ...names.map((w) => w + 2 * CELL_PAD + 8)));
+  const nameW = Math.min(280, maxOf(names.map((w) => w + 2 * CELL_PAD + 8), 140));
   const colW = (title: string, values: string[], style: TextStyle, cap = Number.POSITIVE_INFINITY): number =>
-    evenUp(Math.min(cap, Math.max(measure(title, STYLE.smBold), ...values.map((v) => measure(v, style))) + 2 * CELL_PAD));
+    evenUp(Math.min(cap, maxOf(values.map((v) => measure(v, style)), measure(title, STYLE.smBold)) + 2 * CELL_PAD));
 
   const tableX = PAD;
   const columns: Column[] = [];
@@ -416,12 +421,12 @@ export function renderGantt(spec: GanttSpec): RenderedDiagram {
   });
 
   const deps = dependencies(scale, sections, spec.pieceLooks);
-  const depPaths: Point[][] = deps.map((d) => d.pts);
+  const blockers = indexBlockers(deps.map((d) => d.pts));
   body += [...deps.filter((d) => !d.crit), ...deps.filter((d) => d.crit)].map((d) => path(d.pts, d.cls)).join('');
-  body += drawBaselines(scale, rows, base, cal, depPaths);
+  body += drawBaselines(scale, rows, base, cal, blockers);
   for (const row of rows) {
     const look = { text: barText(spec, row.res.task), critical: row.critical };
-    body += taskGroup(scale, row, drawTask(scale, row, blockersAt(depPaths, row.yc), look));
+    body += taskGroup(scale, row, drawTask(scale, row, blockersAt(blockers, row.yc), look));
   }
   if (cName) body += drawWorkload(scale, loadTop, loads, { x: tableX, nameW: cName.width }, cal);
 
@@ -433,6 +438,6 @@ export function renderGantt(spec: GanttSpec): RenderedDiagram {
 
   const marks = overlayLegend({ sections: spec.sections, critical: critical.size > 0, holidays: holidaysInRange(scale, cal), baseline: base.size > 0 });
   const extras: LegendExtras = { ...marks, neutral: rows.every((row) => row.color !== undefined) };
-  const legend = spec.legend ? legendFor(rows, depPaths.length > 0, showToday, extras) : '';
+  const legend = spec.legend ? legendFor(rows, deps.length > 0, showToday, extras) : '';
   return { svg: svgDoc(width, height, body, { kind: 'gantt' }), width, height, legend };
 }

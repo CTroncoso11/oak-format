@@ -1,6 +1,7 @@
 import { r, text } from '../svg.js';
 import { measure } from '../text.js';
 import { chartTexts } from '../i18n/chart.js';
+import { maxOf } from './extremes.js';
 import { CHART_TEXT, baseline, colorClass, ellipsize, formatNumber, part, saidOf, valueFormatter, withUnit } from './chart-common.js';
 import { WIDTH, box, padOf, type ChartBox, type Drawing, type HeldSpec } from './chart-frame.js';
 import { drawLang } from './lang.js';
@@ -21,12 +22,12 @@ export function drawFunnel(spec: HeldSpec, size?: ChartBox): Drawing {
   const row = (height - pad * 2) / n;
   const tall = Math.max(4, row - Math.min(GAP, row / 6));
   const shares = values.map((v) => texts.ofFirst(percent(v, values[0] ?? 0)));
-  const widest = Math.max(60, ...spec.categories.map((c) => measure(c, CHART_TEXT.name)), ...shares.map((s) => measure(s, CHART_TEXT.tick)));
+  const widest = maxOf([...spec.categories.map((c) => measure(c, CHART_TEXT.name)), ...shares.map((s) => measure(s, CHART_TEXT.tick))], 60);
   const labelW = Math.min(size ? width * 0.3 : 180, widest + 8);
   const sideW = size ? Math.min(width * 0.32, 130) : 200;
   const room = Math.max(20, width - pad * 2 - labelW - sideW);
   const cx = pad + labelW + room / 2;
-  const largest = Math.max(0, ...values, ...(spec.hold?.y ?? []));
+  const largest = maxOf([...values, ...(spec.hold?.y ?? [])], 0);
   const wide = (v: number): number => (largest > 0 ? Math.max(2, (v / largest) * room) : 2);
   const fmt = valueFormatter(spec.series, spec);
   const said = values.map(saidOf(spec));

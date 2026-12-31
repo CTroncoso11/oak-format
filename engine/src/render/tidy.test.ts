@@ -6,9 +6,9 @@ import type { RuleId } from '../visual-lint/types.js';
 import { routeDrawing } from './corner-loops.js';
 import type { Box, Point } from './geometry.js';
 import { renderDiagram } from './index.js';
-import type { LaidEdge, LayoutEdgeIn, RouteContext } from './route.js';
+import type { LaidEdge, LayoutEdgeIn, RouteContext, TidyRoom } from './route.js';
 import { routeMeta } from './test-helpers.js';
-import { tidiedLines } from './tidy.js';
+import { Tidy, tidiedLines, tidyRunCount } from './tidy.js';
 
 /* What a person saw wrong once must not come back: each drawing here had it. */
 
@@ -110,8 +110,10 @@ describe('tidiedLines', () => {
       const [a, b] = [many[e.from] ?? box(0, 0), many[e.to] ?? box(0, 0)];
       return [e.id, [at(a.x + 100, a.y + 30), at(a.x + 130, a.y + 30), at(a.x + 130, b.y + 30), at(b.x, b.y + 30)]];
     })));
-    const run = (): ReadonlyMap<string, LaidEdge> => tidiedLines(context(many, edges), straight, {});
-    expect(run()).toEqual(run());
+    const run = (): ReturnType<Tidy['run']> => new Tidy(context(many, edges), straight, {}).run();
+    const first = run();
+    expect(first?.size).toBe(edges.length);
+    expect(run()).toEqual(first);
   });
 });
 
@@ -159,5 +161,93 @@ describe('what is put right does not get worse', () => {
     const lines = { e0: [at(100, 330), at(900, 330)], e1: [at(450, 60), at(450, 600)] };
     const out = tidy(leaves, [{ id: 'e0', from: 'a', to: 'b' }, { id: 'e1', from: 'c', to: 'd' }], lines);
     expect(Object.fromEntries([...out].map(([id, { points }]) => [id, points]))).toEqual(lines);
+  });
+});
+
+/** A drawing with lines that run into each other, some with a text, a port, a wide side or a turned box. */
+function scene(seed: number): [RouteContext, Map<string, LaidEdge>, TidyRoom] {
+  let state = seed * 7919 + 1;
+  const random = (most: number): number => (state = (state * 16_807) % 2_147_483_647) % most;
+  const size = 4 + random(14);
+  const leaves = Object.fromEntries(Array.from({ length: size }, (_, i) => [`n${i}`, box((i % 5) * (110 + random(90)) + random(40), Math.floor(i / 5) * (80 + random(90)) + random(30), 30 + random(90), 20 + random(60))]));
+  const edges = Array.from({ length: size + random(size) }, (_, i): LayoutEdgeIn => ({
+    id: `e${i}`,
+    from: `n${random(size)}`,
+    to: `n${random(size)}`,
+    ...(random(3) === 0 ? { label: { width: 20 + random(70), height: 14 } } : {}),
+    ...(random(6) === 0 ? { side: 1 + random(9) } : {}),
+    ...(random(9) === 0 ? { route: 'curved' as const } : {}),
+    ...(random(7) === 0 ? { exit: 'right' as const, exitAt: 0.5 } : {}),
+    ...(random(7) === 0 ? { enter: 'top' as const, enterAt: random(3) / 2 } : {}),
+  }));
+  const lines = new Map(edges.map((edge): [string, LaidEdge] => {
+    const [a, b] = [leaves[edge.from] ?? box(0, 0), leaves[edge.to] ?? box(0, 0)];
+    const [p, q] = [at(a.x + a.width, a.y + random(a.height + 1)), at(b.x, b.y + random(b.height + 1))];
+    const middle = p.x + random(60);
+    const points = random(6) === 0 ? [p, q] : [p, at(middle, p.y), at(middle, q.y), q];
+    return [edge.id, { id: edge.id, points, ...(edge.label ? { label: { ...edge.label, x: middle + random(40) - 20, y: (p.y + q.y) / 2 + random(40) - 20 } } : {}) }];
+  }));
+  const room = random(2) === 0 ? {} : { frames: [box(-20, -20, 700, 300)], titles: [box(random(500), random(300), 90, 14)] };
+  return [{ ...context(leaves, edges), centered: random(3) === 0 ? ['n0', 'n1'] : [], ...(random(3) === 0 ? { turns: { n2: { angle: 30 } } } : {}) }, lines, room];
+}
+
+/** The same one without leaving out what is far. */
+class FullTidy extends Tidy {
+  protected override isNear(): boolean {
+    return true;
+  }
+}
+
+describe('leaving out what is far', () => {
+  it('finds the same wrong in each line, and gives the same lines', () => {
+    let wrong = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const args = scene(seed);
+      const [quick, full] = [new Tidy(...args), new FullTidy(...args)];
+      const all = full.wrongs();
+      expect(quick.wrongs(), `scene ${seed}`).toEqual(all);
+      wrong += all.filter((faults) => faults.slice(0, 4).some((n) => n > 0)).length;
+      // To put them right takes long, so only some are taken to their end.
+      if (seed <= 8) expect(quick.run(), `scene ${seed}`).toEqual(full.run());
+    }
+    expect(wrong).toBeGreaterThan(500);
+  });
+});
+
+describe('the lines that are kept', () => {
+  const wall = { a: box(0, 0), b: box(300, 0), c: box(150, -7) };
+  const edges: LayoutEdgeIn[] = [{ id: 'e0', from: 'a', to: 'b' }];
+  const lines = (): Map<string, LaidEdge> => laid({ e0: [at(100, 30), at(300, 30)] });
+
+  it('come back without looking at the drawing again, and nobody can change them', () => {
+    const first = tidiedLines(context(wall, edges), lines(), {});
+    const [runs, before] = [tidyRunCount(), structuredClone(first)];
+    first.get('e0')?.points.push(at(-1, -1));
+    const second = tidiedLines(context(wall, edges), lines(), {});
+    expect(second).toEqual(before);
+    second.get('e0')?.points.splice(0);
+    expect(tidiedLines(context(wall, edges), lines(), {})).toEqual(before);
+    expect(tidyRunCount()).toBe(runs);
+  });
+
+  it('are looked at again when any datum changes', () => {
+    const route = context(wall, edges);
+    const changed: [RouteContext, Map<string, LaidEdge>, TidyRoom][] = [
+      [context({ ...wall, c: box(151, -7) }, edges), lines(), {}],
+      [context(wall, [{ id: 'e0', from: 'a', to: 'b', side: 3 }]), lines(), {}],
+      [{ ...route, centered: ['a'] }, lines(), {}],
+      [{ ...route, turns: { c: { angle: 45 } } }, lines(), {}],
+      [route, laid({ e0: [at(100, 31), at(300, 31)] }), {}],
+      [route, lines(), { titles: [box(120, 80, 60, 14)] }],
+      [route, lines(), { frames: [box(120, -40, 160, 200)] }],
+      [route, lines(), { fixed: ['e0'] }],
+      [route, lines(), { outlines: { a: { angle: 0, outline: [[at(0.5, 0), at(1, 0.5), at(0.5, 1), at(0, 0.5), at(0.5, 0)]] } } }],
+    ];
+    tidiedLines(route, lines(), {});
+    for (const args of changed) {
+      const runs = tidyRunCount();
+      tidiedLines(...args);
+      expect(tidyRunCount()).toBe(runs + 1);
+    }
   });
 });

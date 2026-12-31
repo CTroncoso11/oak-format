@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { fitDiamond } from '../size/fit.js';
 import { measure } from '../text.js';
 import type { GeometryParams } from '../model/kinds.js';
 import { drawGeometry } from './shape-geometry.js';
@@ -10,6 +11,7 @@ import {
   type FittedLabel,
   type FitRequest,
   type LabelBlock,
+  freshFit,
 } from './text-fit.js';
 import { AUTO_W_MAX, MAX_LINES, SHAPE_TEXT, lineHeight, textLook } from './text-style.js';
 
@@ -255,5 +257,29 @@ describe('label stack and C4 type line', () => {
     expect(markup).toContain('>[Container]</text>');
     const x = /<text x="([-\d.]+)"/.exec(markup)?.[1];
     expect(Number(x)).toBeGreaterThanOrEqual(10 + fitted.textBox.x - 0.01);
+  });
+});
+
+describe('the fits that are kept', () => {
+  const request = { geometry: 'diamond', params: {}, blocks: [{ text: 'Is it paid already?', style: { size: 12 }, lineH: 15, cls: 't-lbl' }], floor: { w: 60, h: 40 } } as const;
+
+  it('are the same as the ones made again, and a new one for each datum', () => {
+    const requests: FitRequest[] = [request, { ...request, geometry: 'rect' }, { ...request, params: { radius: 9 } }, { ...request, floor: { w: 200, h: 40 } }, { ...request, requested: { w: 300 } }, { ...request, maxLines: 1, requested: { w: 60 } }, { ...request, blocks: [{ ...request.blocks[0], style: { size: 20 } }] }];
+    for (const one of [...requests, ...requests]) expect(fitLabel(one)).toEqual(freshFit(one));
+    expect(fitDiamond(request)).toEqual(fitDiamond(request));
+    expect(fitDiamond(request).size.w).not.toBe(fitDiamond({ ...request, blocks: [{ ...request.blocks[0], text: 'Is it?' }] }).size.w);
+  });
+
+  it('cannot be changed by who gets them', () => {
+    const before = structuredClone(fitLabel(request));
+    const got = fitLabel(request);
+    got.size.w = 1;
+    got.textBox.x = -50;
+    (got.lines as string[][])[0]?.push('more');
+    expect(fitLabel(request)).toEqual(before);
+  });
+
+  it('cut a last line without room for one letter to its mark', () => {
+    expect(fitLabel({ ...request, geometry: 'rect', maxLines: 1, floor: { w: 10, h: 10 }, requested: { w: 10 }, blocks: [{ ...request.blocks[0], text: `${'x'.repeat(30_000)} tail` }] }).truncated).toBe(true);
   });
 });

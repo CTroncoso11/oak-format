@@ -47,6 +47,7 @@ import { drawPie, pieMarks } from './chart-pie.js';
 import { drawRadar, radarMarks } from './chart-radar.js';
 import { drawScatter, scatterMarks } from './chart-scatter.js';
 import { drawLang } from './lang.js';
+import { maxOf, minOf } from './extremes.js';
 import type { Box } from './geometry.js';
 
 export type { ChartBox } from './chart-frame.js';
@@ -61,8 +62,8 @@ type Cartesian = 'bar' | 'stacked' | 'line' | 'area';
 function dataRange(spec: HeldSpec): { lo: number; hi: number } {
   const held = spec.hold?.y ?? [];
   if (spec.kind === 'stacked') {
-    let lo = Math.min(0, ...held);
-    let hi = Math.max(0, ...held);
+    let lo = minOf(held, 0);
+    let hi = maxOf(held, 0);
     spec.categories.forEach((_, i) => {
       let pos = 0;
       let neg = 0;
@@ -78,8 +79,8 @@ function dataRange(spec: HeldSpec): { lo: number; hi: number } {
   }
   const all = [...spec.series.flatMap((s) => s.values.slice(0, spec.categories.length)), ...held];
   if (all.length === 0) return { lo: 0, hi: 1 };
-  const lo = Math.min(...all);
-  const hi = Math.max(...all);
+  const lo = minOf(all);
+  const hi = maxOf(all);
   const zero = spec.kind !== 'line' || Math.min(Math.abs(lo), Math.abs(hi)) < hi - lo;
   if (!zero) return { lo, hi };
   return { lo: Math.min(0, lo), hi: Math.max(0, hi) };
@@ -165,7 +166,8 @@ function drawLines(f: Frame, yOf: (v: number) => number, xs: number[], placer: L
         const last = run[run.length - 1];
         if (first && last) {
           fill += `<path class="ch-area ${cls}" d="${pts(run)}L${r(last.x)} ${r(y0)}L${r(first.x)} ${r(y0)}Z"/>`;
-          marks.push(box(first.x, Math.min(y0, ...run.map((p) => p.y)), last.x - first.x, Math.abs(y0 - Math.min(y0, ...run.map((p) => p.y)))));
+          const highest = minOf(run.map((p) => p.y), y0);
+          marks.push(box(first.x, highest, last.x - first.x, Math.abs(y0 - highest)));
         }
       }
       areas += part(`series.${si}`, unionBox(marks), fill);
@@ -244,14 +246,14 @@ function renderHorizontal(spec: HeldSpec, size?: ChartBox): Drawing {
   const maxCatW = size ? Math.min(MAX_CAT_W, width * 0.3) : MAX_CAT_W;
   const st = CHART_TEXT.cat;
   const catLines = spec.categories.map((c) => (size ? [ellipsize(c, maxCatW, st)] : wrap(c, maxCatW, st).slice(0, 2).map((l) => ellipsize(l, maxCatW, st))));
-  const labelW = Math.max(...catLines.flat().map((l) => measure(l, st)));
+  const labelW = maxOf(catLines.flat().map((l) => measure(l, st)), 0);
   const n = spec.series.length;
   const left = pad + labelW + (size ? 8 : 12);
   const valuesW = spec.showValues
-    ? Math.max(...[...spec.series.flatMap((s) => s.values), ...(spec.hold?.y ?? [])].map((v) => measure(fmtValue(spec, fmt, v), CHART_TEXT.val))) + 8
+    ? maxOf([...spec.series.flatMap((s) => s.values), ...(spec.hold?.y ?? [])].map((v) => measure(fmtValue(spec, fmt, v), CHART_TEXT.val)), 0) + 8
     : 0;
   const top = pad + (spec.unit ? 18 : 4);
-  const minRow = Math.max(30, n * 16 + 14, ...catLines.map((ls) => ls.length * 13 + 12));
+  const minRow = maxOf(catLines.map((ls) => ls.length * 13 + 12), Math.max(30, n * 16 + 14));
   const axisH = size ? 20 : 24;
   const natural = top + spec.categories.length * minRow + axisH + pad;
   const height = size ? size.height : spec.aspect ? Math.round(Math.max(natural, width / spec.aspect)) : natural;

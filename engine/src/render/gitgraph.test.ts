@@ -99,3 +99,13 @@ describe('renderGitGraph', () => {
     expect(merges).toEqual([9, 12, 14]);
   });
 });
+
+describe('a long message', () => {
+  it('is cut without measuring it once for each letter', async () => {
+    const start = performance.now();
+    const actions = [{ do: 'commit', id: 'a', message: `word ${'x'.repeat(30_000)} and ${'more words '.repeat(3000)}` }];
+    const { svg } = await renderGitGraph(GitGraphSpecSchema.parse({ type: 'gitgraph', actions }));
+    expect(svg).toContain('…');
+    expect(performance.now() - start).toBeLessThan(2000);
+  });
+});

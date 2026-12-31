@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ChartSpecSchema, type ChartKind } from '../types.js';
-import { formatNumber, niceDomain, valueFormatter, withUnit } from './chart-common.js';
+import { LabelPlacer, formatNumber, niceDomain, valueFormatter, withUnit } from './chart-common.js';
 import { renderChart } from './chart.js';
 
 const KINDS: ChartKind[] = ['bar', 'hbar', 'stacked', 'line', 'area', 'pie', 'donut'];
@@ -132,5 +132,66 @@ describe('renderChart', () => {
     expect(pie).toMatch(/<g class="oak-node" data-path="series\.0\.values\.1"[^>]*><path class="ch-slice /);
     expect(pie).toMatch(hook('series.0'));
     expect(pie).toMatch(hook('categories.0'));
+  });
+});
+
+describe('numbers at the limits', () => {
+  const chart = (kind: ChartKind, values: number[], extra: Record<string, unknown> = {}): Promise<string> =>
+    renderChart(ChartSpecSchema.parse({ type: 'chart', kind, categories: values.length > 0 ? values.map((_, i) => `c${i}`) : ['c0'], series: [{ name: 's', values }], ...extra })).then(({ svg }) => svg);
+
+  it.each([[1.3e18, 1.3e18 + 256], [1e20, 1e20 + 20_000], [1, 1 + 2e-16], [5e-324, 1e-320], [-1.7e308, 1.7e308]])('ends the axis from %d to %d, with ticks that go up', (lo, hi) => {
+    const { ticks, min, max } = niceDomain(lo, hi, {});
+    expect(max).toBeGreaterThan(min);
+    expect(Number.isFinite(max - min)).toBe(true);
+    expect(ticks.length).toBeLessThanOrEqual(50);
+    expect(ticks).toEqual([...new Set(ticks)].sort((a, b) => a - b));
+  });
+
+  it('keeps the usual axes as they were', () => {
+    expect(niceDomain(0, 45, {})).toEqual({ min: 0, max: 50, ticks: [0, 10, 20, 30, 40, 50], decimals: 0 });
+    expect(niceDomain(0, 0.012, {})).toEqual({ min: 0, max: 0.0125, ticks: [0, 0.0025, 0.005, 0.0075, 0.01, 0.0125], decimals: 4 });
+  });
+
+  it('gives a small step all of its decimals', () => {
+    expect(niceDomain(0, 1e-7, {})).toMatchObject({ max: 1e-7, decimals: 8, ticks: [0, 2e-8, 4e-8, 6e-8, 8e-8, 1e-7] });
+  });
+
+  it.each<[ChartKind, number[]]>([
+    ...KINDS.flatMap((kind): [ChartKind, number[]][] => [[kind, []], [kind, [1e-7, 1e-9]], [kind, [1.0000001, 1.0000002]], [kind, [1.7e308, -1.7e308]], [kind, [1.7e308, 1.7e308]], [kind, [4e24, 5e24]]]),
+    ['radar', [1.7e308, 1e308, 3]],
+    ['radar', [1e-7, 1e-9, 0]],
+  ])('draws a %s of %j without NaN', async (kind, values) => {
+    expect(await chart(kind, values)).not.toMatch(/NaN|Infinity|undefined/);
+  });
+
+  it('writes a number of more than 21 figures with its power of ten', () => {
+    expect(formatNumber(4.999999999999999e24, 0)).toBe('5e24');
+    expect(formatNumber(-1.25e300, 1)).toBe('−1,25e300');
+    expect(formatNumber(Number.MAX_VALUE, 0)).toBe('1,79769313486232e308');
+    expect(formatNumber(999_999_999_999, 0)).toBe('999.999.999.999');
+  });
+
+  it.each<ChartKind>(['bar', 'hbar', 'stacked', 'line', 'area', 'radar', 'combo', 'heatmap', 'funnel'])('draws a %s with more values than the stack holds', async (kind) => {
+    const values = Array.from({ length: 400 }, (_, i) => i % 7);
+    const series = Array.from({ length: 400 }, (_, i) => ({ name: `s${i}`, values }));
+    const spec = { ...ChartSpecSchema.parse({ type: 'chart', kind: 'bar', categories: ['a'], series: [{ name: 's', values: [1] }] }), kind, categories: values.map((_, i) => `c${i}`), series, showValues: false };
+    expect((await renderChart(spec)).svg.length).toBeGreaterThan(1000);
+  });
+});
+
+describe('LabelPlacer', () => {
+  it('takes the same places as looking at all the labels', () => {
+    let seed = 7;
+    const random = (): number => (seed = (seed * 16_807) % 2_147_483_647) / 2_147_483_647;
+    const placer = new LabelPlacer();
+    const placed: { x: number; y: number; width: number; height: number }[] = [];
+    for (let i = 0; i < 3000; i++) {
+      const isWide = random() < 0.01;
+      const b = { x: random() * 1500 - 200, y: random() * 1500 - 200, width: isWide ? 6000 : random() * 90, height: isWide ? 90 : random() * 20 };
+      const isFree = !placed.some((p) => b.x < p.x + p.width && p.x < b.x + b.width && b.y < p.y + p.height && p.y < b.y + b.height);
+      expect(placer.tryPlace(b)).toBe(isFree);
+      if (isFree) placed.push(b);
+    }
+    expect(placed.length).toBeGreaterThan(200);
   });
 });

@@ -21,7 +21,9 @@ export function ownerLoads(tasks: readonly Resolved[]): OwnerLoad[] {
   for (const t of tasks) {
     const { owner, milestone } = t.task;
     if (owner === undefined || owner === '' || milestone) continue;
-    byOwner.set(owner, [...(byOwner.get(owner) ?? []), t]);
+    const theirs = byOwner.get(owner);
+    if (theirs) theirs.push(t);
+    else byOwner.set(owner, [t]);
   }
   return [...byOwner].map(([owner, list]) => ({ owner, tasks: list }));
 }
