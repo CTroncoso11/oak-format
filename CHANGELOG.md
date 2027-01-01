@@ -2,6 +2,12 @@
 
 All notable changes to oak-format.
 
+## [0.13.1] - 2027-01-01
+
+### Fixed
+
+- **The walkthrough of a drawing with some brand icons.** With an icon that has its own gradient, like the one of Amazon CloudFront, the animated SVG had a tag without its end, and a browser showed an error in place of the drawing. This is not new in 0.13.0.
+
 ## [0.13.0] - 2027-01-01
 
 oak-format has its own layout engine. It is written in Rust, compiled to WebAssembly, and it replaces ELK. In our tests, drawings have **half the line crossings**, connected diagrams of 50 boxes are ready **6 to 9 times sooner**, and a page downloads **72% less** to show its first diagram.
@@ -119,4 +125,5 @@ We added one box in the middle of 100 diagrams and looked at the others.
 - Each time is the median of 5 to 9 diagrams. Each memory number is from one run.
 - Your diagrams and your computer will give other numbers.
 
+[0.13.1]: https://github.com/CTroncoso11/oak-format/releases/tag/0.13.1
 [0.13.0]: https://github.com/CTroncoso11/oak-format/releases/tag/0.13.0
