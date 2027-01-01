@@ -102,7 +102,7 @@ impl Hasher for Mix {
     fn write_u64(&mut self, v: u64) { let h = v.wrapping_mul(0x9E37_79B9_7F4A_7C15); self.0 = h ^ (h >> 29); }
 }
 
-fn cost_of(p: &[P]) -> f64 { length(p) + BEND * 0f64.max(p.len() as f64 - 2.0) }
+pub fn cost_of(p: &[P]) -> f64 { length(p) + BEND * 0f64.max(p.len() as f64 - 2.0) }
 fn passes(p: &[P], b: &B) -> bool { p.windows(2).any(|r| run_inside(r[0], r[1], b)) }
 fn hugs(points: &[P], b: &B) -> bool {
     points.windows(2).any(|r| {
@@ -110,7 +110,7 @@ fn hugs(points: &[P], b: &B) -> bool {
         if p.x != q.x && p.y != q.y { return false; }
         let (at, lo, hi, near, far, from, to) = if p.y == q.y { (p.y, p.x.min(q.x), p.x.max(q.x), b.y, b.bottom(), b.x, b.right()) } else { (p.x, p.y.min(q.y), p.y.max(q.y), b.x, b.right(), b.y, b.bottom()) };
         let gap = if at < near { near - at } else { at - far };
-        hi.min(to) - lo.max(from) >= 2.0 * SHARED && gap > -1.0 && gap < HUG
+        hi.min(to) - lo.max(from) >= 2.0 * SHARED && gap >= -1.0 && gap < HUG
     })
 }
 fn gap_to(points: &[P], b: &B) -> f64 {
@@ -775,6 +775,14 @@ impl Tidy {
         self.centering = false;
         if middle.1 && (0..3).all(|k| middle.2[k] <= best.2[k]) { best = middle; }
         (best.1 || is_landed).then_some(best.0)
+    }
+
+    /// The same with only one order and without the middles, to compare drawings.
+    pub fn run_once(&mut self) -> Vec<Line> {
+        let before = self.lines.clone();
+        let start = self.sum();
+        let first = self.attempt(&before, false);
+        if less(&first.2, &start) { first.0 } else { before }
     }
 
     fn attempt(&mut self, before: &[Line], up: bool) -> (Vec<Line>, bool, Faults) {

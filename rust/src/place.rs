@@ -6,7 +6,7 @@
 use crate::geometry::*;
 use crate::search::Room;
 use crate::simplex::{ranks, settled, Arc, Pull};
-use crate::tidy::{Dock, Edge, Faults, Node, Style, Tidy};
+use crate::tidy::{cost_of, Dock, Edge, Faults, Node, Style, Tidy};
 
 const NONE: usize = usize::MAX;
 const MARGIN: f64 = 10.0;
@@ -32,6 +32,8 @@ const MANY_RUNS: usize = 80;
 /// With more pieces than this their places are only near the best ones, and this is how many times they move.
 const HUGE: usize = 4_000;
 const SETTLING: usize = 60;
+/// How many drawings are finished to choose the best one.
+const FINISHED: usize = 3;
 /// A step of a line that is no longer than this goes away when a box can move, in a drawing with no more lines than these.
 const LONG_STEP: f64 = 90.0;
 const MOST_ALIGNED: usize = 60;
@@ -161,6 +163,20 @@ impl Graph {
         let written: Vec<bool> = ends.iter().map(|&(a, b)| b < a && reaches(b, a)).collect();
         let mut all = vec![walked];
         for one in [greedy, written] { if !all.contains(&one) { all.push(one); } }
+        // The ones of a zone first, and of the others the last ones: a box out of a zone can be before it, when its lines go in and out.
+        if !self.zones.is_empty() && !self.lanes && n <= BIG && all[0].contains(&true) {
+            let zone = |v: usize| self.leaves[v].zone;
+            let is_inner = |e: &usize| zone(ends[*e].0) == zone(ends[*e].1);
+            let (inner, outer): (Vec<usize>, Vec<usize>) = (0..ends.len()).partition(is_inner);
+            let (mut ways, mut back) = (vec![Vec::new(); n], vec![false; ends.len()]);
+            for e in inner.into_iter().chain(outer.into_iter().rev()) {
+                let (a, b) = ends[e];
+                let (mut seen, mut stack) = (vec![false; n], vec![b]);
+                while let Some(v) = stack.pop() { if !std::mem::replace(&mut seen[v], true) { stack.extend(&ways[v]); } }
+                if seen[a] && a != b { back[e] = true; ways[b].push(a); } else { ways[a].push(b); }
+            }
+            if !all.contains(&back) { all.push(back); }
+        }
         all
     }
 }
@@ -775,6 +791,9 @@ fn tidy_of(g: &Graph, d: &Drawing, room: Room) -> Tidy {
     Tidy::new(nodes, edges, d.zones.clone(), titles, d.lines.clone(), room)
 }
 
+/// What it costs without what is wrong.
+fn plain(d: &Drawing) -> f64 { d.lines.iter().map(|l| cost_of(&l.0)).sum::<f64>() + d.w + d.h }
+
 /// What a drawing costs: what is wrong with its lines, how long they are and the room that it takes.
 fn cost(f: &Faults, d: &Drawing) -> f64 {
     3_000.0 * (f[0] + f[1]) + 250.0 * f[2] + 120.0 * f[3] + f[4] + 1.0 * (d.w + d.h)
@@ -858,9 +877,9 @@ fn slid(g: &Graph, d: &Drawing, v: usize, flat: bool, by: f64) -> Option<Drawing
 }
 
 fn whole(g: &Graph, effort: Effort, room: &mut Room) -> Option<Drawing> {
-    let (mut directions, mut effort) = (g.directions(), effort);
+    let (directions, mut effort) = (g.directions(), effort);
     let is_big = g.leaves.len() > BIG;
-    if is_big { directions.truncate(1); effort = Effort { starts: 0, sweeps: effort.sweeps.min(8), routed: 1, tidied: 0 }; }
+    if is_big { effort = Effort { starts: 0, sweeps: effort.sweeps.min(8), routed: directions.len(), tidied: 0 }; }
     let has_zones = !g.zones.is_empty() && !is_big;
     let mut kinds: Vec<Layered> = Vec::new();
     for back in &directions { for tight in if has_zones && !g.lanes { &[true, false][..] } else { &[false] } { for stay in if has_zones { &[false, true][..] } else { &[false] } { kinds.extend(Layered::new(g, back, *tight, *stay, false)); } } }
@@ -888,33 +907,38 @@ fn whole(g: &Graph, effort: Effort, room: &mut Room) -> Option<Drawing> {
     let mut seen = vec![0; kinds.len()];
     let mut ranked: Vec<(usize, usize, usize, Order)> = found.into_iter().map(|(c, k, order)| { seen[k] += 1; (seen[k], c, k, order) }).collect();
     ranked.sort_by_key(|r| (r.0, r.1));
-    let mut drawn: Vec<(f64, bool, Drawing)> = Vec::new();
+    let (mut drawn, mut least): (Vec<(f64, bool, Drawing)>, f64) = (Vec::new(), INF);
     // The places of a big tangle take long, and its orders are much alike.
     let pulled = if g.leaves.iter().any(|l| l.pull != 0) { 2 } else { 1 };
-    let most = pulled * if kinds.iter().any(|k| k.items.len() > MANY) { effort.routed.div_ceil(2) } else { effort.routed };
+    let most = pulled * if is_big { effort.routed } else if kinds.iter().any(|k| k.items.len() > MANY) { effort.routed.div_ceil(2) } else { effort.routed };
     let (over, ahead): (Vec<_>, Vec<_>) = ranked.into_iter().partition(|r| r.2 >= steps);
     for (_, _, k, order) in ahead.into_iter().take(most).chain(over.into_iter().take(most)) {
         let Some(d) = kinds[k].draw(&order) else { continue };
         let mut tidy = tidy_of(g, &d, std::mem::take(room));
-        drawn.push((cost(&tidy.sum(), &d) + 400.0 * shut(g, &d), k >= steps, d));
+        let faults = tidy.sum();
+        least = least.min(faults[2]);
+        drawn.push((cost(&faults, &d) + 400.0 * shut(g, &d), k >= steps, d));
         *room = tidy.into_room();
     }
     drawn.sort_by(|a, b| a.0.total_cmp(&b.0));
     // The short lines between two lanes are only a first try, so the two ways are compared with the real ones.
     let (over, ahead): (Vec<_>, Vec<_>) = drawn.into_iter().partition(|d| d.1);
-    let most = if over.is_empty() { effort.tidied } else { effort.tidied.max(1) };
+    // What is wrong in a first drawing says little of how it ends, so the best ones are compared finished. Not in a tangle: it takes long,
+    // and there the crossings say it.
+    let is_clean = ahead.first().is_some_and(|d| d.0 < 3_000.0 + plain(&d.2));
+    let most = effort.tidied.max(if g.links.len() > MOST_ALIGNED { 0 } else if is_clean || least > 0.0 { 1 } else { FINISHED });
+    let most = if over.is_empty() { most } else { most.max(1) };
     if most == 0 {
         let mut d = ahead.into_iter().next()?.2;
-        if g.links.len() > MOST_ALIGNED { return Some(d); }
-        put_right(g, &mut d, room);
-        d = aligned(g, d, room);
         d.frame(0.0);
         return Some(d);
     }
+    let mut ahead = ahead;
+    ahead.dedup_by(|a, b| a.2.leaves.iter().zip(&b.2.leaves).all(|(a, b)| a.x == b.x && a.y == b.y));
     let mut best: Option<(f64, Drawing)> = None;
     for (_, _, mut d) in ahead.into_iter().take(most).chain(over.into_iter().take(most)) {
         let mut tidy = tidy_of(g, &d, std::mem::take(room));
-        if let Some(lines) = tidy.run(false) { d.lines = lines.iter().map(|l| (l.way.p.clone(), l.label)).collect(); }
+        d.lines = tidy.run_once().iter().map(|l| (l.way.p.clone(), l.label)).collect();
         let mut tidy = tidy_of(g, &d, tidy.into_room());
         let now = cost(&tidy.sum(), &d);
         *room = tidy.into_room();

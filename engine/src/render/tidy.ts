@@ -108,7 +108,7 @@ const hugs = (points: readonly Point[], box: Box): boolean =>
     const [at, lo, hi] = isLevel ? [p.y, Math.min(p.x, q.x), Math.max(p.x, q.x)] : [p.x, Math.min(p.y, q.y), Math.max(p.y, q.y)];
     const [near, far, from, to] = isLevel ? [box.y, box.y + box.height, box.x, box.x + box.width] : [box.x, box.x + box.width, box.y, box.y + box.height];
     const gap = at < near ? near - at : at - far;
-    return Math.min(hi, to) - Math.max(lo, from) >= 2 * SHARED && gap > -1 && gap < HUG;
+    return Math.min(hi, to) - Math.max(lo, from) >= 2 * SHARED && gap >= -1 && gap < HUG;
   });
 
 function gapTo(points: readonly Point[], box: Box): number {

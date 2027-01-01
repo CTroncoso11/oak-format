@@ -14,9 +14,9 @@
     "dark": "b36c8f3778034ee17a48cff14c6501a7bba9a8159a6a91562a164ac25d21bbf8"
   },
   "class.oak": {
-    "light": "b2ec1c40d78dc2b113060cd809f469e2bec7f134762213df9f5642a9dacc843e",
-    "dark": "4c93f49a3ee3e0ad695b33a5f425d8863d3465c536f0a7e5612bfec152b64480",
-    "animated": "5b1491a6603f61a6e43ecf9152622c435497c340dab3b54678e2efd2adbc97e4"
+    "light": "2641ed198c12812681212a66fbf8717dbcc92f1ad428dea8b6db4c5f111e8ad3",
+    "dark": "ef74937cf3e201a5168782406660103249e60bf4c59c78ff1881a85f64a71a39",
+    "animated": "e731e7622344856ba8b2d1ca421c3e68155fd858002ea51c7b814e2e41b0333d"
   },
   "compra-con-datos.oak": {
     "light": "c5d21bacb9b26392f6130426bb9e6a078f29793d6e3335430938b73fd26805a2",
@@ -24,9 +24,9 @@
     "animated": "b246f723c7e294268f50825ee00afb774624f0dd2667c314b1debeb0b272aac0"
   },
   "compra-con-escenarios.oak": {
-    "light": "9e9e14acb39dedadccc6e9e63f54c75cc0ebe5a74233b52f4d704046aadcfacb",
-    "dark": "ff6b2916b928119ef58894c36e746210e0e292cc0d7d528fb9dd4db5b4bf86ad",
-    "animated": "5d0f650f5d5268af270689682a4142b2adeffb71ddc9f71ff46fa6e20562b62f"
+    "light": "28c87f2c31e5d4c3e4a65b9d3c06c5166cf075e3db7b248b5717afb68ca9cf2e",
+    "dark": "9992ad6ad6b9ef6d73346c5f173628182218c0c437d90a3396aca82218f68bd7",
+    "animated": "43f29c290698798e9be85255121412d1d5c72f11031a20e5a000a121ac12a0eb"
   },
   "compra-interactiva.oak": {
     "light": "b110da0885cbac90e6f002864b27f261ffa39065b114b81e76fe3ce9d68938d1",
@@ -261,9 +261,9 @@
     "animated": "e4b4e12fe2b9ff0e8ee28feca7e974616a45cbcd0997ed6fc6ae1300632281f9"
   },
   "state.oak": {
-    "light": "0b035dd135784c7c6acc639d04bed61cb3bbcb6aa3dbe72b92744712f40a2655",
-    "dark": "574fa3aad45a735adcaff22f989d6467f1da8c90f1504b119f5e7bb433593706",
-    "animated": "95ba5276a6e05dd2c27af5d3da268afef8f0b128e4cc6285d5c7d54e396d22c6"
+    "light": "b212bc97859ea241154e5841a4b47a4a47f53f5e0c146dc162794897f40dcdb8",
+    "dark": "8ddb43a902b10fa66ebe2d01194ca570883d3642c4b89d5d6afa17066e4ce39f",
+    "animated": "5803a4128c4043e5fde926440aa79530b0e7ce4b2f1ffed2b2440c63255e52f0"
   },
   "styles.oak": {
     "light": "0f7fe39c68d1c55b2510bcd87895765c6a4ca63eba317eeb176a5bf925e8270f",
