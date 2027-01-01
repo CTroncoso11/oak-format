@@ -109,8 +109,8 @@ describe('fixDiagram', () => {
     });
 
     it('gives each finding its turn: one without a way out does not take the time of the next one', async () => {
-      // Two lines that cross whatever side they use, and then a pair that is easy.
-      const text = 'flow right\na "A"\nb "B"\nc "C"\nd "D"\ne "E"\nf "F"\ng "G"\np "P" @ 0,2000\nq "Q" @ 100,2020\na -> b\nb -> c\nb -> d\nc -> e : uno\nc -> f\nc -> g : dos\ng -> a\ne -> g : tres\na -> f\ng -> d\ne -> c\nc -> b\nf -> c : cuatro\n';
+      // Three boxes joined to three others always have a crossing, and then there is a pair that is easy.
+      const text = 'flow right\na "A"\nb "B"\nc "C"\nd "D"\ne "E"\nf "F"\ng "G"\np "P" @ 0,2000\nq "Q" @ 100,2020\nb -> d\nc -> e\na -> d\nb -> e\nc -> f\na -> e\nb -> f\na -> f\nc -> d\n';
       const rules = ['G02', 'R02'] as const;
       const report = await lint(text, { rules });
       const first = { ...report, findings: [...report.findings].reverse() };

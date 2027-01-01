@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Box, Point } from './box.js';
 import { apart, lengthOf, segments } from './geometry.js';
-import { COST, findRoute, meetingsOf, type RouteAnswer, type RouteTask } from './routing.js';
+import { COST, findRoute, findRoutes, meetingsOf, type ManyEnd, type RouteAnswer, type RouteTask } from './routing.js';
 import { numbersFrom, rect, spot } from './visual-lint/testing.js';
 
 const task = (extra: Partial<RouteTask> = {}): RouteTask => ({ from: { point: { x: 0, y: 50 }, normal: { x: 1, y: 0 }, stub: 10 }, to: { point: { x: 200, y: 50 }, normal: { x: -1, y: 0 }, stub: 10 }, obstacles: [], others: [], gap: 10, ...extra });
@@ -224,5 +224,45 @@ const next = (int: (a: number, b: number) => number): boolean => int(0, 1) === 1
 describe('what a line shares with the others', () => {
   it('counts crossings and the length over another line', () => {
     expect(meetingsOf([spot([0, 0]), spot([50, 0]), spot([50, 50])], [[spot([20, -10]), spot([20, 10])], [spot([50, 10]), spot([50, 30])]])).toEqual({ crossings: 1, shared: 20 });
+  });
+});
+
+describe('findRoutes', () => {
+  const end = (x: number, y: number, dx: number, dy: number, extra = 0): ManyEnd => ({ point: { x, y }, normal: { x: dx, y: dy }, stub: 10, extra });
+  const box = { x: 80, y: 20, width: 40, height: 60 };
+  const froms = [end(0, 50, 1, 0), end(-20, 30, 0, -1), end(-20, 70, 0, 1, 5)];
+  const tos = [end(200, 50, -1, 0), end(220, 30, 0, -1, 15), end(220, 70, 0, 1)];
+
+  it('the first way is as cheap as the best of all the pairs', () => {
+    for (const obstacles of [[], [box], [box, { x: 130, y: -40, width: 20, height: 100 }]]) {
+      const costs = froms.flatMap((from) => tos.flatMap((to) => {
+        const answer = findRoute({ from, to, obstacles, others: [], gap: 10 });
+        return answer.status === 'found' ? [answer.cost + from.extra + to.extra + from.stub + to.stub] : [];
+      }));
+      const [first] = findRoutes({ froms, tos, obstacles, others: [], gap: 10, most: 1 });
+      expect(first?.cost).toBeCloseTo(Math.min(...costs));
+    }
+  });
+
+  it('each way goes to another end, the cheapest first, and starts and ends at its places', () => {
+    const ways = findRoutes({ froms, tos, obstacles: [box], others: [], gap: 10, most: 3 });
+    expect(new Set(ways.map(({ to }) => to)).size).toBe(3);
+    expect(ways.map(({ cost }) => cost)).toEqual(ways.map(({ cost }) => cost).sort((a, b) => a - b));
+    for (const { points, from, to } of ways) {
+      expect(points[0]).toEqual(froms[from]?.point);
+      expect(points.at(-1)).toEqual(tos[to]?.point);
+    }
+  });
+
+  it('gives nothing when every way costs too much or is closed', () => {
+    expect(findRoutes({ froms, tos, obstacles: [], others: [], gap: 10, most: 3, under: 50 })).toEqual([]);
+    expect(findRoutes({ froms: [end(0, 50, 1, 0)], tos, obstacles: [{ x: 5, y: 40, width: 30, height: 20 }], others: [], gap: 10, most: 3 })).toEqual([]);
+  });
+
+  it('keeps off a line that it would go beside', () => {
+    const along = [[{ x: 20, y: 50 }, { x: 180, y: 50 }]];
+    const [way] = findRoutes({ froms: froms.slice(0, 1), tos: tos.slice(0, 1), obstacles: [], others: along, gap: 10, most: 1, shared: 30 });
+    const longest = way?.points.slice(1).reduce((most, p, i) => { const q = way.points[i]; return q && p.y === q.y && Math.abs(p.x - q.x) > most.long ? { long: Math.abs(p.x - q.x), y: p.y } : most; }, { long: 0, y: 50 });
+    expect(Math.abs((longest?.y ?? 50) - 50)).toBeGreaterThanOrEqual(4);
   });
 });

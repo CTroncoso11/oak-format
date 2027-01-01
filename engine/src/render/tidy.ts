@@ -1,11 +1,11 @@
 import { lengthOf, segments } from '../geometry.js';
-import { findRoute, type RouteEnd } from '../routing.js';
+import { findRoutes, type ManyEnd } from '../routing.js';
 import { isRunInside } from '../box.js';
 import { boxAround, center, grown, overlaps, type Box, type Point } from './geometry.js';
 import type { Layout } from './graph.js';
 import { Memory } from './memory.js';
 import { horizontalSide, NORMAL, STUB } from './route-manual.js';
-import { besidePort, CLEARANCE, docksOf, facing, faceOf, hasManualPath, labelSpots, OPPOSITE, sidePoint, type Dock, type LaidEdge, type LayoutEdgeIn, type RouteContext, type Side, type TidyRoom, SIDES } from './route.js';
+import { besidePort, CLEARANCE, docksOf, faceOf, hasManualPath, labelSpots, sidePoint, type Dock, type LaidEdge, type LayoutEdgeIn, type RouteContext, type Side, type TidyRoom, SIDES } from './route.js';
 import { footprint, landEnds, targetOf, turnIn, type Turn, type Turns } from './turn.js';
 
 /*
@@ -46,23 +46,27 @@ const HUG = 7;
 const INNER = 16;
 /** What the text of a line keeps from the lines of the others. */
 const TEXT_ROOM = 2.5;
+/** And the title of a zone, which a line just under it would underline. */
+const TITLE_ROOM = 8;
 /** How far beside another line a new one goes. */
 const BESIDE = 12;
 /** What is around both ends of a line that is looked at first when it gets another way. */
 const AROUND = 240;
 const ROUNDS = 5;
-/** How many ways the lines of a drawing can try in all, and how many corners each one can look at. */
+/** How many searches the lines of a drawing can make in all, and how many ways each one gives to choose from. */
 const MOST_TRIES = 700;
-const MOST_CORNERS = 9000;
+const MOST_WAYS = 4;
 /** A drawing with more lines than this is put right only once. */
 const MOST_TWICE = 60;
 /** The corners that all the ways of one pass can look at: what keeps a tangle of hundreds of lines quick. */
-const MOST_WORK = 900_000;
+const MOST_WORK = 300_000;
 
 /** A small fault is worth this much of way, so that nothing goes all around a drawing to save a short run. */
 const SMALL = 120;
 /** And a crossing this much: one that is clean reads better than a long way around it. */
 const CROSSING = 360;
+/** What each unit of a way beside or over another line costs: nobody can tell them apart there. */
+const BESIDE_COST = 30;
 /** On a small figure, this far off the middle of a side is not seen: it saves a step in a line that is almost straight. */
 const ALMOST = 4;
 
@@ -111,6 +115,8 @@ function meetings(one: readonly Point[], two: readonly Point[], isTogether = fal
     const [a, b] = [one[i - 1] as Point, one[i] as Point];
     for (let j = 1; j < two.length; j++) {
       const [c, d] = [two[j - 1] as Point, two[j] as Point];
+      // What is 4 or more away neither touches nor looks like the same line.
+      if (Math.min(a.x, b.x) - Math.max(c.x, d.x) >= 4 || Math.min(c.x, d.x) - Math.max(a.x, b.x) >= 4 || Math.min(a.y, b.y) - Math.max(c.y, d.y) >= 4 || Math.min(c.y, d.y) - Math.max(a.y, b.y) >= 4) continue;
       const met = segments(a, b, c, d);
       if (met.kind === 'along') along += met.length;
       else if (met.kind === 'cross' || (met.kind === 'touch' && !isTogether && !isEnd(one, met.at) && !isEnd(two, met.at))) {
@@ -201,6 +207,7 @@ export class Tidy {
   private isLanded = false;
   private tries = 0;
   private work = { corners: 0 };
+  private readonly pairs = new WeakMap<readonly Point[], WeakMap<readonly Point[], { crossings: number; shared: number }>>();
   /** The box around each list of points: a line that gets another way gets another list. */
   private readonly arounds = new WeakMap<readonly Point[], Box>();
 
@@ -224,6 +231,16 @@ export class Tidy {
       this.isLanded ||= points !== laid.points;
       this.lines.set(edge.id, { ...laid, points, edge, isFixed, docks });
     }
+  }
+
+  /** Where two lines meet: a line that did not change is not looked at again. */
+  private met(one: readonly Point[], two: readonly Point[], isTogether: boolean): { crossings: number; shared: number } {
+    if (isTogether) return meetings(one, two, isTogether);
+    let known = this.pairs.get(one);
+    if (!known) this.pairs.set(one, (known = new WeakMap()));
+    let met = known.get(two);
+    if (!met) known.set(two, (met = meetings(one, two)));
+    return met;
   }
 
   private around(points: readonly Point[]): Box {
@@ -299,7 +316,7 @@ export class Tidy {
       // The lines of a port go together, as one that opens.
       const isTogether = sharesPort(line, other);
       if (this.isNear(room, this.around(other.points), LINE_REACH + (edge.side ?? 0) + (other.edge.side ?? 0))) {
-        const met = meetings(points, other.points, isTogether);
+        const met = this.met(points, other.points, isTogether);
         crossings += met.crossings;
         if (!isTogether) mixed += met.shared + this.crowded(line, other);
       }
@@ -430,86 +447,66 @@ export class Tidy {
     return open.slice(0, 3).map((v) => ({ ...middle, [axis]: v }));
   }
 
-  /** The ways between two places of two boxes: the one with room at its sides, and also a tight one when that one makes a detour. */
-  private ways(line: Line, from: [Side, Point], to: [Side, Point], under = Infinity): Point[][] {
-    const ways: Point[][] = [];
-    const { edge } = line;
-    const area = grown(boxAround([from[1], to[1]]), AROUND);
-    const boxes = [...this.boxes].filter(([id, b]) => id !== edge.from && id !== edge.to && overlaps(area, b)).map(([, b]) => b);
-    const own = [edge.from, edge.to].flatMap((id) => this.boxes.get(id) ?? []);
-    const others = [...this.lines.values()].filter((o) => o.id !== line.id);
-    const lines = others.filter((o) => !sharesPort(line, o)).map((o) => o.points).filter((points) => overlaps(area, grown(this.around(points), 1)));
-    const ports = others.flatMap((o) => portRooms(line, o));
-    const texts = [...this.titles, ...others.flatMap((o) => (o.label ? [grown(o.label, TEXT_ROOM + 0.5)] : []))].filter((b) => overlaps(area, b));
-    const end = ([side, point]: [Side, Point], stub: number): RouteEnd => ({ point, normal: NORMAL[side], stub });
-    const { bodies } = this;
-    /** What the search with room and with the texts as walls looked at, when it found nothing. */
-    let strictWork = 0;
-    /** The way with room exists and costs too much: as when it is found, the texts stay walls. */
-    let isCostly = false;
-    const rails = this.frames.filter((f) => overlaps(area, f)).flatMap(sidesOf);
-    for (const [clear, stub, isStrict] of [[CLEARANCE, STUB, true], [CLEARANCE, STUB, false], [4, MICRO, false]] as const) {
-      if ((ways.length > 0 || isCostly) && clear === CLEARANCE) continue;
-      if (this.isSpent()) return ways;
-      this.tries++;
-      if (!isStrict && clear === CLEARANCE && texts.length === 0) {
-        // Without texts this is the search that has just found nothing. It counts the same, or the lines after this one would try fewer or more ways.
-        this.work.corners += strictWork;
-        continue;
-      }
-      const before = this.work.corners;
-      const found = findRoute({ from: end(from, stub), to: end(to, stub), own: own.map((b) => grown(b, Math.min(stub, OWN_ROOM))), obstacles: [...boxes.map((b) => grown(b, clear)), ...ports, ...(isStrict ? texts : [])], others: lines, gap: BESIDE, rails, near: isStrict ? [] : texts, limit: MOST_CORNERS, work: this.work, under });
-      isCostly ||= found.status === 'costly';
-      if (isStrict) strictWork = this.work.corners - before;
-      if (found.status !== 'found') continue;
-      const [a, b] = [bodies.get(edge.from), bodies.get(edge.to)];
-      ways.push(a && b ? this.landed(edge, landEnds(found.points, { box: a, turn: line.docks[0] ? undefined : this.turn(edge.from) }, { box: b, turn: line.docks[1] ? undefined : this.turn(edge.to) })) : found.points);
-      if (found.crossings === 0 && found.bends <= 2) break;
-    }
-    return ways;
+  /** What is wrong with a line, with what its new way changes in the others. */
+  private withOthers(before: Line, next: Line, own: Faults): Faults {
+    const rooms = [before, next].map(({ points, label }) => grown(boxAround([...points, ...(label ? corners(label) : [])]), 2 * HEAD.long + TEXT_REACH));
+    const near = [...this.lines.values()].filter(({ id, points, label, edge }) => id !== next.id && (edge.from === next.edge.from || edge.to === next.edge.to || edge.from === next.edge.to || edge.to === next.edge.from || rooms.some((room) => overlaps(room, this.around(points)) || (label && overlaps(room, label)))));
+    const sum = (): [number, number, number] => near.reduce<[number, number, number]>(([a, b, c], line) => {
+        const [over, mixed, , small] = this.faults(line);
+        return [a + over, b + mixed, c + small];
+      }, [0, 0, 0]);
+    const old = sum();
+    this.lines.set(next.id, next);
+    const now = sum();
+    this.lines.set(next.id, before);
+    return [own[0] + now[0] - old[0], own[1] + now[1] - old[1], own[2], own[3] + now[2] - old[2], own[4]];
   }
 
-  /** The line with a better way, or the same one. */
+  /** The line with a better way, or the same one: one search looks at all the places of both boxes. */
   private better(line: Line): Line {
     const { edge, points, docks } = line;
     const [s, t] = [this.boxes.get(edge.from), this.boxes.get(edge.to)];
     if (!s || !t) return line;
     let best = { line, faults: this.faults(line) };
-    const now: [Side, Side] = [docks[0]?.side ?? wayOut(points, points[0]) ?? facing(s, t), docks[1]?.side ?? wayOut(points, points.at(-1)) ?? OPPOSITE[facing(s, t)]];
-    const [cs, ct] = [center(s), center(t)];
-    const tried = new Set<string>();
-    const isClean = (): boolean => best.faults.slice(0, 4).every((v) => v === 0);
-    const offer = (ss: Side, ts: Side, most: number): void => {
-      if ((docks[0] && docks[0].side !== ss) || (docks[1] && docks[1].side !== ts)) return;
-      // Under a figure is its text: nothing new comes there.
-      if ((ss === 'bottom' && now[0] !== ss && this.turn(edge.from)?.figure) || (ts === 'bottom' && now[1] !== ts && this.turn(edge.to)?.figure)) return;
-      const from = docks[0] ? [docks[0].point] : this.slots(line, edge.from, ss, ct, ss === now[0] ? points[0] : undefined).slice(0, most);
-      const had = ts === now[1] ? points.at(-1) : undefined;
-      for (const p of from) {
-        // In front of the other end the line goes straight.
-        const to = docks[1] ? [docks[1].point] : [...this.slots(line, edge.to, ts, p, had).slice(0, most), ...(most > 1 ? this.slots(line, edge.to, ts, cs, had).slice(0, most) : [])];
-        for (const q of to) {
-          const key = JSON.stringify([ss, p, ts, q]);
-          if (tried.has(key) || this.isSpent()) continue;
-          tried.add(key);
-          // With nothing wrong only the cost counts, and no way is shorter than the straight distance.
-          if (isClean() && Math.abs(p.x - q.x) + Math.abs(p.y - q.y) >= best.faults[4]) continue;
-          // A line that is over nothing and mixed with nothing only looks for ways that cost less than it.
-          const under = best.faults[0] + best.faults[1] === 0 ? priceOf(best.faults) : Infinity;
-          for (const way of this.ways(line, [ss, p], [ts, q], under)) {
-            const next: Line = { ...line, points: way };
-            const label = this.labelFor(next);
-            if (label) next.label = label;
-            const faults = this.faults(next);
-            if (isLess(faults, best.faults)) best = { line: next, faults };
-          }
-        }
-      }
+    const ends = (node: string, towards: readonly Point[], dock: Dock | undefined, had: Point | undefined, now: Side | undefined): [Side, Point][] => {
+      if (dock) return [[dock.side, dock.point]];
+      return SIDES.filter((side) => !(side === 'bottom' && now !== side && this.turn(node)?.figure)).flatMap((side) => {
+        const places = towards.flatMap((toward) => this.slots(line, node, side, toward, side === now ? had : undefined));
+        return [...new Map(places.map((p) => [`${p.x} ${p.y}`, p])).values()].map((p): [Side, Point] => [side, p]);
+      });
     };
-    const side = facing(s, t);
-    offer(...now, 3);
-    if (!isClean()) offer(docks[0]?.side ?? side, docks[1]?.side ?? OPPOSITE[side], 3);
-    if (!isClean()) for (const ss of SIDES) for (const ts of SIDES) offer(ss, ts, 1);
+    const froms = ends(edge.from, [center(t)], docks[0], points[0], wayOut(points, points[0]));
+    // In front of an end the line goes straight.
+    const tos = ends(edge.to, [center(s), ...froms.map(([, p]) => p)], docks[1], points.at(-1), wayOut(points, points.at(-1)));
+    const area = grown(boxAround([...froms, ...tos].map(([, p]) => p)), AROUND);
+    const boxes = [...this.boxes].filter(([id, b]) => id !== edge.from && id !== edge.to && overlaps(area, b)).map(([, b]) => b);
+    const others = [...this.lines.values()].filter((o) => o.id !== line.id);
+    const lines = others.filter((o) => !sharesPort(line, o)).map((o) => o.points).filter((way) => overlaps(area, grown(this.around(way), 1)));
+    const ports = others.flatMap((o) => portRooms(line, o));
+    const texts = [...this.titles.map((b) => grown(b, TITLE_ROOM)), ...others.flatMap((o) => (o.label ? [grown(o.label, TEXT_ROOM + 0.5)] : []))].filter((b) => overlaps(area, b));
+    const rails = this.frames.filter((f) => overlaps(area, f)).flatMap(sidesOf);
+    const endsWith = (list: [Side, Point][], box: Box, dock: Dock | undefined, stub: number): ManyEnd[] => {
+      const c = center(box);
+      return list.map(([side, point]) => ({ point, normal: NORMAL[side], stub, extra: dock ? 0 : OFF_MIDDLE * Math.min(Math.abs(point.x - c.x), Math.abs(point.y - c.y)) }));
+    };
+    for (const [clear, stub, isStrict] of [[CLEARANCE, STUB, true], [CLEARANCE, STUB, false], [4, MICRO, false]] as const) {
+      if (this.isSpent()) break;
+      if (!isStrict && clear === CLEARANCE && texts.length === 0) continue;
+      this.tries++;
+      const under = best.faults[0] + best.faults[1] === 0 ? priceOf(best.faults) : Infinity;
+      const found = findRoutes({ froms: endsWith(froms, s, docks[0], stub), tos: endsWith(tos, t, docks[1], stub), own: [s, t].map((b) => grown(b, Math.min(stub, OWN_ROOM))), obstacles: [...boxes.map((b) => grown(b, clear)), ...ports, ...(isStrict ? texts : [])], others: lines, gap: BESIDE, rails, near: isStrict ? [] : texts, work: this.work, under, crossing: CROSSING, shared: BESIDE_COST, most: MOST_WAYS });
+      for (const { points: way } of found) {
+        const [a, b] = [this.bodies.get(edge.from), this.bodies.get(edge.to)];
+        const landed = a && b ? this.landed(edge, landEnds(way, { box: a, turn: docks[0] ? undefined : this.turn(edge.from) }, { box: b, turn: docks[1] ? undefined : this.turn(edge.to) })) : way;
+        const next: Line = { ...line, points: landed };
+        const label = this.labelFor(next);
+        if (label) next.label = label;
+        let faults = this.faults(next);
+        if (isLess(faults, best.faults)) faults = this.withOthers(line, next, faults);
+        if (isLess(faults, best.faults)) best = { line: next, faults };
+      }
+      if (best.line !== line) break;
+    }
     return best.line;
   }
 
