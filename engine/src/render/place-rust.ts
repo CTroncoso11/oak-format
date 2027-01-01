@@ -1,7 +1,7 @@
 import { serverTexts } from '../i18n/server.js';
 import type { Direction } from '../types.js';
 import type { CornerRoom } from './corner-loops.js';
-import type { Size } from './geometry.js';
+import type { Box, Size } from './geometry.js';
 import { GROUP_PAD, type Layout, type LayoutItem, type LayoutLeaf } from './graph.js';
 import { portPoint, type LayoutEdgeIn, type Side } from './route.js';
 import { Answer, askRust, rustProblem, rustReady } from './rust-module.js';
@@ -10,6 +10,8 @@ import { Answer, askRust, rustProblem, rustReady } from './rust-module.js';
 const EFFORT = [24, 12, 6] as const;
 
 export interface PlaceOptions {
+  /** Where the boxes were in the drawing of before: they stay as near as they can. */
+  near?: ReadonlyMap<string, Box> | undefined;
   /** How many times as wide as high the drawing should be. */
   aspect?: number | undefined;
   /** The loops are drawn over the corner of their boxes and take this room there. */
@@ -31,8 +33,10 @@ const SIDES: Record<Side, number> = { left: 0, right: 1, top: 2, bottom: 3 };
 
 const maybe = (list: readonly number[] | undefined): number[] => (list ? [1, ...list] : [0]);
 
+const middleOf = (box: Box | undefined): number[] | undefined => box && [box.x + box.width / 2, box.y + box.height / 2];
+
 /** The boxes and the lines of a graph, placed together by the module of rust/. `sizeOf`: the room that each box takes. */
-export async function placed(items: readonly LayoutItem[], edges: readonly LayoutEdgeIn[], direction: Direction, sizeOf: (leaf: LayoutLeaf) => Size, { aspect, corner, lanes }: PlaceOptions): Promise<Layout> {
+export async function placed(items: readonly LayoutItem[], edges: readonly LayoutEdgeIn[], direction: Direction, sizeOf: (leaf: LayoutLeaf) => Size, { aspect, corner, lanes, near }: PlaceOptions): Promise<Layout> {
   const leaves: (Size & { leaf: LayoutLeaf; id: string; zone: number })[] = [];
   const zones: { id: string; numbers: number[] }[] = [];
   const visit = (item: LayoutItem, zone: number): void => {
@@ -66,7 +70,7 @@ export async function placed(items: readonly LayoutItem[], edges: readonly Layou
     ...maybe(corner && [corner.right, corner.up]),
     ...maybe(aspect ? [aspect] : undefined),
     leaves.length,
-    ...leaves.flatMap(({ width, height, zone }) => [Math.round(width), Math.round(height), zone]),
+    ...leaves.flatMap(({ id, width, height, zone }) => [Math.round(width), Math.round(height), zone, ...maybe(middleOf(near?.get(id)))]),
     zones.length,
     ...zones.flatMap((zone) => zone.numbers),
     links.length,

@@ -2,7 +2,7 @@ import { langIn } from './texts.ts';
 import type { MountOptions } from './types.ts';
 
 /** The options an element can carry as attributes. */
-export const OPTION_NAMES = ['theme', 'background', 'page', 'lang', 'controls', 'interactive', 'animated'] as const satisfies readonly (keyof MountOptions)[];
+export const OPTION_NAMES = ['theme', 'background', 'page', 'lang', 'controls', 'interactive', 'animated', 'steady'] as const satisfies readonly (keyof MountOptions)[];
 
 const oneOf = <T extends string>(allowed: readonly T[], value: string | null): T | undefined => allowed.find((option) => option === value);
 
@@ -21,5 +21,6 @@ export function optionsOf(element: Element, prefix: '' | 'data-' = ''): MountOpt
     controls: flag(read('controls')),
     interactive: flag(read('interactive')),
     animated: flag(read('animated')),
+    steady: flag(read('steady')),
   };
 }

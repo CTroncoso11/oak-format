@@ -43,12 +43,16 @@ Con la etiqueta script están en la variable `oak`: `oak.render(…)`.
 | `animated` | `true`, `false` | `false` | `render`, `mount`, `run` |
 | `controls` | `true`, `false` | `true` | `mount`, `run` |
 | `interactive` | `true`, `false` | `true` | `mount`, `run` |
+| `steady` | `true`, `false` | `true` | `mount`, `run` |
+| `near` | los `places` de un dibujo anterior | nada | `render`, `paint`, `mount`, `run` |
 | `onTap`, `onScenario`, `onBody` | una función | nada | `mount`, `run` |
 | `selector` | un selector CSS | `pre.oak, pre > code.language-oak` | `run` |
 
 - `lang` es el idioma de los errores, de los botones y de las palabras que un dibujo escribe solo. Si el diagrama tiene su propio `lang`, ese gana para sus palabras.
 - `animated` reproduce el bloque [`animate`](animation.md) del diagrama. Si no hay, o si no tiene modo, las flechas corren; pero los pasos con [acciones](scenes.md) se reproducen como `scene`. Una flecha con su propio [`motion`](animation.md#una-flecha-que-se-mueve) o con su propio paquete lo conserva.
 - `controls: false` oculta los botones, también los de los escenarios. `interactive: false` deja el diagrama quieto: sin zoom, sin arrastrar, sin botones y sin nada que tocar.
+- `steady` deja las cajas cerca de donde estaban cuando cambia el texto. Con `steady: false`, cada texto se dibuja como si fuera el primero.
+- `near` hace lo mismo en un dibujo que haces por tu cuenta. Mira [`render`](#render).
 - `onTap`, `onScenario` y `onBody` te dicen [lo que hace una persona](interaction.md#sabe-lo-que-hace-una-persona-en-tu-código): el id de la pieza, cómo terminó el escenario, y el cuerpo con todo su texto.
 - Una `page` que no existe da la primera página.
 - El tema light tiene letras oscuras. Para un SVG o un canvas en una página oscura, escribe `theme: 'dark'` o `background: 'solid'`.
@@ -154,6 +158,25 @@ a -> b`, { theme: 'dark' });
 
 `width` y `height` están en píxeles. Con `animated` y textos en los pasos, `height` cuenta también la franja de los textos. `warnings` tiene avisos sobre un dibujo que se hizo, pero que puede no ser como esperas. Casi siempre está vacía. Un [estilo o un color](styles.md#tus-propios-colores-y-estilos) que no existe da un aviso, con su línea, y el diagrama se dibuja sin él. Un paquete, una animación o una [acción](scenes.md) con un nombre malo también.
 
+`places` dice dónde están las cajas, por id. Dáselos como `near` al siguiente dibujo del mismo diagrama, y las cajas que ya estaban se quedan cerca de su lugar. Una caja se mueve cuando deja espacio a una nueva, o cuando quedarse cruzaría muchas líneas.
+
+```ts
+import { render } from 'oak-format';
+
+const before = await render(`flow format 4
+a "Pedido"
+b "Pagado"
+a -> b`);
+
+const after = await render(`flow format 4
+a "Pedido"
+b "Pagado"
+c "Enviado"
+a -> b -> c`, { near: before.places });
+```
+
+Funciona en los diagramas que Oak ordena: flow, architecture, er, class y state. En los demás, `places` está vacío.
+
 ## mount
 
 ```ts
@@ -179,7 +202,7 @@ Recibes el visor de inmediato, antes de que el dibujo esté listo:
 
 `play('scene')` muestra el diagrama completo y reproduce las [acciones](scenes.md) de sus pasos. Sin acciones, solo ves los textos de los pasos, y lo que siempre se mueve.
 
-Si `update` falla, el último dibujo bueno se queda, con los errores encima. Si lo llamas muchas veces seguidas, solo se dibuja el último texto. Es lo que quieres mientras una persona escribe.
+Si `update` falla, el último dibujo bueno se queda, con los errores encima. Si lo llamas muchas veces seguidas, solo se dibuja el último texto. Es lo que quieres mientras una persona escribe. Las cajas se quedan cerca de donde estaban, así el dibujo no salta; con `steady: false` no lo hacen.
 
 Para saber cuándo está listo el primer dibujo, llama a `update` con el mismo texto: no dibuja dos veces.
 
@@ -245,7 +268,7 @@ a -> b
 </oak-diagram>
 ```
 
-Sus atributos son `src`, `theme`, `background`, `page`, `lang`, `controls`, `interactive` y `animated`. `animated` solo significa sí. Escribe `controls="false"` para decir no.
+Sus atributos son `src`, `theme`, `background`, `page`, `lang`, `controls`, `interactive`, `animated` y `steady`. `animated` solo significa sí. Escribe `controls="false"` para decir no.
 
 Cuenta lo que hace una persona con tres eventos. El `detail` de cada uno está en `OakElementEvents`, y también llegan a los elementos de más arriba.
 
@@ -329,14 +352,18 @@ interface OakScenarioResult {
   isAsExpected?: boolean;
 }
 
+type OakPlaces = Readonly<Record<string, { x: number; y: number; width: number; height: number }>>;
+
 interface RenderOptions extends TextOptions {
   theme?: OakTheme;
   background?: OakBackground;
   page?: string;
   animated?: boolean;
+  near?: OakPlaces;
 }
 
 interface MountOptions extends RenderOptions {
+  steady?: boolean;
   controls?: boolean;
   interactive?: boolean;
   onTap?: (id: string) => void;
@@ -367,6 +394,7 @@ interface PaintResult {
 
 interface RenderResult extends PaintResult {
   svg: string;
+  places: OakPlaces;
 }
 
 interface OakViewer {

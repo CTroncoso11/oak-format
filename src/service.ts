@@ -130,8 +130,8 @@ const startsFromSeen = ({ program }: Scenery): boolean => program !== undefined 
 
 /** The drawing of a text. The same text with the same options is drawn once. */
 export function draw(text: string, options: RenderOptions, scenery: Scenery): Promise<Drawing> {
-  const { theme, background, page } = options;
-  const job: DrawJob = { kind: 'draw', text: String(text), lang: langOf(options.lang), theme, background, page, ...scenery };
+  const { theme, background, page, near } = options;
+  const job: DrawJob = { kind: 'draw', text: String(text), lang: langOf(options.lang), theme, background, page, near, ...scenery };
   if (startsFromSeen(scenery)) return drawJob(job);
   const key = JSON.stringify(job);
   const drawing = cache.get(key) ?? drawJob(job);

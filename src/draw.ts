@@ -30,7 +30,7 @@ import { bodiesOf, movesByItself, playableOf, playedOf, programOf } from './prog
 import { cleanXml, isInert } from './safe.ts';
 import { hostCss } from './scope-css.ts';
 import { TEXTS } from './texts.ts';
-import type { OakProblem } from './types.ts';
+import type { OakPlaces, OakProblem } from './types.ts';
 
 type Sheet = Pick<Page, 'id' | 'diagram'>;
 type Path = (string | number)[];
@@ -38,6 +38,7 @@ type Reading = OakResult & { text: string; lang: Job['lang']; sheets?: Sheets };
 type Sheets = { sheets: Sheet[]; notices: LookIssue[] } | { problems: OakProblem[] };
 
 const MAX_PASSES = 5;
+const MOST_FAR = 1e7;
 const sheetCss = hostCss(css);
 
 const isObject = (value: unknown): value is object => typeof value === 'object' && value !== null;
@@ -125,10 +126,13 @@ function atMoment(spec: DiagramSpec, moment: number | undefined): DiagramSpec {
   return found === undefined ? spec : heatSpecAt(spec, found);
 }
 
-async function render(reading: Reading, sheet: Sheet, moment?: number): Promise<{ spec: DiagramSpec; rendered: Awaited<ReturnType<typeof renderDiagram>> } | { problem: OakProblem }> {
+/** Only real places: they come from who calls. */
+const nearOf = (near: OakPlaces | undefined): OakPlaces => Object.fromEntries(Object.entries(near ?? {}).filter(([, box]) => box && [box.x, box.y, box.width, box.height].every((n) => Number.isFinite(n) && Math.abs(n) < MOST_FAR)));
+
+async function render(reading: Reading, sheet: Sheet, moment?: number, near?: OakPlaces): Promise<{ spec: DiagramSpec; rendered: Awaited<ReturnType<typeof renderDiagram>> } | { problem: OakProblem }> {
   if ('file' in sheet.diagram) return { problem: fileProblem(reading, sheet, sheet.diagram.file) };
   try {
-    return { spec: sheet.diagram, rendered: await renderDiagram(atMoment(sheet.diagram, moment)) };
+    return { spec: sheet.diagram, rendered: await renderDiagram(atMoment(sheet.diagram, moment), { near: nearOf(near) }) };
   } catch (error) {
     // The page does not let WebAssembly run, or its memory ended: nothing is wrong in the text.
     if (error instanceof PlacingError) throw new Error(error.isLoaded ? error.message : NOT_LOADED);
@@ -165,7 +169,7 @@ async function draw(reading: Reading, job: DrawJob): Promise<Answer> {
   if ('problems' in read) return read;
   const sheet = read.sheets.find(({ id }) => id === job.page) ?? read.sheets[0];
   if (!sheet) return { problems: [] };
-  const out = await render(reading, sheet, job.moment);
+  const out = await render(reading, sheet, job.moment, job.near);
   if ('problem' in out) return { problems: [out.problem] };
 
   const { spec, rendered } = out;
@@ -189,6 +193,7 @@ async function draw(reading: Reading, job: DrawJob): Promise<Answer> {
     ...(turn ? { turn } : {}),
     width,
     height,
+    places: rendered.places ?? {},
     warnings: [...warningsOf(reading, sheet, read.notices), ...(rendered.warnings ?? []), ...(icons.hasStandIns() ? [TEXTS[reading.lang].noIcons] : [])],
     css: sheetCss,
     classes: lookClasses(look),

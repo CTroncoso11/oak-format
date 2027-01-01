@@ -54,8 +54,14 @@ export const layoutRunCount = (): number => layoutRuns;
 /** Above this many nodes only one order is drawn, and the drawing is less tidy. */
 export const FAST_LAYOUT_ABOVE = 200;
 
-/** The layout's warnings, ready to spread into a rendered diagram. */
-export const warningsOf = (layout: Layout): Pick<RenderedDiagram, 'warnings'> => (layout.warnings ? { warnings: layout.warnings } : {});
+/** Where the boxes of a drawing are, by id. */
+export type Places = Readonly<Record<string, Box>>;
+
+/** Where the boxes ended, for the next drawing of the same diagram, and the layout's warnings: ready to spread into a rendered diagram. */
+export const placesOf = (layout: Layout): Pick<RenderedDiagram, 'warnings' | 'places'> => ({ places: Object.fromEntries(layout.boxes), ...warningsOf(layout) });
+
+/** The layout's warnings, ready to spread into another layout. */
+const warningsOf = (layout: Layout): Pick<RenderedDiagram, 'warnings'> => (layout.warnings ? { warnings: layout.warnings } : {});
 
 export const GROUP_PAD = 16;
 const MARGIN = 10;
@@ -203,7 +209,7 @@ function settled(items: LayoutItem[], order: Layout, edges: LayoutEdgeIn[]): Lay
 
 /**
  * The places of a graph. `corner`: the loops are drawn over the corner of their boxes and take this room there, when it is not the usual one.
- * `lanes`: the groups are lanes.
+ * `lanes`: the groups are lanes. `near`: where the boxes were in the drawing of before; they stay as near as they can.
  */
 export async function layoutGraph(
   items: LayoutItem[],
@@ -213,9 +219,10 @@ export async function layoutGraph(
   positions?: Positions,
   corner?: CornerRoom,
   lanes = false,
+  near?: Places,
 ): Promise<Layout> {
   if (allPinned(items, positions)) return pinned(items, unplaced(items), edges, positions);
-  const layout = settled(items, await ordered(items, edges, direction, aspect, corner, lanes), edges);
+  const layout = settled(items, await ordered(items, edges, direction, aspect, corner, lanes, near), edges);
   if (positions && Object.keys(positions).length > 0) return pinned(items, layout, edges, positions);
   const route = routeContext(items, layout.boxes, edges);
   // It has left the room for a loop with big heads, which one laid here would not have. A label with a place of its own needs the wide loop.
@@ -228,11 +235,12 @@ export async function layoutGraph(
 }
 
 /** The graph in its order, from the memory when it had the same structure and sizes. */
-async function ordered(items: LayoutItem[], edges: LayoutEdgeIn[], direction: Direction, aspect: number | undefined, corner: CornerRoom | undefined, lanes: boolean): Promise<Layout> {
-  const leaves = items.flatMap(leafIds).length;
-  const warned = (layout: Layout): Layout => (leaves > FAST_LAYOUT_ABOVE ? { ...layout, warnings: [serverTexts().render.fastLayout(leaves)] } : layout);
+async function ordered(items: LayoutItem[], edges: LayoutEdgeIn[], direction: Direction, aspect: number | undefined, corner: CornerRoom | undefined, lanes: boolean, places: Places | undefined): Promise<Layout> {
+  const ids = new Set(items.flatMap(leafIds));
+  const warned = (layout: Layout): Layout => (ids.size > FAST_LAYOUT_ABOVE ? { ...layout, warnings: [serverTexts().render.fastLayout(ids.size)] } : layout);
+  const near = new Map(Object.entries(places ?? {}).filter(([id]) => ids.has(id)));
   const options = { aspect: !lanes && items.some((i) => i.kind === 'group') ? undefined : aspect, corner, lanes };
-  const key = JSON.stringify([items, edges.map(({ id, from, to, label, loop }) => [id, from, to, label, loop]), direction, options]);
+  const key = JSON.stringify([items, edges.map(({ id, from, to, label, loop }) => [id, from, to, label, loop]), direction, options, [...near]]);
   const cached = layoutCache.get(key);
   if (cached) {
     layoutCache.delete(key);
@@ -240,7 +248,7 @@ async function ordered(items: LayoutItem[], edges: LayoutEdgeIn[], direction: Di
     return warned(structuredClone(cached));
   }
   layoutRuns++;
-  const layout = await placed(items, edges, direction, roomOfLeaf, options);
+  const layout = await placed(items, edges, direction, roomOfLeaf, { ...options, near });
   layoutCache.set(key, structuredClone(layout));
   for (const old of layoutCache.keys()) {
     if (layoutCache.size <= LAYOUT_CACHE_SIZE) break;

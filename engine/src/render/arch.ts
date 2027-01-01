@@ -6,7 +6,7 @@ import { measure, wrap } from '../text.js';
 import { isObject } from '../model/model.js';
 import { lateSubtitles } from '../model/scene/late-subtitles.js';
 import { word } from './lang.js';
-import { holdShadows, layoutGraph, warningsOf, type Box, type LayoutItem } from './graph.js';
+import { holdShadows, layoutGraph, placesOf, type Box, type LayoutItem, type Places } from './graph.js';
 import { edgeInputs, edgeLegend, prepareEdges, renderEdges, withLabelLooks, withMarks } from './edges.js';
 import { nodeGroup } from './effects.js';
 import { betweenBoxes, reachRows, rowOwners } from './row-ends.js';
@@ -126,7 +126,7 @@ function evidenceHint(evidence: string[] | undefined): string | undefined {
   return evidence.slice(0, HINT_MAX).join('\n') + more;
 }
 
-export async function renderArch(spec: ArchSpec): Promise<RenderedDiagram> {
+export async function renderArch(spec: ArchSpec, near?: Places): Promise<RenderedDiagram> {
   refuseWrong(spec, archIssues);
   const nodes = new Map<string, ArchNode>();
   const zones = new Map<string, ArchZone>();
@@ -166,7 +166,7 @@ export async function renderArch(spec: ArchSpec): Promise<RenderedDiagram> {
   const items = [...spec.nodes.map(register), ...spec.zones.map(registerZone)];
   const rows = rowOwners(nodes);
   const edges = withLabelLooks(withMarks(prepareEdges(betweenBoxes(spec.edges, rows)), spec), spec).map((e, i) => ({ ...e, hint: evidenceHint(spec.edges[i]?.evidence) }));
-  const between = holdShadows(await layoutGraph(items, edgeInputs(edges), spec.direction ?? 'right', spec.aspect, spec.positions), nodes.values());
+  const between = holdShadows(await layoutGraph(items, edgeInputs(edges), spec.direction ?? 'right', spec.aspect, spec.positions, undefined, false, near), nodes.values());
   const reached = reachRows(placedLines(between, spec.pieceLooks, 'architecture', spec.format !== undefined), edges, nodes, measured, between.boxes);
   const frames = [...zones.values()].flatMap((z) => {
     const box = between.boxes.get(z.id);
@@ -220,6 +220,6 @@ export async function renderArch(spec: ArchSpec): Promise<RenderedDiagram> {
     height: layout.height,
     legend: spec.legend ? legendHtml(legend) : '',
 
-    ...warningsOf(layout),
+    ...placesOf(layout),
   };
 }

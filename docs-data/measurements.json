@@ -11,32 +11,32 @@
         "gzip": 12848
       },
       "draw.js": {
-        "bytes": 1796488,
-        "gzip": 606694
+        "bytes": 1813959,
+        "gzip": 613516
       },
       "editor.js": {
         "bytes": 1059501,
         "gzip": 333959
       },
       "embedded.js": {
-        "bytes": 1172039,
-        "gzip": 736068
+        "bytes": 1181342,
+        "gzip": 744150
       },
       "icons.js": {
         "bytes": 8108,
         "gzip": 700
       },
       "index.js": {
-        "bytes": 235924,
-        "gzip": 76351
+        "bytes": 235990,
+        "gzip": 76380
       },
       "mount.js": {
-        "bytes": 22928,
-        "gzip": 8893
+        "bytes": 23100,
+        "gzip": 8950
       },
       "oak-format.js": {
-        "bytes": 261937,
-        "gzip": 85157
+        "bytes": 262176,
+        "gzip": 85243
       },
       "play.js": {
         "bytes": 23957,
@@ -47,8 +47,8 @@
         "gzip": 449
       },
       "react.js": {
-        "bytes": 1064,
-        "gzip": 596
+        "bytes": 1127,
+        "gzip": 618
       }
     },
     "icons": {
@@ -65,70 +65,70 @@
   },
   "node": {
     "version": "v24.24.0",
-    "firstMs": 134.07,
-    "repeatedMs": 0.64,
+    "firstMs": 136.33,
+    "repeatedMs": 0.63,
     "renderMs": {
-      "arch": 6.02,
-      "aws": 5.68,
-      "chart": 2.32,
-      "class": 7.62,
-      "er": 4.16,
-      "flow": 6.95,
-      "gantt": 3.77,
-      "gitgraph": 2.78,
-      "mindmap": 4.34,
-      "repository-map": 13.59,
-      "rgg": 2.86,
-      "sequence": 4.8,
-      "shapes": 7.63,
-      "state": 31.39,
-      "wireframe": 7.01,
-      "flow of 200 nodes": 27.4
+      "arch": 6.58,
+      "aws": 6.3,
+      "chart": 2.42,
+      "class": 6.74,
+      "er": 4.25,
+      "flow": 7.28,
+      "gantt": 4.34,
+      "gitgraph": 2.96,
+      "mindmap": 4.83,
+      "repository-map": 17.27,
+      "rgg": 3.27,
+      "sequence": 5.44,
+      "shapes": 8.17,
+      "state": 22.67,
+      "wireframe": 7.56,
+      "flow of 200 nodes": 28.39
     },
-    "parseLargestMs": 0.86,
-    "allTogetherMs": 137.43,
+    "parseLargestMs": 1.41,
+    "allTogetherMs": 133.58,
     "lintMs": {
-      "arch": 37.29,
-      "aws": 23.06,
-      "chart": 4.65,
-      "class": 30.55,
-      "er": 22.85,
-      "flow": 20.76,
-      "gantt": 13.76,
-      "gitgraph": 8.81,
-      "mindmap": 20.09,
-      "repository-map": 48.95,
-      "rgg": 6.62,
-      "sequence": 19.39,
-      "shapes": 24.12,
-      "state": 25.72,
-      "wireframe": 65.01,
-      "flow of 200 nodes": 141.9
+      "arch": 38.31,
+      "aws": 23.62,
+      "chart": 4.68,
+      "class": 32.18,
+      "er": 23.96,
+      "flow": 21.22,
+      "gantt": 14.47,
+      "gitgraph": 9.18,
+      "mindmap": 20.18,
+      "repository-map": 48.75,
+      "rgg": 7.03,
+      "sequence": 19.6,
+      "shapes": 24.26,
+      "state": 25.59,
+      "wireframe": 67.27,
+      "flow of 200 nodes": 140.1
     }
   },
   "chrome": {
     "version": "159.0.8154.113",
-    "firstMs": 137.7,
-    "repeatedMs": 0.6,
+    "firstMs": 147.8,
+    "repeatedMs": 0.5,
     "renderMs": {
-      "arch": 4.9,
-      "aws": 4.9,
+      "arch": 5,
+      "aws": 5.3,
       "chart": 2,
-      "class": 6.4,
+      "class": 5.7,
       "er": 3.5,
-      "flow": 5.8,
-      "gantt": 3.3,
-      "gitgraph": 2.4,
+      "flow": 6,
+      "gantt": 3.4,
+      "gitgraph": 2.6,
       "mindmap": 3.6,
-      "repository-map": 12.2,
-      "rgg": 2.4,
-      "sequence": 4.1,
-      "shapes": 6.5,
-      "state": 29.2,
-      "wireframe": 5.6,
-      "flow of 200 nodes": 22.3
+      "repository-map": 15.6,
+      "rgg": 2.5,
+      "sequence": 4.3,
+      "shapes": 6.7,
+      "state": 20.8,
+      "wireframe": 5.8,
+      "flow of 200 nodes": 22.8
     },
     "parseLargestMs": 0.7,
-    "allTogetherMs": 106.9
+    "allTogetherMs": 104
   }
 }

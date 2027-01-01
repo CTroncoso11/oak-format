@@ -77,7 +77,7 @@ pub extern "C" fn place() -> usize {
         let aspect = r.maybe(Reader::n);
         // A zone is one more than its number, so that zero is none.
         let zone = |r: &mut Reader| r.count().wrapping_sub(1);
-        let leaves = r.many(|r| Leaf { w: r.n(), h: r.n(), zone: zone(r), centered: false, pull: 0 });
+        let leaves = r.many(|r| Leaf { w: r.n(), h: r.n(), zone: zone(r), centered: false, pull: 0, before: r.maybe(Reader::p) });
         let zones = r.many(|r| Zone { parent: zone(r), top: r.n(), bottom: r.n(), wide: r.n() });
         let links = r.many(|r| Link { from: r.count(), to: r.count(), label: r.maybe(|r| (r.n(), r.n())), loop_room: r.n(), ports: [r.maybe(|r| (r.count(), r.n())), r.maybe(|r| (r.count(), r.n()))] });
         let effort = Effort { starts: r.count(), sweeps: r.count(), routed: r.count(), tidied: 0 };

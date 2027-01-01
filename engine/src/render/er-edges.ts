@@ -5,7 +5,7 @@ import { cornerRoom, withCornerLoops } from './corner-loops.js';
 import { boxAround } from './geometry.js';
 import { borderOf, edgeData, edgePath, prepareEdges, renderEdges, type PreparedEdge } from './edges.js';
 import { opacityAttr } from './effects.js';
-import { bounds, layoutGraph, leavesOf, type Layout, type LayoutEdgeIn, type LayoutItem } from './graph.js';
+import { bounds, layoutGraph, leavesOf, type Layout, type LayoutEdgeIn, type LayoutItem, type Places } from './graph.js';
 import { markerDef, sizeMark, type Glyph } from './markers.js';
 import { aheadGlyph, shortenLine, underHead } from './line-ends.js';
 import { edgeLook, headScale, idNumber, paintHex } from './paint.js';
@@ -86,9 +86,9 @@ function withRoomySelfLoops(layout: Layout, hasFormat: boolean): Layout {
 }
 
 /** The layout of a drawing of er or class, with its loops. */
-export async function layoutRelations(items: LayoutItem[], edges: LayoutEdgeIn[], direction: Direction, { format, aspect, positions }: Pick<ErSpec | ClassSpec, 'format' | 'aspect' | 'positions'>): Promise<Layout> {
+export async function layoutRelations(items: LayoutItem[], edges: LayoutEdgeIn[], direction: Direction, { format, aspect, positions }: Pick<ErSpec | ClassSpec, 'format' | 'aspect' | 'positions'>, near?: Places): Promise<Layout> {
   const hasFormat = format !== undefined;
-  return withRoomySelfLoops(await layoutGraph(items, edges, direction, aspect, positions, hasFormat ? cornerRoom(items.flatMap(leavesOf), edges) : undefined), hasFormat);
+  return withRoomySelfLoops(await layoutGraph(items, edges, direction, aspect, positions, hasFormat ? cornerRoom(items.flatMap(leavesOf), edges) : undefined, false, near), hasFormat);
 }
 
 export function renderMarkedEdges(edges: PreparedEdge[], layout: Layout, style: (index: number) => EdgeStyle): { lines: string; labels: string } {

@@ -32,6 +32,10 @@ const MANY_RUNS: usize = 80;
 /// With more pieces than this their places are only near the best ones, and this is how many times they move.
 const HUGE: usize = 4_000;
 const SETTLING: usize = 60;
+/// The most that it costs to move the boxes: some crossings. Without an end, a diagram that is written line by line would keep all its tangles.
+const MOVED: f64 = 4000.0;
+/// The most that it costs not to be in the order of the text, and what one more crossing costs because of it.
+const UNWRITTEN: f64 = 500.0;
 /// How many drawings are finished to choose the best one.
 const FINISHED: usize = 3;
 /// A step of a line that is no longer than this goes away when a box can move, in a drawing with no more lines than these.
@@ -50,6 +54,8 @@ pub struct Leaf {
     pub w: f64, pub h: f64, pub zone: usize, pub centered: bool,
     /// A line leaves it for what is before (under zero) or after the whole drawing along `v`, and that side of it should be free.
     pub pull: i32,
+    /// Where its middle was in the drawing of before.
+    pub before: Option<P>,
 }
 pub struct Zone { pub parent: usize, pub top: f64, pub bottom: f64, pub wide: f64 }
 /// An end is the number of a leaf, or how many leaves there are and the number of a zone.
@@ -118,6 +124,20 @@ impl Graph {
     fn loop_depth(&self, nth: usize, l: &Link) -> f64 { LOOP.max(l.loop_room) + nth as f64 * LOOP_STEP }
     fn uv(&self, x: f64, y: f64) -> (f64, f64) { if self.down { (y, x) } else { (x, y) } }
 
+    /// Whether enough is known of the drawing of before to stay near it.
+    fn remembers(&self) -> bool { self.leaves.iter().filter(|l| l.before.is_some()).count() > 1 }
+
+    /// Whether no way comes back to where it started, with these links the other way around.
+    fn is_open(n: usize, ends: &[(usize, usize)], back: &[bool]) -> bool {
+        let ways: Vec<(usize, usize)> = ends.iter().zip(back).filter(|(e, _)| e.0 != e.1).map(|(&(a, b), back)| if *back { (b, a) } else { (a, b) }).collect();
+        let (mut into, mut next) = (vec![0; n], vec![Vec::new(); n]);
+        for &(a, b) in &ways { into[b] += 1; next[a].push(b); }
+        let mut free: Vec<usize> = (0..n).filter(|v| into[*v] == 0).collect();
+        let mut seen = 0;
+        while let Some(v) = free.pop() { seen += 1; for &w in &next[v] { into[w] -= 1; if into[w] == 0 { free.push(w); } } }
+        seen == n
+    }
+
     /// The ends of each link so that no way closes a loop: three ways to choose which ones go back.
     fn directions(&self) -> Vec<Vec<bool>> {
         let n = self.leaves.len();
@@ -176,6 +196,16 @@ impl Graph {
                 if seen[a] && a != b { back[e] = true; ways[b].push(a); } else { ways[a].push(b); }
             }
             if !all.contains(&back) { all.push(back); }
+        }
+        // The loops as the drawing of before had them open.
+        if self.remembers() {
+            let along = |v: usize| self.leaves[v].before.map(|p| self.uv(p.x, p.y).0);
+            let back: Vec<bool> = ends.iter().enumerate().map(|(e, &(a, b))| match (along(a), along(b)) {
+                _ if a == b || !reaches(b, a) => false,
+                (Some(u), Some(w)) if u != w => w < u,
+                _ => all[0][e],
+            }).collect();
+            if let Some(k) = all.iter().position(|one| *one == back) { all.swap(0, k); } else if Self::is_open(n, &ends, &back) { all.insert(0, back); }
         }
         all
     }
@@ -306,24 +336,104 @@ impl<'a> Layered<'a> {
         if let Some(random) = &mut random {
             for k in &mut key { *k = random.below(1 << 16) as f64; }
             if !self.g.lanes { for k in &mut zones { *k = random.below(1 << 16) as f64; } }
-        } else {
-            let (mut seen, mut at) = (vec![false; n], 0.0);
-            let mut roots: Vec<usize> = (0..n).collect();
-            roots.sort_by_key(|v| (self.items[*v].layer, *v));
-            for root in roots {
-                let mut stack = vec![root];
-                while let Some(v) = stack.pop() {
-                    if std::mem::replace(&mut seen[v], true) { continue; }
-                    key[v] = at;
-                    at += 1.0;
-                    stack.extend(self.next[v].iter().rev());
-                }
+        } else { key = self.walk(); }
+        (self.sorted(&key, &zones), zones)
+    }
+
+    /// The items in the order of the text: a walk that starts at the first boxes.
+    fn walk(&self) -> Vec<f64> {
+        let n = self.items.len();
+        let (mut key, mut seen, mut at) = (vec![0.0; n], vec![false; n], 0.0);
+        let mut roots: Vec<usize> = (0..n).collect();
+        roots.sort_by_key(|v| (self.items[*v].layer, *v));
+        for root in roots {
+            let mut stack = vec![root];
+            while let Some(v) = stack.pop() {
+                if std::mem::replace(&mut seen[v], true) { continue; }
+                key[v] = at;
+                at += 1.0;
+                stack.extend(self.next[v].iter().rev());
             }
         }
+        key
+    }
+
+    fn sorted(&self, key: &[f64], zones: &[f64]) -> Order {
         let mut order = vec![Vec::new(); self.count];
         for (v, item) in self.items.iter().enumerate() { order[item.layer].push(v); }
-        for layer in &mut order { self.sort(layer, &key, &zones); }
-        (order, zones)
+        for layer in &mut order { self.sort(layer, key, zones); }
+        order
+    }
+
+    fn known(&self, v: usize) -> Option<f64> {
+        let Kind::Leaf(leaf) = self.items[v].kind else { return None };
+        self.g.leaves[leaf].before.map(|p| self.g.uv(p.x, p.y).1)
+    }
+
+    /// The order of the drawing of before, with the new boxes beside the ones that they are joined to, and how many crossings it has.
+    fn remembered(&self) -> (usize, Order) {
+        let n = self.items.len();
+        let mut at: Vec<Option<f64>> = (0..n).map(|v| self.known(v)).collect();
+        for _ in 0..self.count {
+            let mut found = Vec::new();
+            for way in self.ways.iter().filter(|w| w.len() > 1) {
+                let (a, b) = (way[0], way[way.len() - 1]);
+                match (at[a], at[b]) { (Some(y), None) => found.push((b, y)), (None, Some(y)) => found.push((a, y)), _ => {} }
+            }
+            if found.is_empty() { break; }
+            for (v, y) in found { at[v].get_or_insert(y + 0.5); }
+        }
+        let last = at.iter().flatten().copied().fold(0.0, f64::max) + 1.0;
+        let mut key: Vec<f64> = at.iter().map(|y| y.unwrap_or(last)).collect();
+        for way in &self.ways {
+            let Some((a, b)) = way.first().zip(way.last()) else { continue };
+            let (from, to, long) = (key[*a], key[*b], (way.len() - 1) as f64);
+            for (i, v) in way.iter().enumerate().take(way.len() - 1).skip(1) { key[*v] = from + (to - from) * i as f64 / long; }
+        }
+        let zones: Vec<f64> = self.zones.iter().map(|z| {
+            let own: Vec<f64> = (0..n).filter(|v| matches!(self.items[*v].kind, Kind::Leaf(_)) && self.g.has(*z, self.items[*v].zone)).map(|v| key[v]).collect();
+            if self.g.lanes || own.is_empty() { *z as f64 } else { own.iter().sum::<f64>() / own.len() as f64 }
+        }).collect();
+        let mut order = self.sorted(&key, &zones);
+        let mut place = self.places(&order);
+        self.swap(&mut order, &mut place, |a, b| self.known(a).is_some() && self.known(b).is_some());
+        (self.crossings_of(&order, &place), order)
+    }
+
+    fn places(&self, order: &Order) -> Vec<usize> {
+        let mut place = vec![0; self.items.len()];
+        for layer in order { for (i, v) in layer.iter().enumerate() { place[*v] = i; } }
+        place
+    }
+
+    /// How many neighbours are not in the order of the text.
+    fn unwritten(order: &Order, walk: &[f64]) -> usize { order.iter().map(|l| l.windows(2).filter(|p| walk[p[0]] > walk[p[1]]).count()).sum() }
+
+    /// Puts neighbours in the order of the text where that crosses nothing more, or all of them the other way around when that is nearer to it.
+    fn as_written(&self, order: &mut Order, walk: &[f64]) {
+        if !self.g.lanes {
+            let turned: Order = order.iter().map(|l| l.iter().rev().copied().collect()).collect();
+            if Self::unwritten(&turned, walk) < Self::unwritten(order, walk) { *order = turned; }
+        }
+        let mut place = self.places(order);
+        for _ in 0..8 {
+            let mut is_better = false;
+            for layer in order.iter_mut() {
+                for i in 1..layer.len() {
+                    let (a, b) = (layer[i - 1], layer[i]);
+                    if walk[a] < walk[b] || self.items[a].zone != self.items[b].zone { continue; }
+                    let (now, then) = self.both_ways(a, b, &place);
+                    if then <= now { layer.swap(i - 1, i); (place[a], place[b]) = (i, i - 1); is_better = true; }
+                }
+            }
+            if !is_better { break; }
+        }
+    }
+
+    /// The crossings of the lines of two neighbours, as they are and the other way around.
+    fn both_ways(&self, a: usize, b: usize, place: &[usize]) -> (usize, usize) {
+        let between = |a: &[usize], b: &[usize]| a.iter().map(|x| b.iter().filter(|y| place[**y] < place[*x]).count()).sum::<usize>();
+        (between(&self.prev[a], &self.prev[b]) + between(&self.next[a], &self.next[b]), between(&self.prev[b], &self.prev[a]) + between(&self.next[b], &self.next[a]))
     }
 
     /// Sorts a layer by the keys, with what each zone has together and the zones in their own order, which is the same in all the layers.
@@ -415,7 +525,7 @@ impl<'a> Layered<'a> {
                 for (i, v) in layer.iter().enumerate() { place[*v] = i; }
                 order[at] = layer;
             }
-            self.swap(&mut order, &mut place);
+            self.swap(&mut order, &mut place, |_, _| false);
             let found = self.crossings_of(&order, &place);
             if found < best.0 { best = (found, order.clone()); idle = 0; } else { idle += 1; }
         }
@@ -423,17 +533,14 @@ impl<'a> Layered<'a> {
     }
 
     /// Two that are side by side change their places when that leaves fewer crossings.
-    fn swap(&self, order: &mut Order, place: &mut [usize]) {
-        let between = |a: &[usize], b: &[usize], place: &[usize]| a.iter().map(|x| b.iter().filter(|y| place[**y] < place[*x]).count()).sum::<usize>();
+    fn swap(&self, order: &mut Order, place: &mut [usize], is_held: impl Fn(usize, usize) -> bool) {
         for _ in 0..4 {
             let mut is_better = false;
             for layer in order.iter_mut() {
                 for i in 1..layer.len() {
                     let (a, b) = (layer[i - 1], layer[i]);
-                    if self.items[a].zone != self.items[b].zone { continue; }
-                    let now = between(&self.prev[a], &self.prev[b], place) + between(&self.next[a], &self.next[b], place);
-                    if now == 0 { continue; }
-                    let then = between(&self.prev[b], &self.prev[a], place) + between(&self.next[b], &self.next[a], place);
+                    if self.items[a].zone != self.items[b].zone || is_held(a, b) { continue; }
+                    let (now, then) = self.both_ways(a, b, place);
                     if then < now { layer.swap(i - 1, i); (place[a], place[b]) = (i, i - 1); is_better = true; }
                 }
             }
@@ -799,6 +906,30 @@ fn cost(f: &Faults, d: &Drawing) -> f64 {
     3_000.0 * (f[0] + f[1]) + 250.0 * f[2] + 120.0 * f[3] + f[4] + 1.0 * (d.w + d.h)
 }
 
+/// What it costs that a drawing is not in the order of the text, or that its boxes are not where they were.
+fn unlike(g: &Graph, f: &Faults, d: &Drawing) -> f64 {
+    let n = g.leaves.len();
+    let of = |v: usize| { let c = d.leaves[v].center(); g.uv(c.x, c.y) };
+    if g.remembers() {
+        let moved: Vec<(f64, f64)> = g.leaves.iter().enumerate().filter_map(|(v, l)| l.before.map(|p| { let c = d.leaves[v].center(); (c.x - p.x, c.y - p.y) })).collect();
+        let off = |mut list: Vec<f64>| { list.sort_by(f64::total_cmp); let middle = list[list.len() / 2]; list.iter().map(|v| (v - middle).abs()).sum::<f64>() };
+        let far = off(moved.iter().map(|m| m.0).collect()) + off(moved.iter().map(|m| m.1).collect());
+        return MOVED * far / (far + MOVED);
+    }
+    let mut wrong = 0.0;
+    let mut sides = vec![[Vec::new(), Vec::new()]; n];
+    for l in &g.links { if l.from < n && l.to < n && l.from != l.to { sides[l.from][0].push(l.to); sides[l.to][1].push(l.from); } }
+    for list in sides.iter().flatten() {
+        for p in list.windows(2) {
+            let (a, b) = (&d.leaves[p[0]], &d.leaves[p[1]]);
+            let is_level = if g.down { a.y < b.bottom() && b.y < a.bottom() } else { a.x < b.right() && b.x < a.right() };
+            if p[0] != p[1] && is_level && of(p[0]).1 > of(p[1]).1 { wrong += 1.0; }
+        }
+    }
+    // Each crossing is there twice, once for each line: one is worth more than all the text.
+    UNWRITTEN * (wrong / (wrong + 0.25) + f[2] / 2.0)
+}
+
 /// How many boxes are in the way of the ones that should have a side free.
 fn shut(g: &Graph, d: &Drawing) -> f64 {
     let mut count = 0;
@@ -879,7 +1010,7 @@ fn slid(g: &Graph, d: &Drawing, v: usize, flat: bool, by: f64) -> Option<Drawing
 fn whole(g: &Graph, effort: Effort, room: &mut Room) -> Option<Drawing> {
     let (directions, mut effort) = (g.directions(), effort);
     let is_big = g.leaves.len() > BIG;
-    if is_big { effort = Effort { starts: 0, sweeps: effort.sweeps.min(8), routed: directions.len(), tidied: 0 }; }
+    if is_big { effort = Effort { starts: 0, sweeps: effort.sweeps.min(8), routed: directions.len() * if g.remembers() { 2 } else { 1 }, tidied: 0 }; }
     let has_zones = !g.zones.is_empty() && !is_big;
     let mut kinds: Vec<Layered> = Vec::new();
     for back in &directions { for tight in if has_zones && !g.lanes { &[true, false][..] } else { &[false] } { for stay in if has_zones { &[false, true][..] } else { &[false] } { kinds.extend(Layered::new(g, back, *tight, *stay, false)); } } }
@@ -887,15 +1018,21 @@ fn whole(g: &Graph, effort: Effort, room: &mut Room) -> Option<Drawing> {
     let steps = kinds.len();
     if g.lanes && !is_big { for back in &directions { kinds.extend(Layered::new(g, back, false, false, true)); } }
     let mut random = Random(2463);
-    let mut found: Vec<(usize, usize, Order)> = Vec::new();
+    // The crossings of each order, and how far it is from the one of the text.
+    let mut found: Vec<((usize, usize), usize, Order)> = Vec::new();
     for (k, layered) in kinds.iter().enumerate() {
+        let walk = layered.walk();
+        let mut add = |(crossings, mut order): (usize, Order), is_known: bool| {
+            if !is_known { layered.as_written(&mut order, &walk); }
+            let rank = if is_known { (0, 0) } else { (crossings, Layered::unwritten(&order, &walk)) };
+            if !found.iter().any(|f| f.1 == k && f.2 == order) { found.push((rank, k, order)); }
+        };
+        if g.remembers() { add(layered.remembered(), true); }
         let (order, zones) = layered.start(None);
-        let (crossings, order) = layered.sweep(order, zones, effort.sweeps);
-        found.push((crossings, k, order));
+        add(layered.sweep(order, zones, effort.sweeps), false);
         for _ in 0..effort.starts.div_ceil(kinds.len()) {
             let (order, zones) = layered.start(Some(&mut random));
-            let (crossings, order) = layered.sweep(order, zones, effort.sweeps);
-            if !found.iter().any(|f| f.1 == k && f.2 == order) { found.push((crossings, k, order)); }
+            add(layered.sweep(order, zones, effort.sweeps), false);
         }
     }
     // With a side that should be free, each order is also good the other way around.
@@ -905,7 +1042,7 @@ fn whole(g: &Graph, effort: Effort, room: &mut Room) -> Option<Drawing> {
     // The best of each kind first, and then the next ones.
     found.sort_by_key(|f| f.0);
     let mut seen = vec![0; kinds.len()];
-    let mut ranked: Vec<(usize, usize, usize, Order)> = found.into_iter().map(|(c, k, order)| { seen[k] += 1; (seen[k], c, k, order) }).collect();
+    let mut ranked: Vec<(usize, (usize, usize), usize, Order)> = found.into_iter().map(|(c, k, order)| { seen[k] += 1; (seen[k], c, k, order) }).collect();
     ranked.sort_by_key(|r| (r.0, r.1));
     let (mut drawn, mut least): (Vec<(f64, bool, Drawing)>, f64) = (Vec::new(), INF);
     // The places of a big tangle take long, and its orders are much alike.
@@ -917,7 +1054,7 @@ fn whole(g: &Graph, effort: Effort, room: &mut Room) -> Option<Drawing> {
         let mut tidy = tidy_of(g, &d, std::mem::take(room));
         let faults = tidy.sum();
         least = least.min(faults[2]);
-        drawn.push((cost(&faults, &d) + 400.0 * shut(g, &d), k >= steps, d));
+        drawn.push((cost(&faults, &d) + 1_000.0 * shut(g, &d) + unlike(g, &faults, &d), k >= steps, d));
         *room = tidy.into_room();
     }
     drawn.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -940,7 +1077,8 @@ fn whole(g: &Graph, effort: Effort, room: &mut Room) -> Option<Drawing> {
         let mut tidy = tidy_of(g, &d, std::mem::take(room));
         d.lines = tidy.run_once().iter().map(|l| (l.way.p.clone(), l.label)).collect();
         let mut tidy = tidy_of(g, &d, tidy.into_room());
-        let now = cost(&tidy.sum(), &d);
+        let faults = tidy.sum();
+        let now = cost(&faults, &d) + unlike(g, &faults, &d);
         *room = tidy.into_room();
         if best.as_ref().is_none_or(|b| now < b.0) { best = Some((now, d)); }
     }
@@ -1068,7 +1206,7 @@ fn part_of(g: &Graph, own: &[usize], links: &[usize], aspect: Option<f64>) -> Gr
     let at = |v: usize| own.iter().position(|o| *o == v).unwrap_or(0);
     Graph {
         down: g.down, zones: Vec::new(), corner: g.corner, lanes: false, aspect,
-        leaves: own.iter().map(|v| { let l = &g.leaves[*v]; Leaf { w: l.w, h: l.h, zone: NONE, centered: l.centered, pull: l.pull } }).collect(),
+        leaves: own.iter().map(|v| { let l = &g.leaves[*v]; Leaf { w: l.w, h: l.h, zone: NONE, centered: l.centered, pull: l.pull, before: l.before } }).collect(),
         links: links.iter().map(|e| { let l = &g.links[*e]; Link { from: at(l.from), to: at(l.to), label: l.label, loop_room: l.loop_room, ports: l.ports } }).collect(),
     }
 }
@@ -1128,7 +1266,7 @@ mod tests {
         if labels { for l in &mut links { if r.below(3) == 0 { l.label = Some((90.0, 14.0)); } } }
         Graph {
             down, corner: None, lanes: false, aspect: None, links,
-            leaves: (0..n).map(|v| Leaf { w: 80.0 + 10.0 * r.below(9) as f64, h: 36.0 + 8.0 * r.below(9) as f64, zone: if zones == 0 || v % 7 == 0 { NONE } else { v % zones }, centered: false, pull: 0 }).collect(),
+            leaves: (0..n).map(|v| Leaf { w: 80.0 + 10.0 * r.below(9) as f64, h: 36.0 + 8.0 * r.below(9) as f64, zone: if zones == 0 || v % 7 == 0 { NONE } else { v % zones }, centered: false, pull: 0, before: (zones % 2 == 1 && v % 3 > 0).then(|| P { x: 50.0 * r.below(20) as f64, y: 50.0 * r.below(20) as f64 }) }).collect(),
             zones: (0..zones).map(|z| Zone { parent: if z > 1 && z % 2 == 0 { z - 2 } else { NONE }, top: 34.0, bottom: 16.0, wide: 120.0 }).collect(),
         }
     }

@@ -4,7 +4,7 @@ import type { ClassItem, ClassRelation, ClassRelationKind, ClassSpec, Namespace,
 import { ICONS, dataBox, esc, legendBox, legendHtml, svgDoc, text, type LegendItem } from '../svg.js';
 import { measure } from '../text.js';
 import { edgeInputs, turnedBody, withLabelLooks } from './edges.js';
-import { holdShadows, warningsOf, type Box, type Layout, type LayoutItem } from './graph.js';
+import { holdShadows, placesOf, type Box, type Layout, type LayoutItem, type Places } from './graph.js';
 import { nodeGroup, ownLayer } from './effects.js';
 import { tidied } from './tidy.js';
 import { turnOf } from './turned.js';
@@ -115,7 +115,7 @@ function reversedRelation(rel: ClassRelation): ClassRelation & { backwards: true
   };
 }
 
-export async function renderClass(spec: ClassSpec): Promise<RenderedDiagram> {
+export async function renderClass(spec: ClassSpec, near?: Places): Promise<RenderedDiagram> {
   refuseWrong(spec, classIssues);
   const classes = new Map<string, ClassItem>();
   const measured = new Map<string, ClassMetrics>();
@@ -157,7 +157,7 @@ export async function renderClass(spec: ClassSpec): Promise<RenderedDiagram> {
   });
   const edges = withLabelLooks(relationEdges(oriented), spec);
   const inputs = edgeInputs(edges);
-  const layout = holdShadows(await layoutRelations(items, inputs, spec.direction ?? 'down', spec), classes.values());
+  const layout = holdShadows(await layoutRelations(items, inputs, spec.direction ?? 'down', spec, near), classes.values());
   const frames = namespaces.flatMap((ns) => {
     const box = layout.boxes.get(ns.id);
     return box ? [{ box, title: { x: box.x + 14, y: box.y + 6, width: measure(ns.title, COMPOSITE_TITLE), height: 14 } }] : [];
@@ -202,6 +202,6 @@ export async function renderClass(spec: ClassSpec): Promise<RenderedDiagram> {
     height: layout.height,
     legend: spec.legend ? legendHtml(legend(spec, new Set(boxed.map((m) => m.kind)), boxed.flatMap((m) => [...m.attrs, ...m.meths]))) : '',
 
-    ...warningsOf(layout),
+    ...placesOf(layout),
   };
 }

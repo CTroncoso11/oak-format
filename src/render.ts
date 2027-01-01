@@ -10,8 +10,8 @@ const MAX_SIDE = 16_000;
 
 /** Draws the text as a standalone SVG. Works in the browser and on a server. */
 export async function render(text: string, options: RenderOptions = {}): Promise<RenderResult> {
-  const { svg, width, height, warnings } = await draw(text, options, options.animated ? { motion: {} } : {});
-  return { svg: standalone(svg), width, height, warnings: [...warnings] };
+  const { svg, width, height, warnings, places } = await draw(text, options, options.animated ? { motion: {} } : {});
+  return { svg: standalone(svg), width, height, places: structuredClone(places), warnings: [...warnings] };
 }
 
 async function pictureOf(svg: string, options: RenderOptions): Promise<HTMLImageElement> {

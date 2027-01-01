@@ -35,7 +35,7 @@ e -> f
 
 ## The order of the lines
 
-The order in which you write pieces and connections counts. Here `yes` is written first, so it goes to the left. If two arrows cross, change the order of the lines.
+The order in which you write pieces and connections counts. Here `yes` is written first, so it goes to the left. What you write first goes at the left or at the top, unless that crosses more lines. If two arrows cross, change the order of the lines.
 
 ```oak
 flow down format 4

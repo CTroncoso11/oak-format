@@ -2,7 +2,7 @@ import type { EdgeMarker } from '../model/kinds.js';
 import type { Cardinality, ColumnKey, ErEntity, ErRelation, ErSpec, RenderedDiagram } from '../types.js';
 import { legendBox, legendHtml, svgDoc, type LegendItem } from '../svg.js';
 import { edgeInputs, markShift, turnedBody, withLabelLooks } from './edges.js';
-import { holdShadows, warningsOf, type LayoutItem } from './graph.js';
+import { holdShadows, placesOf, type LayoutItem, type Places } from './graph.js';
 import { nodeGroup } from './effects.js';
 import { tidied } from './tidy.js';
 import { turnOf } from './turned.js';
@@ -81,7 +81,7 @@ function legend(spec: ErSpec): LegendItem[] {
   return items;
 }
 
-export async function renderEr(spec: ErSpec): Promise<RenderedDiagram> {
+export async function renderEr(spec: ErSpec, near?: Places): Promise<RenderedDiagram> {
   refuseWrong(spec, erIssues);
   const entities = new Map<string, ErEntity>();
   const measured = new Map<string, EntityMetrics>();
@@ -94,7 +94,7 @@ export async function renderEr(spec: ErSpec): Promise<RenderedDiagram> {
   const relations = spec.relations;
   const edges = withLabelLooks(relationEdges(relations.map((rel) => ({ ...rel, start: cardMarker(rel.fromCard), end: cardMarker(rel.toCard) }))), spec);
   const inputs = edgeInputs(edges);
-  const layout = holdShadows(await layoutRelations(items, inputs, spec.direction ?? 'right', spec), entities.values());
+  const layout = holdShadows(await layoutRelations(items, inputs, spec.direction ?? 'right', spec, near), entities.values());
   const lined = tidied(placedLines(layout, spec.pieceLooks, 'er', spec.format !== undefined));
 
   let nodesSvg = '';
@@ -123,5 +123,5 @@ export async function renderEr(spec: ErSpec): Promise<RenderedDiagram> {
   });
 
   const svg = svgDoc(layout.width, layout.height, markers(relations) + ownDefs(setBack) + lines + nodesSvg + labels, { x: layout.x, y: layout.y, kind: 'er', route: lined.route });
-  return { svg, width: layout.width, height: layout.height, legend: spec.legend ? legendHtml(legend(spec)) : '', ...warningsOf(layout) };
+  return { svg, width: layout.width, height: layout.height, legend: spec.legend ? legendHtml(legend(spec)) : '', ...placesOf(layout) };
 }

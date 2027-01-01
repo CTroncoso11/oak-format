@@ -414,3 +414,24 @@ describe('paint', () => {
     await expect(paint(canvas, 'wrong')).rejects.toBeInstanceOf(OakError);
   });
 });
+
+describe('a new text', () => {
+  const flow = (first: string, second: string, more = ''): string => `flow right\na "A"\nb "B"\nc "C"\na -> ${first}\na -> ${second}\n${more}`;
+  const isAbove = (one: string, other: string): boolean => {
+    const top = (id: string): number => Number(find(`[data-id="${id}"] rect`, SVGElement).getAttribute('y'));
+    return top(one) < top(other);
+  };
+
+  test('leaves the boxes near to where they were', async () => {
+    const viewer = await show(flow('c', 'b'));
+    expect(isAbove('c', 'b')).toBe(true);
+    await viewer.update(flow('b', 'c', 'd "D"\nc -> d'));
+    expect(isAbove('c', 'b')).toBe(true);
+  });
+
+  test('is drawn as the first one with `steady: false`', async () => {
+    const viewer = await show(flow('c', 'b'), { steady: false });
+    await viewer.update(flow('b', 'c', 'd "D"\nc -> d'));
+    expect(isAbove('b', 'c')).toBe(true);
+  });
+});

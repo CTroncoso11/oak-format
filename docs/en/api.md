@@ -43,12 +43,16 @@ With the script tag they are in the variable `oak`: `oak.render(…)`.
 | `animated` | `true`, `false` | `false` | `render`, `mount`, `run` |
 | `controls` | `true`, `false` | `true` | `mount`, `run` |
 | `interactive` | `true`, `false` | `true` | `mount`, `run` |
+| `steady` | `true`, `false` | `true` | `mount`, `run` |
+| `near` | the `places` of an earlier drawing | nothing | `render`, `paint`, `mount`, `run` |
 | `onTap`, `onScenario`, `onBody` | a function | nothing | `mount`, `run` |
 | `selector` | a CSS selector | `pre.oak, pre > code.language-oak` | `run` |
 
 - `lang` is the language of the errors, of the buttons and of the words that a drawing writes by itself. If the diagram has its own `lang`, that one wins for its words.
 - `animated` plays the [`animate`](animation.md) block of the diagram. If there is none, or if it has no preset, the arrows run; but steps with [actions](scenes.md) play as `scene`. An arrow with its own [`motion`](animation.md#one-arrow-that-moves) or its own packet keeps it.
 - `controls: false` hides the buttons, also the ones of the scenarios. `interactive: false` makes the diagram still: no zoom, no drag, no buttons, and nothing to touch.
+- `steady` keeps the boxes near to where they were when the text changes. With `steady: false`, each text is drawn as if it were the first one.
+- `near` does the same for a drawing that you make on your own. See [`render`](#render).
 - `onTap`, `onScenario` and `onBody` tell you [what a person does](interaction.md#know-what-a-person-does-in-your-code): the id of the piece, how the scenario ended, and the body with its whole text.
 - A `page` that does not exist gives the first page.
 - The light theme has dark letters. For an SVG or a canvas on a dark page, write `theme: 'dark'` or `background: 'solid'`.
@@ -154,6 +158,25 @@ a -> b`, { theme: 'dark' });
 
 `width` and `height` are in pixels. With `animated` and texts in the steps, `height` counts the band of the texts too. `warnings` has warnings about a drawing that was made but may not be as you expect. It is almost always empty. A [style or a colour](styles.md#your-own-colours-and-styles) that does not exist gives one, with its line, and the diagram is drawn without it. A packet, an animation or an [action](scenes.md) with a wrong name does too.
 
+`places` says where the boxes are, by id. Give them as `near` to the next drawing of the same diagram, and the boxes that were already there stay near their place. A box moves when it leaves room for a new one, or when to stay would cross many lines.
+
+```ts
+import { render } from 'oak-format';
+
+const before = await render(`flow format 4
+a "Order"
+b "Paid"
+a -> b`);
+
+const after = await render(`flow format 4
+a "Order"
+b "Paid"
+c "Sent"
+a -> b -> c`, { near: before.places });
+```
+
+It works in the diagrams that Oak puts in order: flow, architecture, er, class and state. In the others, `places` is empty.
+
 ## mount
 
 ```ts
@@ -179,7 +202,7 @@ You get the viewer at once, before the drawing is ready:
 
 `play('scene')` shows the whole diagram and plays the [actions](scenes.md) of its steps. Without actions, you see only the texts of the steps, and what always moves.
 
-If `update` fails, the last good drawing stays, with the errors above it. If you call it many times in a row, only the last text is drawn. That is what you want while a person writes.
+If `update` fails, the last good drawing stays, with the errors above it. If you call it many times in a row, only the last text is drawn. That is what you want while a person writes. The boxes stay near to where they were, so the drawing does not jump; with `steady: false` they do not.
 
 To know when the first drawing is ready, call `update` with the same text: it does not draw twice.
 
@@ -245,7 +268,7 @@ a -> b
 </oak-diagram>
 ```
 
-Its attributes are `src`, `theme`, `background`, `page`, `lang`, `controls`, `interactive` and `animated`. `animated` alone means yes. Write `controls="false"` for no.
+Its attributes are `src`, `theme`, `background`, `page`, `lang`, `controls`, `interactive`, `animated` and `steady`. `animated` alone means yes. Write `controls="false"` for no.
 
 It tells what a person does with three events. The `detail` of each one is in `OakElementEvents`, and they also reach the elements above.
 
@@ -329,14 +352,18 @@ interface OakScenarioResult {
   isAsExpected?: boolean;
 }
 
+type OakPlaces = Readonly<Record<string, { x: number; y: number; width: number; height: number }>>;
+
 interface RenderOptions extends TextOptions {
   theme?: OakTheme;
   background?: OakBackground;
   page?: string;
   animated?: boolean;
+  near?: OakPlaces;
 }
 
 interface MountOptions extends RenderOptions {
+  steady?: boolean;
   controls?: boolean;
   interactive?: boolean;
   onTap?: (id: string) => void;
@@ -367,6 +394,7 @@ interface PaintResult {
 
 interface RenderResult extends PaintResult {
   svg: string;
+  places: OakPlaces;
 }
 
 interface OakViewer {

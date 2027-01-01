@@ -9,7 +9,7 @@ import { HELD, LESS_MOTION, rootToHost } from './scope-css.ts';
 import { draw } from './service.ts';
 import { addStyles, dress, ownStyles } from './styles.ts';
 import { TEXTS, langOf } from './texts.ts';
-import type { MountOptions, OakMotion, OakViewer } from './types.ts';
+import type { MountOptions, OakMotion, OakPlaces, OakViewer } from './types.ts';
 import { fitted, limited, zoomedAt, type Place, type Size } from './view-box.ts';
 import { VIEWER_CSS } from './viewer-css.ts';
 
@@ -62,6 +62,7 @@ function nodesOf(markup: string, type: 'image/svg+xml' | 'text/html'): Node[] {
 /** What the drawing on the screen was made from: the last text is another one if it cannot be drawn. */
 interface Source {
   text: string;
+  near: OakPlaces | undefined;
   scenery: Scenery;
 }
 
@@ -85,6 +86,8 @@ export class Viewer implements OakViewer {
   private readonly lessMotion = typeof matchMedia === 'undefined' ? undefined : matchMedia(LESS_MOTION);
 
   private text = '';
+  /** Where the boxes were when this text came. It stays while the text does, so that a tap or a theme moves nothing. */
+  private near: OakPlaces | undefined;
   private scenery: Scenery;
   /** An animation that plays once has reached its end, and its last picture stays. */
   private hasEnded = false;
@@ -108,6 +111,7 @@ export class Viewer implements OakViewer {
     options: MountOptions,
   ) {
     this.options = { ...options, background: options.background ?? 'solid' };
+    this.near = options.near;
     this.texts = TEXTS[langOf(options.lang)];
     this.live = options.interactive !== false;
     this.scenery = options.animated ? { motion: {} } : {};
@@ -133,6 +137,7 @@ export class Viewer implements OakViewer {
   update(text: string): Promise<void> {
     if (text !== this.text || !this.drawing) {
       this.text = text;
+      if (this.drawing && this.options.steady !== false) this.near = this.drawing.places;
       this.forget();
       this.redraw();
     }
@@ -142,6 +147,7 @@ export class Viewer implements OakViewer {
   showPage(page?: string): Promise<void> {
     if (page === this.options.page) return this.shown;
     this.options.page = page;
+    this.near = undefined;
     if (this.text === '') return this.shown;
     this.isFitted = true;
     this.forget();
@@ -297,7 +303,7 @@ export class Viewer implements OakViewer {
   private async redrawShown(turn: number): Promise<void> {
     const { scenery, source } = this;
     if (!source || source.scenery === scenery) return;
-    const drawing = await draw(source.text, { ...this.options, page: this.drawing?.page }, scenery);
+    const drawing = await draw(source.text, { ...this.options, page: this.drawing?.page, near: source.near }, scenery);
     if (turn === this.turn) this.show(drawing, { ...source, scenery });
   }
 
@@ -305,12 +311,12 @@ export class Viewer implements OakViewer {
   private redraw(): void {
     const turn = ++this.turn;
     this.view.setAttribute('aria-busy', 'true');
-    const drawn = (this.busy ?? Promise.resolve()).then(() => (turn === this.turn ? draw(this.text, this.options, this.scenery) : undefined));
+    const drawn = (this.busy ?? Promise.resolve()).then(() => (turn === this.turn ? draw(this.text, { ...this.options, near: this.near }, this.scenery) : undefined));
     this.busy = drawn.catch(() => undefined);
     this.shown = drawn
       .then((drawing) => {
         if (turn !== this.turn) return this.end.signal.aborted ? undefined : this.shown;
-        if (drawing) this.show(drawing, { text: this.text, scenery: this.scenery });
+        if (drawing) this.show(drawing, { text: this.text, near: this.near, scenery: this.scenery });
         return undefined;
       })
       .catch(async (reason: unknown) => {

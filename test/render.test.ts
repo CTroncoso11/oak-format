@@ -6,6 +6,7 @@ import { OakError, render, stringify, validate } from '../src/index.ts';
 import { isInert } from '../src/safe.ts';
 import { TEXTS } from '../src/texts.ts';
 import { engineExamples, movingExamples } from './engine-examples.ts';
+import type { OakPlaces } from '../src/types.ts';
 import { EFFECTS, FILE_PAGE, FLOW, HOSTILE, PAGES, SCENE, STEPS } from './texts.ts';
 
 const { DOMParser } = new JSDOM().window;
@@ -297,5 +298,47 @@ describe('hostile text', () => {
       return !Object.values(shard).flatMap(({ symbols }) => Object.values(symbols)).every(isInert);
     });
     expect(wrong).toEqual([]);
+  });
+});
+
+describe('the places of the boxes', () => {
+  const TREE = ['a -> b', 'a -> c', 'a -> d', 'b -> e', 'c -> f', 'c -> g', 'd -> h'];
+  const flow = (links: readonly string[], boxes = 'abcdefgh'): string => `flow right\n${[...boxes].map((id) => `${id} "Box ${id}"`).join('\n')}\n${links.join('\n')}`;
+  const heights = (places: OakPlaces, ids: string): (number | undefined)[] => [...ids].map((id) => places[id]?.y);
+  const isSorted = (list: readonly (number | undefined)[]): boolean => list.every((y, i) => i === 0 || (y ?? NaN) > (list[i - 1] ?? NaN));
+
+  test('what is written first goes first', async () => {
+    const { places } = await render(flow(TREE));
+    expect(isSorted(heights(places, 'bcd'))).toBe(true);
+    const turned = await render(flow(['a -> d', 'a -> c', 'a -> b', ...TREE.slice(3)]));
+    expect(isSorted(heights(turned.places, 'dcb'))).toBe(true);
+  });
+
+  test('the order of the text gives no crossing, and a crossing less is worth more than it', async () => {
+    const { places } = await render(flow(['a -> b', 'a -> c', 'a -> d', 'b -> e', 'd -> e', 'c -> f', 'f -> g', 'f -> h']));
+    expect(Object.keys(places).sort().join('')).toBe('abcdefgh');
+    const [b = 0, c = 0, d = 0] = heights(places, 'bcd');
+    expect(c < Math.min(b, d) || c > Math.max(b, d)).toBe(true);
+  });
+
+  test('the boxes stay in their order near an earlier drawing, also against the text', async () => {
+    const before = await render(flow(['a -> d', 'a -> c', 'a -> b', ...TREE.slice(3)]));
+    const text = flow([...TREE, 'd -> i'], 'abcdefghi');
+    const near = await render(text, { near: before.places });
+    expect(isSorted(heights(near.places, 'dcb'))).toBe(true);
+    expect(near.places).toHaveProperty('i');
+    expect(isSorted(heights((await render(text)).places, 'bcd'))).toBe(true);
+  });
+
+  test('the same text near its own drawing is the same drawing', async () => {
+    const before = await render(flow(TREE));
+    expect((await render(flow(TREE), { near: before.places })).places).toEqual(before.places);
+  });
+
+  test('places that are not of this drawing, or not numbers, do no harm', async () => {
+    const { svg } = await render(flow(TREE));
+    const box = { x: NaN, y: Infinity, width: 1, height: 1 };
+    expect((await render(flow(TREE), { near: { a: box, nobody: { ...box, x: 0, y: 0 } } })).svg.length).toBe(svg.length);
+    expect((await render('sequence\nactor a "A"\na -> a : x')).places).toEqual({});
   });
 });

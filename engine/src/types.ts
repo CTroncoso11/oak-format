@@ -284,6 +284,8 @@ export interface RenderedDiagram {
   width: number;
   height: number;
   legend: string;
+  /** Where its boxes are, by id, in the diagrams that are ordered: another drawing can stay near them. */
+  places?: Readonly<Record<string, { x: number; y: number; width: number; height: number }>>;
   /** Notes for the author about how it was drawn (for example, a fast layout for a very large diagram). */
   warnings?: string[];
 }

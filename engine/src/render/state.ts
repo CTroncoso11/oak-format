@@ -2,7 +2,7 @@ import { NOTE_SUFFIX } from '../model/kinds.js';
 import type { RenderedDiagram, StateNode, StateSpec } from '../types.js';
 import { ICONS, dataBox, esc, legendHtml, r, svgDoc, type LegendItem, type Point } from '../svg.js';
 import { measure } from '../text.js';
-import { holdShadows, layoutGraph, warningsOf, type Box, type LayoutEdgeIn, type LayoutItem } from './graph.js';
+import { holdShadows, layoutGraph, placesOf, type Box, type LayoutEdgeIn, type LayoutItem, type Places } from './graph.js';
 import { routeContext, routeFromContext, type Obstacle } from './route.js';
 import { edgeInputs, edgeLegend, prepareEdges, renderEdges, withLabelLooks, withMarks } from './edges.js';
 import { nodeGroup, withEffects } from './effects.js';
@@ -53,7 +53,7 @@ function legend(spec: StateSpec, reg: Registry): LegendItem[] {
   return items;
 }
 
-export async function renderState(spec: StateSpec): Promise<RenderedDiagram> {
+export async function renderState(spec: StateSpec, near?: Places): Promise<RenderedDiagram> {
   refuseWrong(spec, stateIssues);
   const horizontal = (spec.direction ?? 'right') === 'right';
   const reg: Registry = { states: new Map(), composites: new Map(), metrics: new Map(), notes: new Map(), members: new Map() };
@@ -93,7 +93,7 @@ export async function renderState(spec: StateSpec): Promise<RenderedDiagram> {
   const edges = withLabelLooks(withMarks(prepareEdges(spec.transitions), spec), spec);
   const inputs = edgeInputs(edges);
   const pinnedMode = !!spec.positions && Object.keys(spec.positions).length > 0;
-  const placed = await layoutGraph(items, [...inputs, ...noteEdges], horizontal ? 'right' : 'down', spec.aspect, spec.positions);
+  const placed = await layoutGraph(items, [...inputs, ...noteEdges], horizontal ? 'right' : 'down', spec.aspect, spec.positions, undefined, false, near);
   const layout = holdShadows(placed, [...reg.states.values(), ...[...reg.composites.values()].map(unturned)]);
 
   const endpoints = new Set(spec.transitions.flatMap((t) => [t.from, t.to]));
@@ -154,6 +154,6 @@ export async function renderState(spec: StateSpec): Promise<RenderedDiagram> {
     height,
     legend: spec.legend ? legendHtml(legend(spec, reg)) : '',
 
-    ...warningsOf(layout),
+    ...placesOf(layout),
   };
 }

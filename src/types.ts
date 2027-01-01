@@ -39,6 +39,9 @@ export interface OakScenarioResult {
   isAsExpected?: boolean;
 }
 
+/** Where the boxes of a drawing are, by id. */
+export type OakPlaces = Readonly<Record<string, { x: number; y: number; width: number; height: number }>>;
+
 export interface RenderOptions extends TextOptions {
   /** Default: `light`. */
   theme?: OakTheme;
@@ -48,9 +51,13 @@ export interface RenderOptions extends TextOptions {
   page?: string;
   /** Moves the drawing: with the preset of its `animate` block, or with running arrows if it has none. */
   animated?: boolean;
+  /** The `places` of an earlier drawing of this diagram: the boxes stay as near to them as they can. */
+  near?: OakPlaces;
 }
 
 export interface MountOptions extends RenderOptions {
+  /** When the text changes, the boxes stay as near as they can to where they were. Default: true. */
+  steady?: boolean;
   /** Shows the zoom and fit buttons. Default: true. */
   controls?: boolean;
   /** Lets people move and zoom the drawing. Default: true. Without it there are no buttons either. */
@@ -91,6 +98,8 @@ export interface PaintResult {
 export interface RenderResult extends PaintResult {
   /** A standalone SVG, with its styles inside. */
   svg: string;
+  /** Where the boxes are, to give them as `near` to the next drawing. Empty in the diagrams that always have the same order, as a sequence. */
+  places: OakPlaces;
 }
 
 export interface OakViewer {

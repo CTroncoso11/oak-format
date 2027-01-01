@@ -28,7 +28,7 @@ export interface Scenery {
   moment?: number;
 }
 
-export interface DrawJob extends Pick<RenderOptions, 'theme' | 'background' | 'page'>, Scenery {
+export interface DrawJob extends Pick<RenderOptions, 'theme' | 'background' | 'page' | 'near'>, Scenery {
   kind: 'draw';
   text: string;
   lang: OakLang;

@@ -26,6 +26,7 @@ import { withPage } from './page-look.js';
 import { withPalette } from './palette.js';
 import { withSharedDefs } from './svg-defs.js';
 import { rustReady } from './rust-module.js';
+import type { Places } from './graph.js';
 
 export { commentAnchors, diagramIds, renderShapes, type CommentAnchor } from './overlay.js';
 
@@ -79,23 +80,23 @@ function blankDiagram(spec: DiagramSpec): RenderedDiagram {
   return { svg, width, height, legend: '' };
 }
 
-async function renderKind(spec: DiagramSpec): Promise<RenderedDiagram> {
+async function renderKind(spec: DiagramSpec, near?: Places): Promise<RenderedDiagram> {
   if (isBlank(spec)) return blankDiagram(spec);
   switch (spec.type) {
     case 'flow':
-      return renderFlow(spec);
+      return renderFlow(spec, near);
     case 'architecture':
-      return renderArch(spec);
+      return renderArch(spec, near);
     case 'gantt':
       return renderGantt(spec);
     case 'sequence':
       return renderSequence(spec);
     case 'er':
-      return renderEr(spec);
+      return renderEr(spec, near);
     case 'class':
-      return renderClass(spec);
+      return renderClass(spec, near);
     case 'state':
-      return renderState(spec);
+      return renderState(spec, near);
     case 'mindmap':
       return renderMindmap(spec);
     case 'gitgraph':
@@ -117,6 +118,8 @@ const HAS_LINES: ReadonlySet<DiagramSpec['type']> = new Set(['flow', 'architectu
 /** What `renderDiagram` can do in more than one way. */
 export interface RenderOptions {
   editor?: boolean;
+  /** The `places` of an earlier drawing of the same diagram: the boxes stay as near to them as they can. */
+  near?: Places | undefined;
 }
 
 /** The drawing that who looks sees, from one made for the editor: the same letters that `renderDiagram` gives without `editor`. */
@@ -127,7 +130,7 @@ export async function renderDiagram(spec: DiagramSpec, opts: RenderOptions = {})
   checkOverlay(spec);
   const drawn = withOwnIcons(spec);
   if (HAS_LINES.has(spec.type)) await rustReady();
-  const laid = await drawIn(spec.lang, () => renderKind(beforeDraw(drawn)));
+  const laid = await drawIn(spec.lang, () => renderKind(beforeDraw(drawn), opts.near));
   const kind = opts.editor ? laid : { ...laid, svg: laid.svg.replace(EDITOR_ONLY, '') };
   const placed = withFrames(drawn, withOverlay(drawn, withLinesFrame(kind)));
   const whole = withDress({ ...placed, svg: withOwnSymbols(withFormat(applyStack(spec, placed.svg), spec.format), spec.icons) }, spec.pieceLooks, spec.pageLook);

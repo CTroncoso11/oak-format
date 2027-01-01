@@ -35,7 +35,7 @@ e -> f
 
 ## El orden de las líneas
 
-El orden en que escribes las piezas y las conexiones cuenta. Aquí `sí` se escribe primero, por eso va a la izquierda. Si dos flechas se cruzan, cambia el orden de las líneas.
+El orden en que escribes las piezas y las conexiones cuenta. Aquí `sí` se escribe primero, por eso va a la izquierda. Lo que escribes primero va a la izquierda o arriba, salvo que eso cruce más líneas. Si dos flechas se cruzan, cambia el orden de las líneas.
 
 ```oak
 flow down format 4

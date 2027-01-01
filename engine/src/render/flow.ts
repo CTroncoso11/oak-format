@@ -1,7 +1,7 @@
 import type { Edge, FlowLane, FlowNode, FlowSpec, RenderedDiagram } from '../types.js';
 import { ICONS, dataBox, esc, legendHtml, r, svgDoc, text, type LegendItem, type Point } from '../svg.js';
 import { measure } from '../text.js';
-import { allPinned, bounds, holdShadows, layoutGraph, linesRoom, pinned, routeContext, unplaced, warningsOf, type Box, type LaidEdge, type Layout, type LayoutItem, type Positions } from './graph.js';
+import { allPinned, bounds, holdShadows, layoutGraph, linesRoom, pinned, routeContext, unplaced, placesOf, type Box, type LaidEdge, type Layout, type LayoutItem, type Positions, type Places } from './graph.js';
 import { hasManualPath, routeFromContext, type Obstacle } from './route.js';
 import { edgeInputs, edgeLegend, labelSize, prepareEdges, renderEdges, withLabelLooks, withMarks, type PreparedEdge } from './edges.js';
 import { nodeGroup } from './effects.js';
@@ -89,7 +89,7 @@ function pinFlow(layout: Layout, lanes: FlowLane[], ids: string[], edges: Prepar
   return { layout: { ...routed, ...frame }, laneBoxes };
 }
 
-export async function renderFlow(spec: FlowSpec): Promise<RenderedDiagram> {
+export async function renderFlow(spec: FlowSpec, near?: Places): Promise<RenderedDiagram> {
   refuseWrong(spec, flowIssues);
   const horizontal = (spec.direction ?? 'right') === 'right';
   const nodes = new Map(spec.nodes.map((n) => [n.id, n]));
@@ -132,7 +132,7 @@ export async function renderFlow(spec: FlowSpec): Promise<RenderedDiagram> {
     const over = (lane: FlowLane): number => (lane.title ? titleOver(lookAt(looks, lane.id)) : 0);
     // A title over its lane takes its room from the lanes, which start under it.
     const items = all.map((lane): LayoutItem => ({ kind: 'group', id: `lane__${lane.id}`, padTop: over(lane) + (hasTitleInside(lane, looks) ? LANE_HEAD : LANE_INSET), children: lane.nodes.map(measuredLeaf) }));
-    layout = await layoutGraph(items, edgeInputs(edges), 'right', spec.aspect, undefined, undefined, true);
+    layout = await layoutGraph(items, edgeInputs(edges), 'right', spec.aspect, undefined, undefined, true, near);
     for (const lane of all) {
       const b = layout.boxes.get(`lane__${lane.id}`);
       if (b) laneBoxes.set(lane.id, { ...b, y: b.y + over(lane), height: b.height - over(lane) });
@@ -143,7 +143,7 @@ export async function renderFlow(spec: FlowSpec): Promise<RenderedDiagram> {
       ...loose.map(measuredLeaf),
       ...lanesIn.map((lane): LayoutItem => ({ kind: 'group', id: `lane__${lane.id}`, padTop: isTitleOut(lookAt(looks, lane.id)) ? 18 : 34, children: lane.nodes.map(measuredLeaf) })),
     ];
-    layout = await layoutGraph(items, edgeInputs(edges), horizontal ? 'right' : 'down', spec.aspect);
+    layout = await layoutGraph(items, edgeInputs(edges), horizontal ? 'right' : 'down', spec.aspect, undefined, undefined, false, near);
     for (const lane of lanesIn) {
       const b = layout.boxes.get(`lane__${lane.id}`);
       if (b) laneBoxes.set(lane.id, b);
@@ -196,6 +196,6 @@ export async function renderFlow(spec: FlowSpec): Promise<RenderedDiagram> {
     height: layout.height,
     legend: spec.legend ? legendHtml(legend) : '',
 
-    ...warningsOf(layout),
+    ...placesOf(layout),
   };
 }
