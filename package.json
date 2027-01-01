@@ -1,6 +1,6 @@
 {
   "name": "oak-format",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "author": "Cristian Troncoso (https://openarchkit.dev)",
   "license": "Apache-2.0",
   "description": "Reads the .oak diagram language and shows it in any web page: text in, diagram out.",
@@ -73,6 +73,7 @@
     "examples": "tsx scripts/serve.ts",
     "golden": "tsx scripts/golden.ts",
     "measure": "tsx scripts/measure.ts",
+    "rust": "tsx scripts/rust.ts",
     "typecheck": "tsx scripts/typecheck.ts",
     "pretest": "npm run build",
     "test": "vitest run",

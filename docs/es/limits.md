@@ -434,8 +434,8 @@ Lo que descarga una página, comprimido con gzip:
 
 | Archivo | Tamaño | Cuándo |
 |---|---|---|
-| `oak-format.js` | 80 kB | siempre |
-| `draw.js` | 407 kB | con el primer diagrama |
+| `oak-format.js` | 85 kB | siempre |
+| `draw.js` | 514 kB | con el primer diagrama |
 | `elk.js` y `elk.wasm` | 1854 kB | con el primer diagrama flow, architecture, er, class o state: buscan los lugares |
 | `play.js` | 9 kB | con el primer diagrama que tiene un toque, un escenario o un mapa de calor con momentos |
 | `body.js` | 13 kB | con el primer diagrama que tiene un cuerpo |
@@ -447,8 +447,8 @@ Cuánto tarda un dibujo:
 
 | Dibujo | Tiempo |
 |---|---|
-| el primero, con los archivos ya en el computador | 0,2 segundos |
-| los siguientes, de un tamaño normal | 2 a 14 ms |
-| un flow de 200 piezas | 33 a 51 ms |
+| el primero, con los archivos ya en el computador | 0,1 segundos |
+| los siguientes, de un tamaño normal | 2 a 9 ms |
+| un flow de 200 piezas | 17 a 21 ms |
 
-Son los números de una medición de esta versión en Chrome 159 y Node 24, el 28 de diciembre de 2026, en un computador con un AMD Ryzen 9 5900X que estaba ocupado con otro trabajo. El tuyo dará otros números. Están en [measurements.json](../../docs-data/measurements.json).
+Son los números de una medición de esta versión en Chrome 159 y Node 24, el 31 de diciembre de 2026, en un computador con un Apple M2 Pro. El tuyo dará otros números. Están en [measurements.json](../../docs-data/measurements.json).

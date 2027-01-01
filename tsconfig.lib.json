@@ -27,6 +27,7 @@
     "engine/src/test-utils/geometry-conformance.ts",
     "engine/src/test-utils/many-errors.ts",
     "engine/src/test-utils/menu.ts",
+    "engine/src/test-utils/rust-source.ts",
     "engine/src/test-utils/small-files.ts",
     "engine/src/test-utils/suggested.ts",
     "engine/src/test-utils/thrown-by.ts"

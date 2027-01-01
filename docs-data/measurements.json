@@ -1,8 +1,8 @@
 {
   "measuredOn": {
-    "date": "2026-12-28",
-    "cpu": "AMD Ryzen 9 5900X 12-Core Processor",
-    "system": "win32"
+    "date": "2026-12-31",
+    "cpu": "Apple M2 Pro",
+    "system": "darwin"
   },
   "sizes": {
     "files": {
@@ -11,8 +11,12 @@
         "gzip": 12848
       },
       "draw.js": {
-        "bytes": 1258006,
-        "gzip": 407413
+        "bytes": 1528581,
+        "gzip": 513779
+      },
+      "editor.js": {
+        "bytes": 1059508,
+        "gzip": 333963
       },
       "elk-node.js": {
         "bytes": 1878528,
@@ -27,28 +31,28 @@
         "gzip": 1850432
       },
       "embedded.js": {
-        "bytes": 3363338,
-        "gzip": 2394963
+        "bytes": 3521560,
+        "gzip": 2506308
       },
       "icons.js": {
         "bytes": 8108,
         "gzip": 700
       },
       "index.js": {
-        "bytes": 220136,
-        "gzip": 71223
+        "bytes": 235924,
+        "gzip": 76351
       },
       "mount.js": {
-        "bytes": 23832,
-        "gzip": 9152
+        "bytes": 23852,
+        "gzip": 9145
       },
       "oak-format.js": {
-        "bytes": 246961,
-        "gzip": 80355
+        "bytes": 262846,
+        "gzip": 85408
       },
       "play.js": {
-        "bytes": 23506,
-        "gzip": 9032
+        "bytes": 23957,
+        "gzip": 9176
       },
       "private.js": {
         "bytes": 594,
@@ -62,8 +66,8 @@
     "icons": {
       "files": 256,
       "all": {
-        "bytes": 19091093,
-        "gzip": 5143950
+        "bytes": 19093688,
+        "gzip": 5144305
       },
       "largest": {
         "bytes": 208365,
@@ -73,52 +77,70 @@
   },
   "node": {
     "version": "v24.24.0",
-    "firstMs": 146.1,
-    "repeatedMs": 0.74,
+    "firstMs": 120.88,
+    "repeatedMs": 0.58,
     "renderMs": {
-      "arch": 6.9,
-      "aws": 5.46,
-      "chart": 2.29,
-      "class": 6.59,
-      "er": 7.46,
-      "flow": 11.96,
-      "gantt": 7,
-      "gitgraph": 4.52,
-      "mindmap": 7.49,
-      "repository-map": 16.4,
-      "rgg": 5.38,
-      "sequence": 8.42,
-      "shapes": 13.29,
-      "state": 8.69,
-      "wireframe": 12.49,
-      "flow of 200 nodes": 51.02
+      "arch": 6.56,
+      "aws": 5,
+      "chart": 2.43,
+      "class": 5.76,
+      "er": 4.35,
+      "flow": 5.58,
+      "gantt": 4.09,
+      "gitgraph": 2.93,
+      "mindmap": 4.69,
+      "repository-map": 8.99,
+      "rgg": 3.13,
+      "sequence": 5.13,
+      "shapes": 6.5,
+      "state": 5.5,
+      "wireframe": 7.57,
+      "flow of 200 nodes": 20.98
     },
-    "parseLargestMs": 2.57,
-    "allTogetherMs": 182.18
+    "parseLargestMs": 0.84,
+    "allTogetherMs": 96.9,
+    "lintMs": {
+      "arch": 36.86,
+      "aws": 23.04,
+      "chart": 4.73,
+      "class": 33.43,
+      "er": 24.21,
+      "flow": 25.48,
+      "gantt": 13.83,
+      "gitgraph": 8.67,
+      "mindmap": 19.99,
+      "repository-map": 45.26,
+      "rgg": 6.67,
+      "sequence": 19.74,
+      "shapes": 26.54,
+      "state": 25.44,
+      "wireframe": 65.02,
+      "flow of 200 nodes": 144.75
+    }
   },
   "chrome": {
     "version": "159.0.8154.113",
-    "firstMs": 157.6,
-    "repeatedMs": 0.7,
+    "firstMs": 124.9,
+    "repeatedMs": 0.6,
     "renderMs": {
-      "arch": 6.2,
-      "aws": 5.4,
-      "chart": 2.2,
-      "class": 5.5,
-      "er": 4.2,
-      "flow": 6.3,
-      "gantt": 4.8,
-      "gitgraph": 3.9,
-      "mindmap": 4.9,
-      "repository-map": 14.1,
-      "rgg": 2.8,
-      "sequence": 7,
-      "shapes": 7.9,
-      "state": 8.4,
-      "wireframe": 9,
-      "flow of 200 nodes": 32.6
+      "arch": 5,
+      "aws": 4.7,
+      "chart": 2.1,
+      "class": 4.7,
+      "er": 3.8,
+      "flow": 4.4,
+      "gantt": 3.3,
+      "gitgraph": 2.5,
+      "mindmap": 3.5,
+      "repository-map": 7.6,
+      "rgg": 2.5,
+      "sequence": 4.1,
+      "shapes": 5.2,
+      "state": 4.6,
+      "wireframe": 5.8,
+      "flow of 200 nodes": 16.8
     },
-    "parseLargestMs": 1.2,
-    "allTogetherMs": 133.4
+    "parseLargestMs": 0.7,
+    "allTogetherMs": 71.4
   }
 }

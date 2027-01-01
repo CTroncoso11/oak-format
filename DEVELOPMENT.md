@@ -12,6 +12,17 @@ npm run check
 
 `oak-format/engine/*` is for the Oak editor. It has no promise to stay equal between versions. The plugins of code editors use `oak-format/editor`, which is public: its types are in `src/editor-types.ts`, and `src/editor-platform.ts` takes the place of the engine's Node platform.
 
+## Rust
+
+`rust/` puts the lines of a drawing right in less time than `engine/src/render/tidy.ts`, which does the same where WebAssembly does not work. Change both together: they must give the same lines, and `tidy-rust.test.ts` compares them.
+
+After a change in `rust/`, build it again. Only then you need Rust: the result is in `engine/src/render/tidy-wasm.ts`, and a test tells when it is old.
+
+```sh
+rustup target add wasm32-unknown-unknown
+npm run rust
+```
+
 ## Commands
 
 ```sh
