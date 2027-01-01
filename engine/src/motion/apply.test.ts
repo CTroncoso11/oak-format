@@ -51,6 +51,12 @@ describe('applyMotion', () => {
     expect(out).toMatch(/<\/g><\/g><style>[^<]*oakm-cam[^<]*<\/style><\/svg>$/);
   });
 
+  it('walkthrough leaves whole an icon that has its own defs', () => {
+    const defs = '<defs><symbol id="i"><defs><linearGradient id="g"/></defs><g><path d="M0 0"/></g></symbol></defs>';
+    const out = applyMotion(CHAIN.replace(/(<svg[^>]*>)/, `$1<defs/>${defs}`), { preset: 'walkthrough' });
+    expect(out).toContain(`<defs/>${defs}<g class="oak-cam"><g class="oak-edge"`);
+  });
+
   it('writes the text of each step in a band under the drawing, shown while the step lasts', () => {
     const steps = [{ ids: ['a'], label: 'Primero <a>' }, { ids: ['b'] }, { ids: ['c'], label: 'Al final' }];
     const out = applyMotion(CHAIN, { preset: 'walkthrough', spec: { steps }, hover: false });

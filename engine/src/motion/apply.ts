@@ -23,10 +23,24 @@ export interface MotionOptions {
 }
 
 const EDGE_GROUP = /<g\b[^>]*\sclass="(?:[^"]*\s)?oak-edge(?:\s[^"]*)?"[^>]*>[\s\S]*?<\/g>/g;
-const LEADING = /^\s*(?:<metadata\b[\s\S]*?<\/metadata>|<style\b[\s\S]*?<\/style>|<defs\b[\s\S]*?<\/defs>|<defs\b[^>]*\/>|<rect\b[^>]*\sclass="oak-bg"[^>]*\/>)/;
+const LEADING = /^\s*(?:<metadata\b[\s\S]*?<\/metadata>|<style\b[\s\S]*?<\/style>|<rect\b[^>]*\sclass="oak-bg"[^>]*\/>)/;
 /** The background of a `style page`, whose pattern is a group inside it. It stays still, and it is under the texts of the steps too. */
 const PAGE_BACK = /^\s*<g class="oak-page-back"[^>]*>(?:<g\b[^>]*>(?:(?!<\/?g\b)[^])*<\/g>|(?!<\/?g\b)[^])*<\/g>/;
-const leadingOf = (svg: string): RegExpExecArray | null => LEADING.exec(svg) ?? PAGE_BACK.exec(svg);
+const DEFS_TAG = /<(\/?)defs\b[^>]*?(\/?)>/g;
+
+/** The `<defs>` that `svg` starts with, up to its own end: the icon of a brand brings another one inside. */
+function leadingDefs(svg: string): string | undefined {
+  if (!/^\s*<defs\b/.test(svg)) return undefined;
+  let depth = 0;
+  for (const { 0: tag, 1: close, 2: alone, index } of svg.matchAll(DEFS_TAG)) {
+    if (close) depth--;
+    else if (!alone) depth++;
+    if (depth === 0) return svg.slice(0, index + tag.length);
+  }
+  return undefined;
+}
+
+const leadingOf = (svg: string): string | undefined => leadingDefs(svg) ?? (LEADING.exec(svg) ?? PAGE_BACK.exec(svg))?.[0];
 const DASHED_KIND = new Set(['e-ret', 'e-prop', 'cls-dash', 'er-nonid']);
 
 export const presetOf = (opts: MotionOptions): MotionPreset | undefined => opts.preset ?? presetIn(opts.spec);
@@ -106,9 +120,9 @@ function wrapCamera(svg: string): string {
   if (!at || svg.includes('class="oak-cam"')) return svg;
   let head = '';
   let rest = svg.slice(at.body, at.close);
-  for (let m = leadingOf(rest); m; m = leadingOf(rest)) {
-    head += m[0];
-    rest = rest.slice(m[0].length);
+  for (let first = leadingOf(rest); first; first = leadingOf(rest)) {
+    head += first;
+    rest = rest.slice(first.length);
   }
   return `${svg.slice(0, at.body)}${head}<g class="oak-cam">${rest}</g>${svg.slice(at.close)}`;
 }
