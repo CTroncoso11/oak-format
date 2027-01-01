@@ -1,9 +1,12 @@
-//! The last look at the lines of a drawing, as WebAssembly. What goes in and out are numbers in one buffer: `numbersOf` of engine/src/render/tidy-rust.ts writes them.
+//! The places of the boxes of a drawing and its lines, as WebAssembly. What goes in and out are numbers in one buffer: `numbersOf` of engine/src/render/tidy-rust.ts writes them.
 mod geometry;
+mod place;
 mod search;
+mod simplex;
 mod tidy;
 
 use geometry::{B, P};
+use place::{Effort, Graph, Leaf, Link, Zone};
 use std::cell::RefCell;
 use tidy::{Dock, Edge, Node, Style, Tidy, Turn};
 
@@ -58,6 +61,36 @@ pub extern "C" fn tidy() -> usize {
             let label = line.label.unwrap_or(B { x: f64::NAN, y: 0.0, w: 0.0, h: 0.0 });
             s.buffer.extend([label.x, label.y, label.w, label.h, line.way.p.len() as f64]);
             s.buffer.extend(line.way.p.iter().flat_map(|p| [p.x, p.y]));
+        }
+        s.buffer.len()
+    })
+}
+
+/// Puts the boxes and the lines of a graph, which comes as `graphNumbers` of engine/src/render/place-rust.ts writes it. The answer has the size
+/// of the drawing, the places of the boxes, the zones, and the lines as in `tidy`. None when it cannot.
+#[no_mangle]
+pub extern "C" fn place() -> usize {
+    STATE.with_borrow_mut(|s| {
+        let mut r = Reader { data: &s.buffer, at: 0 };
+        let (down, lanes) = (r.is(), r.is());
+        let corner = r.maybe(|r| (r.n(), r.n()));
+        // A zone is one more than its number, so that zero is none.
+        let zone = |r: &mut Reader| r.count().wrapping_sub(1);
+        let leaves = r.many(|r| Leaf { w: r.n(), h: r.n(), zone: zone(r), centered: r.is() });
+        let zones = r.many(|r| Zone { parent: zone(r), top: r.n(), bottom: r.n(), wide: r.n() });
+        let links = r.many(|r| Link { from: r.count(), to: r.count(), label: r.maybe(|r| (r.n(), r.n())), loop_room: r.n() });
+        let effort = Effort { starts: r.count(), sweeps: r.count(), routed: r.count(), tidied: r.count() };
+        let mut room = s.room.take().unwrap_or_default();
+        let found = place::place(&Graph { down, leaves, zones, links, corner, lanes }, effort, &mut room);
+        s.room = Some(room);
+        s.buffer.clear();
+        let Some(d) = found else { return 0 };
+        s.buffer.extend([d.w, d.h]);
+        for b in d.leaves.iter().chain(&d.zones) { s.buffer.extend([b.x, b.y, b.w, b.h]); }
+        for (points, label) in &d.lines {
+            let label = label.unwrap_or(B { x: f64::NAN, y: 0.0, w: 0.0, h: 0.0 });
+            s.buffer.extend([label.x, label.y, label.w, label.h, points.len() as f64]);
+            s.buffer.extend(points.iter().flat_map(|p| [p.x, p.y]));
         }
         s.buffer.len()
     })

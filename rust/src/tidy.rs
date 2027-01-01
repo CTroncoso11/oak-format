@@ -56,7 +56,7 @@ const NORMAL: [P; 4] = [P { x: -1.0, y: 0.0 }, P { x: 1.0, y: 0.0 }, P { x: 0.0,
 const fn level(side: Side) -> bool { side < 2 }
 
 /// What is wrong with a line: over, mixed, crossings, small and its cost.
-type Faults = [f64; 5];
+pub type Faults = [f64; 5];
 fn price(f: &Faults) -> f64 { CROSSING * f[2] + SMALL * f[3] + f[4] }
 fn less(a: &Faults, b: &Faults) -> bool {
     if a[0] != b[0] { return a[0] < b[0]; }
@@ -687,9 +687,14 @@ impl Tidy {
         self.known.fill(None);
         (self.tries, self.looks, self.work) = (0, 0, 0);
         let changed = self.improve(up);
+        (self.lines.clone(), changed, self.sum())
+    }
+
+    /// What is wrong with all the lines as they are now.
+    pub fn sum(&mut self) -> Faults {
         let mut sum = [0.0; 5];
         for e in 0..self.lines.len() { let f = self.faults_now(e); for k in 0..5 { sum[k] += f[k]; } }
-        (self.lines.clone(), changed, sum)
+        sum
     }
 
     fn improve(&mut self, up: bool) -> bool {

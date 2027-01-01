@@ -252,7 +252,14 @@ export async function renderFlow(spec: FlowSpec): Promise<RenderedDiagram> {
   if (allPinned(leaves, spec.positions)) layout = unplaced(leaves);
   else if (lanesIn.length > 0 && horizontal) {
     const all: FlowLane[] = loose.length > 0 ? [{ id: '__loose', title: '', nodes: loose }, ...lanesIn] : lanesIn;
-    ({ layout, laneBoxes } = await stackedLanes(all, edges, measuredLeaf, spec.aspect, turns, looks));
+    if ((globalThis as { BOXES?: string }).BOXES === 'rust' && !spec.aspect && !lanesIn.some((lane) => isTitleOut(lookAt(looks, lane.id)))) {
+      const items = all.map((lane): LayoutItem => ({ kind: 'group', id: `lane__${lane.id}`, padTop: lane.title ? LANE_HEAD : LANE_INSET, children: lane.nodes.map(measuredLeaf) }));
+      layout = await layoutGraph(items, edgeInputs(edges), 'right', undefined, undefined, undefined, true);
+      for (const lane of all) {
+        const b = layout.boxes.get(`lane__${lane.id}`);
+        if (b) laneBoxes.set(lane.id, b);
+      }
+    } else ({ layout, laneBoxes } = await stackedLanes(all, edges, measuredLeaf, spec.aspect, turns, looks));
     layout = withManualPaths(layout, ids, edges, laneTitles(lanesIn, laneBoxes, looks), centered, turns);
   } else {
     const items: LayoutItem[] = [

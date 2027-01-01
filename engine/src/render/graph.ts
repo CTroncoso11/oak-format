@@ -12,6 +12,7 @@ import { portPoint, routeContext as contextOf, clearOfLoops, hasManualPath, rout
 import { footprint, footprints, landEnds, turnIn, type Turn, type Turns } from './turn.js';
 import { serverTexts } from '../i18n/server.js';
 import { isWide } from './paint.js';
+import { inRustPlace, isRustReady } from './tidy-rust.js';
 
 export type { Box, Size };
 export type { LaidEdge, LayoutEdgeIn, Obstacle, RouteContext };
@@ -339,9 +340,10 @@ export async function layoutGraph(
   aspect?: number,
   positions?: Positions,
   corner?: CornerRoom,
+  lanes = false,
 ): Promise<Layout> {
   if (allPinned(items, positions)) return pinned(items, unplaced(items), edges, positions);
-  const elkLayout = settled(items, await runElk(items, edges, direction, aspect, corner), edges);
+  const elkLayout = settled(items, placedInRust(items, edges, direction, aspect, corner, lanes) ?? (await runElk(items, edges, direction, aspect, corner)), edges);
   if (positions && Object.keys(positions).length > 0) return pinned(items, elkLayout, edges, positions);
   const route = routeContext(items, elkLayout.boxes, edges);
   // ELK gives no line to some arrows of a closed loop that it folds into rows.
@@ -352,6 +354,24 @@ export async function layoutGraph(
   const laid = new Map([...elkLayout.edges, ...routeFromContext({ ...route, edges: own })]);
   if (edges.some(isKept)) clearOfLoops(edges, laid, [...footprints(new Map(Object.entries(route.leaves)), route.turns).values()]);
   return { ...elkLayout, edges: laid, route };
+}
+
+/** The boxes and the lines placed together by the module of rust/, or nothing for a drawing that it does not know how to do yet. */
+function placedInRust(items: LayoutItem[], edges: LayoutEdgeIn[], direction: Direction, aspect?: number, corner?: CornerRoom, lanes = false): Layout | undefined {
+  const lab = globalThis as { BOXES?: string; USED?: Record<string, number>; EFFORT?: [number, number, number, number]; PLACING?: number };
+  const count = (why: string): undefined => void (lab.USED && (lab.USED[why] = (lab.USED[why] ?? 0) + 1));
+  if (lab.BOXES !== 'rust') return undefined;
+  const leaves = items.flatMap(leavesOf);
+  const ids = new Set(leaves.map(({ id }) => id));
+  if (aspect && !items.some((i) => i.kind === 'group')) return count('aspect');
+  if (edges.some((e) => e.exitAt !== undefined || e.enterAt !== undefined)) return count('ports');
+  if (edges.some((e) => !ids.has(e.from) || !ids.has(e.to))) return count('line to a zone');
+  if (leaves.length > LINEAR_LAYOUT_ABOVE) return count('big');
+  const start = performance.now();
+  const placed = inRustPlace(items, edges, direction, lab.EFFORT ?? [24, 12, 6, 0], roomOfLeaf, corner, lanes);
+  lab.PLACING = (lab.PLACING ?? 0) + performance.now() - start;
+  count(placed ? 'rust' : isRustReady() ? `failed ${leaves.length} ${edges.length} ${items.map((i) => (i.kind === 'leaf' ? 'b' : `z${i.children.length}`)).join('')}` : 'not loaded');
+  return placed;
 }
 
 async function runElk(items: LayoutItem[], edges: LayoutEdgeIn[], direction: Direction, aspect?: number, corner?: CornerRoom): Promise<Layout> {

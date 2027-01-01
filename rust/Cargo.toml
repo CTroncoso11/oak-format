@@ -1,6 +1,6 @@
 [package]
-name = "oak-lines"
-description = "Puts the lines of a drawing of Oak right"
+name = "oak-layout"
+description = "Puts the boxes and the lines of a drawing of Oak in their places"
 license = "Apache-2.0"
 version = "0.0.0"
 edition = "2021"

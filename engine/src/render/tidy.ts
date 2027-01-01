@@ -763,5 +763,7 @@ export function tidied<T extends Layout>(layout: T, room: TidyRoom = {}): T {
   const { route } = layout;
   if (!route || route.edges.length === 0) return layout;
   const said: TidyRoom = Object.fromEntries(Object.entries(room).filter(([, v]) => (Array.isArray(v) ? v.length : Object.keys(v ?? {}).length) > 0));
-  return { ...layout, edges: new Map(tidiedLines(route, layout.edges, said)), route: { ...route, tidy: said } };
+  const edges = new Map(tidiedLines(route, layout.edges, said));
+  (globalThis as { LOOK?: (o: unknown) => void }).LOOK?.({ route, edges, said, layout, tidy: new Tidy(route, edges, said) });
+  return { ...layout, edges, route: { ...route, tidy: said } };
 }
