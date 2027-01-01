@@ -610,6 +610,15 @@ export class Tidy {
     return best.line;
   }
 
+  /** The same for a way that the drawing does not have yet: what it changes in the others is counted as if it had it. */
+  private easedIn(line: Line, way: Line): Line {
+    if (way === line) return this.eased(line);
+    this.place(way);
+    const next = this.eased(way);
+    this.place(line);
+    return next;
+  }
+
   /** Whether a line with nothing else wrong goes much farther than it has to. */
   private isLong({ points, edge }: Line): boolean {
     const [a, z] = [points[0], points.at(-1)];
@@ -687,7 +696,7 @@ export class Tidy {
         const isDirty = this.isDirty(line);
         if (!isDirty && !this.isLong(line) && !isBeside(line)) continue;
         // The runs are moved after the search: a line put right before it keeps a way that crosses others.
-        const next = this.eased(this.better(line));
+        const next = this.easedIn(line, this.better(line));
         // With the same things wrong, a line only changes for a way that is clearly shorter.
         const wrong = (l: Line): Faults => {
           const [over, mixed, crossings, small] = this.faults(l);
