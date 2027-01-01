@@ -19,7 +19,7 @@ impl Reader<'_> {
     fn b(&mut self) -> B { B { x: self.n(), y: self.n(), w: self.n(), h: self.n() } }
     fn many<T>(&mut self, read: impl Fn(&mut Self) -> T) -> Vec<T> { let n = self.count(); (0..n).map(|_| read(self)).collect() }
     fn maybe<T>(&mut self, read: impl Fn(&mut Self) -> T) -> Option<T> { if self.is() { Some(read(self)) } else { None } }
-    fn turn(&mut self) -> Turn { Turn { back: (self.n(), self.n()), outline: self.maybe(|r| r.many(|r| r.many(Self::p))), figure: self.maybe(Self::b) } }
+    fn turn(&mut self) -> Box<Turn> { Box::new(Turn { back: (self.n(), self.n()), outline: self.maybe(|r| r.many(|r| r.many(Self::p))), figure: self.maybe(Self::b) }) }
     fn node(&mut self) -> Node { Node { body: self.b(), room: self.b(), centered: self.is(), turn: self.maybe(Self::turn), outline: self.maybe(Self::turn) } }
     fn dock(&mut self) -> Dock { Dock { side: self.count(), p: self.p(), port: self.n() } }
     fn edge(&mut self) -> Edge {
@@ -83,7 +83,7 @@ pub extern "C" fn place() -> usize {
         let leaves = r.many(|r| Leaf { w: r.n(), h: r.n(), zone: zone(r), centered: false, pull: 0, before: r.maybe(Reader::p) });
         let zones = r.many(|r| Zone { parent: zone(r), top: r.n(), bottom: r.n(), wide: r.n() });
         let links = r.many(|r| Link { from: r.count(), to: r.count(), label: r.maybe(|r| (r.n(), r.n())), loop_room: r.n(), ports: [r.maybe(|r| (r.count(), r.n())), r.maybe(|r| (r.count(), r.n()))] });
-        let effort = Effort { starts: r.count(), sweeps: r.count(), routed: r.count(), tidied: 0 };
+        let effort = Effort { starts: r.count(), sweeps: r.count(), routed: r.count() };
         let mut room = s.room.take().unwrap_or_default();
         room.forget();
         let found = place::place(&Graph { down, leaves, zones, links, corner, lanes, aspect }, effort, &mut room);

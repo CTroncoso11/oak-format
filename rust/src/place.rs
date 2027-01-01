@@ -80,7 +80,7 @@ pub struct Drawing { pub w: f64, pub h: f64, pub leaves: Vec<B>, pub zones: Vec<
 
 /// How much is tried.
 #[derive(Clone, Copy)]
-pub struct Effort { pub starts: usize, pub sweeps: usize, pub routed: usize, pub tidied: usize }
+pub struct Effort { pub starts: usize, pub sweeps: usize, pub routed: usize }
 
 #[derive(Clone, Copy, PartialEq)]
 enum Kind { Leaf(usize), Label(usize), Bend, Filler, Gate }
@@ -223,7 +223,6 @@ struct Layered<'a> {
     ways: Vec<Vec<usize>>,
     prev: Vec<Vec<usize>>, next: Vec<Vec<usize>>,
     range: Vec<(usize, usize)>,
-    zones: Vec<usize>,
     count: usize,
 }
 type Order = Vec<Vec<usize>>;
@@ -278,7 +277,7 @@ impl<'a> Layered<'a> {
         let held: Vec<Arc> = arcs.iter().chain(&strict).copied().collect();
         let rank = ranks(root + 1, &held, PIVOTS).or_else(|| ranks(root + 1, &arcs, PIVOTS))?;
         let mut used: Vec<i32> = rank[..first].to_vec();
-        used.sort();
+        sort(&mut used, Ord::cmp);
         used.dedup();
         let layer = |v: usize| used.partition_point(|r| *r < rank[v]);
         let mut items: Vec<Item> = g.leaves.iter().enumerate().map(|(v, l)| {
@@ -328,14 +327,14 @@ impl<'a> Layered<'a> {
         } }
         let (mut prev, mut next) = (vec![Vec::new(); items.len()], vec![Vec::new(); items.len()]);
         for way in &ways { for p in way.windows(2) { next[p[0]].push(p[1]); prev[p[1]].push(p[0]); } }
-        Some(Layered { g, back, items, ways, prev, next, range, zones: (0..z).collect(), count: used.len() })
+        Some(Layered { g, back, items, ways, prev, next, range, count: used.len() })
     }
 
     /// The items of each layer in the order of a walk that starts at the first boxes, or in any order.
     fn start(&self, mut random: Option<&mut Random>) -> (Order, Vec<f64>) {
         let n = self.items.len();
         let mut key = vec![0.0; n];
-        let mut zones: Vec<f64> = self.zones.iter().map(|z| *z as f64).collect();
+        let mut zones: Vec<f64> = (0..self.g.zones.len()).map(|z| z as f64).collect();
         if let Some(random) = &mut random {
             for k in &mut key { *k = random.below(1 << 16) as f64; }
             if !self.g.lanes { for k in &mut zones { *k = random.below(1 << 16) as f64; } }
@@ -348,7 +347,7 @@ impl<'a> Layered<'a> {
         let n = self.items.len();
         let (mut key, mut seen, mut at) = (vec![0.0; n], vec![false; n], 0.0);
         let mut roots: Vec<usize> = (0..n).collect();
-        roots.sort_by_key(|v| (self.items[*v].layer, *v));
+        sort(&mut roots, |a, b| self.items[*a].layer.cmp(&self.items[*b].layer));
         for root in roots {
             let mut stack = vec![root];
             while let Some(v) = stack.pop() {
@@ -393,9 +392,9 @@ impl<'a> Layered<'a> {
             let (from, to, long) = (key[*a], key[*b], (way.len() - 1) as f64);
             for (i, v) in way.iter().enumerate().take(way.len() - 1).skip(1) { key[*v] = from + (to - from) * i as f64 / long; }
         }
-        let zones: Vec<f64> = self.zones.iter().map(|z| {
-            let own: Vec<f64> = (0..n).filter(|v| matches!(self.items[*v].kind, Kind::Leaf(_)) && self.g.has(*z, self.items[*v].zone)).map(|v| key[v]).collect();
-            if self.g.lanes || own.is_empty() { *z as f64 } else { own.iter().sum::<f64>() / own.len() as f64 }
+        let zones: Vec<f64> = (0..self.g.zones.len()).map(|z| {
+            let own: Vec<f64> = (0..n).filter(|v| matches!(self.items[*v].kind, Kind::Leaf(_)) && self.g.has(z, self.items[*v].zone)).map(|v| key[v]).collect();
+            if self.g.lanes || own.is_empty() { z as f64 } else { own.iter().sum::<f64>() / own.len() as f64 }
         }).collect();
         let mut order = self.sorted(&key, &zones);
         let mut place = self.places(&order);
@@ -435,25 +434,34 @@ impl<'a> Layered<'a> {
 
     /// The crossings of the lines of two neighbours, as they are and the other way around.
     fn both_ways(&self, a: usize, b: usize, place: &[usize]) -> (usize, usize) {
-        let between = |a: &[usize], b: &[usize]| a.iter().map(|x| b.iter().filter(|y| place[**y] < place[*x]).count()).sum::<usize>();
-        (between(&self.prev[a], &self.prev[b]) + between(&self.next[a], &self.next[b]), between(&self.prev[b], &self.prev[a]) + between(&self.next[b], &self.next[a]))
+        let (mut now, mut then) = (0, 0);
+        for side in [&self.prev, &self.next] {
+            for x in &side[a] { for y in &side[b] { now += (place[*y] < place[*x]) as usize; then += (place[*x] < place[*y]) as usize; } }
+        }
+        (now, then)
     }
 
     /// Sorts a layer by the keys, with what each zone has together and the zones in their own order, which is the same in all the layers.
     fn sort(&self, layer: &mut Vec<usize>, key: &[f64], zones: &[f64]) {
-        if self.g.zones.is_empty() { layer.sort_by(|a, b| key[*a].total_cmp(&key[*b])); return; }
+        if self.g.zones.is_empty() { sort(layer, |a, b| key[*a].total_cmp(&key[*b])); return; }
         let all = std::mem::take(layer);
         self.sort_in(NONE, all, key, zones, layer);
     }
-    fn sort_in(&self, zone: usize, items: Vec<usize>, key: &[f64], zones: &[f64], out: &mut Vec<usize>) {
+    fn sort_in(&self, zone: usize, mut items: Vec<usize>, key: &[f64], zones: &[f64], out: &mut Vec<usize>) {
+        if items.iter().all(|v| self.items[*v].zone == zone) {
+            sort(&mut items, |a, b| key[*a].total_cmp(&key[*b]));
+            out.append(&mut items);
+            return;
+        }
+        // An item by itself, or a zone with what it has.
         let mut own: Vec<(f64, usize, Vec<usize>)> = Vec::new();
         let mut parts: Vec<(usize, Vec<usize>)> = Vec::new();
         for v in items {
-            if self.items[v].zone == zone { own.push((key[v], NONE, vec![v])); continue; }
+            if self.items[v].zone == zone { own.push((key[v], v, Vec::new())); continue; }
             let child = self.g.child(zone, self.items[v].zone);
             match parts.iter_mut().find(|p| p.0 == child) { Some(p) => p.1.push(v), None => parts.push((child, vec![v])) }
         }
-        parts.sort_by(|a, b| zones[a.0].total_cmp(&zones[b.0]).then(a.0.cmp(&b.0)));
+        sort(&mut parts, |a, b| zones[a.0].total_cmp(&zones[b.0]).then(a.0.cmp(&b.0)));
         // The mean of each zone, made to grow in the order of the zones.
         let mut blocks: Vec<(f64, f64, usize)> = Vec::new();
         for (_, list) in &parts {
@@ -467,24 +475,26 @@ impl<'a> Layered<'a> {
         let means = blocks.iter().flat_map(|b| std::iter::repeat_n(b.0 / b.1, b.2));
         let mut all: Vec<(f64, usize, Vec<usize>)> = parts.into_iter().zip(means).map(|((z, list), mean)| (mean, z, list)).collect();
         all.append(&mut own);
-        all.sort_by(|a, b| a.0.total_cmp(&b.0));
-        for (_, child, list) in all { if child == NONE { out.extend(list); } else { self.sort_in(child, list, key, zones, out); } }
+        sort(&mut all, |a, b| a.0.total_cmp(&b.0));
+        for (_, one, list) in all { if list.is_empty() { out.push(one); } else { self.sort_in(one, list, key, zones, out); } }
     }
 
     fn crossings_of(&self, order: &Order, place: &[usize]) -> usize {
         let mut sum = 0;
-        let mut ends: Vec<(usize, usize)> = Vec::new();
         for (i, layer) in order.iter().enumerate().skip(1) {
-            ends.clear();
-            for v in &order[i - 1] { for to in &self.next[*v] { ends.push((place[*v], place[*to])); } }
-            ends.sort();
-            let mut tree = vec![0usize; layer.len() + 1];
-            for (k, (_, to)) in ends.iter().enumerate() {
-                let (mut at, mut less) = (to + 1, 0);
-                while at > 0 { less += tree[at]; at &= at - 1; }
-                sum += k - less;
-                at = to + 1;
-                while at <= layer.len() { tree[at] += 1; at += at & at.wrapping_neg(); }
+            let (mut tree, mut count) = (vec![0usize; layer.len() + 1], 0);
+            for v in &order[i - 1] {
+                // The lines of one item do not cross, so they are added after all of them are looked at.
+                for to in &self.next[*v] {
+                    let mut at = place[*to] + 1;
+                    sum += count;
+                    while at > 0 { sum -= tree[at]; at &= at - 1; }
+                }
+                for to in &self.next[*v] {
+                    let mut at = place[*to] + 1;
+                    while at <= layer.len() { tree[at] += 1; at += at & at.wrapping_neg(); }
+                }
+                count += self.next[*v].len();
             }
         }
         sum
@@ -493,8 +503,7 @@ impl<'a> Layered<'a> {
     /// Goes through the layers many times, and keeps the order with the fewest crossings.
     fn sweep(&self, mut order: Order, mut zones: Vec<f64>, sweeps: usize) -> (usize, Order) {
         let n = self.items.len();
-        let mut place = vec![0; n];
-        for layer in &order { for (i, v) in layer.iter().enumerate() { place[*v] = i; } }
+        let mut place = self.places(&order);
         let mut best = (self.crossings_of(&order, &place), order.clone());
         let mut key = vec![0.0; n];
         let mut idle = 0;
@@ -624,15 +633,15 @@ impl Layered<'_> {
 
     /// The hops between each layer and the next one, with the ends of the ones of a box spread along its side.
     fn hops(&self, order: &Order) -> Vec<Hop> {
-        let mut place = vec![0; self.items.len()];
-        for layer in order { for (i, v) in layer.iter().enumerate() { place[*v] = i; } }
+        let place = self.places(order);
         let mut hops: Vec<Hop> = self.ways.iter().enumerate().flat_map(|(link, way)| way.windows(2).map(move |p| Hop { link, a: p[0], b: p[1], at: [0.0; 2], track: 0.0 })).collect();
         let mut sides: Vec<[Vec<usize>; 2]> = vec![[Vec::new(), Vec::new()]; self.items.len()];
         for (i, h) in hops.iter().enumerate() { sides[h.a][0].push(i); sides[h.b][1].push(i); }
         for (v, item) in self.items.iter().enumerate() {
             for (end, list) in sides[v].iter_mut().enumerate() {
                 let Kind::Leaf(leaf) = item.kind else { for i in list { hops[*i].at[end] = item.port; } continue };
-                list.sort_by_key(|i| (place[if end == 0 { hops[*i].b } else { hops[*i].a }], *i));
+                let to = |i: usize| place[if end == 0 { hops[i].b } else { hops[i].a }];
+                sort(list, |a, b| to(*a).cmp(&to(*b)));
                 let room = self.g.rooms(leaf);
                 let size = item.v - room[2] - room[3];
                 for (k, i) in list.iter().enumerate() { hops[*i].at[end] = room[2] + round(self.port(hops[*i].link, end).unwrap_or(size * (k + 1) as f64 / (list.len() + 1) as f64)); }
@@ -661,7 +670,7 @@ impl Layered<'_> {
             for (end, list) in sides[v].iter_mut().enumerate() {
                 // One that is alone stays in the middle.
                 if list.len() == 1 { continue; }
-                list.sort_by(|a, b| hops[*a].at[end].total_cmp(&hops[*b].at[end]));
+                sort(list, |a, b| hops[*a].at[end].total_cmp(&hops[*b].at[end]));
                 for k in 0..list.len() {
                     let h = &hops[list[k]];
                     if self.port(h.link, end).is_some() { continue; }
@@ -683,7 +692,7 @@ impl Layered<'_> {
         if n > MANY_RUNS {
             // The first track that is free where the run starts: as many as the runs that are side by side.
             let mut all: Vec<(f64, f64, usize)> = runs.iter().map(|r| (r.1.min(r.2), r.1.max(r.2) + LINE_GAP, r.0)).collect();
-            all.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.2.cmp(&b.2)));
+            sort(&mut all, |a, b| a.0.total_cmp(&b.0).then(a.2.cmp(&b.2)));
             let mut ends: Vec<f64> = Vec::new();
             for (low, high, hop) in all {
                 let track = ends.iter().position(|end| *end <= low).unwrap_or_else(|| { ends.push(0.0); ends.len() - 1 });
@@ -723,7 +732,7 @@ impl Layered<'_> {
         // The zones that start or end at each layer, the ones inside first.
         let depth = |z: usize| g.chain(z).count();
         let mut zones: Vec<usize> = (0..g.zones.len()).filter(|z| self.range[*z].0 != usize::MAX).collect();
-        zones.sort_by_key(|z| std::cmp::Reverse(depth(*z)));
+        sort(&mut zones, |a, b| depth(*b).cmp(&depth(*a)));
         let mut starts = vec![0.0; self.count];
         let mut zones_u = vec![(0.0, 0.0); g.zones.len()];
         let mut u = 0.0;
@@ -747,7 +756,7 @@ impl Layered<'_> {
                 closes = closes.max(zones_u[z].1 - end);
             }
             let count = Self::tracks(&mut hops, &between[at_layer], &at);
-            if at_layer + 1 == self.count { u = end + closes; break; }
+            if at_layer + 1 == self.count { break; }
             let next_opens = zones.iter().filter(|z| self.range[**z].0 == at_layer + 1).map(|z| first[*z]).fold(0.0, f64::max);
             let room = if count == 0 { 0.0 } else { 2.0 * TRACK_ROOM + (count - 1) as f64 * TRACK };
             let is_inner = closes == 0.0 && next_opens == 0.0 && !g.zones.is_empty();
@@ -759,7 +768,6 @@ impl Layered<'_> {
             for i in &between[at_layer] { if hops[*i].track > 0.0 { hops[*i].track = from + (hops[*i].track - 1.0) * TRACK; } }
             u = end + closes + free;
         }
-        let deep = u;
         let point = |u: f64, v: f64| if g.down { P { x: round(v), y: round(u) } } else { P { x: round(u), y: round(v) } };
         let boxed = |u: f64, v: f64, us: f64, vs: f64| { let p = point(u, v); let (w, h) = if g.down { (vs, us) } else { (us, vs) }; B { x: p.x, y: p.y, w, h } };
         let middle = |v: usize| starts[self.items[v].layer] + (size[self.items[v].layer] - self.items[v].u) / 2.0;
@@ -799,7 +807,7 @@ impl Layered<'_> {
         }
         self.loops(leaves.iter().chain(&zones), &mut lines);
         let mut out = Drawing { w: 0.0, h: 0.0, leaves, zones, lines };
-        out.frame(if g.down { 0.0 } else { deep });
+        out.frame();
         Some(out)
     }
 
@@ -869,7 +877,7 @@ impl Drawing {
         around(self.leaves.iter().chain(&self.zones).chain(self.lines.iter().filter_map(|l| l.1.as_ref())).flat_map(B::corners).chain(self.lines.iter().flat_map(|l| l.0.iter().copied())))
     }
     /// Puts everything from the margin on.
-    fn frame(&mut self, _deep: f64) {
+    fn frame(&mut self) {
         let b = self.around();
         self.moved(MARGIN - b.x, MARGIN - b.y);
         (self.w, self.h) = ((b.w + 2.0 * MARGIN).ceil(), (b.h + 2.0 * MARGIN).ceil());
@@ -915,7 +923,7 @@ fn unlike(g: &Graph, f: &Faults, d: &Drawing) -> f64 {
     let of = |v: usize| { let c = d.leaves[v].center(); g.uv(c.x, c.y) };
     if g.remembers() {
         let moved: Vec<(f64, f64)> = g.leaves.iter().enumerate().filter_map(|(v, l)| l.before.map(|p| { let c = d.leaves[v].center(); (c.x - p.x, c.y - p.y) })).collect();
-        let off = |mut list: Vec<f64>| { list.sort_by(f64::total_cmp); let middle = list[list.len() / 2]; list.iter().map(|v| (v - middle).abs()).sum::<f64>() };
+        let off = |mut list: Vec<f64>| { sort(&mut list, f64::total_cmp); let middle = list[list.len() / 2]; list.iter().map(|v| (v - middle).abs()).sum::<f64>() };
         let far = off(moved.iter().map(|m| m.0).collect()) + off(moved.iter().map(|m| m.1).collect());
         return MOVED * far / (far + MOVED);
     }
@@ -1013,7 +1021,7 @@ fn slid(g: &Graph, d: &Drawing, v: usize, flat: bool, by: f64) -> Option<Drawing
 fn whole(g: &Graph, effort: Effort, room: &mut Room) -> Option<Drawing> {
     let (directions, mut effort) = (g.directions(), effort);
     let is_big = g.leaves.len() > BIG;
-    if is_big { effort = Effort { starts: 0, sweeps: effort.sweeps.min(8), routed: directions.len() * if g.remembers() { 2 } else { 1 }, tidied: 0 }; }
+    if is_big { effort = Effort { starts: 0, sweeps: effort.sweeps.min(8), routed: directions.len() * if g.remembers() { 2 } else { 1 } }; }
     let has_zones = !g.zones.is_empty() && !is_big;
     let mut kinds: Vec<Layered> = Vec::new();
     for back in &directions { for tight in if has_zones && !g.lanes { &[true, false][..] } else { &[false] } { for stay in if has_zones { &[false, true][..] } else { &[false] } { kinds.extend(Layered::new(g, back, *tight, *stay, false)); } } }
@@ -1043,10 +1051,10 @@ fn whole(g: &Graph, effort: Effort, room: &mut Room) -> Option<Drawing> {
         for (c, k, order) in found.clone() { found.push((c, k, order.into_iter().map(|layer| layer.into_iter().rev().collect()).collect())); }
     }
     // The best of each kind first, and then the next ones.
-    found.sort_by_key(|f| f.0);
+    sort(&mut found, |a, b| a.0.cmp(&b.0));
     let mut seen = vec![0; kinds.len()];
     let mut ranked: Vec<(usize, (usize, usize), usize, Order)> = found.into_iter().map(|(c, k, order)| { seen[k] += 1; (seen[k], c, k, order) }).collect();
-    ranked.sort_by_key(|r| (r.0, r.1));
+    sort(&mut ranked, |a, b| (a.0, a.1).cmp(&(b.0, b.1)));
     let (mut drawn, mut least): (Vec<(f64, bool, Drawing)>, f64) = (Vec::new(), INF);
     // The places of a big tangle take long, and its orders are much alike.
     let pulled = if g.leaves.iter().any(|l| l.pull != 0) { 2 } else { 1 };
@@ -1061,17 +1069,17 @@ fn whole(g: &Graph, effort: Effort, room: &mut Room) -> Option<Drawing> {
         drawn.push((cost(&faults, &d) + 1_000.0 * shut(g, &d) + unlike(g, &faults, &d), k >= steps, d));
         *room = tidy.into_room();
     }
-    drawn.sort_by(|a, b| a.0.total_cmp(&b.0));
+    sort(&mut drawn, |a, b| a.0.total_cmp(&b.0));
     // The short lines between two lanes are only a first try, so the two ways are compared with the real ones.
     let (over, ahead): (Vec<_>, Vec<_>) = drawn.into_iter().partition(|d| d.1);
     // What is wrong in a first drawing says little of how it ends, so the best ones are compared finished. Not in a tangle: it takes long,
     // and there the crossings say it.
     let is_clean = ahead.first().is_some_and(|d| d.0 < 3_000.0 + plain(&d.2));
-    let most = effort.tidied.max(if g.links.len() > MOST_ALIGNED { 0 } else if is_clean || least > 0.0 { 1 } else { FINISHED });
+    let most = if g.links.len() > MOST_ALIGNED { 0 } else if is_clean || least > 0.0 { 1 } else { FINISHED };
     let most = if over.is_empty() { most } else { most.max(1) };
     if most == 0 {
         let mut d = ahead.into_iter().next()?.2;
-        d.frame(0.0);
+        d.frame();
         return Some(d);
     }
     let mut ahead = ahead;
@@ -1086,7 +1094,7 @@ fn whole(g: &Graph, effort: Effort, room: &mut Room) -> Option<Drawing> {
         *room = tidy.into_room();
         if best.as_ref().is_none_or(|b| now < b.0) { best = Some((now, d)); }
     }
-    best.map(|(_, d)| { let mut d = aligned(g, d, room); d.frame(0.0); d })
+    best.map(|(_, d)| { let mut d = aligned(g, d, room); d.frame(); d })
 }
 
 /// The drawing of a graph without zones, in rows when it is much longer than it should be.
@@ -1098,7 +1106,7 @@ fn folded(g: &Graph, effort: Effort, room: &mut Room) -> Option<Drawing> {
     let span = |b: &B| if g.down { (b.y, b.bottom()) } else { (b.x, b.right()) };
     // The layers that can be seen, as the boxes that share some of their way.
     let mut boxes: Vec<usize> = (0..g.leaves.len()).collect();
-    boxes.sort_by(|a, b| span(&d.leaves[*a]).0.total_cmp(&span(&d.leaves[*b]).0));
+    sort(&mut boxes, |a, b| span(&d.leaves[*a]).0.total_cmp(&span(&d.leaves[*b]).0));
     let mut layers: Vec<(f64, Vec<usize>)> = Vec::new();
     for v in boxes {
         let (from, to) = span(&d.leaves[v]);
@@ -1197,7 +1205,7 @@ fn put_right(g: &Graph, out: &mut Drawing, room: &mut Room) {
     let mut tidy = tidy_of(g, out, std::mem::take(room));
     if let Some(lines) = tidy.run(false) { out.lines = lines.iter().map(|l| (l.way.p.clone(), l.label)).collect(); }
     *room = tidy.into_room();
-    out.frame(0.0);
+    out.frame();
 }
 
 /// A first place for a text beside the longest run of its line: `Tidy` looks for a better one when something is there.
@@ -1232,7 +1240,7 @@ pub fn place(g: &Graph, effort: Effort, room: &mut Room) -> Option<Drawing> {
     for l in &g.links { let (a, b) = (head(&mut part, l.from), head(&mut part, l.to)); part[a.max(b)] = a.min(b); }
     let heads: Vec<usize> = (0..n).map(|v| head(&mut part, v)).collect();
     let mut roots = heads.clone();
-    roots.sort();
+    sort(&mut roots, Ord::cmp);
     roots.dedup();
     if roots.len() == 1 { return folded(g, effort, room); }
     let mut parts = Vec::new();
@@ -1255,7 +1263,7 @@ pub fn place(g: &Graph, effort: Effort, room: &mut Room) -> Option<Drawing> {
         x += w + NODE_GAP;
         row = row.max(h);
     }
-    out.frame(0.0);
+    out.frame();
     Some(out)
 }
 
@@ -1276,7 +1284,7 @@ mod tests {
             zones: (0..zones).map(|z| Zone { parent: if z > 1 && z % 2 == 0 { z - 2 } else { NONE }, top: 34.0, bottom: 16.0, wide: 120.0 }).collect(),
         }
     }
-    const QUICK: Effort = Effort { starts: 24, sweeps: 12, routed: 6, tidied: 0 };
+    const QUICK: Effort = Effort { starts: 24, sweeps: 12, routed: 6 };
 
     /// Each box in its zone and off all the others, each line from its box to the other one, and the same drawing each time.
     #[test]

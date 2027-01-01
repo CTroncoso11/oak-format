@@ -55,7 +55,8 @@ const LITTLE_WORK: u32 = 30_000;
 const MOST_SEEN: usize = 20_000_000;
 /// A drawing with more points than this stays as it is: each line is compared with all the others, so twice the points take four times as long.
 pub const MOST_POINTS: usize = 20_000;
-const MOST_PAIRS: usize = 1_000_000;
+/// How many pairs of lines are kept: all the ones of the drawing, but no fewer and no more than these.
+const PAIRS: (usize, usize) = (28_000, 1_000_000);
 /// A small fault is worth this much of way, so that nothing goes all around a drawing to save a short run.
 const SMALL: f64 = 120.0;
 /// And a crossing this much: one that is clean reads better than a long way around it.
@@ -113,9 +114,16 @@ pub struct Turn {
     pub outline: Option<Vec<Vec<P>>>,
     pub figure: Option<B>,
 }
-pub struct Node { pub body: B, pub room: B, pub centered: bool, pub turn: Option<Turn>, pub outline: Option<Turn> }
+pub struct Node { pub body: B, pub room: B, pub centered: bool, pub turn: Option<Box<Turn>>, pub outline: Option<Box<Turn>> }
 #[derive(Clone, Copy)]
 pub struct Dock { pub side: Side, pub p: P, pub port: f64 }
+impl Dock {
+    /// What it takes with the head that comes to it.
+    fn room(&self) -> B {
+        let out = NORMAL[self.side];
+        around([self.p, P { x: self.p.x + out.x * HEAD_LONG, y: self.p.y + out.y * HEAD_LONG }]).grown(HEAD_HALF)
+    }
+}
 #[derive(Clone, Copy, PartialEq)]
 pub enum Style { Ortho, Curved, Straight }
 pub struct Edge {
@@ -132,9 +140,10 @@ impl Way {
 #[derive(Clone)]
 pub struct Line { e: usize, pub way: Rc<Way>, pub label: Option<B> }
 impl Line {
-    fn span(&self) -> B {
-        let a = self.way.around;
-        self.label.map_or(a, |l| around(a.corners().into_iter().chain(l.corners())))
+    /// What it takes with its text, its ports and its side.
+    fn span(&self, edge: &Edge) -> B {
+        let ports = edge.docks.iter().flatten().map(Dock::room);
+        around([self.way.around].into_iter().chain(self.label).chain(ports).flat_map(|b| b.corners())).grown(edge.side)
     }
 }
 
@@ -179,9 +188,9 @@ fn plain_cross(a: P, b: P, c: P, d: P) -> Option<P> {
 }
 
 /// Where two lines cross, and whether they share a run or go almost one over the other.
-fn meetings(one: &Way, two: &Way, together: bool) -> (f64, f64) {
+fn meetings(one: &Way, two: &Way, together: bool) -> (f32, f32) {
     if !one.around.grown(2.0).overlaps(&two.around.grown(2.0)) { return (0.0, 0.0); }
-    let (mut crossings, mut along) = (0.0, 0.0);
+    let (mut crossings, mut along) = (0.0, 0f64);
     let mut seen: Vec<P> = Vec::new();
     for r in one.p.windows(2) {
         let (a, b) = (r[0], r[1]);
@@ -228,11 +237,9 @@ fn on_head(points: &[P], side: f64, ink: &B) -> bool {
 }
 /// Whether two lines leave, or come to, the same port.
 fn shares(one: &Edge, two: &Edge) -> bool { one.docks.iter().flatten().any(|a| two.docks.iter().flatten().any(|b| a.port == b.port)) }
-/// What a port of another line takes with the head that comes to it: a line that goes over it seems to be joined to it.
+/// The ports of another line, when they are not its own: a line that goes over one seems to be joined to it.
 fn port_rooms<'a>(line: &'a Edge, other: &'a Edge) -> impl Iterator<Item = B> + 'a {
-    other.docks.iter().flatten().filter(|d| !line.docks.iter().flatten().any(|own| own.port == d.port)).map(|d| {
-        around([d.p, P { x: d.p.x + NORMAL[d.side].x * HEAD_LONG, y: d.p.y + NORMAL[d.side].y * HEAD_LONG }]).grown(HEAD_HALF)
-    })
+    other.docks.iter().flatten().filter(|d| !line.docks.iter().flatten().any(|own| own.port == d.port)).map(Dock::room)
 }
 /// Whether a line goes along a border and not across it.
 fn runs_on(points: &[P], b: &B) -> bool {
@@ -337,7 +344,7 @@ fn taken_beside(line: &[P], at: P, vertical: bool, half: f64) -> (f64, f64) {
 fn label_spots(points: &[P], (w, h): (f64, f64), style: Style, clear: bool, mut visit: impl FnMut(P) -> bool) {
     let mut runs: Vec<(P, P)> = if style == Style::Curved { vec![(along(points, 0.4), along(points, 0.6))] } else { points.windows(2).map(|r| (r[0], r[1])).collect() };
     let long = |(a, b): &(P, P)| (b.x - a.x).abs() + (b.y - a.y).abs();
-    runs.sort_by(|x, y| long(y).total_cmp(&long(x)));
+    sort(&mut runs, |x, y| long(y).total_cmp(&long(x)));
     for ring in 0..4 {
         for &(a, b) in &runs {
             for share in [0.5, 0.3, 0.7] {
@@ -366,7 +373,7 @@ pub struct Tidy {
     pub frames: Vec<B>,
     pub titles: Vec<B>,
     lines: Vec<Line>,
-    /// What each line takes with its text.
+    /// The span of each line.
     spans: Vec<B>,
     /// The lines that go to each box or come from it.
     at: Vec<Vec<usize>>,
@@ -374,7 +381,7 @@ pub struct Tidy {
     centering: bool,
     /// The faults of each line of the drawing as it is now, until one changes.
     known: Vec<Option<Faults>>,
-    pairs: HashMap<u64, (f64, f64), BuildHasherDefault<Mix>>,
+    pairs: HashMap<u64, (f32, f32), BuildHasherDefault<Mix>>,
     ways: u32,
     tries: u32,
     looks: usize,
@@ -394,7 +401,7 @@ impl Tidy {
         for (e, edge) in edges.iter().enumerate() { for (i, n) in [edge.from, edge.to].into_iter().enumerate() { if n < at.len() && (i == 0 || n != edge.from) { at[n].push(e); } } }
         let mut tidy = Tidy { nodes, edges, frames, titles, lines: Vec::new(), spans: Vec::new(), at, centering: false, known: vec![None; laid.len()], pairs: HashMap::default(), ways: 0, tries: 0, looks: 0, points: laid.iter().map(|l| l.0.len()).sum(), seen: Default::default(), work: 0, room, #[cfg(test)] sees_all: false };
         for (e, (p, label)) in laid.into_iter().enumerate() { let way = tidy.way(p); tidy.lines.push(Line { e, way, label }); }
-        tidy.spans = tidy.lines.iter().map(Line::span).collect();
+        tidy.spans = tidy.lines.iter().zip(&tidy.edges).map(|(l, e)| l.span(e)).collect();
         tidy
     }
     pub fn into_room(self) -> Room { self.room }
@@ -412,7 +419,7 @@ impl Tidy {
     fn is_spent(&self) -> bool { self.is_full() || self.tries >= MOST_TRIES || self.work >= MOST_WORK }
     /// Puts a line in the drawing, without a look at the others, and gives the one that was there.
     fn set(&mut self, line: Line) -> Line {
-        self.spans[line.e] = line.span();
+        self.spans[line.e] = line.span(&self.edges[line.e]);
         let e = line.e;
         std::mem::replace(&mut self.lines[e], line)
     }
@@ -434,17 +441,18 @@ impl Tidy {
     }
 
     fn met(&mut self, one: &Rc<Way>, two: &Rc<Way>, together: bool) -> (f64, f64) {
-        if together { return meetings(one, two, true); }
+        let wide = |(crossings, along): (f32, f32)| (crossings as f64, along as f64);
+        if together { return wide(meetings(one, two, true)); }
         // They only save time, and a tangle of hundreds of lines would keep millions.
-        if self.pairs.len() >= MOST_PAIRS { self.pairs.clear(); }
-        *self.pairs.entry((one.id as u64) << 32 | two.id as u64).or_insert_with(|| meetings(one, two, false))
+        if self.pairs.len() >= self.lines.len().pow(2).clamp(PAIRS.0, PAIRS.1) { self.pairs.clear(); }
+        wide(*self.pairs.entry((one.id as u64) << 32 | two.id as u64).or_insert_with(|| meetings(one, two, false)))
     }
 
     /// The line with its ends on the pieces, when a piece is not as wide as its box where they come.
     fn landed(&self, edge: &Edge, points: Vec<P>) -> Vec<P> {
         let (Some(a), Some(b)) = (self.node(edge.from), self.node(edge.to)) else { return points };
-        let from = if a.turn.is_some() || edge.exit_at { None } else { a.outline.as_ref() };
-        let to = if b.turn.is_some() || edge.enter_at { None } else { b.outline.as_ref() };
+        let from = if a.turn.is_some() || edge.exit_at { None } else { a.outline.as_deref() };
+        let to = if b.turn.is_some() || edge.enter_at { None } else { b.outline.as_deref() };
         if from.is_none() && to.is_none() { return points; }
         let next = land_ends(points.clone(), (&a.body, from), (&b.body, to));
         if apart(points[0], next[0]) > LOOSE || apart(points[points.len() - 1], next[next.len() - 1]) > LOOSE { next } else { points }
@@ -466,7 +474,7 @@ impl Tidy {
         let wide = label.grown(TEXT_REACH.max(own - 1.0 + ROUNDING).max(SHARED + ROUNDING));
         for other in &self.lines {
             if other.e == e { continue; }
-            if !self.is_near(&wide.grown(self.edges[other.e].side), &self.spans[other.e]) { continue; }
+            if !self.is_near(&wide, &self.spans[other.e]) { continue; }
             let text = self.text_by(label, own, other);
             over += text[0];
             mixed += text[1];
@@ -528,12 +536,10 @@ impl Tidy {
         let wide = room.grown(LINE_REACH.max(TEXT_REACH) + side);
         let mut fair = [None; 2];
         for o in 0..self.lines.len() {
-            if o == line.e { continue; }
+            if o == line.e || !self.is_near(&wide, &self.spans[o]) { continue; }
             let (edge, other) = (&self.edges[line.e], &self.edges[o]);
-            let has_docks = other.docks[0].is_some() || other.docks[1].is_some();
-            if !has_docks && !self.is_near(&wide.grown(other.side), &self.spans[o]) { continue; }
             let together = shares(edge, other);
-            if !together && has_docks { mixed += port_rooms(edge, other).filter(|b| passes(points, b)).count() as f64; }
+            if !together { mixed += port_rooms(edge, other).filter(|b| passes(points, b)).count() as f64; }
             if let Some(l) = &self.lines[o].label { if self.is_near(&room.grown(TEXT_REACH + side), l) && passes(points, &l.grown(TEXT_ROOM + side)) { mixed += 1.0; } }
             if self.is_near(&room.grown(LINE_REACH + side + other.side), &self.lines[o].way.around) {
                 let two = self.lines[o].way.clone();
@@ -612,7 +618,7 @@ impl Tidy {
     /// What two ends can have between them when all the ones of a side share it: a small figure with many lines has less for each one.
     fn fair_gap(&self, n: usize, side: Side) -> f64 {
         let Some(node) = self.node(n) else { return INF };
-        let target = target_of(&node.body, node.turn.as_ref());
+        let target = target_of(&node.body, node.turn.as_deref());
         let mut count = 0;
         for l in self.lines_at(n) {
             let e = &self.edges[l.e];
@@ -641,10 +647,10 @@ impl Tidy {
     /// Where a line can touch a side of a box, from the best place to the worst.
     fn slots(&self, e: usize, n: usize, side: Side, toward: P, had: Option<P>) -> Vec<P> {
         let node = &self.nodes[n];
-        let figure = node.turn.as_ref().and_then(|t| t.figure);
+        let figure = node.turn.as_deref().and_then(|t| t.figure);
         let (mut base, mut free) = (node.body, SIDE_END);
         if figure.is_some() && side != BOTTOM {
-            let f = target_of(&node.body, node.turn.as_ref());
+            let f = target_of(&node.body, node.turn.as_deref());
             if level(side) { base.y = f.y; base.h = f.h; free = f.h * FIGURE_END; } else { base.x = f.x; base.w = f.w; free = f.w * FIGURE_END; }
         }
         if node.turn.is_some() && figure.is_none() { base = node.room; }
@@ -678,7 +684,7 @@ impl Tidy {
         if open.is_empty() {
             // Too many for this side: the middle of its widest hole.
             let mut marks: Vec<f64> = [lo].into_iter().chain(taken.iter().copied().filter(|t| *t > lo && *t < hi)).chain([hi]).collect();
-            marks.sort_by(f64::total_cmp);
+            sort(&mut marks, f64::total_cmp);
             let (mut from, mut to) = (lo, lo);
             for m in marks.windows(2) { if m[1] - m[0] > to - from { (from, to) = (m[0], m[1]); } }
             open.push(round((from + to) / 2.0));
@@ -723,7 +729,7 @@ impl Tidy {
         if let Some(d) = edge.docks[if start { 0 } else { 1 }] { return vec![(d.side, d.p)]; }
         let (n, had) = if start { (edge.from, line.way.first()) } else { (edge.to, line.way.last()) };
         let now = way_out(&line.way.p, start);
-        let figure = self.nodes[n].turn.as_ref().is_some_and(|t| t.figure.is_some());
+        let figure = self.nodes[n].turn.as_deref().is_some_and(|t| t.figure.is_some());
         let mut out: Vec<(Side, P)> = Vec::new();
         for side in 0..4 {
             if side == BOTTOM && now != side && figure { continue; }
@@ -738,7 +744,7 @@ impl Tidy {
     fn better(&mut self, line: &Line) -> Line {
         let (from, to) = (self.edges[line.e].from, self.edges[line.e].to);
         let (Some(s), Some(t)) = (self.node(from).map(|n| n.room), self.node(to).map(|n| n.room)) else { return line.clone() };
-        let mut best = (line.clone(), self.faults(line));
+        let mut best = (line.clone(), self.faults_now(line.e));
         let edge = &self.edges[line.e];
         let docks = edge.docks;
         let froms = self.ends(line, true, &[t.center()]);
@@ -748,7 +754,7 @@ impl Tidy {
         let area = around(froms.iter().chain(&tos).map(|e| e.1)).grown(AROUND);
         let boxes: Vec<B> = self.nodes.iter().enumerate().filter(|(n, b)| *n != from && *n != to && area.overlaps(&b.room)).map(|(_, b)| b.room).collect();
         let others = || self.lines.iter().filter(|o| o.e != line.e);
-        let lines: Vec<Vec<P>> = others().filter(|o| !shares(edge, &self.edges[o.e]) && area.overlaps(&o.way.around.grown(1.0))).map(|o| simplified(&o.way.p)).collect();
+        let lines: Vec<Vec<P>> = others().filter(|o| area.overlaps(&o.way.around.grown(1.0)) && !shares(edge, &self.edges[o.e])).map(|o| simplified(&o.way.p)).collect();
         let ports: Vec<B> = others().flat_map(|o| port_rooms(edge, &self.edges[o.e])).collect();
         let texts: Vec<B> = self.titles.iter().map(|b| b.grown(TITLE_ROOM)).chain(others().filter_map(|o| o.label.map(|l| l.grown(TEXT_ROOM + 0.5)))).filter(|b| area.overlaps(b)).collect();
         let rails: Vec<(P, P)> = self.frames.iter().filter(|f| area.overlaps(f)).flat_map(|b| {
@@ -781,7 +787,7 @@ impl Tidy {
             for way in find(&mut self.room, &task, &mut self.work) {
                 if way.len() < 2 { continue; }
                 let (a, b) = (&self.nodes[from], &self.nodes[to]);
-                let way = land_ends(way, (&a.body, a.turn.as_ref().filter(|_| docks[0].is_none())), (&b.body, b.turn.as_ref().filter(|_| docks[1].is_none())));
+                let way = land_ends(way, (&a.body, a.turn.as_deref().filter(|_| docks[0].is_none())), (&b.body, b.turn.as_deref().filter(|_| docks[1].is_none())));
                 let way = self.landed(&self.edges[line.e], way);
                 self.judge(line, way, line.label, &mut best);
             }
@@ -833,7 +839,7 @@ impl Tidy {
     /// The line put right without a search, by moving its runs a little, or the same one.
     fn eased(&mut self, line: &Line) -> Line {
         if self.looks >= MOST_LOOKS || self.is_full() { return line.clone(); }
-        let mut best = (line.clone(), self.faults(line));
+        let mut best = (line.clone(), self.faults_now(line.e));
         for _ in 0..MOST_MOVES {
             if best.1[0] + best.1[1] + best.1[3] + best.1[5] == 0.0 { break; }
             let now = best.0.clone();
@@ -899,7 +905,7 @@ impl Tidy {
 
     fn attempt(&mut self, before: &[Line], up: bool) -> (Vec<Line>, bool, Faults) {
         self.lines = before.to_vec();
-        self.spans = self.lines.iter().map(Line::span).collect();
+        self.spans = self.lines.iter().zip(&self.edges).map(|(l, e)| l.span(e)).collect();
         self.known.fill(None);
         (self.tries, self.looks, self.work) = (0, 0, 0);
         self.seen.set(0);
@@ -931,14 +937,14 @@ impl Tidy {
                 let Some(label) = line.label.filter(|_| !self.edges[e].label_at) else { continue };
                 if !self.text_faults(e, &line.way.p, &label).iter().any(|v| *v > 0.0) { continue; }
                 let next = Line { label: self.label_for(&line).or(line.label), ..line.clone() };
-                if less(&self.faults(&next), &self.faults(&line)) { self.keep(next, &line, &mut moved, &mut settled); is_better = true; }
+                if less(&self.faults(&next), &self.faults_now(e)) { self.keep(next, &line, &mut moved, &mut settled); is_better = true; }
             }
             let mut dirty: Vec<(usize, f64)> = Vec::new();
             for &e in &movable {
                 let line = self.lines[e].clone();
                 if self.is_dirty(e) || self.is_wide(&line) || self.is_beside(&line, &moved) { dirty.push((e, cost_of(&line.way.p))); }
             }
-            dirty.sort_by(|a, b| if up { a.1.total_cmp(&b.1) } else { b.1.total_cmp(&a.1) });
+            sort(&mut dirty, |a, b| if up { a.1.total_cmp(&b.1) } else { b.1.total_cmp(&a.1) });
             for (e, _) in dirty {
                 if settled[e].is_some() || self.is_full() { continue; }
                 let line = self.lines[e].clone();
@@ -949,10 +955,10 @@ impl Tidy {
                 let next = self.eased_in(&line, way);
                 // With the same things wrong, a line only changes for a way that is clearly shorter.
                 let is_kept = next.way.id != line.way.id && ((is_dirty && {
-                    let (mut a, mut b) = (self.faults(&next), self.faults(&line));
+                    let (mut a, mut b) = (self.faults(&next), self.faults_now(e));
                     (a[4], b[4]) = (0.0, 0.0);
                     less(&a, &b)
-                }) || (shorter(&next.way.p, &line.way.p) && self.faults(&next)[2] <= self.faults(&line)[2]));
+                }) || (shorter(&next.way.p, &line.way.p) && self.faults(&next)[2] <= self.faults_now(e)[2]));
                 if is_kept { self.keep(next, &line, &mut moved, &mut settled); is_better = true; } else { settled[e] = Some(line.way.around.grown(AROUND)); }
             }
             changed |= is_better;
@@ -1007,8 +1013,8 @@ mod tests {
         let mut r = Random(seed * 7919 + 1);
         let n = 4 + r.below(14);
         let mut any = |from: usize, most: usize| (from + r.below(most)) as f64;
-        let quarter = || Turn { back: (0.0, -1.0), outline: None, figure: None };
-        let diamond = || Turn { back: (1.0, 0.0), outline: Some(vec![vec![p(0.5, 0.0), p(1.0, 0.5), p(0.5, 1.0), p(0.0, 0.5), p(0.5, 0.0)]]), figure: None };
+        let quarter = || Box::new(Turn { back: (0.0, -1.0), outline: None, figure: None });
+        let diamond = || Box::new(Turn { back: (1.0, 0.0), outline: Some(vec![vec![p(0.5, 0.0), p(1.0, 0.5), p(0.5, 1.0), p(0.0, 0.5), p(0.5, 0.0)]]), figure: None });
         let nodes: Vec<Node> = (0..n).map(|i| {
             let body = b((i % 5) as f64 * any(110, 90) + any(0, 40), (i / 5) as f64 * any(80, 90) + any(0, 30), any(30, 90), any(20, 60));
             let mut node = node(body);

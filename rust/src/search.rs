@@ -24,29 +24,49 @@ fn inside(b: &B, a: P, c: P) -> bool {
 /// The least rank first; of two the same, the one that came first. Each one is one number: its rank, when it came and its value. The ones
 /// for much later wait in their steps, without an order, so that only the few of the step of now are kept sorted.
 #[derive(Default)]
-struct Queue { now: BinaryHeap<Reverse<u128>>, later: Vec<Vec<u128>>, step: usize, last: usize, made: u32 }
+struct Queue {
+    now: BinaryHeap<Reverse<u128>>,
+    /// The last one that waits in each step, and all of them, each with the one before it in its step; the ones that left give their place to others.
+    later: Vec<usize>, items: Vec<(u128, usize)>, free: usize,
+    step: usize, last: usize, made: u32,
+}
 /// How much rank a step has, and how many there are: the last one has all the rest.
-const STEP: f64 = 8.0;
-const STEPS: usize = 2_048;
+const STEP: f64 = 2.0;
+const STEPS: usize = 4_096;
+const NONE: usize = usize::MAX;
 impl Queue {
     fn clear(&mut self) {
         self.now.clear();
-        for list in self.later.iter_mut().take(self.last + 1) { list.clear(); }
-        self.later.resize_with(STEPS, Vec::new);
-        (self.step, self.last, self.made) = (0, 0, 0);
+        self.items.clear();
+        self.later.clear();
+        self.later.resize(STEPS, NONE);
+        (self.free, self.step, self.last, self.made) = (NONE, 0, 0, 0);
     }
     /// A rank is never under zero, so its bits grow with it.
     fn push(&mut self, rank: f64, value: u32) {
         let item = (rank.to_bits() as u128) << 64 | (self.made as u128) << 32 | value as u128;
         self.made += 1;
         let step = ((rank / STEP) as usize).min(STEPS - 1);
-        if step <= self.step { self.now.push(Reverse(item)); } else { self.later[step].push(item); self.last = self.last.max(step); }
+        if step <= self.step { self.now.push(Reverse(item)); return; }
+        self.last = self.last.max(step);
+        let next = (item, self.later[step]);
+        if self.free == NONE { self.later[step] = self.items.len(); self.items.push(next); } else {
+            self.later[step] = self.free;
+            self.free = std::mem::replace(&mut self.items[self.free], next).1;
+        }
     }
     fn pop(&mut self) -> Option<(f64, u32)> {
         while self.now.is_empty() {
             if self.step >= self.last { return None; }
             self.step += 1;
-            self.now.extend(self.later[self.step].drain(..).map(Reverse));
+            let mut at = self.later[self.step];
+            while at != NONE {
+                let (item, before) = self.items[at];
+                self.now.push(Reverse(item));
+                self.items[at].1 = self.free;
+                self.free = at;
+                at = before;
+            }
         }
         self.now.pop().map(|Reverse(item)| (f64::from_bits((item >> 64) as u64), item as u32))
     }
@@ -61,14 +81,14 @@ fn lanes(values: &[f64], must: &[f64]) -> Vec<f64> {
     let mut kept: Vec<(f64, f64)> = Vec::new();
     for &v in must { if !kept.iter().any(|k| k.0 == key(v)) { kept.push((key(v), v)); } }
     let mut free: Vec<f64> = values.iter().map(|&v| key(v)).filter(|k| !kept.iter().any(|o| o.0 == *k)).collect();
+    // Each search does this: the one of the library is worth its size here.
     free.sort_by(f64::total_cmp);
     free.dedup();
-    let off = |v: f64| 0f64.max(low - v).max(v - high);
-    let mut rest: Vec<f64> = free.iter().map(|k| k / 100.0).collect();
-    rest.sort_by(|&a, &b| off(a).total_cmp(&off(b)).then(a.total_cmp(&b)));
-    rest.truncate(MOST.saturating_sub(kept.len()));
-    let mut all: Vec<f64> = kept.iter().map(|k| k.1).chain(rest).collect();
-    all.sort_by(f64::total_cmp);
+    let off = |k: f64| 0f64.max(low - k / 100.0).max(k / 100.0 - high);
+    let (mut from, mut to) = (0, free.len());
+    while to - from > MOST.saturating_sub(kept.len()) { if off(free[from]) > off(free[to - 1]) { from += 1 } else { to -= 1 } }
+    let mut all: Vec<f64> = free[from..to].iter().map(|k| k / 100.0).collect();
+    for (_, v) in kept { all.insert(all.partition_point(|o| *o < v), v); }
     all
 }
 
@@ -178,13 +198,17 @@ fn turns_to(last: usize) -> [u8; 36] {
 #[derive(Default)]
 pub struct Room {
     known: HashMap<u128, Found, BuildHasherDefault<Same>>,
-    heap: Queue, best: Vec<f64>, back: Vec<i32>, guesses: Vec<f64>, rows: Vec<f64>, columns: Vec<f64>, turns: Vec<[u8; 36]>,
+    heap: Queue, spots: Vec<Spot>, rows: Vec<f64>, columns: Vec<f64>, turns: Vec<[u8; 36]>,
 }
 
 impl Room {
     /// Another drawing starts: who writes two drawings can make two searches with the same key, so what one found is not for the next one.
     pub fn forget(&mut self) { self.known.clear(); }
 }
+
+/// A corner of the grid and the way that the line comes from: the least that it cost to get there, the least that is left, when it is known, and the spot of before.
+#[derive(Clone, Copy)]
+struct Spot { cost: f64, left: f64, back: i32 }
 
 struct Goal { n: usize, last: usize, x: f64, y: f64, cell: usize, extra: f64 }
 
@@ -251,7 +275,7 @@ pub fn find(room: &mut Room, task: &Task, work: &mut u32) -> Vec<Vec<P>> {
 }
 
 fn search(room: &mut Room, task: &Task, work: &mut u32) -> Vec<Vec<P>> {
-    let Room { heap, best, back, guesses, rows, columns, turns, .. } = room;
+    let Room { heap, spots, rows, columns, turns, .. } = room;
     if turns.is_empty() { turns.extend((0..4).map(turns_to)); }
     let &Task { froms, tos, obstacles, own, near, rails, others, tight, tight_cost, gap, under, crossing, shared, bend, most } = task;
     let mut answer = Vec::new();
@@ -277,8 +301,9 @@ fn search(room: &mut Room, task: &Task, work: &mut u32) -> Vec<Vec<P>> {
     let (w, h) = (gx.len(), gy.len());
     let scene = Scene { walls, others, near, rails, crossing, shared, tight, tight_cost };
     let total = w * h * 4;
-    for (list, size, value) in [(&mut *best, total, INF), (&mut *guesses, total, -1.0), (&mut *rows, h * w, 0.0), (&mut *columns, w * h, 0.0)] { list.clear(); list.resize(size, value); }
-    if back.len() < total { back.resize(total, 0); }
+    spots.clear();
+    spots.resize(total, Spot { cost: INF, left: -1.0, back: 0 });
+    for list in [&mut *rows, &mut *columns] { list.clear(); list.resize(w * h, 0.0); }
     let (mut row_made, mut column_made) = (vec![false; h], vec![false; w]);
 
     let way_of = |n: P| WAYS.iter().position(|d| d.0 as f64 == round(n.x) && d.1 as f64 == round(n.y));
@@ -289,21 +314,23 @@ fn search(room: &mut Room, task: &Task, work: &mut u32) -> Vec<Vec<P>> {
     let across: Vec<(f64, usize)> = gx.iter().flat_map(|x| ends.iter().map(move |g| ((x - g.x).abs(), side(x - g.x) * 4))).collect();
     let down: Vec<(f64, usize)> = gy.iter().flat_map(|y| ends.iter().map(move |g| ((y - g.y).abs(), side(y - g.y) * 12))).collect();
     let prices: Vec<[f64; 36]> = ends.iter().map(|g| turns[g.last].map(|t| bend * t as f64)).collect();
-    let mut guess = |key: usize| -> f64 {
-        if guesses[key] >= 0.0 { return guesses[key]; }
+    let guess = |key: usize| -> f64 {
         let (way, cell, n) = (key & 3, key >> 2, ends.len());
         let (i, j) = (cell % w * n, cell / w * n);
         let mut least = INF;
         for (((g, x), y), price) in ends.iter().zip(&across[i..i + n]).zip(&down[j..j + n]).zip(&prices) { least = least.min(x.0 + y.0 + price[x.1 + y.1 + way] + g.extra); }
-        guesses[key] = least;
         least
     };
+    let mut is_goal = vec![false; w * h];
+    for g in &ends { is_goal[g.cell] = true; }
     heap.clear();
     macro_rules! reach { ($key:expr, $cost:expr, $before:expr) => {{
         let (key, cost): (usize, f64) = ($key, $cost);
-        if cost < best[key] - 1e-9 {
-            let rank = cost + guess(key);
-            if rank < under { best[key] = cost; back[key] = $before; heap.push(rank, key as u32); }
+        let spot = &mut spots[key];
+        if cost < spot.cost - 1e-9 {
+            if spot.left < 0.0 { spot.left = guess(key); }
+            let rank = cost + spot.left;
+            if rank < under { (spot.cost, spot.back) = (cost, $before); heap.push(rank, key as u32); }
         }
     }}; }
     for (e, at, n) in &starts { if let (Some(cell), Some(way)) = (place(*at), way_of(e.n)) { reach!(cell * 4 + way, e.extra + e.stub, -1 - *n as i32); } }
@@ -320,7 +347,7 @@ fn search(room: &mut Room, task: &Task, work: &mut u32) -> Vec<Vec<P>> {
             while k >= 0 {
                 let c = (k >> 2) as usize;
                 points.push(P { x: gx[c % w], y: gy[c / w] });
-                k = back[k as usize];
+                k = spots[k as usize].back;
             }
             points.push(froms[(-1 - k) as usize].p);
             points.reverse();
@@ -328,30 +355,28 @@ fn search(room: &mut Room, task: &Task, work: &mut u32) -> Vec<Vec<P>> {
             if done.len() >= most || done.len() == ends.len() { break; }
             continue;
         }
-        let spent = best[value];
-        if rank > spent + guess(value) + 1e-6 { continue; }
+        let Spot { cost: spent, left, .. } = spots[value];
+        if rank > spent + left + 1e-6 { continue; }
         let (way, cell) = (value & 3, value >> 2);
         let (i, j) = (cell % w, cell / w);
         *work += 1;
         looked += 1;
         if looked > LIMIT { break; }
-        for (e, g) in ends.iter().enumerate() {
+        if is_goal[cell] { for (e, g) in ends.iter().enumerate() {
             if g.cell != cell { continue; }
             if way == g.last { heap.push(spent + g.extra, (total + e) as u32); } else if way != (g.last + 2) % 4 { reach!(cell * 4 + g.last, spent + bend, value as i32); }
-        }
+        } }
         for next in 0..4 {
             if next == (way + 2) % 4 { continue; }
             let (ni, nj) = (i as i32 + WAYS[next].0, j as i32 + WAYS[next].1);
             if ni < 0 || nj < 0 || ni >= w as i32 || nj >= h as i32 { continue; }
             let (ni, nj) = (ni as usize, nj as usize);
             let step = if next % 2 == 0 {
-                let lane = &mut rows[j * w..j * w + w - 1];
-                if !row_made[j] { row_made[j] = true; lane_at(true, gy[j], &gx, &scene, lane); }
-                lane[i.min(ni)]
+                if !row_made[j] { row_made[j] = true; lane_at(true, gy[j], &gx, &scene, &mut rows[j * w..j * w + w - 1]); }
+                rows[j * w + i.min(ni)]
             } else {
-                let lane = &mut columns[i * h..i * h + h - 1];
-                if !column_made[i] { column_made[i] = true; lane_at(false, gx[i], &gy, &scene, lane); }
-                lane[j.min(nj)]
+                if !column_made[i] { column_made[i] = true; lane_at(false, gx[i], &gy, &scene, &mut columns[i * h..i * h + h - 1]); }
+                columns[i * h + j.min(nj)]
             };
             if step != INF { reach!((nj * w + ni) * 4 + next, spent + if next == way { 0.0 } else { bend } + step, value as i32); }
         }

@@ -1,6 +1,8 @@
 //! The network simplex of Gansner, Koutsofios, North and Vo ("A Technique for Drawing Directed Graphs", 1993): whole numbers for the
 //! nodes that keep each arc at least as long as it says, with the least sum of weight by length. It gives the layers and the places.
 
+use crate::geometry::sort;
+
 #[derive(Clone, Copy, Debug)]
 pub struct Arc { pub from: usize, pub to: usize, pub long: i32, pub weight: i32 }
 
@@ -13,9 +15,10 @@ struct Simplex<'a> {
     /// The arcs of each node, one after the other, and where the ones of each start.
     near: Vec<usize>, starts: Vec<usize>,
     rank: Vec<i32>,
-    tree: Vec<Vec<usize>>,
-    /// For each node: the arc to its parent, its place in the order, the first place of what hangs from it, and what its arcs pull.
-    up: Vec<usize>, place: Vec<usize>, low: Vec<usize>, order: Vec<usize>, net: Vec<i32>, pull: Vec<i32>,
+    /// The arcs of the tree at each node, and the node at the other end of each one.
+    tree: Vec<Vec<(usize, usize)>>,
+    /// For each node: the arc to its parent, its parent, its place in the order, the first place of what hangs from it, and what its arcs pull.
+    up: Vec<usize>, parent: Vec<usize>, place: Vec<usize>, low: Vec<usize>, order: Vec<usize>, net: Vec<i32>, pull: Vec<i32>,
 }
 
 impl Simplex<'_> {
@@ -49,6 +52,7 @@ impl Simplex<'_> {
         let mut inside = vec![false; n];
         let (mut found, mut at) = (vec![0], 0);
         inside[0] = true;
+        let mut left: Vec<usize> = (0..self.arcs.len()).collect();
         loop {
             while at < found.len() {
                 let v = found[at];
@@ -59,12 +63,13 @@ impl Simplex<'_> {
                     if inside[other] || self.slack(a) != 0 { continue; }
                     inside[other] = true;
                     found.push(other);
-                    self.tree[v].push(a);
-                    self.tree[other].push(a);
+                    self.tree[v].push((a, other));
+                    self.tree[other].push((a, v));
                 }
             }
             if found.len() == n { return Some(()); }
-            let next = (0..self.arcs.len()).filter(|a| inside[self.arcs[*a].from] != inside[self.arcs[*a].to]).min_by_key(|a| self.slack(*a))?;
+            left.retain(|a| !(inside[self.arcs[*a].from] && inside[self.arcs[*a].to]));
+            let next = left.iter().copied().filter(|a| inside[self.arcs[*a].from] != inside[self.arcs[*a].to]).min_by_key(|a| self.slack(*a))?;
             let by = if inside[self.arcs[next].from] { self.slack(next) } else { -self.slack(next) };
             for v in &found { self.rank[*v] += by; }
             // Only what the new arc touches has to be seen again.
@@ -73,41 +78,42 @@ impl Simplex<'_> {
             let (own, other) = if inside[a.from] { (a.from, a.to) } else { (a.to, a.from) };
             inside[other] = true;
             found.push(other);
-            self.tree[own].push(next);
-            self.tree[other].push(next);
+            self.tree[own].push((next, other));
+            self.tree[other].push((next, own));
         }
     }
 
-    /// Puts in order what hangs from `root`, from the place `at` on.
-    fn number(&mut self, root: usize, mut at: usize) {
-        let mut stack = vec![(root, 0)];
-        self.low[root] = at;
-        self.pull[root] = self.net[root];
-        while let Some((v, i)) = stack.pop() {
-            if let Some(&a) = self.tree[v].get(i) {
-                stack.push((v, i + 1));
+    /// Puts in order what hangs from `root`, in the places that it has: each node after all that hangs from it.
+    fn number(&mut self, root: usize) {
+        let (low, high) = (self.low[root], self.place[root]);
+        let (mut stack, mut at) = (vec![root], high);
+        while let Some(v) = stack.pop() {
+            self.place[v] = at;
+            self.low[v] = at;
+            self.order[at] = v;
+            self.pull[v] = self.net[v];
+            at = at.wrapping_sub(1);
+            for &(a, child) in &self.tree[v] {
                 if a == self.up[v] { continue; }
-                let child = self.arcs[a].from + self.arcs[a].to - v;
-                self.up[child] = a;
-                self.low[child] = at;
-                self.pull[child] = self.net[child];
-                stack.push((child, 0));
-            } else {
-                self.place[v] = at;
-                self.order[at] = v;
-                at += 1;
-                if v != root { let p = self.parent(v); self.pull[p] += self.pull[v]; }
+                (self.up[child], self.parent[child]) = (a, v);
+                stack.push(child);
             }
         }
+        for i in low..high {
+            let v = self.order[i];
+            let p = self.parent[v];
+            self.pull[p] += self.pull[v];
+            self.low[p] = self.low[p].min(self.low[v]);
+        }
     }
-    fn parent(&self, v: usize) -> usize { let a = &self.arcs[self.up[v]]; a.from + a.to - v }
     fn under(&self, v: usize, root: usize) -> bool { self.low[root] <= self.place[v] && self.place[v] <= self.place[root] }
     /// What is won for each step that the arc over `v` gets longer, when it is under zero.
     fn cut(&self, v: usize) -> i32 { if self.arcs[self.up[v]].from == v { self.pull[v] } else { -self.pull[v] } }
 
     fn run(&mut self, most: usize) {
         let n = self.rank.len();
-        self.number(0, 0);
+        self.place[0] = n - 1;
+        self.number(0);
         let mut at = 0;
         for _ in 0..most {
             let (mut worst, mut seen, mut looked) = (None, 0, 0);
@@ -138,13 +144,13 @@ impl Simplex<'_> {
             if best == NONE { return; }
             for i in self.low[child]..=self.place[child] { let v = self.order[i]; self.rank[v] += if into { -slack } else { slack }; }
             let (old, new) = (self.arcs[out], self.arcs[best]);
-            for v in [old.from, old.to] { self.tree[v].retain(|a| *a != out); }
-            for v in [new.from, new.to] { self.tree[v].push(best); }
+            for v in [old.from, old.to] { self.tree[v].retain(|a| a.0 != out); }
+            for (v, other) in [(new.from, new.to), (new.to, new.from)] { self.tree[v].push((best, other)); }
             // Only what hangs from the node where both ways meet has another order.
-            let mut top = self.parent(child);
-            while !(self.under(new.from, top) && self.under(new.to, top)) { top = self.parent(top); }
+            let mut top = self.parent[child];
+            while !(self.under(new.from, top) && self.under(new.to, top)) { top = self.parent[top]; }
             let before = self.pull[top];
-            self.number(top, self.low[top]);
+            self.number(top);
             debug_assert_eq!(before, self.pull[top]);
         }
     }
@@ -158,7 +164,7 @@ pub fn ranks(n: usize, arcs: &[Arc], most: usize) -> Option<Vec<i32>> {
     for v in 0..n { starts[v + 1] += starts[v]; }
     let (mut at, mut near) = (starts.clone(), vec![0; arcs.len() * 2]);
     for (i, a) in arcs.iter().enumerate() { for v in [a.from, a.to] { near[at[v]] = i; at[v] += 1; } }
-    let mut s = Simplex { arcs, near, starts, rank: vec![0; n], tree: vec![Vec::new(); n], up: vec![NONE; n], place: vec![0; n], low: vec![0; n], order: vec![0; n], net, pull: vec![0; n] };
+    let mut s = Simplex { arcs, near, starts, rank: vec![0; n], tree: vec![Vec::new(); n], up: vec![NONE; n], parent: vec![0; n], place: vec![0; n], low: vec![0; n], order: vec![0; n], net, pull: vec![0; n] };
     s.first()?;
     s.tighten()?;
     s.run(most);
@@ -196,7 +202,7 @@ pub fn settled(n: usize, arcs: &[Arc], pulls: &[Pull], side: impl Fn(usize) -> i
             } else {
                 wants.clear();
                 wants.extend(near[v].iter().map(|(other, by, weight)| (rank[*other] + by, *weight)));
-                wants.sort_unstable();
+                sort(&mut wants, Ord::cmp);
                 let (all, mut sum) = (wants.iter().map(|w| w.1).sum::<i32>(), 0);
                 wants.iter().find(|w| { sum += w.1; 2 * sum >= all }).map_or(rank[v], |w| w.0)
             };

@@ -1,5 +1,7 @@
 //! The measures of engine/src/box.ts, geometry.ts and geometry-rotation.ts, with the same order of the sums: the last digit has to be the same.
 
+use std::cmp::Ordering;
+
 pub const INF: f64 = f64::INFINITY;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -36,6 +38,26 @@ pub fn hypot(x: f64, y: f64) -> f64 {
     }
     sum.sqrt() * most
 }
+
+/// `sort_by` with the code of the library only once: it makes it again for each type and each order, and that was a third of the file.
+pub fn sort<T>(list: &mut [T], order: impl Fn(&T, &T) -> Ordering) {
+    if list.len() <= 20 {
+        for i in 1..list.len() { for k in (1..=i).rev() { if order(&list[k - 1], &list[k]).is_le() { break; } list.swap(k - 1, k); } }
+        return;
+    }
+    let mut from: Vec<usize> = (0..list.len()).collect();
+    sort_places(&mut from, &|a, b| order(&list[a], &list[b]));
+    for start in 0..from.len() {
+        let mut at = start;
+        loop {
+            let next = std::mem::replace(&mut from[at], at);
+            if next == start { break; }
+            list.swap(at, next);
+            at = next;
+        }
+    }
+}
+fn sort_places(places: &mut [usize], order: &dyn Fn(usize, usize) -> Ordering) { places.sort_by(|a, b| order(*a, *b)); }
 
 pub fn sub(a: P, b: P) -> P { P { x: a.x - b.x, y: a.y - b.y } }
 pub fn dot(a: P, b: P) -> f64 { a.x * b.x + a.y * b.y }
@@ -108,4 +130,18 @@ pub fn segments(a: P, b: P, c: P, d: P) -> Meeting {
     let (from, to) = (0f64.max(i.min(j)), 1f64.min(i.max(j)));
     if to < from - eps / lr { return Meeting::Apart; }
     if (to - from) * lr <= eps { Meeting::Touch(mix(a, b, from)) } else { Meeting::Along((to - from) * lr) }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn sorts_as_the_library_does() {
+        for n in [0, 1, 2, 20, 21, 500] {
+            let list: Vec<(u32, u32)> = (0..n).map(|k: u32| (k.wrapping_mul(2_654_435_761) >> 28, k)).collect();
+            let (mut wanted, mut found) = (list.clone(), list);
+            wanted.sort_by_key(|v| v.0);
+            super::sort(&mut found, |a, b| a.0.cmp(&b.0));
+            assert!(found == wanted);
+        }
+    }
 }
