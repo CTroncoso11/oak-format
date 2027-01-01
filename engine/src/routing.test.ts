@@ -15,38 +15,41 @@ const goesInto = (b: Box, p: Point, q: Point): boolean => Math.min(p.x, q.x) < b
 const WAYS = [[1, 0], [0, 1], [-1, 0], [0, -1]] as const;
 const wayOf = (n: Point): number => WAYS.findIndex(([x, y]) => x === n.x && y === n.y);
 
-/** The least cost on the lanes given, by going over all of them again and again until nothing changes. No heap, no guess. */
+/** The least cost on the lanes given: it follows every change until nothing changes. No heap, no guess. */
 function leastCost({ from, to, obstacles, others }: RouteTask, X: number[], Y: number[]): number {
   const [xs, ys] = [[...new Set(X)].sort((a, b) => a - b), [...new Set(Y)].sort((a, b) => a - b)];
-  const best = new Map<string, number>();
+  /** One number for each place and the way of arriving at it. */
+  const idOf = (i: number, j: number, way: number): number => (i * ys.length + j) * 4 + way;
+  const best = new Float64Array(xs.length * ys.length * 4).fill(Infinity);
+  const prices = new Float64Array(best.length).fill(NaN);
   const start = { x: from.point.x + from.normal.x * from.stub, y: from.point.y + from.normal.y * from.stub };
   const end = { x: to.point.x + to.normal.x * to.stub, y: to.point.y + to.normal.y * to.stub };
-  best.set(`${xs.indexOf(start.x)},${ys.indexOf(start.y)},${wayOf(from.normal)}`, 0);
   const runs = others.flatMap((line) => line.slice(1).map((q, i) => [line[i] as Point, q] as const));
   const step = (p: Point, q: Point): number => (obstacles.some((o) => goesInto(o, p, q)) ? Infinity : apart(p, q) + COST.crossing * runs.filter(([c, d]) => segments(p, q, c, d).kind === 'cross').length);
-  const prices = new Map<string, number>();
-  for (let isNew = true; isNew; ) {
-    isNew = false;
-    for (const [key, spent] of [...best]) {
-      const [i = 0, j = 0, way = 0] = key.split(',').map(Number);
+  const first = idOf(xs.indexOf(start.x), ys.indexOf(start.y), wayOf(from.normal));
+  best[first] = 0;
+  for (let changed = new Set([first]); changed.size > 0; ) {
+    const after = new Set<number>();
+    for (const id of changed) {
+      const [i, j, way] = [Math.floor(id / 4 / ys.length), Math.floor(id / 4) % ys.length, id % 4];
       for (const [next, [dx, dy]] of WAYS.entries()) {
         if (next === (way + 2) % 4) continue;
-        const [p, q] = [{ x: xs[i] as number, y: ys[j] as number }, { x: xs[i + dx], y: ys[j + dy] }];
-        if (q.x === undefined || q.y === undefined) continue;
-        const name = `${i},${j},${next}`;
-        const price = prices.get(name) ?? step(p, q as Point);
-        prices.set(name, price);
-        const cost = spent + price + (next === way ? 0 : COST.bend);
-        const to_ = `${i + dx},${j + dy},${next}`;
-        if (cost < (best.get(to_) ?? Infinity) - 1e-9) {
-          best.set(to_, cost);
-          isNew = true;
+        const [x, y] = [xs[i + dx], ys[j + dy]];
+        if (x === undefined || y === undefined) continue;
+        const name = idOf(i, j, next);
+        if (Number.isNaN(prices[name])) prices[name] = step({ x: xs[i] as number, y: ys[j] as number }, { x, y });
+        const cost = (best[id] as number) + (prices[name] as number) + (next === way ? 0 : COST.bend);
+        const there = idOf(i + dx, j + dy, next);
+        if (cost < (best[there] as number) - 1e-9) {
+          best[there] = cost;
+          after.add(there);
         }
       }
     }
+    changed = after;
   }
   const last = (wayOf(to.normal) + 2) % 4;
-  const at = (way: number): number => best.get(`${xs.indexOf(end.x)},${ys.indexOf(end.y)},${way}`) ?? Infinity;
+  const at = (way: number): number => best[idOf(xs.indexOf(end.x), ys.indexOf(end.y), way)] ?? Infinity;
   return Math.min(at(last), at((last + 1) % 4) + COST.bend, at((last + 3) % 4) + COST.bend);
 }
 
