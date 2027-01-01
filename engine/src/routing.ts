@@ -331,7 +331,7 @@ export interface ManyEnd extends RouteEnd {
   /** What it costs to use this end. */
   extra: number;
 }
-export interface ManyTask extends Omit<RouteTask, 'from' | 'to' | 'via' | 'limit'> {
+export interface ManyTask extends Omit<RouteTask, 'from' | 'to' | 'via'> {
   froms: readonly ManyEnd[];
   tos: readonly ManyEnd[];
   /** What each unit beside or over another line costs. */
@@ -351,7 +351,7 @@ export interface ManyRoute {
 }
 
 /** The cheapest ways from any of some ends to any of others, in one search. */
-export function findRoutes({ froms, tos, obstacles, others: drawn, gap, near = [], rails = [], own = [], work, under = Infinity, crossing = COST.crossing, most, shared }: ManyTask): ManyRoute[] {
+export function findRoutes({ froms, tos, obstacles, others: drawn, gap, near = [], rails = [], own = [], work, under = Infinity, crossing = COST.crossing, most, shared, limit = LIMIT }: ManyTask): ManyRoute[] {
   const others = drawn.map((line) => simplified(line));
   const out = ({ point, normal, stub }: RouteEnd): Point => ({ x: point.x + normal.x * stub, y: point.y + normal.y * stub });
   const open = (ends: readonly ManyEnd[]): { end: ManyEnd; at: Point; n: number }[] => ends.map((end, n) => ({ end, at: out(end), n })).filter(({ end, at }) => !obstacles.some((o) => inside(o, end.point, at)));
@@ -366,8 +366,14 @@ export function findRoutes({ froms, tos, obstacles, others: drawn, gap, near = [
   /** The least that is left from each corner to any end. */
   const guesses = new Float64Array(total).fill(-1);
   const wayOf = (n: Point): number => WAYS.findIndex((d) => d.x === Math.round(n.x) && d.y === Math.round(n.y));
-  const place = (p: Point): number => Y.findIndex((v) => Math.abs(v - p.y) < 0.0101) * w + X.findIndex((v) => Math.abs(v - p.x) < 0.0101);
-  const ends = goals.map(({ end, at, n }) => {
+  /** The corner of a place, or -1 when it is in none, as one that is not a finite number. */
+  const place = (p: Point): number => {
+    const i = X.findIndex((v) => Math.abs(v - p.x) < 0.0101);
+    const j = Y.findIndex((v) => Math.abs(v - p.y) < 0.0101);
+    return i < 0 || j < 0 ? -1 : j * w + i;
+  };
+  const isPlaced = ({ end, at }: { end: ManyEnd; at: Point }): boolean => place(at) >= 0 && wayOf(end.normal) >= 0;
+  const ends = goals.filter(isPlaced).map(({ end, at, n }) => {
     const last = (wayOf(end.normal) + 2) % 4;
     return { n, last, x: at.x, y: at.y, cell: place(at), extra: end.extra + end.stub, turns: TURNS[last] as Uint8Array };
   });
@@ -391,14 +397,16 @@ export function findRoutes({ froms, tos, obstacles, others: drawn, gap, near = [
   const reach = (key: number, cost: number, before: number): void => {
     if (cost >= (best[key] as number) - 1e-9) return;
     const rank = cost + guess(key);
-    if (rank >= under) return;
+    // Also out when it is not a number.
+    if (!(rank < under)) return;
     best[key] = cost;
     back[key] = before;
     heap.push(rank, key);
   };
-  for (const { end, at, n } of starts) reach(place(at) * 4 + wayOf(end.normal), end.extra + end.stub, -1 - n);
+  for (const { end, at, n } of starts.filter(isPlaced)) reach(place(at) * 4 + wayOf(end.normal), end.extra + end.stub, -1 - n);
   const found: ManyRoute[] = [];
   const done = new Set<number>();
+  let looked = 0;
   while (heap.size > 0) {
     const value = heap.pop();
     const { rank } = heap;
@@ -426,6 +434,7 @@ export function findRoutes({ froms, tos, obstacles, others: drawn, gap, near = [
     const i = cell % w;
     const j = (cell / w) | 0;
     if (work) work.corners++;
+    if (++looked > limit) return found;
     for (let e = 0; e < ends.length; e++) {
       const g = ends[e] as (typeof ends)[number];
       if (g.cell !== cell) continue;

@@ -259,6 +259,20 @@ describe('findRoutes', () => {
     expect(findRoutes({ froms: [end(0, 50, 1, 0)], tos, obstacles: [{ x: 5, y: 40, width: 30, height: 20 }], others: [], gap: 10, most: 3 })).toEqual([]);
   });
 
+  it('ends when a place is not a number, is not finite or has no way out', () => {
+    const wrong = [end(Number.NaN, 50, 1, 0), end(0, Infinity, 1, 0), end(0, 50, 0, 0), end(0, 50, 1, 0, Number.NaN)];
+    for (const one of wrong) {
+      expect(findRoutes({ froms: [one], tos, obstacles: [box], others: [], gap: 10, most: 3 })).toEqual([]);
+      expect(findRoutes({ froms, tos: [one], obstacles: [box], others: [], gap: 10, most: 3 })).toEqual([]);
+    }
+  });
+
+  it('stops at its limit of corners', () => {
+    const work = { corners: 0 };
+    expect(findRoutes({ froms, tos, obstacles: [box], others: [], gap: 10, most: 3, limit: 2, work })).toEqual([]);
+    expect(work.corners).toBe(3);
+  });
+
   it('keeps off a line that it would go beside', () => {
     const along = [[{ x: 20, y: 50 }, { x: 180, y: 50 }]];
     const [way] = findRoutes({ froms: froms.slice(0, 1), tos: tos.slice(0, 1), obstacles: [], others: along, gap: 10, most: 1, shared: 30 });
