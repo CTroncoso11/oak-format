@@ -1,3 +1,4 @@
+import { circleRoom } from './fan.js';
 import { catalogFor, fallbackEntry, type CatalogEntry } from '../model/catalog.js';
 import type { GeometryParams, ShapeGeometry, StateKind } from '../model/kinds.js';
 import { ROWS_RADIUS } from '../render/geometry/paths.js';
@@ -70,7 +71,7 @@ function choiceMetrics(s: StateNode): StateMetrics {
   return { width: final.size.w, height: final.size.h, name: [...(final.lines[0] ?? [])], compartments: [], geom: 'diamond' };
 }
 
-/** `fan`: the most transitions that enter it, or that leave it; a bar grows with them. */
+/** `fan`: the most transitions that enter it, or that leave it; a bar, a start and an end grow with them. */
 export function stateMetrics(s: StateNode, horizontal: boolean, fan: number): StateMetrics {
   const empty = { name: [], compartments: [] };
   const tl = stateLook(s);
@@ -78,11 +79,12 @@ export function stateMetrics(s: StateNode, horizontal: boolean, fan: number): St
   const name = tl.measure(NAME);
   const small = tl.measure(SMALL);
   const fit = (width: number, height: number): { width: number; height: number } => ({ width: Math.max(width, s.w ?? 0), height: Math.max(height, s.h ?? 0) });
+  const room = circleRoom(fan);
   switch (s.kind) {
     case 'start':
-      return { ...fit(18, 18), ...empty, geom: 'circle-solid' };
+      return { ...fit(Math.max(18, room), Math.max(18, room)), ...empty, geom: 'circle-solid' };
     case 'end':
-      return { ...fit(24, 24), ...empty, geom: 'circle-end' };
+      return { ...fit(Math.max(24, room), Math.max(24, room)), ...empty, geom: 'circle-end' };
     case 'history':
       return { ...fit(26, 26), ...empty, geom: 'ellipse' };
     case 'fork':

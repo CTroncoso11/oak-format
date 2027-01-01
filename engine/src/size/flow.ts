@@ -5,6 +5,7 @@ import { geometryParams } from '../render/shape-geometry.js';
 import type { FittedLabel, LabelBlock } from '../render/text-fit.js';
 import { SHAPE_TEXT, textLook, type TextLook } from '../render/text-style.js';
 import type { FlowNode } from '../types.js';
+import { circleRoom } from './fan.js';
 import { cornersField, fitDiamondEntry, fitEntry, labelBlock, roundedFigure, type Rounded } from './fit.js';
 import { showTag } from './tag.js';
 
@@ -47,7 +48,8 @@ function fitDecision(n: FlowNode, entry: CatalogEntry, params: GeometryParams, b
   return fitEntry(entry, params, blocks, { w, h: Math.max(entry.size.h, n.h ?? 0, (w * 2) / 3) });
 }
 
-export function flowMetrics(n: FlowNode, horizontal: boolean): FlowMetrics {
+/** `fan`: the most lines that enter it, or that leave it; a start and an end grow with them. */
+export function flowMetrics(n: FlowNode, horizontal: boolean, fan = 0): FlowMetrics {
   const entry = flowEntryFor(n);
   const geom = entry.geometry;
   const done = (fit: FittedLabel, blocks: LabelBlock[], params: GeometryParams): FlowMetrics => ({ width: fit.size.w, height: fit.size.h, fit, blocks, geom, params, ...roundedFigure(n, geom, fit) });
@@ -61,6 +63,11 @@ export function flowMetrics(n: FlowNode, horizontal: boolean): FlowMetrics {
   const params = flowParams(entry, n);
   const blocks = [labelBlock(n.label ?? '', tl)];
   if (n.kind === 'decision') return done(fitDecision(n, entry, params, blocks), blocks, params);
+  if (n.kind === 'start' || n.kind === 'end') {
+    const room = circleRoom(fan);
+    const asked = room === 0 ? n : { w: Math.max(room, n.w ?? 0), h: Math.max(room, n.h ?? 0) };
+    return done(fitEntry(entry, params, blocks, asked), blocks, params);
+  }
   if (n.kind !== 'action') return done(fitEntry(entry, params, blocks, n), blocks, params);
   if (n.sub) blocks.push(labelBlock(n.sub, tl, 't-sm', SUB, 2));
   const reserve = { left: n.icon ? ICON_ROOM : 0, top: showTag(n.status) ? TAG_ROOM : 0 };

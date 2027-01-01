@@ -28,11 +28,11 @@ const LABELLED: FlowKind[] = [
   ...new Set(catalogFor('flow').filter(({ geometry }) => recipeOf(geometry).fit.mode === 'caption').flatMap(({ match }) => FLOW_KINDS.filter((kind) => kind === match.kind))),
 ];
 
-/** How far a point is from the drawn figure of a node, without its label. */
-function gapTo(svg: string, node: FlowNode, p: Point): number {
+/** How far a point is from the drawn figure of a node, without its label. `fan`: the most lines that enter it or leave it. */
+function gapTo(svg: string, node: FlowNode, p: Point, fan = 1): number {
   const box = boxesOf(svg, 'oak-node').get(node.id);
   if (!box) throw new Error(`${node.id} is not drawn`);
-  const { fit, geom, params } = flowMetrics(node, true);
+  const { fit, geom, params } = flowMetrics(node, true, fan);
   const { outline } = drawGeometry(geom, { ...fit.figure, x: box.x + fit.figure.x, y: box.y + fit.figure.y }, { params });
   return Math.min(...outlineLines(outline).flatMap((line) => line.slice(1).map((q, i) => closestOnSegment(line[i] ?? q, q, p).dist)));
 }
@@ -90,7 +90,7 @@ describe('a figure with its label under it', () => {
       const node = parsed.nodes.find(({ id }) => id === 'it') as FlowNode;
       const lines = linesOf(svg);
       expect(lines).toHaveLength(3);
-      for (const p of [lines[0]?.end, lines[1]?.end, lines[2]?.start]) expect(gapTo(svg, node, p as Point)).toBeLessThan(TOUCH);
+      for (const p of [lines[0]?.end, lines[1]?.end, lines[2]?.start]) expect(gapTo(svg, node, p as Point, 2)).toBeLessThan(TOUCH);
     });
   });
 

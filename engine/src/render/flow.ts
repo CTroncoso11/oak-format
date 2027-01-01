@@ -12,6 +12,7 @@ import { footprint, footprints, landEnds, turnIn, type TurnedEnd, type Turns } f
 import { tidied } from './tidy-rust.js';
 import { outlinesOf, turnOf } from './turned.js';
 import { drawFlowNode, flowPaint } from './nodes/flow.js';
+import { fansOf } from '../size/fan.js';
 import { flowMetrics, type FlowMetrics } from '../size/flow.js';
 import { flowIssues } from '../analysis/names/graphs.js';
 import { refuseWrong } from '../analysis/names/refuse.js';
@@ -95,11 +96,12 @@ export async function renderFlow(spec: FlowSpec, near?: Places): Promise<Rendere
   const nodes = new Map(spec.nodes.map((n) => [n.id, n]));
 
   const measured = new Map<string, FlowMetrics>();
+  const fanOf = fansOf(spec.edges);
   const turns: Turns = {};
   const leaf = (id: string): LayoutItem => {
     const n = nodes.get(id);
     if (!n) throw new Error(serverTexts().render.noNode(id));
-    const m = flowMetrics(n, horizontal);
+    const m = flowMetrics(n, horizontal, fanOf(id));
     measured.set(n.id, m);
     const turn = turnOf(n, m, m);
     if (turn) turns[n.id] = turn;

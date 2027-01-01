@@ -13,6 +13,7 @@ import { outlinesOf, turnOf } from './turned.js';
 import { placedLines } from './place.js';
 import { drawState, statePaint } from './nodes/state.js';
 import { drawComposite, drawNote, noteMetrics } from './state-shapes.js';
+import { fansOf } from '../size/fan.js';
 import { compositePadTop, stateMetrics, stateTitleStyle, type StateMetrics } from '../size/state.js';
 import { stateIssues } from '../analysis/names/graphs.js';
 import { refuseWrong } from '../analysis/names/refuse.js';
@@ -59,11 +60,7 @@ export async function renderState(spec: StateSpec, near?: Places): Promise<Rende
   const reg: Registry = { states: new Map(), composites: new Map(), metrics: new Map(), notes: new Map(), members: new Map() };
   const noteEdges: LayoutEdgeIn[] = [];
   const turns: Turns = {};
-  const degree = new Map<string, number>();
-  for (const t of spec.transitions) {
-    degree.set(`${t.from}:out`, (degree.get(`${t.from}:out`) ?? 0) + 1);
-    degree.set(`${t.to}:in`, (degree.get(`${t.to}:in`) ?? 0) + 1);
-  }
+  const fanOf = fansOf(spec.transitions);
 
   const register = (s: StateNode): LayoutItem[] => {
     let item: LayoutItem;
@@ -74,8 +71,7 @@ export async function renderState(spec: StateSpec, near?: Places): Promise<Rende
       item = { kind: 'group', id: s.id, padTop: compositePadTop(s), minWidth: measure(s.label ?? s.id, stateTitleStyle(s)) + 32, children };
     } else {
       reg.states.set(s.id, s);
-      const fan = Math.max(degree.get(`${s.id}:in`) ?? 0, degree.get(`${s.id}:out`) ?? 0);
-      const m = stateMetrics(s, horizontal, fan);
+      const m = stateMetrics(s, horizontal, fanOf(s.id));
       reg.metrics.set(s.id, m);
       const turn = turnOf(s, m, m);
       if (turn) turns[s.id] = turn;

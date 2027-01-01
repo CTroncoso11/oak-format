@@ -92,9 +92,9 @@
     "animated": "4e98ac69c85d870d4d7a94d025e733bf366d02a8d99f9eab7ba0f526edec81c0"
   },
   "fixture-flow.oak": {
-    "light": "2cddfef537dfa2cebb789c6d6df5af30514e6467dd778647e2b163ecc3e5aa8d",
-    "dark": "601527679887145992d375c5a968f4be1cf56facb2f384580a7ee3dd7706b1ad",
-    "animated": "1fa4ff4c3158d2876767d4c00c57985faf1f959cec872d7463299897dc18839c"
+    "light": "6f6c5a6594ce004dcac5151bbcc3e6cff4217c3d64fe5951ad69663866487a71",
+    "dark": "2c600ca474b9db81ca11f7d7c4f49c3b14e662f1c5e9da2d28ca8f88c14d0eb6",
+    "animated": "87b189a44f30787edbe83349c2f28b07ae8eab362f4a213de06bf54454963ad2"
   },
   "fixture-gantt-features.oak": {
     "light": "b2329c50c260e5e22a9b37ea37d5d135cd3685aa91037c8e934ed425c339b9a1",
@@ -261,9 +261,9 @@
     "animated": "e4b4e12fe2b9ff0e8ee28feca7e974616a45cbcd0997ed6fc6ae1300632281f9"
   },
   "state.oak": {
-    "light": "fabd48892352bab729818c69489c013de91b10f9fc7bc613ad689702ff0f6601",
-    "dark": "26c111be179279487e31d640342558662eb80652eebd9e47f9fb9cbe6132cc34",
-    "animated": "df161f5d5ac0f036356a16a206af4b6b663a69b3697bfb49de465a2a0a3a2dc1"
+    "light": "129dc4632d70cd238babd68b28579139de7ee71fe0c7d9453d86b404c3906938",
+    "dark": "b5b65e1a88dda0b5e0668454d4696eb53e06fd7cb89cb6488a9e048f2e364054",
+    "animated": "f2a171b31159505d9f53b0a85b0b274821cabb8b9a9c18d1a412dc27fc2f3c26"
   },
   "styles.oak": {
     "light": "0f7fe39c68d1c55b2510bcd87895765c6a4ca63eba317eeb176a5bf925e8270f",
