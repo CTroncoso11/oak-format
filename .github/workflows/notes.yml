@@ -1,0 +1,27 @@
+name: Notes
+
+# The notes of each release are the ones of the changelog: a change there goes to the releases that are already out.
+on:
+  push:
+    branches: [main]
+    paths: [CHANGELOG.md, .github/workflows/notes.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          for version in $(sed -n 's/^## \[\([0-9][0-9.]*\)\].*/\1/p' CHANGELOG.md); do
+            gh release view "$version" > /dev/null 2>&1 || continue
+            awk -v start="## [$version]" 'index($0, start) == 1 { on = 1; next } /^## |^\[[0-9.]+\]: / { on = 0 } on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+            gh release edit "$version" --notes-file "$RUNNER_TEMP/notes.md"
+          done
+        env:
+          GH_TOKEN: ${{ github.token }}
