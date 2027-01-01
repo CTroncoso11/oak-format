@@ -1,6 +1,6 @@
 import { boxAround, center, type Box, type Size } from './geometry.js';
 import { LABEL_GAP } from './route-manual.js';
-import { tidiedLines } from './tidy.js';
+import { tidiedLines } from './tidy-rust.js';
 import { clearOfLoops, routeFromContext, type LaidEdge, type LayoutEdgeIn, type RouteContext } from './route.js';
 import { footprint, footprints, innerReach, landEnds, targetOf, turnIn, type Turn } from './turn.js';
 

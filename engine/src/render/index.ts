@@ -112,7 +112,7 @@ async function renderKind(spec: DiagramSpec, near?: Places): Promise<RenderedDia
   }
 }
 
-/** The diagrams whose lines get a last look. */
+/** The diagrams whose lines get a last look; in the others only the free arrows do. */
 const HAS_LINES: ReadonlySet<DiagramSpec['type']> = new Set(['flow', 'architecture', 'er', 'class', 'state']);
 
 /** What `renderDiagram` can do in more than one way. */
@@ -129,7 +129,7 @@ export const withoutEditor = <T extends { svg: string }>(drawn: T): T => ({ ...d
 export async function renderDiagram(spec: DiagramSpec, opts: RenderOptions = {}): Promise<RenderedDiagram> {
   checkOverlay(spec);
   const drawn = withOwnIcons(spec);
-  if (HAS_LINES.has(spec.type)) await rustReady();
+  if (HAS_LINES.has(spec.type) || spec.shapes?.some(({ kind }) => kind === 'arrow')) await rustReady();
   const laid = await drawIn(spec.lang, () => renderKind(beforeDraw(drawn), opts.near));
   const kind = opts.editor ? laid : { ...laid, svg: laid.svg.replace(EDITOR_ONLY, '') };
   const placed = withFrames(drawn, withOverlay(drawn, withLinesFrame(kind)));

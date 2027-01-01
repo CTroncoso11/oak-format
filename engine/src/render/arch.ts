@@ -10,7 +10,7 @@ import { holdShadows, layoutGraph, placesOf, type Box, type LayoutItem, type Pla
 import { edgeInputs, edgeLegend, prepareEdges, renderEdges, withLabelLooks, withMarks } from './edges.js';
 import { nodeGroup } from './effects.js';
 import { betweenBoxes, reachRows, rowOwners } from './row-ends.js';
-import { tidied } from './tidy.js';
+import { tidied } from './tidy-rust.js';
 import { turnIn } from './turn.js';
 import { outlinesOf, turnOf } from './turned.js';
 import { lookAt, placedLines } from './place.js';

@@ -1,57 +1,59 @@
-//! `findRoutes` of engine/src/routing.ts.
+//! A* over the few lines that matter: the ends, the borders of the obstacles and lanes beside the other lines. The state holds the way it
+//! comes from, so a turn has its price. The best way is the best one of this grid, not of the whole plane.
 use crate::geometry::*;
+use std::cmp::Reverse;
+use std::collections::{BinaryHeap, HashMap};
+use std::hash::{BuildHasherDefault, Hasher};
 
+/// What each unit over another line or along the border of a zone costs.
 const SHARED: f64 = 3.0;
 const CROSSING: f64 = 80.0;
 const NEAR: f64 = 10.0;
 const LIMIT: u32 = 40_000;
+/// The most lines of the grid in each way: with fewer, more lines of a drawing get their turn.
 const MOST: usize = 45;
 const WAYS: [(i32, i32); 4] = [(1, 0), (0, 1), (-1, 0), (0, -1)];
 
+/// Where a line can start or end: the way out of its box, how far it goes straight before it can turn, and what it costs to use it.
 #[derive(Clone, Copy)]
 pub struct End { pub p: P, pub n: P, pub stub: f64, pub extra: f64 }
 
 fn inside(b: &B, a: P, c: P) -> bool {
     a.x.min(c.x) < b.right() - 1e-6 && a.x.max(c.x) > b.x + 1e-6 && a.y.min(c.y) < b.bottom() - 1e-6 && a.y.max(c.y) > b.y + 1e-6
 }
-/// The least rank first; of two the same, the one that came first.
+/// The least rank first; of two the same, the one that came first. Each one is one number: its rank, when it came and its value. The ones
+/// for much later wait in their steps, without an order, so that only the few of the step of now are kept sorted.
 #[derive(Default)]
-struct Heap { items: Vec<(f64, u32, i32)>, made: u32 }
-impl Heap {
-    fn clear(&mut self) { self.items.clear(); self.made = 0; }
-    fn push(&mut self, rank: f64, value: i32) {
-        let item = (rank, self.made, value);
-        self.made += 1;
-        self.items.push(item);
-        let mut i = self.items.len() - 1;
-        while i > 0 {
-            let up = (i - 1) >> 1;
-            if self.items[up].0 <= rank { break; }
-            self.items[i] = self.items[up];
-            i = up;
-        }
-        self.items[i] = item;
+struct Queue { now: BinaryHeap<Reverse<u128>>, later: Vec<Vec<u128>>, step: usize, last: usize, made: u32 }
+/// How much rank a step has, and how many there are: the last one has all the rest.
+const STEP: f64 = 8.0;
+const STEPS: usize = 2_048;
+impl Queue {
+    fn clear(&mut self) {
+        self.now.clear();
+        for list in self.later.iter_mut().take(self.last + 1) { list.clear(); }
+        self.later.resize_with(STEPS, Vec::new);
+        (self.step, self.last, self.made) = (0, 0, 0);
     }
-    fn pop(&mut self) -> Option<(f64, i32)> {
-        let last = self.items.pop()?;
-        let size = self.items.len();
-        if size == 0 { return Some((last.0, last.2)); }
-        let top = self.items[0];
-        let mut i = 0;
-        loop {
-            let mut next = 2 * i + 1;
-            if next >= size { break; }
-            let less = |a: &(f64, u32, i32), b: &(f64, u32, i32)| a.0 < b.0 || (a.0 == b.0 && a.1 < b.1);
-            if next + 1 < size && less(&self.items[next + 1], &self.items[next]) { next += 1; }
-            if less(&last, &self.items[next]) { break; }
-            self.items[i] = self.items[next];
-            i = next;
+    /// A rank is never under zero, so its bits grow with it.
+    fn push(&mut self, rank: f64, value: u32) {
+        let item = (rank.to_bits() as u128) << 64 | (self.made as u128) << 32 | value as u128;
+        self.made += 1;
+        let step = ((rank / STEP) as usize).min(STEPS - 1);
+        if step <= self.step { self.now.push(Reverse(item)); } else { self.later[step].push(item); self.last = self.last.max(step); }
+    }
+    fn pop(&mut self) -> Option<(f64, u32)> {
+        while self.now.is_empty() {
+            if self.step >= self.last { return None; }
+            self.step += 1;
+            self.now.extend(self.later[self.step].drain(..).map(Reverse));
         }
-        self.items[i] = last;
-        Some((top.0, top.2))
+        self.now.pop().map(|Reverse(item)| (f64::from_bits((item >> 64) as u64), item as u32))
     }
 }
 
+/// The sorted places without repeats; those nearest to the straight way stay when they are too many. The places of the ends stay exact,
+/// or the line would arrive slanted.
 fn lanes(values: &[f64], must: &[f64]) -> Vec<f64> {
     let key = |v: f64| round(v * 100.0);
     let (mut low, mut high) = (INF, -INF);
@@ -90,6 +92,7 @@ fn beside(p: P, q: P, c: P, d: P) -> f64 {
     0f64.max(a.max(b).min(lo.max(hi)) - a.min(b).max(lo.min(hi)))
 }
 
+/// The price of each step of a lane of the grid, from one corner to the next one; infinite through a wall.
 fn lane_at(row: bool, at: f64, along: &[f64], s: &Scene, lane: &mut [f64]) {
     for n in 0..lane.len() { lane[n] = along[n + 1] - along[n]; }
     let over = |lane: &mut [f64], boxes: &[B], price: &dyn Fn(f64) -> f64| {
@@ -106,6 +109,7 @@ fn lane_at(row: bool, at: f64, along: &[f64], s: &Scene, lane: &mut [f64]) {
             let (c, d) = (pair[0], pair[1]);
             let (c0, d0, c1, d1) = if row { (c.y, d.y, c.x, d.x) } else { (c.x, d.x, c.y, d.y) };
             if (c0 - d0).abs() < 1e-6 {
+                // Two lines this near are seen as one.
                 if (c0 - at).abs() < 4.0 { add(lane, along, c1.min(d1), c1.max(d1), |l| s.shared * l); }
                 continue;
             }
@@ -115,8 +119,10 @@ fn lane_at(row: bool, at: f64, along: &[f64], s: &Scene, lane: &mut [f64]) {
                 continue;
             }
             let u = (at - c0) / (d0 - c0);
+            // The very end of a run is a corner of its line or its end: it crosses nothing there.
             if u <= 1e-6 || u >= 1.0 - 1e-6 { continue; }
             let place = c1 + (d1 - c1) * u;
+            // On a corner of the grid the crossing belongs to the step that starts there, so it is paid once.
             for n in 0..lane.len() {
                 if place >= along[n] - 1e-6 && place < along[n + 1] - 1e-6 { lane[n] += s.crossing; break; }
             }
@@ -131,6 +137,7 @@ fn lane_at(row: bool, at: f64, along: &[f64], s: &Scene, lane: &mut [f64]) {
     }
 }
 
+/// The least turns from each place around the goal (left, level or right of it; above, level or below) and each way, to arrive going `last`.
 fn turns_to(last: usize) -> [u8; 36] {
     let (half, side) = (4i32, 9i32);
     let key = |x: i32, y: i32, way: usize| (((y + half) * side + x + half) * 4) as usize + way;
@@ -167,21 +174,79 @@ fn turns_to(last: usize) -> [u8; 36] {
     table
 }
 
+/// What is kept from one search to the next: it saves time, and never changes an answer.
 #[derive(Default)]
-pub struct Room { heap: Heap, best: Vec<f64>, back: Vec<i32>, guesses: Vec<f64>, rows: Vec<f64>, columns: Vec<f64>, turns: Vec<[u8; 36]> }
+pub struct Room {
+    known: HashMap<u128, Found, BuildHasherDefault<Same>>,
+    heap: Queue, best: Vec<f64>, back: Vec<i32>, guesses: Vec<f64>, rows: Vec<f64>, columns: Vec<f64>, turns: Vec<[u8; 36]>,
+}
 
 struct Goal { n: usize, last: usize, x: f64, y: f64, cell: usize, extra: f64 }
 
 pub struct Task<'a> {
+    /// `obstacles` are already grown by what the line must keep off them. `own` are its two boxes with some room: only the first and the last
+    /// run go into them. `near` costs more, and `rails` can be crossed and not followed.
     pub froms: &'a [End], pub tos: &'a [End], pub obstacles: &'a [B], pub own: &'a [B], pub near: &'a [B], pub rails: &'a [(P, P)],
     /// Already simplified.
     pub others: &'a [Vec<P>],
+    /// `tight` are places where a line can go and should not. Only ways that cost less than `under` are worth having.
     pub tight: &'a [B], pub tight_cost: f64, pub gap: f64, pub under: f64, pub crossing: f64, pub shared: f64, pub bend: f64, pub most: usize,
+}
+
+/// The ways that a search found and the corners that it looked at.
+type Found = (Vec<Vec<P>>, u32);
+/// The searches that are kept: many lines ask for the same one again, in another round or in the last look at the same drawing.
+const MOST_KNOWN: usize = 500;
+
+/// A key is already mixed.
+#[derive(Default)]
+pub struct Same(u64);
+impl Hasher for Same {
+    fn finish(&self) -> u64 { self.0 }
+    fn write(&mut self, _: &[u8]) { unreachable!() }
+    fn write_u128(&mut self, v: u128) { self.0 = v as u64; }
+}
+
+/// A number for all that a search depends on, so long that two searches never have the same one.
+fn key_of(t: &Task) -> u128 {
+    let (mut a, mut b) = (0x243F_6A88_85A3_08D3u64, 0x1319_8A2E_0370_7344u64);
+    let mut add = |v: f64| {
+        let v = v.to_bits();
+        a = (a ^ v).wrapping_mul(0x9E37_79B9_7F4A_7C15).rotate_left(29);
+        b = (b.rotate_left(23) ^ v).wrapping_mul(0xC2B2_AE3D_27D4_EB4F);
+        b ^= b >> 31;
+    };
+    for ends in [t.froms, t.tos] {
+        add(ends.len() as f64);
+        for e in ends { for v in [e.p.x, e.p.y, e.n.x, e.n.y, e.stub, e.extra] { add(v); } }
+    }
+    for boxes in [t.obstacles, t.own, t.near, t.tight] {
+        add(boxes.len() as f64);
+        for b in boxes { for v in [b.x, b.y, b.w, b.h] { add(v); } }
+    }
+    add(t.rails.len() as f64);
+    for (p, q) in t.rails { for v in [p.x, p.y, q.x, q.y] { add(v); } }
+    for line in t.others {
+        add(line.len() as f64);
+        for p in line { add(p.x); add(p.y); }
+    }
+    for v in [t.tight_cost, t.gap, t.under, t.crossing, t.shared, t.bend, t.most as f64] { add(v); }
+    (a as u128) << 64 | b as u128
 }
 
 /// The cheapest ways from any of some ends to any of others, in one search; adds to `work` the corners it looks at.
 pub fn find(room: &mut Room, task: &Task, work: &mut u32) -> Vec<Vec<P>> {
-    let Room { heap, best, back, guesses, rows, columns, turns } = room;
+    let key = key_of(task);
+    if let Some((ways, looked)) = room.known.get(&key) { *work += looked; return ways.clone(); }
+    let before = *work;
+    let ways = search(room, task, work);
+    if room.known.len() >= MOST_KNOWN { room.known.clear(); }
+    room.known.insert(key, (ways.clone(), *work - before));
+    ways
+}
+
+fn search(room: &mut Room, task: &Task, work: &mut u32) -> Vec<Vec<P>> {
+    let Room { heap, best, back, guesses, rows, columns, turns, .. } = room;
     if turns.is_empty() { turns.extend((0..4).map(turns_to)); }
     let &Task { froms, tos, obstacles, own, near, rails, others, tight, tight_cost, gap, under, crossing, shared, bend, most } = task;
     let mut answer = Vec::new();
@@ -214,16 +279,17 @@ pub fn find(room: &mut Room, task: &Task, work: &mut u32) -> Vec<Vec<P>> {
     let way_of = |n: P| WAYS.iter().position(|d| d.0 as f64 == round(n.x) && d.1 as f64 == round(n.y));
     let place = |p: P| Some(gy.iter().position(|v| (v - p.y).abs() < 0.0101)? * w + gx.iter().position(|v| (v - p.x).abs() < 0.0101)?);
     let ends: Vec<Goal> = goals.iter().filter_map(|(e, at, n)| Some(Goal { n: *n, last: (way_of(e.n)? + 2) % 4, x: at.x, y: at.y, cell: place(*at)?, extra: e.extra + e.stub })).collect();
+    // How far each column and each row is from each goal, and at which side of it: every corner needs them.
+    let side = |d: f64| if d > 0.02 { 2 } else if d < -0.02 { 0 } else { 1 };
+    let across: Vec<(f64, usize)> = gx.iter().flat_map(|x| ends.iter().map(move |g| ((x - g.x).abs(), side(x - g.x) * 4))).collect();
+    let down: Vec<(f64, usize)> = gy.iter().flat_map(|y| ends.iter().map(move |g| ((y - g.y).abs(), side(y - g.y) * 12))).collect();
+    let prices: Vec<[f64; 36]> = ends.iter().map(|g| turns[g.last].map(|t| bend * t as f64)).collect();
     let mut guess = |key: usize| -> f64 {
         if guesses[key] >= 0.0 { return guesses[key]; }
-        let (way, cell) = (key & 3, key >> 2);
-        let (x, y) = (gx[cell % w], gy[cell / w]);
+        let (way, cell, n) = (key & 3, key >> 2, ends.len());
+        let (i, j) = (cell % w * n, cell / w * n);
         let mut least = INF;
-        for g in &ends {
-            let (dx, dy) = (x - g.x, y - g.y);
-            let side = |d: f64| if d > 0.02 { 2 } else if d < -0.02 { 0 } else { 1 };
-            least = least.min(dx.abs() + dy.abs() + bend * turns[g.last][(side(dy) * 3 + side(dx)) * 4 + way] as f64 + g.extra);
-        }
+        for (((g, x), y), price) in ends.iter().zip(&across[i..i + n]).zip(&down[j..j + n]).zip(&prices) { least = least.min(x.0 + y.0 + price[x.1 + y.1 + way] + g.extra); }
         guesses[key] = least;
         least
     };
@@ -232,7 +298,7 @@ pub fn find(room: &mut Room, task: &Task, work: &mut u32) -> Vec<Vec<P>> {
         let (key, cost): (usize, f64) = ($key, $cost);
         if cost < best[key] - 1e-9 {
             let rank = cost + guess(key);
-            if rank < under { best[key] = cost; back[key] = $before; heap.push(rank, key as i32); }
+            if rank < under { best[key] = cost; back[key] = $before; heap.push(rank, key as u32); }
         }
     }}; }
     for (e, at, n) in &starts { if let (Some(cell), Some(way)) = (place(*at), way_of(e.n)) { reach!(cell * 4 + way, e.extra + e.stub, -1 - *n as i32); } }
@@ -266,7 +332,7 @@ pub fn find(room: &mut Room, task: &Task, work: &mut u32) -> Vec<Vec<P>> {
         if looked > LIMIT { break; }
         for (e, g) in ends.iter().enumerate() {
             if g.cell != cell { continue; }
-            if way == g.last { heap.push(spent + g.extra, (total + e) as i32); } else if way != (g.last + 2) % 4 { reach!(cell * 4 + g.last, spent + bend, value as i32); }
+            if way == g.last { heap.push(spent + g.extra, (total + e) as u32); } else if way != (g.last + 2) % 4 { reach!(cell * 4 + g.last, spent + bend, value as i32); }
         }
         for next in 0..4 {
             if next == (way + 2) % 4 { continue; }
@@ -286,4 +352,87 @@ pub fn find(room: &mut Room, task: &Task, work: &mut u32) -> Vec<Vec<P>> {
         }
     }
     answer
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn end(x: f64, y: f64, nx: f64, ny: f64, extra: f64) -> End { End { p: P { x, y }, n: P { x: nx, y: ny }, stub: 10.0, extra } }
+    fn froms() -> Vec<End> { vec![end(0.0, 50.0, 1.0, 0.0, 0.0), end(-20.0, 30.0, 0.0, -1.0, 0.0), end(-20.0, 70.0, 0.0, 1.0, 5.0)] }
+    fn tos() -> Vec<End> { vec![end(200.0, 50.0, -1.0, 0.0, 0.0), end(220.0, 30.0, 0.0, -1.0, 15.0), end(220.0, 70.0, 0.0, 1.0, 0.0)] }
+    const WALL: B = B { x: 80.0, y: 20.0, w: 40.0, h: 60.0 };
+    fn task<'a>(froms: &'a [End], tos: &'a [End], obstacles: &'a [B]) -> Task<'a> {
+        Task { froms, tos, obstacles, own: &[], near: &[], rails: &[], others: &[], tight: &[], tight_cost: 0.0, gap: 10.0, under: INF, crossing: CROSSING, shared: 30.0, bend: 20.0, most: 3 }
+    }
+    fn ways(task: &Task) -> Vec<Vec<P>> { find(&mut Room::default(), task, &mut 0) }
+    /// What a way between two of the ends costs, when nothing else is near.
+    fn cost(way: &[P], froms: &[End], tos: &[End]) -> f64 {
+        let extra = |ends: &[End], p: P| ends.iter().find(|e| e.p == p).unwrap().extra;
+        length(way) + 20.0 * (way.len() - 2) as f64 + extra(froms, way[0]) + extra(tos, way[way.len() - 1])
+    }
+
+    #[test]
+    fn the_first_way_is_the_cheapest_of_all_the_pairs() {
+        let (froms, tos) = (froms(), tos());
+        for obstacles in [vec![], vec![WALL], vec![WALL, B { x: 130.0, y: -40.0, w: 20.0, h: 100.0 }]] {
+            let pairs = froms.iter().flat_map(|f| tos.iter().map(move |t| (*f, *t)));
+            let least = pairs.filter_map(|(f, t)| ways(&task(&[f], &[t], &obstacles)).first().map(|w| cost(w, &[f], &[t]))).fold(INF, f64::min);
+            assert!((cost(&ways(&task(&froms, &tos, &obstacles))[0], &froms, &tos) - least).abs() < 1e-6);
+        }
+    }
+
+    #[test]
+    fn each_way_goes_to_another_end_the_cheapest_first() {
+        let (froms, tos) = (froms(), tos());
+        let found = ways(&task(&froms, &tos, &[WALL]));
+        assert!(found.len() == 3);
+        let costs: Vec<f64> = found.iter().map(|w| cost(w, &froms, &tos)).collect();
+        assert!(costs.windows(2).all(|c| c[0] <= c[1] + 1e-6), "{costs:?}");
+        assert!(tos.iter().all(|t| found.iter().filter(|w| w[w.len() - 1] == t.p).count() == 1));
+    }
+
+    #[test]
+    fn nothing_when_all_cost_too_much_are_closed_or_are_not_numbers() {
+        let (froms, tos) = (froms(), tos());
+        assert!(ways(&Task { under: 50.0, ..task(&froms, &tos, &[]) }).is_empty());
+        assert!(ways(&task(&froms[..1], &tos, &[B { x: 5.0, y: 40.0, w: 30.0, h: 20.0 }])).is_empty());
+        for wrong in [end(f64::NAN, 50.0, 1.0, 0.0, 0.0), end(0.0, INF, 1.0, 0.0, 0.0), end(0.0, 50.0, 0.0, 0.0, 0.0), end(0.0, 50.0, 1.0, 0.0, f64::NAN)] {
+            assert!(ways(&task(&[wrong], &tos, &[WALL])).is_empty() && ways(&task(&froms, &[wrong], &[WALL])).is_empty());
+        }
+    }
+
+    #[test]
+    fn keeps_off_a_line_and_off_a_tight_place() {
+        let (froms, tos) = (froms(), tos());
+        let plain = task(&froms[..1], &tos[..1], &[]);
+        assert!(ways(&plain)[0].len() == 2);
+        let along = [vec![P { x: 20.0, y: 50.0 }, P { x: 180.0, y: 50.0 }]];
+        assert!(ways(&Task { others: &along, ..task(&froms[..1], &tos[..1], &[]) })[0].len() > 2);
+        let own = [B { x: 60.0, y: 46.0, w: 80.0, h: 0.0 }, B { x: 60.0, y: 30.0, w: 1.0, h: 1.0 }];
+        assert!(ways(&Task { own: &own, tight: &[B { x: 60.0, y: 45.0, w: 80.0, h: 10.0 }], tight_cost: 40.0, ..task(&froms[..1], &tos[..1], &[]) })[0].len() > 2);
+    }
+
+    #[test]
+    fn a_search_that_was_made_gives_the_same_ways_and_the_same_work() {
+        let (froms, tos) = (froms(), tos());
+        let mut room = Room::default();
+        let mut ask = |obstacles: &[B]| { let mut work = 7; let found = find(&mut room, &task(&froms, &tos, obstacles), &mut work); (found, work) };
+        let first = ask(&[WALL]);
+        let other = ask(&[]);
+        assert!(ask(&[WALL]) == first && first.1 > 7 && other != first);
+    }
+
+    #[test]
+    fn the_queue_gives_the_least_first_and_of_two_the_same_the_first_one() {
+        let mut queue = Queue::default();
+        for _ in 0..2 {
+            queue.clear();
+            let mut wanted: Vec<(f64, u32)> = Vec::new();
+            for k in 0..3_000u32 { let rank = (k.wrapping_mul(2_654_435_761) >> 7) as f64 / if k % 50 == 0 { 50.0 } else { 20_000.0 }; let rank = rank.floor(); wanted.push((rank, k)); queue.push(rank, k); }
+            wanted.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let found: Vec<(f64, u32)> = std::iter::from_fn(|| queue.pop()).collect();
+            assert!(found == wanted);
+        }
+    }
 }

@@ -6,7 +6,7 @@ import { measure } from '../text.js';
 import { edgeInputs, turnedBody, withLabelLooks } from './edges.js';
 import { holdShadows, placesOf, type Box, type Layout, type LayoutItem, type Places } from './graph.js';
 import { nodeGroup, ownLayer } from './effects.js';
-import { tidied } from './tidy.js';
+import { tidied } from './tidy-rust.js';
 import { turnOf } from './turned.js';
 import { placedLines } from './place.js';
 import { sideOver } from './paint.js';

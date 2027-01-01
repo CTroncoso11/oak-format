@@ -1,40 +1,66 @@
-//! The last look at the lines of a drawing: `Tidy` of engine/src/render/tidy.ts, where each part has its reasons written. Both give the
-//! same lines, to the last digit: change them together, and `tidy-rust.test.ts` tells when they are not the same.
+//! The last look at the lines of a drawing. Who places the boxes lays each line well by itself; here the ones that run into another line,
+//! a text or a box get another way, another place on their box or another place for their text. A drawing with nothing wrong stays as it
+//! is, and a change stays only when it leaves less wrong. What a person placed by hand never moves.
 use crate::geometry::*;
 use crate::search::{find, End, Room, Task, FRAME_ROOM};
 use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hasher};
 use std::rc::Rc;
 
+/// A line pays this much of way for each turn: a straight one is easier to follow.
 const BEND: f64 = 50.0;
+/// Two ends on a side of a box need this from one to the other, to see both heads.
 const PORT: f64 = 14.0;
+/// What an end keeps from the corners of a box, when it is not a small one.
 const CORNER_ROOM: f64 = 14.0;
+/// A line pays for ending off the middle of a side as for this much of way.
 const OFF_MIDDLE: f64 = 1.1;
+/// A line that is alone on a side of a box goes to its middle: farther than this from it is a small fault, but never a reason to cross another one.
 const ALONE: f64 = 8.0;
+/// What a line keeps from its own two boxes when it turns beside them.
 const OWN_ROOM: f64 = 10.0;
+/// An end farther than this from the piece is seen in the air.
 const LOOSE: f64 = 1.5;
+/// The least run that confuses when two lines share it.
 const SHARED: f64 = 8.0;
 const MICRO: f64 = 8.0;
+/// A line that goes along a box nearer than this looks like its border.
 const HUG: f64 = 7.0;
 const INNER: f64 = 16.0;
+/// What the text of a line keeps from the lines of the others.
 const TEXT_ROOM: f64 = 2.5;
+/// And the title of a zone, which a line just under it would underline.
 const TITLE_ROOM: f64 = 8.0;
+/// How far beside another line a new one goes.
 const BESIDE: f64 = 12.0;
+/// How far a run is moved to put a line right, from the first to be tried.
 const NUDGES: [f64; 3] = [BESIDE, BESIDE / 2.0, 2.0 * BESIDE];
+/// What is around both ends of a line that is looked at first when it gets another way.
 const AROUND: f64 = 240.0;
 const ROUNDS: usize = 5;
+/// How many searches the lines of a drawing can make in all, and how many ways each one gives to choose from.
 const MOST_TRIES: u32 = 700;
 const MOST_WAYS: usize = 4;
+/// How many times the runs of a line are moved, one after the other.
 const MOST_MOVES: usize = 4;
+/// And how many lines all those moves are compared with, at most, in one drawing.
 const MOST_LOOKS: usize = 150_000;
+/// A drawing with more lines than this is put right only once.
 const MOST_TWICE: usize = 60;
+/// The corners that all the ways of one pass can look at: what keeps a tangle of hundreds of lines quick.
 const MOST_WORK: u32 = 200_000;
+/// The work of a first try that leaves room for a second one, to take crossings away.
 const LITTLE_WORK: u32 = 30_000;
 const MOST_PAIRS: usize = 1_000_000;
+/// A small fault is worth this much of way, so that nothing goes all around a drawing to save a short run.
 const SMALL: f64 = 120.0;
+/// And a crossing this much: one that is clean reads better than a long way around it.
 const CROSSING: f64 = 360.0;
+/// What each unit of a way beside or over another line costs: nobody can tell them apart there.
 const BESIDE_COST: f64 = 30.0;
+/// And what each unit costs so near a box that the line looks like its border.
 const TIGHT_COST: f64 = 4.0;
+/// On a small figure, this far off the middle of a side is not seen: it saves a step in a line that is almost straight.
 const ALMOST: f64 = 4.0;
 const CLEARANCE: f64 = 10.0;
 const STUB: f64 = 18.0;
@@ -43,11 +69,19 @@ const FIGURE_END: f64 = 0.15;
 const LABEL_GAP: f64 = 4.0;
 const OUTSIDE: f64 = 3.0;
 const EVEN: f64 = 0.05;
+/// What a head takes at the end of a line, along it and at each side.
 const HEAD_LONG: f64 = 13.0;
 const HEAD_HALF: f64 = 5.5;
+
+/* How far a line can be and still count. Each check below only sees something from less than its distance, and all the points of a line
+ * are in the box around it, so what is farther than the largest of them from that box adds nothing. The room left for rounding makes
+ * the check look at a few more, never at fewer. */
 const ROUNDING: f64 = 2.0;
+/// `passes` needs to touch the box, and `hugs` less than HUG from its border.
 const BOX_REACH: f64 = HUG + ROUNDING;
+/// `meetings` looks at two lines grown by 2 each, with less than 4 between two that go together; `crowded` at two ends with less than PORT and their sides.
 const LINE_REACH: f64 = PORT + ROUNDING;
+/// `on_head` goes HEAD_LONG back from the end, also when the last run is shorter, and `passes` looks at the text with TEXT_ROOM; both add the side of the line.
 const TEXT_REACH: f64 = HEAD_LONG + ROUNDING;
 
 pub type Side = usize;
@@ -56,7 +90,8 @@ const BOTTOM: Side = 3;
 const NORMAL: [P; 4] = [P { x: -1.0, y: 0.0 }, P { x: 1.0, y: 0.0 }, P { x: 0.0, y: -1.0 }, P { x: 0.0, y: 1.0 }];
 const fn level(side: Side) -> bool { side < 2 }
 
-/// What is wrong with a line: over, mixed, crossings, small, its cost and its ends that are alone off the middle.
+/// What is wrong with a line, from what matters most: a line or a text over something, lines that nobody can tell apart, crossings, small
+/// faults, its cost, and its ends that are alone off the middle.
 pub type Faults = [f64; 6];
 fn price(f: &Faults) -> f64 { CROSSING * f[2] + SMALL * f[3] + f[4] }
 /// Whether two lines go to a same box.
@@ -92,6 +127,12 @@ impl Way {
 }
 #[derive(Clone)]
 pub struct Line { e: usize, pub way: Rc<Way>, pub label: Option<B> }
+impl Line {
+    fn span(&self) -> B {
+        let a = self.way.around;
+        self.label.map_or(a, |l| around(a.corners().into_iter().chain(l.corners())))
+    }
+}
 
 /// Two small numbers in one: nothing needs a better mix.
 #[derive(Default)]
@@ -104,6 +145,7 @@ impl Hasher for Mix {
 
 pub fn cost_of(p: &[P]) -> f64 { length(p) + BEND * 0f64.max(p.len() as f64 - 2.0) }
 fn passes(p: &[P], b: &B) -> bool { p.windows(2).any(|r| run_inside(r[0], r[1], b)) }
+/// Whether a line goes beside a box without room between them.
 fn hugs(points: &[P], b: &B) -> bool {
     points.windows(2).any(|r| {
         let (p, q) = (r[0], r[1]);
@@ -132,6 +174,7 @@ fn plain_cross(a: P, b: P, c: P, d: P) -> Option<P> {
     None
 }
 
+/// Where two lines cross, and whether they share a run or go almost one over the other.
 fn meetings(one: &Way, two: &Way, together: bool) -> (f64, f64) {
     if !one.around.grown(2.0).overlaps(&two.around.grown(2.0)) { return (0.0, 0.0); }
     let (mut crossings, mut along) = (0.0, 0.0);
@@ -162,11 +205,14 @@ fn meetings(one: &Way, two: &Way, together: bool) -> (f64, f64) {
     (crossings, if along >= SHARED - 1e-6 { 1.0 } else { 0.0 })
 }
 
+/// Fewer turns in about the same way, or a much shorter way with the same ones: a wide turn is not worth a line close to the boxes.
 fn shorter(a: &[P], b: &[P]) -> bool { (a.len() < b.len() && length(a) <= 1.05 * length(b)) || (a.len() <= b.len() && length(a) <= 0.6 * length(b)) }
+/// The side of its box that a line leaves by at this end.
 fn way_out(points: &[P], start: bool) -> Side {
     let (p, next) = if start { (points[0], points[1]) } else { (points[points.len() - 1], points[points.len() - 2]) };
     if (next.x - p.x).abs() > (next.y - p.y).abs() { if next.x > p.x { 1 } else { 0 } } else if next.y > p.y { 3 } else { 2 }
 }
+/// Whether a text is over the head of a line.
 fn on_head(points: &[P], side: f64, ink: &B) -> bool {
     let (tip, before) = (points[points.len() - 1], points[points.len() - 2]);
     let mut long = hypot(tip.x - before.x, tip.y - before.y);
@@ -176,12 +222,15 @@ fn on_head(points: &[P], side: f64, ink: &B) -> bool {
     let run = around([tip, back]);
     ink.overlaps(&if tip.x == back.x { B { x: run.x - half, w: 2.0 * half, ..run } } else { B { y: run.y - half, h: run.h + 2.0 * half, ..run } })
 }
+/// Whether two lines leave, or come to, the same port.
 fn shares(one: &Edge, two: &Edge) -> bool { one.docks.iter().flatten().any(|a| two.docks.iter().flatten().any(|b| a.port == b.port)) }
+/// What a port of another line takes with the head that comes to it: a line that goes over it seems to be joined to it.
 fn port_rooms<'a>(line: &'a Edge, other: &'a Edge) -> impl Iterator<Item = B> + 'a {
     other.docks.iter().flatten().filter(|d| !line.docks.iter().flatten().any(|own| own.port == d.port)).map(|d| {
         around([d.p, P { x: d.p.x + NORMAL[d.side].x * HEAD_LONG, y: d.p.y + NORMAL[d.side].y * HEAD_LONG }]).grown(HEAD_HALF)
     })
 }
+/// Whether a line goes along a border and not across it.
 fn runs_on(points: &[P], b: &B) -> bool {
     points.windows(2).any(|r| {
         let (p, q) = (r[0], r[1]);
@@ -313,7 +362,11 @@ pub struct Tidy {
     pub frames: Vec<B>,
     pub titles: Vec<B>,
     lines: Vec<Line>,
-    /// The lines that are alone on a side go to its middle in the end.
+    /// What each line takes with its text.
+    spans: Vec<B>,
+    /// The lines that go to each box or come from it.
+    at: Vec<Vec<usize>>,
+    /// The lines that are alone on a side go to its middle in the end, when the rest is right: before, they would close the way to others.
     centering: bool,
     /// The faults of each line of the drawing as it is now, until one changes.
     known: Vec<Option<Faults>>,
@@ -323,23 +376,42 @@ pub struct Tidy {
     looks: usize,
     work: u32,
     room: Room,
+    /// For the tests: nothing is left out because it is far.
+    #[cfg(test)]
+    sees_all: bool,
 }
 
 impl Tidy {
     pub fn new(nodes: Vec<Node>, edges: Vec<Edge>, frames: Vec<B>, titles: Vec<B>, laid: Vec<(Vec<P>, Option<B>)>, room: Room) -> Tidy {
-        let mut tidy = Tidy { nodes, edges, frames, titles, lines: Vec::new(), centering: false, known: vec![None; laid.len()], pairs: HashMap::default(), ways: 0, tries: 0, looks: 0, work: 0, room };
+        let mut at = vec![Vec::new(); nodes.len()];
+        for (e, edge) in edges.iter().enumerate() { for (i, n) in [edge.from, edge.to].into_iter().enumerate() { if n < at.len() && (i == 0 || n != edge.from) { at[n].push(e); } } }
+        let mut tidy = Tidy { nodes, edges, frames, titles, lines: Vec::new(), spans: Vec::new(), at, centering: false, known: vec![None; laid.len()], pairs: HashMap::default(), ways: 0, tries: 0, looks: 0, work: 0, room, #[cfg(test)] sees_all: false };
         for (e, (p, label)) in laid.into_iter().enumerate() { let way = tidy.way(p); tidy.lines.push(Line { e, way, label }); }
+        tidy.spans = tidy.lines.iter().map(Line::span).collect();
         tidy
     }
     pub fn into_room(self) -> Room { self.room }
 
     fn way(&mut self, p: Vec<P>) -> Rc<Way> { self.ways += 1; Rc::new(Way { id: self.ways, around: around(p.iter().copied()), p }) }
+    fn lines_at(&self, n: usize) -> impl Iterator<Item = &Line> { self.at.get(n).into_iter().flatten().map(|e| &self.lines[*e]) }
     fn node(&self, n: usize) -> Option<&Node> { self.nodes.get(n) }
+    /// Whether something in `b` can count for what is in `a`, which already has the reach around it.
+    fn is_near(&self, a: &B, b: &B) -> bool {
+        #[cfg(test)]
+        if self.sees_all { return true; }
+        a.overlaps(b)
+    }
     fn is_spent(&self) -> bool { self.tries >= MOST_TRIES || self.work >= MOST_WORK }
+    /// Puts a line in the drawing, without a look at the others, and gives the one that was there.
+    fn set(&mut self, line: Line) -> Line {
+        self.spans[line.e] = line.span();
+        let e = line.e;
+        std::mem::replace(&mut self.lines[e], line)
+    }
     /// Puts a line in the drawing. What is known of the others is good yet, when they are far from it and go to other boxes.
     fn place(&mut self, line: Line) {
         let e = line.e;
-        let before = std::mem::replace(&mut self.lines[e], line);
+        let before = self.set(line);
         for other in self.reached(&before, &self.lines[e]) { self.known[other] = None; }
         self.known[e] = None;
     }
@@ -349,7 +421,7 @@ impl Tidy {
         let edge = &self.edges[next.e];
         self.lines.iter().filter(|l| {
             let e = &self.edges[l.e];
-            l.e != next.e && (touches(e, edge) || rooms.iter().any(|r| r.overlaps(&l.way.around) || l.label.is_some_and(|b| r.overlaps(&b))))
+            l.e != next.e && (touches(e, edge) || (rooms.iter().any(|r| r.overlaps(&self.spans[l.e])) && rooms.iter().any(|r| r.overlaps(&l.way.around) || l.label.is_some_and(|b| r.overlaps(&b)))))
         }).map(|l| l.e).collect()
     }
 
@@ -370,18 +442,22 @@ impl Tidy {
         if apart(points[0], next[0]) > LOOSE || apart(points[points.len() - 1], next[next.len() - 1]) > LOOSE { next } else { points }
     }
 
+    /// What is wrong with a text in this place.
     fn text_faults(&self, e: usize, points: &[P], label: &B) -> [f64; 3] {
         let edge = &self.edges[e];
         let ink = label.inner(2.0, 2.0);
         let [mut over, mut mixed, mut small] = [0.0; 3];
         for n in &self.nodes { if ink.overlaps(&n.room) { over += 1.0; } }
         for t in &self.titles { if ink.overlaps(t) { over += 1.0; } }
+        // A text over the border of a zone reads badly: it goes inside or outside.
         for f in &self.frames { if ink.overlaps(f) && !(ink.x >= f.x && ink.y >= f.y && ink.right() <= f.right() && ink.bottom() <= f.bottom()) { small += 1.0; } }
         let own = gap_to(points, label);
         if own == 0.0 && edge.style != Style::Curved && passes(points, &ink) { mixed += 1.0; }
         if on_head(points, edge.side, &ink) { mixed += 1.0; }
+        let wide = label.grown(TEXT_REACH.max(own - 1.0 + ROUNDING).max(SHARED + ROUNDING));
         for other in &self.lines {
             if other.e == e { continue; }
+            if !self.is_near(&wide.grown(self.edges[other.e].side), &self.spans[other.e]) { continue; }
             let text = self.text_by(label, own, other);
             over += text[0];
             mixed += text[1];
@@ -395,7 +471,7 @@ impl Tidy {
         let ink = label.inner(2.0, 2.0);
         let over = other.label.is_some_and(|l| ink.overlaps(&l.inner(1.0, 1.0))) as i32 as f64;
         let side = self.edges[other.e].side;
-        if !label.grown((TEXT_REACH + side).max(own - 1.0 + ROUNDING).max(SHARED + ROUNDING)).overlaps(&other.way.around) { return [over, 0.0, 0.0]; }
+        if !self.is_near(&label.grown((TEXT_REACH + side).max(own - 1.0 + ROUNDING).max(SHARED + ROUNDING)), &other.way.around) { return [over, 0.0, 0.0]; }
         if passes(&other.way.p, &label.grown(TEXT_ROOM).grown(side)) || on_head(&other.way.p, side, &ink) { return [over, 1.0, 0.0]; }
         let gap = gap_to(&other.way.p, label);
         [over, 0.0, (gap < own - 1.0 || (gap <= SHARED && (gap - own).abs() <= 1.0)) as i32 as f64]
@@ -416,6 +492,7 @@ impl Tidy {
         [over, mixed, small]
     }
 
+    /// The faults of a line of the drawing as it is now; kept until a line changes.
     fn faults_now(&mut self, e: usize) -> Faults {
         if let Some(f) = self.known[e] { return f; }
         let line = self.lines[e].clone();
@@ -432,19 +509,22 @@ impl Tidy {
         let (from, to, fixed, side) = (edge.from, edge.to, edge.fixed, edge.side);
         let near = room.grown(BOX_REACH);
         for (n, node) in self.nodes.iter().enumerate() {
-            if !near.overlaps(&node.room) { continue; }
+            if !self.is_near(&near, &node.room) { continue; }
             let body = node.room.inner(1.0, 1.0);
             if passes(if n == from || n == to { &points[1..points.len() - 1] } else { points }, &body) { over += 1.0; } else if !fixed && hugs(points, &node.room) { small += 1.0; }
         }
         for t in &self.titles { if passes(points, t) { mixed += 1.0; } }
         for f in &self.frames { if runs_on(points, f) { small += 1.0; } }
+        let wide = room.grown(LINE_REACH.max(TEXT_REACH) + side);
         for o in 0..self.lines.len() {
             if o == line.e { continue; }
             let (edge, other) = (&self.edges[line.e], &self.edges[o]);
+            let has_docks = other.docks[0].is_some() || other.docks[1].is_some();
+            if !has_docks && !self.is_near(&wide.grown(other.side), &self.spans[o]) { continue; }
             let together = shares(edge, other);
-            if !together && (other.docks[0].is_some() || other.docks[1].is_some()) { mixed += port_rooms(edge, other).filter(|b| passes(points, b)).count() as f64; }
-            if let Some(l) = &self.lines[o].label { if room.grown(TEXT_REACH + side).overlaps(l) && passes(points, &l.grown(TEXT_ROOM + side)) { mixed += 1.0; } }
-            if room.grown(LINE_REACH + side + other.side).overlaps(&self.lines[o].way.around) {
+            if !together && has_docks { mixed += port_rooms(edge, other).filter(|b| passes(points, b)).count() as f64; }
+            if let Some(l) = &self.lines[o].label { if self.is_near(&room.grown(TEXT_REACH + side), l) && passes(points, &l.grown(TEXT_ROOM + side)) { mixed += 1.0; } }
+            if self.is_near(&room.grown(LINE_REACH + side + other.side), &self.lines[o].way.around) {
                 let two = self.lines[o].way.clone();
                 let met = self.met(&line.way, &two, together);
                 crossings += met.0;
@@ -475,7 +555,7 @@ impl Tidy {
     }
     /// Whether a side of a box has the end of any other line.
     fn is_shared(&self, e: usize, n: usize, side: Side) -> bool {
-        self.lines.iter().any(|l| {
+        self.lines_at(n).any(|l| {
             let edge = &self.edges[l.e];
             l.e != e && ((edge.from == n && way_out(&l.way.p, true) == side) || (edge.to == n && way_out(&l.way.p, false) == side))
         })
@@ -487,16 +567,19 @@ impl Tidy {
         self.off_side(n, side, if start { line.way.first() } else { line.way.last() }).abs() > ALONE && !self.is_shared(line.e, n, side)
     }
 
+    /// How many ends of a line are alone on a side and off its middle.
     fn alone_off(&self, line: &Line) -> f64 {
         if self.edges[line.e].fixed || !self.centering { 0.0 } else { [true, false].iter().filter(|start| self.is_alone_off(line, **start)).count() as f64 }
     }
 
+    /// How far the ends of a line are from the middle of their sides.
     fn off_middle(&self, line: &Line) -> f64 {
         let edge = &self.edges[line.e];
         let at = |n: usize, p: P| self.node(n).map_or(0.0, |n| { let c = n.room.center(); (p.x - c.x).abs().min((p.y - c.y).abs()) });
         (if edge.docks[0].is_some() { 0.0 } else { at(edge.from, line.way.first()) }) + if edge.docks[1].is_some() { 0.0 } else { at(edge.to, line.way.last()) }
     }
 
+    /// How many ends of two lines are in the same side of a box, without room for both heads.
     fn crowded(&self, one: &Line, o: usize) -> f64 {
         let (a, b, two) = (&self.edges[one.e], &self.edges[o], &self.lines[o]);
         if a.from != b.from && a.from != b.to && a.to != b.from && a.to != b.to { return 0.0; }
@@ -507,6 +590,7 @@ impl Tidy {
                 if node != other { continue; }
                 let gap = apart(p, if begin { two.way.first() } else { two.way.last() });
                 if gap >= PORT - 2.0 + a.side + b.side { continue; }
+                // Both sides of a thin bar are near and are not the same place.
                 let side = way_out(&one.way.p, start);
                 if side == way_out(&two.way.p, begin) && gap < self.fair_gap(node, side) { count += 1.0; }
             }
@@ -514,17 +598,19 @@ impl Tidy {
         count
     }
 
+    /// What two ends can have between them when all the ones of a side share it: a small figure with many lines has less for each one.
     fn fair_gap(&self, n: usize, side: Side) -> f64 {
         let Some(node) = self.node(n) else { return INF };
         let target = target_of(&node.body, node.turn.as_ref());
         let mut count = 0;
-        for l in &self.lines {
+        for l in self.lines_at(n) {
             let e = &self.edges[l.e];
             count += (e.from == n && way_out(&l.way.p, true) == side) as i32 + (e.to == n && way_out(&l.way.p, false) == side) as i32;
         }
         ((if level(side) { target.h } else { target.w }) / count.max(1) as f64) * 0.7
     }
 
+    /// The best place for the text of a line on this way: the first one with nothing wrong, or else the one with the least.
     fn label_for(&self, line: &Line) -> Option<B> {
         let edge = &self.edges[line.e];
         let Some((w, h)) = edge.size.filter(|_| !edge.label_at) else { return line.label };
@@ -541,6 +627,7 @@ impl Tidy {
         best.map(|b| b.0)
     }
 
+    /// Where a line can touch a side of a box, from the best place to the worst.
     fn slots(&self, e: usize, n: usize, side: Side, toward: P, had: Option<P>) -> Vec<P> {
         let node = &self.nodes[n];
         let figure = node.turn.as_ref().and_then(|t| t.figure);
@@ -563,7 +650,7 @@ impl Tidy {
         let (lo, hi) = (low + free, low + long - free);
         if lo >= hi { return vec![middle]; }
         let mut taken: Vec<f64> = Vec::new();
-        for other in &self.lines {
+        for other in self.lines_at(n) {
             if other.e == e { continue; }
             let o = &self.edges[other.e];
             for (id, p) in [(o.from, other.way.first()), (o.to, other.way.last())] {
@@ -578,6 +665,7 @@ impl Tidy {
             if v >= lo - 0.5 && v <= hi + 0.5 && !open.contains(&v) && taken.iter().all(|t| (t - v).abs() >= wide - 0.5) { open.push(v); if open.len() == 3 { break; } }
         }
         if open.is_empty() {
+            // Too many for this side: the middle of its widest hole.
             let mut marks: Vec<f64> = [lo].into_iter().chain(taken.iter().copied().filter(|t| *t > lo && *t < hi)).chain([hi]).collect();
             marks.sort_by(f64::total_cmp);
             let (mut from, mut to) = (lo, lo);
@@ -599,9 +687,9 @@ impl Tidy {
             for k in 0..3 { change[k] += new[k] - old[k]; }
         }
         for &e in &near { let f = self.faults_now(e); change[0] -= f[0]; change[1] -= f[1]; change[2] -= f[3]; }
-        let had = std::mem::replace(&mut self.lines[next.e], next.clone());
+        let had = self.set(next.clone());
         for &e in &near { let line = self.lines[e].clone(); let f = self.faults(&line); change[0] += f[0]; change[1] += f[1]; change[2] += f[3]; }
-        self.lines[next.e] = had;
+        self.set(had);
         [own[0] + change[0], own[1] + change[1], own[2], own[3] + change[2], own[4], own[5]]
     }
 
@@ -642,6 +730,7 @@ impl Tidy {
         let docks = edge.docks;
         let froms = self.ends(line, true, &[t.center()]);
         let towards: Vec<P> = [s.center()].into_iter().chain(froms.iter().map(|f| f.1)).collect();
+        // In front of an end the line goes straight.
         let tos = self.ends(line, false, &towards);
         let area = around(froms.iter().chain(&tos).map(|e| e.1)).grown(AROUND);
         let boxes: Vec<B> = self.nodes.iter().enumerate().filter(|(n, b)| *n != from && *n != to && area.overlaps(&b.room)).map(|(_, b)| b.room).collect();
@@ -685,6 +774,7 @@ impl Tidy {
         best.0
     }
 
+    /// Whether an end of a line can go to this place of the same side of its box.
     fn can_slide(&self, line: &Line, start: bool, p: P, side: Side) -> bool {
         let edge = &self.edges[line.e];
         let Some(node) = self.node(if start { edge.from } else { edge.to }) else { return false };
@@ -694,6 +784,7 @@ impl Tidy {
         at >= low + free && at <= low + long - free
     }
 
+    /// The line with one of its runs at another place beside it: each short step out, and each run a little to one side and the other.
     fn shifted(&self, line: &Line) -> Vec<Vec<P>> {
         let points = &line.way.p;
         let last = points.len() - 1;
@@ -740,7 +831,7 @@ impl Tidy {
         best.0
     }
 
-    /// The same for a way that the drawing does not have yet.
+    /// The same for a way that the drawing does not have yet: what it changes in the others is counted as if it had it.
     fn eased_in(&mut self, line: &Line, way: Line) -> Line {
         if way.way.id == line.way.id { return self.eased(line); }
         self.place(way.clone());
@@ -749,14 +840,17 @@ impl Tidy {
         next
     }
 
+    /// Whether a line with nothing else wrong goes much farther than it has to.
     fn is_long(&self, line: &Line) -> bool {
         let (edge, p) = (&self.edges[line.e], &line.way.p);
         let (a, z) = (line.way.first(), line.way.last());
         edge.from != edge.to && p.len() > 4 && (p.len() > 6 || length(p) > 1.35 * ((z.x - a.x).abs() + (z.y - a.y).abs()))
     }
+    /// Whether a line may have a shorter way. When only the ends go to their middles, that was already looked at.
+    fn is_wide(&self, line: &Line) -> bool { !self.centering && self.is_long(line) }
     fn is_dirty(&mut self, e: usize) -> bool { let f = self.faults_now(e); if self.centering { f[5] > 0.0 } else { f[..4].iter().any(|v| *v > 0.0) } }
 
-    /// The lines put right, or nothing when they all stay.
+    /// The lines put right, starting by the long ones and by the short ones: the drawing with less wrong of the two. Nothing when they all stay.
     pub fn run(&mut self, is_landed: bool) -> Option<Vec<Line>> {
         let before = self.lines.clone();
         let start = self.sum();
@@ -764,6 +858,7 @@ impl Tidy {
         let [over, mixed, crossings, small, ..] = first.2;
         let enough = over + mixed + small == 0.0 && (crossings == 0.0 || self.work >= LITTLE_WORK);
         let mut best = first;
+        // Another order seldom takes a crossing away, and costs as much as the first: for crossings alone it is only tried when that is little.
         if !(enough || before.len() > MOST_TWICE || self.work as f64 > MOST_WORK as f64 / 3.0) {
             let second = self.attempt(&before, true);
             if less(&second.2, &best.2) { best = second; }
@@ -787,6 +882,7 @@ impl Tidy {
 
     fn attempt(&mut self, before: &[Line], up: bool) -> (Vec<Line>, bool, Faults) {
         self.lines = before.to_vec();
+        self.spans = self.lines.iter().map(Line::span).collect();
         self.known.fill(None);
         (self.tries, self.looks, self.work) = (0, 0, 0);
         let changed = self.improve(up);
@@ -800,13 +896,17 @@ impl Tidy {
         sum
     }
 
+    /// Gives a better way to each line that has something wrong, until nothing gets better.
     fn improve(&mut self, up: bool) -> bool {
         let movable: Vec<usize> = (0..self.lines.len()).filter(|e| !self.edges[*e].fixed).collect();
         let mut changed = false;
+        // The boxes with a line that got another way: what is left around them may now go straighter.
         let mut moved = vec![false; self.nodes.len()];
+        // The lines that found nothing better, with the room they looked at: they wait until something changes there.
         let mut settled: Vec<Option<B>> = vec![None; self.lines.len()];
         for _ in 0..ROUNDS {
             let mut is_better = false;
+            // A text is the cheapest thing to move.
             for e in 0..self.lines.len() {
                 let line = self.lines[e].clone();
                 let Some(label) = line.label.filter(|_| !self.edges[e].label_at) else { continue };
@@ -817,16 +917,18 @@ impl Tidy {
             let mut dirty: Vec<(usize, f64)> = Vec::new();
             for &e in &movable {
                 let line = self.lines[e].clone();
-                if self.is_dirty(e) || self.is_long(&line) || self.is_beside(&line, &moved) { dirty.push((e, cost_of(&line.way.p))); }
+                if self.is_dirty(e) || self.is_wide(&line) || self.is_beside(&line, &moved) { dirty.push((e, cost_of(&line.way.p))); }
             }
             dirty.sort_by(|a, b| if up { a.1.total_cmp(&b.1) } else { b.1.total_cmp(&a.1) });
             for (e, _) in dirty {
                 if settled[e].is_some() { continue; }
                 let line = self.lines[e].clone();
                 let is_dirty = self.is_dirty(e);
-                if !is_dirty && !self.is_long(&line) && !self.is_beside(&line, &moved) { continue; }
+                if !is_dirty && !self.is_wide(&line) && !self.is_beside(&line, &moved) { continue; }
+                // The runs are moved after the search: a line put right before it keeps a way that crosses others.
                 let way = self.better(&line);
                 let next = self.eased_in(&line, way);
+                // With the same things wrong, a line only changes for a way that is clearly shorter.
                 let is_kept = next.way.id != line.way.id && ((is_dirty && {
                     let (mut a, mut b) = (self.faults(&next), self.faults(&line));
                     (a[4], b[4]) = (0.0, 0.0);
@@ -837,6 +939,7 @@ impl Tidy {
             changed |= is_better;
             if !is_better || self.is_spent() { break; }
         }
+        // What had no turn to look for another way can still get its runs moved.
         for e in movable {
             if !self.is_dirty(e) { continue; }
             let line = self.lines[e].clone();
@@ -859,5 +962,130 @@ impl Tidy {
         let area = around(next.way.p.iter().chain(&before.way.p).copied().chain([next.label, before.label].iter().flatten().flat_map(B::corners)));
         for s in settled { if s.is_some_and(|room| room.overlaps(&area)) { *s = None; } }
         self.place(next);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::place::Random;
+
+    fn p(x: f64, y: f64) -> P { P { x, y } }
+    fn b(x: f64, y: f64, w: f64, h: f64) -> B { B { x, y, w, h } }
+    fn node(body: B) -> Node { Node { body, room: body, centered: false, turn: None, outline: None } }
+    fn edge(from: usize, to: usize) -> Edge { Edge { from, to, fixed: false, style: Style::Ortho, side: 0.0, label_at: false, clear: false, exit_at: false, enter_at: false, size: None, docks: [None; 2] } }
+    fn tidy(boxes: &[B], links: &[(usize, usize)], lines: &[Vec<P>]) -> Tidy {
+        Tidy::new(boxes.iter().map(|b| node(*b)).collect(), links.iter().map(|l| edge(l.0, l.1)).collect(), vec![], vec![], lines.iter().map(|l| (l.clone(), None)).collect(), Room::default())
+    }
+    /// The lines after moving their runs, without a search.
+    fn moved(mut t: Tidy) -> Vec<Vec<P>> {
+        for e in 0..t.lines.len() { let next = t.eased(&t.lines[e].clone()); t.place(next); }
+        t.lines.iter().map(|l| l.way.p.clone()).collect()
+    }
+
+    /// A drawing with lines that run into each other, some with a text, a port, a wide side or a turned box.
+    fn scene(seed: u32, sees_all: bool) -> Tidy {
+        let mut r = Random(seed * 7919 + 1);
+        let n = 4 + r.below(14);
+        let mut any = |from: usize, most: usize| (from + r.below(most)) as f64;
+        let quarter = || Turn { back: (0.0, -1.0), outline: None, figure: None };
+        let diamond = || Turn { back: (1.0, 0.0), outline: Some(vec![vec![p(0.5, 0.0), p(1.0, 0.5), p(0.5, 1.0), p(0.0, 0.5), p(0.5, 0.0)]]), figure: None };
+        let nodes: Vec<Node> = (0..n).map(|i| {
+            let body = b((i % 5) as f64 * any(110, 90) + any(0, 40), (i / 5) as f64 * any(80, 90) + any(0, 30), any(30, 90), any(20, 60));
+            let mut node = node(body);
+            if i == 2 && seed % 3 == 0 { let c = body.center(); node.room = b(c.x - body.h / 2.0, c.y - body.w / 2.0, body.h, body.w); node.turn = Some(quarter()); }
+            if i == 1 && seed % 4 == 0 { node.outline = Some(diamond()); }
+            node.centered = i < 2 && seed % 5 == 0;
+            node
+        }).collect();
+        let (mut edges, mut laid) = (Vec::new(), Vec::new());
+        for _ in 0..n + any(0, n) as usize {
+            let (from, to) = (any(0, n) as usize, any(0, n) as usize);
+            let (s, t) = (nodes[from].room, nodes[to].room);
+            let (start, end) = (p(s.right(), s.y + any(0, s.h as usize + 1)), p(t.x, t.y + any(0, t.h as usize + 1)));
+            let middle = start.x + any(0, 60);
+            let mut e = edge(from, to);
+            e.fixed = from == to;
+            if any(0, 3) == 0.0 { e.size = Some((any(20, 70), 14.0)); }
+            if any(0, 6) == 0.0 { e.side = any(1, 9); }
+            if any(0, 9) == 0.0 { (e.style, e.fixed) = (Style::Curved, true); }
+            if any(0, 7) == 0.0 { e.docks[0] = Some(Dock { side: 1, p: start, port: from as f64 }); }
+            let label = e.size.map(|(w, h)| b(middle + any(0, 40) - 20.0, (start.y + end.y) / 2.0 + any(0, 40) - 20.0, w, h));
+            laid.push((if any(0, 6) == 0.0 { vec![start, end] } else { vec![start, p(middle, start.y), p(middle, end.y), end] }, label));
+            edges.push(e);
+        }
+        let (frames, titles) = if seed % 2 == 0 { (vec![], vec![]) } else { (vec![b(-20.0, -20.0, 700.0, 300.0)], vec![b(any(0, 500), any(0, 300), 90.0, 14.0)]) };
+        let mut tidy = Tidy::new(nodes, edges, frames, titles, laid, Room::default());
+        tidy.sees_all = sees_all;
+        tidy
+    }
+    fn wrongs(t: &mut Tidy) -> Vec<Faults> { (0..t.lines.len()).map(|e| t.faults(&t.lines[e].clone())).collect() }
+    fn same(a: &Option<Vec<Line>>, b: &Option<Vec<Line>>) -> bool {
+        let all = |l: &Option<Vec<Line>>| -> Option<Vec<f64>> { l.as_ref().map(|l| l.iter().flat_map(|l| l.way.p.iter().copied().chain(l.label.iter().flat_map(B::corners)).flat_map(|p| [p.x, p.y]).chain([INF])).collect()) };
+        all(a) == all(b)
+    }
+
+    #[test]
+    fn a_short_step_goes_out_and_the_rest_of_the_line_stays() {
+        let steps = vec![p(100.0, 30.0), p(200.0, 30.0), p(200.0, 150.0), p(210.0, 150.0), p(210.0, 330.0), p(400.0, 330.0)];
+        let out = moved(tidy(&[b(0.0, 0.0, 100.0, 60.0), b(400.0, 300.0, 100.0, 60.0)], &[(0, 1)], &[steps]));
+        let x = out[0][1].x;
+        assert!(x == 200.0 || x == 210.0);
+        assert!(out[0] == [p(100.0, 30.0), p(x, 30.0), p(x, 330.0), p(400.0, 330.0)]);
+    }
+
+    #[test]
+    fn two_lines_one_over_the_other_are_parted() {
+        let boxes = [b(0.0, 0.0, 100.0, 60.0), b(400.0, 300.0, 100.0, 60.0), b(0.0, 100.0, 100.0, 60.0), b(400.0, 400.0, 100.0, 60.0)];
+        let line = |y: f64| vec![p(100.0, y), p(250.0, y), p(250.0, y + 300.0), p(400.0, y + 300.0)];
+        let out = moved(tidy(&boxes, &[(0, 1), (2, 3)], &[line(30.0), line(130.0)]));
+        assert!(out[0].len() == 4 && out[1].len() == 4 && (out[0][1].x - out[1][1].x).abs() >= 6.0);
+    }
+
+    #[test]
+    fn what_is_far_adds_nothing() {
+        let mut wrong = 0;
+        for seed in 1..=300 {
+            let (mut quick, mut full) = (scene(seed, false), scene(seed, true));
+            let all = wrongs(&mut full);
+            assert!(wrongs(&mut quick) == all, "scene {seed}");
+            wrong += all.iter().filter(|f| f[..4].iter().any(|v| *v > 0.0)).count();
+            // To put them right takes long, so only some are taken to their end.
+            if seed <= 40 { assert!(same(&quick.run(false), &full.run(false)), "scene {seed}"); }
+        }
+        assert!(wrong > 500);
+    }
+
+    #[test]
+    fn what_is_known_is_what_is_there() {
+        for seed in 1..=40 {
+            let mut t = scene(seed, false);
+            t.run(false);
+            // The last pass was the one that looks at the middles.
+            t.centering = true;
+            let known: Vec<Faults> = (0..t.lines.len()).map(|e| t.faults_now(e)).collect();
+            assert!(known == wrongs(&mut t), "scene {seed}");
+        }
+    }
+
+    #[test]
+    fn a_drawing_put_right_has_less_wrong_and_is_the_same_with_any_room() {
+        let mut room = Room::default();
+        for seed in 1..=120 {
+            let mut t = scene(seed, false);
+            let before = t.sum();
+            let out = t.run(false);
+            let lines = out.clone().unwrap_or_else(|| scene(seed, false).lines);
+            for line in lines { t.place(line); }
+            let after = t.sum();
+            assert!(out.is_none() || (after[0], after[1]) <= (before[0], before[1]), "scene {seed}");
+            // The searches that the room keeps from other drawings only save time.
+            for _ in 0..2 {
+                let mut again = scene(seed, false);
+                again.room = room;
+                assert!(same(&again.run(false), &out), "scene {seed}");
+                room = again.into_room();
+            }
+        }
     }
 }

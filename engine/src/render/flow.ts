@@ -9,7 +9,7 @@ import { lookAt, placedLines } from './place.js';
 import { isTitleOut, titleBox, titleOver } from './zone-title.js';
 import { reachFigures, type FreeLine } from './figure-ends.js';
 import { footprint, footprints, landEnds, turnIn, type TurnedEnd, type Turns } from './turn.js';
-import { tidied } from './tidy.js';
+import { tidied } from './tidy-rust.js';
 import { outlinesOf, turnOf } from './turned.js';
 import { drawFlowNode, flowPaint } from './nodes/flow.js';
 import { flowMetrics, type FlowMetrics } from '../size/flow.js';

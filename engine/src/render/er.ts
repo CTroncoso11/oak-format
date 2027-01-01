@@ -4,7 +4,7 @@ import { legendBox, legendHtml, svgDoc, type LegendItem } from '../svg.js';
 import { edgeInputs, markShift, turnedBody, withLabelLooks } from './edges.js';
 import { holdShadows, placesOf, type LayoutItem, type Places } from './graph.js';
 import { nodeGroup } from './effects.js';
-import { tidied } from './tidy.js';
+import { tidied } from './tidy-rust.js';
 import { turnOf } from './turned.js';
 import { placedLines } from './place.js';
 import { word } from './lang.js';

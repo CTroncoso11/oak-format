@@ -8,7 +8,7 @@ import { edgeInputs, edgeLegend, prepareEdges, renderEdges, withLabelLooks, with
 import { nodeGroup, withEffects } from './effects.js';
 import { center } from './geometry.js';
 import { straightLanding, targetOf, turnIn, type Turns } from './turn.js';
-import { tidied } from './tidy.js';
+import { tidied } from './tidy-rust.js';
 import { outlinesOf, turnOf } from './turned.js';
 import { placedLines } from './place.js';
 import { drawState, statePaint } from './nodes/state.js';

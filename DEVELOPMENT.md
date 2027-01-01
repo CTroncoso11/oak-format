@@ -14,13 +14,14 @@ npm run check
 
 ## Rust
 
-`rust/` puts the lines of a drawing right in less time than `engine/src/render/tidy.ts`, which does the same where WebAssembly does not work. Change both together: they must give the same lines, and `tidy-rust.test.ts` compares them.
+`rust/` puts the boxes of a drawing and its lines in their places: `place.rs` the boxes, `tidy.rs` the last look at the lines and `search.rs` the way of one line. All the rules are there. In `engine/src/render/`, `place-rust.ts` and `tidy-rust.ts` only write a drawing as numbers and read the answer. Without WebAssembly the boxes cannot be placed, and the lines of a drawing with its boxes already placed stay as they were laid.
 
-After a change in `rust/`, build it again. Only then you need Rust: the result is in `engine/src/render/tidy-wasm.ts`, and a test tells when it is old.
+After a change in `rust/`, build it again. Only then you need Rust: the result is in `engine/src/render/rust-wasm.ts`, and a test tells when it is old.
 
 ```sh
 rustup target add wasm32-unknown-unknown
 npm run rust
+cargo test --manifest-path rust/Cargo.toml --lib
 ```
 
 ## Commands

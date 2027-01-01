@@ -22,7 +22,7 @@ async function load(): Promise<void> {
   rust = instance.exports as unknown as RustModule;
 }
 
-/** Gets the module ready, and says whether it is. It never fails: the lines are put right without it, and what cannot says so. */
+/** Gets the module ready, and says whether it is. It never fails: without it the lines stay as they were laid, and the boxes, which cannot, say so. */
 export const rustReady = (): Promise<boolean> =>
   (loading ??= load().then(
     () => true,
@@ -37,7 +37,11 @@ export const rustProblem = (): string => (problem instanceof Error ? problem.mes
 
 /** The numbers that the module answers to these ones, or nothing when it is not ready or it stopped. */
 export function askRust(work: 'tidy' | 'place', numbers: readonly number[]): Float64Array | undefined {
-  if (!rust) return undefined;
+  if (!rust) {
+    // Who cannot wait, as the editor while a piece is dragged, has it the next time.
+    void rustReady();
+    return undefined;
+  }
   try {
     const start = rust.room(numbers.length);
     new Float64Array(rust.memory.buffer, start, numbers.length).set(numbers);

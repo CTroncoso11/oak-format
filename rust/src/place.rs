@@ -86,9 +86,9 @@ enum Kind { Leaf(usize), Label(usize), Bend, Filler, Gate }
 #[derive(Clone)]
 struct Item { kind: Kind, zone: usize, layer: usize, u: f64, v: f64, port: f64 }
 
-struct Random(u32);
+pub struct Random(pub u32);
 impl Random {
-    fn below(&mut self, n: usize) -> usize { self.0 = self.0.wrapping_mul(1664525).wrapping_add(1013904223); (self.0 >> 8) as usize % n }
+    pub fn below(&mut self, n: usize) -> usize { self.0 = self.0.wrapping_mul(1664525).wrapping_add(1013904223); (self.0 >> 8) as usize % n }
 }
 
 /* ---------- What the graph is ---------- */
