@@ -111,7 +111,7 @@
   "fixture-sankey.oak": {
     "light": "9a16da67c561a279e6922a13a284987d23466fba649933551b7beb9c24152cac",
     "dark": "04269185cd14229f44912fd90916814f4cb4048a4213e63abc7b7bfdda8b5eb9",
-    "animated": "bc1b033a80c64056910bdd6b8706fb936d35967d80f0564a4c5678ecea37271e"
+    "animated": "f641bdfda8537fb72b52b14290d8f094de0614eb9d813a1a1c94a51268d6da24"
   },
   "fixture-sequence.oak": {
     "light": "806a86456c1b554b224ad4fa63dd5fee5fb6ea38bd760a9be120260add0ee10a",
@@ -164,7 +164,7 @@
   "gallery-money.oak": {
     "light": "62f99b508fadcc10ad2003bf12634b841310afc6b86706ac3e1817d61e622169",
     "dark": "8f7d538a3762b3349841bd9f1647ae87fc15596608960009f1f24dc638dce965",
-    "animated": "15daafbfcda5b308dacbb94c0f184f11655f123b04dad383951df8e884f8cad6"
+    "animated": "34a807e1b7998af4bcca354a6f97e66e4635fa04fb020ab316414390e9c57f4b"
   },
   "gallery-parcel.oak": {
     "light": "00d60c31d82627618fa65a148665cf966ef5701521da40985e832bb26984dda1",
@@ -244,7 +244,7 @@
   "sankey-pedidos.oak": {
     "light": "4450561dca521a1b25a503c77266536711cf3a83a14a0ff69310d6000e63b053",
     "dark": "937a56441b7b071b4caa4bdb3bca1672e7bcf17b98618cd2e712079fa0563c9e",
-    "animated": "84be6985069e681e2214a7b535f18a9dc02b54fe91bc4ec953399c785713ec7e"
+    "animated": "f1c8538b8e048c928703513a417d2b252528106a19a175677d7a25146ee101d8"
   },
   "secuencia-con-cuerpos.oak": {
     "light": "1f34c1d48a8b458702f1f1cc7eacd8a3d25928b40bcba50aed42c3c0837c94ab",
