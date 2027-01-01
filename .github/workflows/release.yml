@@ -12,44 +12,76 @@ jobs:
   check:
     uses: ./.github/workflows/check.yml
 
-  publish:
+  # What other people wrote, as the libraries, runs only here, where nothing can be published.
+  build:
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    permissions:
-      contents: write
-      id-token: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          registry-url: https://registry.npmjs.org
       - name: The tag is the version of package.json
         run: test "$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
       - name: The notes are the ones of this version in the changelog
         run: |
-          awk -v start="## [$GITHUB_REF_NAME]" 'index($0, start) == 1 { on = 1; next } /^## |^\[[0-9.]+\]: / { on = 0 } on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
-          grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"
+          mkdir "$RUNNER_TEMP/out"
+          awk -v start="## [$GITHUB_REF_NAME]" 'index($0, start) == 1 { on = 1; next } /^## |^\[[0-9.]+\]: / { on = 0 } on' CHANGELOG.md > "$RUNNER_TEMP/out/notes.md"
+          grep -q '[^[:space:]]' "$RUNNER_TEMP/out/notes.md"
       - run: npm ci
       - run: npm run build
-      - run: npm pack --pack-destination "$RUNNER_TEMP"
+      - run: npm pack --pack-destination "$RUNNER_TEMP/out"
       - name: The package draws in a new project
         run: |
           mkdir "$RUNNER_TEMP/new" && cd "$RUNNER_TEMP/new"
           npm init -y > /dev/null
-          npm install "$RUNNER_TEMP/oak-format-$GITHUB_REF_NAME.tgz"
+          npm install "$RUNNER_TEMP/out/oak-format-$GITHUB_REF_NAME.tgz"
           node --input-type=module -e "import { render } from 'oak-format'; const { svg } = await render('flow right\na \"Web\"\nb \"API\"\na -> b'); if (!svg.includes('<svg')) process.exit(1)"
-      # npm trusts this file of this repository, so there is no key to keep. It goes first: if it fails, there is no release.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: ${{ runner.temp }}/out
+          if-no-files-found: error
+
+  # npm trusts this file of this repository, so there is no key to keep. It goes before the release: if it fails, there is none.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
       - name: To npm, unless this version is already there
-        run: npm view "oak-format@$GITHUB_REF_NAME" version 2> /dev/null | grep -q . || npm publish "$RUNNER_TEMP/oak-format-$GITHUB_REF_NAME.tgz"
+        run: npm view "oak-format@$GITHUB_REF_NAME" version 2> /dev/null | grep -q . || npm publish "./oak-format-$GITHUB_REF_NAME.tgz" --ignore-scripts
+
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
       - name: The release, tried again when GitHub does not answer
         run: |
           for wait in 10 30 0; do
-            if said=$(gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/oak-format-$GITHUB_REF_NAME.tgz" --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" 2>&1); then echo "$said"; exit 0; fi
+            if said=$(gh release create "$GITHUB_REF_NAME" "oak-format-$GITHUB_REF_NAME.tgz" --title "$GITHUB_REF_NAME" --notes-file notes.md 2>&1); then echo "$said"; exit 0; fi
             echo "::warning title=gh release::${said//$'\n'/%0A}"
             sleep "$wait"
           done
           exit 1
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
