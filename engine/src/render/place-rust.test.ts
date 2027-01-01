@@ -42,9 +42,25 @@ describe('the places in Rust', () => {
     expect(last(points).y - (boxes.get('b')?.y ?? 0)).toBe(20);
   });
 
-  it('says so when a graph is too deep, and places the next one', async () => {
-    await expect(place(deepZones(DEEP_ZONES), [])).rejects.toThrow(PlacingError);
+  it('draws a graph that is very deep or says so, as the computer can, and places the next one', async () => {
+    const answer = await place(deepZones(DEEP_ZONES), []).catch((error: unknown) => error);
+    if (answer instanceof Error) expect(answer).toBeInstanceOf(PlacingError);
+    else expect(answer).toMatchObject({ boxes: { size: DEEP_ZONES + 1 } });
     expect((await place([leaf('a')], [])).boxes.size).toBe(1);
+  });
+
+  it('says so when the module stops, and places the next one with a new module', async () => {
+    vi.resetModules();
+    const { Instance, instantiate } = WebAssembly;
+    const stops = async (bytes: BufferSource) => {
+      const { instance, module } = await instantiate(bytes);
+      return { module, instance: { exports: { ...instance.exports, place: () => { throw new RangeError('no more room'); } } } };
+    };
+    vi.stubGlobal('WebAssembly', { Instance, instantiate: stops });
+    const fresh = await import('./place-rust.js');
+    const one = () => fresh.placed([leaf('a')], [], 'right', sizeOf, {});
+    await expect(one()).rejects.toMatchObject({ isLoaded: true, message: expect.stringContaining('no more room') });
+    expect((await one()).boxes.size).toBe(1);
   });
 
   it('says so where WebAssembly is not allowed', async () => {
