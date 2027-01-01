@@ -1,4 +1,4 @@
-import { lengthOf, segments } from '../geometry.js';
+import { lengthOf, segments, simplified } from '../geometry.js';
 import { findRoutes, type ManyEnd } from '../routing.js';
 import { isRunInside } from '../box.js';
 import { boxAround, center, grown, overlaps, type Box, type Point } from './geometry.js';
@@ -51,16 +51,24 @@ const TEXT_ROOM = 2.5;
 const TITLE_ROOM = 8;
 /** How far beside another line a new one goes. */
 const BESIDE = 12;
+/** How far a run is moved to put a line right, from the first to be tried. */
+const NUDGES = [BESIDE, BESIDE / 2, 2 * BESIDE];
 /** What is around both ends of a line that is looked at first when it gets another way. */
 const AROUND = 240;
 const ROUNDS = 5;
 /** How many searches the lines of a drawing can make in all, and how many ways each one gives to choose from. */
 const MOST_TRIES = 700;
 const MOST_WAYS = 4;
+/** How many times the runs of a line are moved, one after the other. */
+const MOST_MOVES = 4;
+/** And how many lines all those moves are compared with, at most, in one drawing. */
+const MOST_LOOKS = 150_000;
 /** A drawing with more lines than this is put right only once. */
 const MOST_TWICE = 60;
 /** The corners that all the ways of one pass can look at: what keeps a tangle of hundreds of lines quick. */
-const MOST_WORK = 300_000;
+const MOST_WORK = 200_000;
+/** The work of a first try that leaves room for a second one, to take crossings away. */
+const LITTLE_WORK = 30_000;
 
 /** A small fault is worth this much of way, so that nothing goes all around a drawing to save a short run. */
 const SMALL = 120;
@@ -167,7 +175,7 @@ function isOnHead({ points, edge }: Line, ink: Box): boolean {
 }
 
 /** Whether two lines leave, or come to, the same port. */
-const sharesPort = (one: Line, two: Line): boolean => one.docks.some((a) => a && two.docks.some((b) => b?.port === a.port));
+const sharesPort = (one: Line, two: Line): boolean => (one.docks[0] ?? one.docks[1]) !== undefined && one.docks.some((a) => a && two.docks.some((b) => b?.port === a.port));
 
 /** What a port of another line takes with the head that comes to it: a line that goes over it seems to be joined to it. */
 const portRooms = (line: Line, { docks }: Line): Box[] =>
@@ -208,7 +216,12 @@ export class Tidy {
   private readonly titles: readonly Box[];
   private readonly outlines: Turns;
   private isLanded = false;
+  private changes = 0;
+  private knownAt = -1;
+  private knownIn: Map<string, Line> | undefined;
+  private readonly known = new Map<Line, Faults>();
   private tries = 0;
+  private looks = 0;
   private work = { corners: 0 };
   private readonly pairs = new WeakMap<readonly Point[], WeakMap<readonly Point[], { crossings: number; shared: number }>>();
   /** The box around each list of points: a line that gets another way gets another list. */
@@ -301,6 +314,23 @@ export class Tidy {
     return [over, mixed, small];
   }
 
+  /** The faults of a line of the drawing as it is now; kept until a line changes. */
+  private faultsNow(line: Line): Faults {
+    if (this.knownIn !== this.lines || this.knownAt !== this.changes) {
+      this.known.clear();
+      this.knownIn = this.lines;
+      this.knownAt = this.changes;
+    }
+    let faults = this.known.get(line);
+    if (!faults) this.known.set(line, (faults = this.faults(line)));
+    return faults;
+  }
+
+  private place(line: Line): void {
+    this.lines.set(line.id, line);
+    this.changes++;
+  }
+
   private faults(line: Line): Faults {
     const { points, edge, label } = line;
     let [over, mixed, crossings, small] = [0, 0, 0, 0];
@@ -324,7 +354,7 @@ export class Tidy {
         if (!isTogether) mixed += met.shared + this.crowded(line, other);
       }
       // The ports and the text of a line can be away from its points.
-      if (!isTogether) mixed += portRooms(line, other).filter((port) => passes(points, port)).length;
+      if (!isTogether && (other.docks[0] || other.docks[1])) mixed += portRooms(line, other).filter((port) => passes(points, port)).length;
       if (other.label && this.isNear(room, other.label, TEXT_REACH + (edge.side ?? 0)) && passes(points, grown(other.label, TEXT_ROOM + (edge.side ?? 0)))) mixed++;
     }
     if (!line.isFixed) {
@@ -368,6 +398,8 @@ export class Tidy {
 
   /** The ends of two lines in the same side of a box, without room for both heads. */
   private crowded(one: Line, two: Line): number {
+    const [a, b] = [one.edge, two.edge];
+    if (a.from !== b.from && a.from !== b.to && a.to !== b.from && a.to !== b.to) return 0;
     let count = 0;
     for (const [node, p] of [[one.edge.from, one.points[0]], [one.edge.to, one.points.at(-1)]] as const) {
       for (const [other, q] of [[two.edge.from, two.points[0]], [two.edge.to, two.points.at(-1)]] as const) {
@@ -454,19 +486,19 @@ export class Tidy {
   private withOthers(before: Line, next: Line, own: Faults): Faults {
     const rooms = [before, next].map(({ points, label }) => grown(boxAround([...points, ...(label ? corners(label) : [])]), 2 * HEAD.long + TEXT_REACH));
     const near = [...this.lines.values()].filter(({ id, points, label, edge }) => id !== next.id && (edge.from === next.edge.from || edge.to === next.edge.to || edge.from === next.edge.to || edge.to === next.edge.from || rooms.some((room) => overlaps(room, this.around(points)) || (label && overlaps(room, label)))));
-    const sum = (): [number, number, number] => near.reduce<[number, number, number]>(([a, b, c], line) => {
-        const [over, mixed, , small] = this.faults(line);
+    const sum = (faultsOf: (line: Line) => Faults): [number, number, number] => near.reduce<[number, number, number]>(([a, b, c], line) => {
+        const [over, mixed, , small] = faultsOf(line);
         return [a + over, b + mixed, c + small];
       }, [0, 0, 0]);
-    const old = sum();
+    const old = sum((line) => this.faultsNow(line));
     this.lines.set(next.id, next);
-    const now = sum();
+    const now = sum((line) => this.faults(line));
     this.lines.set(next.id, before);
     return [own[0] + now[0] - old[0], own[1] + now[1] - old[1], own[2], own[3] + now[2] - old[2], own[4]];
   }
 
   /** The line with a better way, or the same one: one search looks at all the places of both boxes. */
-  private better(line: Line): Line {
+  protected better(line: Line): Line {
     const { edge, points, docks } = line;
     const [s, t] = [this.boxes.get(edge.from), this.boxes.get(edge.to)];
     if (!s || !t) return line;
@@ -503,6 +535,8 @@ export class Tidy {
         const [a, b] = [this.bodies.get(edge.from), this.bodies.get(edge.to)];
         const landed = a && b ? this.landed(edge, landEnds(way, { box: a, turn: docks[0] ? undefined : this.turn(edge.from) }, { box: b, turn: docks[1] ? undefined : this.turn(edge.to) })) : way;
         const next: Line = { ...line, points: landed };
+        // A text only adds faults: without a better way there is no need to look for its place.
+        if (!isLess(this.faults({ ...next, label: undefined }), best.faults)) continue;
         const label = this.labelFor(next);
         if (label) next.label = label;
         let faults = this.faults(next);
@@ -510,6 +544,68 @@ export class Tidy {
         if (isLess(faults, best.faults)) best = { line: next, faults };
       }
       if (best.line !== line) break;
+    }
+    return best.line;
+  }
+
+  /** Whether an end of a line can go to this place of the same side of its box. */
+  private canSlide(line: Line, isFrom: boolean, p: Point, side: Side | undefined): boolean {
+    const node = isFrom ? line.edge.from : line.edge.to;
+    const box = this.bodies.get(node);
+    if (!box || !side || line.docks[isFrom ? 0 : 1] || this.centered.has(node) || this.turn(node) || turnIn(this.outlines, node)) return false;
+    const [at, low, long] = horizontalSide(side) ? [p.y, box.y, box.height] : [p.x, box.x, box.width];
+    const free = Math.min(CORNER_ROOM, long / 4);
+    return at >= low + free && at <= low + long - free;
+  }
+
+  /** The line with one of its runs at another place beside it: each short step out, and each run a little to one side and the other. */
+  private shifted(line: Line): Point[][] {
+    const { points } = line;
+    const last = points.length - 1;
+    const ways: Point[][] = [];
+    const shift = (run: number, by: number): void => {
+      const [a, b] = [points[run - 1] as Point, points[run] as Point];
+      const isLevel = Math.abs(a.y - b.y) < 1e-6;
+      if (!isLevel && Math.abs(a.x - b.x) > 1e-6) return;
+      const move = (p: Point): Point => (isLevel ? { x: p.x, y: p.y + by } : { x: p.x + by, y: p.y });
+      const next = points.map((p, i) => (i === run - 1 || i === run ? move(p) : p));
+      if (run === 1 && !this.canSlide(line, true, next[0] as Point, wayOut(points, points[0]))) return;
+      if (run === last && !this.canSlide(line, false, next[last] as Point, wayOut(points, points[last]))) return;
+      ways.push(simplified(next));
+    };
+    for (let i = 2; i < last; i++) {
+      const [a, b] = [points[i - 1] as Point, points[i] as Point];
+      const [dx, dy] = [b.x - a.x, b.y - a.y];
+      if (Math.hypot(dx, dy) >= INNER || (Math.abs(dx) > 1e-6 && Math.abs(dy) > 1e-6)) continue;
+      const by = Math.abs(dx) > 1e-6 ? dx : dy;
+      shift(i - 1, by);
+      shift(i + 1, -by);
+    }
+    for (const far of NUDGES) for (let i = 1; i <= last; i++) for (const by of [far, -far]) shift(i, by);
+    return ways;
+  }
+
+  /** The line put right without a search, by moving its runs a little, or the same one. */
+  private eased(line: Line): Line {
+    if (this.looks >= MOST_LOOKS) return line;
+    let best = { line, faults: this.faults(line) };
+    for (let n = 0; n < MOST_MOVES; n++) {
+      const [over, mixed, , small] = best.faults;
+      if (over + mixed + small === 0) break;
+      const now = best.line;
+      const start = best;
+      for (const points of this.shifted(now)) {
+        this.looks += this.lines.size;
+        const next: Line = { ...now, points };
+        // A text only adds faults: without a better way there is no need to look for its place.
+        if (!isLess(this.faults({ ...next, label: undefined }), best.faults)) continue;
+        const label = this.labelFor(next);
+        if (label) next.label = label;
+        let faults = this.faults(next);
+        if (isLess(faults, best.faults)) faults = this.withOthers(line, next, faults);
+        if (isLess(faults, best.faults)) best = { line: next, faults };
+      }
+      if (best === start) break;
     }
     return best.line;
   }
@@ -523,7 +619,7 @@ export class Tidy {
   }
 
   private isDirty(line: Line): boolean {
-    return this.faults(line).slice(0, 4).some((v) => v > 0);
+    return this.faultsNow(line).slice(0, 4).some((v) => v > 0);
   }
 
   /** The lines put right, starting by the long ones and by the short ones: the drawing with less wrong of the two. */
@@ -532,14 +628,16 @@ export class Tidy {
     const attempt = (order: number): { lines: Map<string, Line>; isChanged: boolean; faults: Faults } => {
       this.lines = new Map(before);
       this.tries = 0;
+      this.looks = 0;
       this.work = { corners: 0 };
       const isChanged = this.improve(order);
       return { lines: this.lines, isChanged, faults: this.total() };
     };
     const first = attempt(-1);
-    // Another order seldom takes a crossing away, and costs as much as the first.
-    const hasOnlyCrossings = first.faults[0] + first.faults[1] + first.faults[3] === 0;
-    const second = hasOnlyCrossings || before.size > MOST_TWICE || this.work.corners > MOST_WORK / 3 ? first : attempt(1);
+    // Another order seldom takes a crossing away, and costs as much as the first: for crossings alone it is only tried when that is little.
+    const [over, mixed, crossings, small] = first.faults;
+    const isEnough = over + mixed + small === 0 && (crossings === 0 || this.work.corners >= LITTLE_WORK);
+    const second = isEnough || before.size > MOST_TWICE || this.work.corners > MOST_WORK / 3 ? first : attempt(1);
     const best = isLess(second.faults, first.faults) ? second : first;
     return best.isChanged || this.isLanded ? best.lines : undefined;
   }
@@ -565,7 +663,7 @@ export class Tidy {
       let isBetter = false;
       const keep = (next: Line, before: Line): void => {
         if (next === before) return;
-        this.lines.set(next.id, next);
+        this.place(next);
         if (next.points !== before.points) for (const node of [next.edge.from, next.edge.to]) moved.add(node);
         isBetter = isChanged = true;
         const area = boxAround([...next.points, ...before.points, ...[next.label, before.label].flatMap((b) => (b ? corners(b) : []))]);
@@ -588,7 +686,8 @@ export class Tidy {
         if (!line || settled.has(id)) continue;
         const isDirty = this.isDirty(line);
         if (!isDirty && !this.isLong(line) && !isBeside(line)) continue;
-        const next = this.better(line);
+        // The runs are moved after the search: a line put right before it keeps a way that crosses others.
+        const next = this.eased(this.better(line));
         // With the same things wrong, a line only changes for a way that is clearly shorter.
         const wrong = (l: Line): Faults => {
           const [over, mixed, crossings, small] = this.faults(l);
@@ -598,6 +697,15 @@ export class Tidy {
         else settled.set(id, grown(boxAround(line.points), AROUND));
       }
       if (!isBetter || this.isSpent()) break;
+    }
+    // What had no turn to look for another way can still get its runs moved.
+    for (const { id } of movable) {
+      const line = this.lines.get(id);
+      if (!line || !this.isDirty(line)) continue;
+      const next = this.eased(line);
+      if (next === line) continue;
+      this.place(next);
+      isChanged = true;
     }
     return isChanged;
   }

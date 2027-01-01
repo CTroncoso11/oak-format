@@ -164,6 +164,36 @@ describe('what is put right does not get worse', () => {
   });
 });
 
+/** The same one without the search of other ways. */
+class MovedOnly extends Tidy {
+  protected override better(line: Parameters<Tidy['better']>[0]): Parameters<Tidy['better']>[0] {
+    return line;
+  }
+}
+
+describe('the runs that are moved without a search', () => {
+  const moved = (leaves: Record<string, Box>, edges: LayoutEdgeIn[], lines: Record<string, Point[]>): Point[][] => {
+    const out = new MovedOnly(context(leaves, edges), laid(lines), {}).run();
+    return edges.map(({ id }) => out?.get(id)?.points ?? []);
+  };
+
+  it('take a short step out of the middle of a line, and leave the rest of it', () => {
+    const steps = [at(100, 30), at(200, 30), at(200, 150), at(210, 150), at(210, 330), at(400, 330)];
+    const [points = []] = moved({ a: box(0, 0), b: box(400, 300) }, [{ id: 'e0', from: 'a', to: 'b' }], { e0: steps });
+    const x = points[1]?.x ?? 0;
+    expect([200, 210]).toContain(x);
+    expect(points).toEqual([at(100, 30), at(x, 30), at(x, 330), at(400, 330)]);
+  });
+
+  it('part two lines that go one over the other', () => {
+    const leaves = { a: box(0, 0), b: box(400, 300), c: box(0, 100), d: box(400, 400) };
+    const lines = { e0: [at(100, 30), at(250, 30), at(250, 330), at(400, 330)], e1: [at(100, 130), at(250, 130), at(250, 430), at(400, 430)] };
+    const [one = [], two = []] = moved(leaves, [{ id: 'e0', from: 'a', to: 'b' }, { id: 'e1', from: 'c', to: 'd' }], lines);
+    expect([one.length, two.length]).toEqual([4, 4]);
+    expect(Math.abs((one[1]?.x ?? 0) - (two[1]?.x ?? 0))).toBeGreaterThanOrEqual(6);
+  });
+});
+
 /** A drawing with lines that run into each other, some with a text, a port, a wide side or a turned box. */
 function scene(seed: number): [RouteContext, Map<string, LaidEdge>, TidyRoom] {
   let state = seed * 7919 + 1;

@@ -44,6 +44,8 @@ export const COST = { bend: 20, crossing: 80, shared: 3, near: 10 } as const;
 const LIMIT = 40_000;
 /** The most lines of the grid in each way. */
 const MOST = 90;
+/** And for a search of many ends, which is made for each line of a drawing: with fewer, more lines get their turn. */
+const MOST_OF_MANY = 45;
 
 const inside = (b: Box, a: Point, c: Point): boolean => Math.min(a.x, c.x) < right(b) - 1e-6 && Math.max(a.x, c.x) > b.x + 1e-6 && Math.min(a.y, c.y) < bottom(b) - 1e-6 && Math.max(a.y, c.y) > b.y + 1e-6;
 
@@ -118,7 +120,7 @@ let bestRoom = new Float64Array(0);
 let backRoom = new Int32Array(0);
 
 /** The sorted places without repeats; those nearest to the straight way stay when they are too many. The places of the ends stay exact, or the line would arrive slanted. */
-function lanes(values: number[], must: readonly number[], low: number, high: number): number[] {
+function lanes(values: number[], must: readonly number[], low: number, high: number, most: number): number[] {
   const key = (v: number): number => Math.round(v * 100);
   const kept = new Map<number, number>();
   for (const v of must) if (!kept.has(key(v))) kept.set(key(v), v);
@@ -126,7 +128,7 @@ function lanes(values: number[], must: readonly number[], low: number, high: num
   for (const v of values) if (!kept.has(key(v))) free.set(key(v), key(v) / 100);
   const off = (v: number): number => Math.max(0, low - v, v - high);
   const rest = [...free.values()].sort((a, b) => off(a) - off(b) || a - b);
-  return [...kept.values(), ...rest.slice(0, Math.max(0, MOST - kept.size))].sort((a, b) => a - b);
+  return [...kept.values(), ...rest.slice(0, Math.max(0, most - kept.size))].sort((a, b) => a - b);
 }
 
 /** How near a border a line seems to be a part of it. */
@@ -179,7 +181,7 @@ interface Grid {
 }
 
 /** The lines that matter: the places it must go through, the borders of the walls, and lanes beside the other lines and the rails. */
-function gridOf(must: readonly Point[], [midX, midY]: readonly [number, number], { gap, ...scene }: Scene & { gap: number }): Grid {
+function gridOf(must: readonly Point[], [midX, midY]: readonly [number, number], { gap, most = MOST, ...scene }: Scene & { gap: number; most?: number }): Grid {
   const [xs, ys]: [number[], number[]] = [[], []];
   for (const o of scene.walls) {
     xs.push(o.x, right(o));
@@ -194,8 +196,8 @@ function gridOf(must: readonly Point[], [midX, midY]: readonly [number, number],
   xs.push(midX);
   ys.push(midY);
   const span = (key: Axis): [number, number] => [Math.min(...must.map((p) => p[key])), Math.max(...must.map((p) => p[key]))];
-  const X = lanes(xs, must.map((p) => p.x), ...span('x'));
-  const Y = lanes(ys, must.map((p) => p.y), ...span('y'));
+  const X = lanes(xs, must.map((p) => p.x), ...span('x'), most);
+  const Y = lanes(ys, must.map((p) => p.y), ...span('y'), most);
   /** What crosses each lane of the grid, once: the lanes are few and each one is walked many times. */
   const rows: (Lane | undefined)[] = Array.from({ length: Y.length });
   const columns: (Lane | undefined)[] = Array.from({ length: X.length });
@@ -369,7 +371,7 @@ export function findRoutes({ froms, tos, obstacles, others: drawn, gap, near = [
   if (starts.length === 0 || goals.length === 0) return [];
   const must = [...starts, ...goals].map(({ at }) => at);
   const middle = (key: Axis): number => (Math.min(...must.map((p) => p[key])) + Math.max(...must.map((p) => p[key]))) / 2;
-  const { X, Y, laneOf } = gridOf(must, [middle('x'), middle('y')], { walls: [...obstacles, ...own], others, near, rails, gap, crossing, shared, tight });
+  const { X, Y, laneOf } = gridOf(must, [middle('x'), middle('y')], { walls: [...obstacles, ...own], others, near, rails, gap, crossing, shared, tight, most: MOST_OF_MANY });
   const [w, h] = [X.length, Y.length];
   const total = w * h * 4;
   const { best, back } = roomFor(total);
