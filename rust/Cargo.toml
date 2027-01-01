@@ -1,0 +1,18 @@
+[package]
+name = "oak-lines"
+description = "Puts the lines of a drawing of Oak right"
+license = "Apache-2.0"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[profile.release]
+# A quarter smaller than with 3, and 3% slower.
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

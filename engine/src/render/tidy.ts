@@ -6,15 +6,18 @@ import type { Layout } from './graph.js';
 import { Memory } from './memory.js';
 import { horizontalSide, NORMAL, STUB } from './route-manual.js';
 import { besidePort, CLEARANCE, docksOf, faceOf, hasManualPath, labelSpots, sidePoint, type Dock, type LaidEdge, type LayoutEdgeIn, type RouteContext, type Side, type TidyRoom, SIDES } from './route.js';
+import { inRust, type TidyDrawing } from './tidy-rust.js';
 import { footprint, landEnds, targetOf, turnIn, type Turn, type Turns } from './turn.js';
 
 /*
  * The last look at the lines of a graph before they are drawn. The layout engine and the router lay each line well by itself; here the
  * ones that run into another line, a text or a box get another way, another place on their box or another place for their text. A
  * drawing with nothing wrong stays as it is, and a change stays only when it leaves less wrong. What a person placed by hand never moves.
+ *
+ * rust/src/tidy.rs does the same in less time, and this one works where WebAssembly does not. Change both together.
  */
 
-interface Line extends LaidEdge {
+export interface Line extends LaidEdge {
   edge: LayoutEdgeIn;
   /** Its way stays. */
   isFixed: boolean;
@@ -651,6 +654,12 @@ export class Tidy {
     return best.isChanged || this.isLanded ? best.lines : undefined;
   }
 
+  /** What `run` starts from, for the same work made in Rust. */
+  drawing(): TidyDrawing {
+    const { bodies, boxes, centered, turns, outlines, frames, titles, isLanded } = this;
+    return { bodies, boxes, centered, turns, outlines, frames, titles, isLanded, lines: [...this.lines.values()] };
+  }
+
   /** What is wrong with each line as it is now. */
   wrongs(): Faults[] {
     return [...this.lines.values()].map((line) => this.faults(line));
@@ -734,7 +743,9 @@ function linesPutRight(route: RouteContext, laid: ReadonlyMap<string, LaidEdge>,
   const known = tidyMemory.get(key);
   if (known !== undefined) return (JSON.parse(known) as LaidEdge[] | null) ?? undefined;
   tidyRuns++;
-  const lines = new Tidy(route, laid, room).run();
+  const tidy = new Tidy(route, laid, room);
+  const made = inRust(tidy.drawing());
+  const lines = made ? made.lines : tidy.run();
   const answer = lines && [...lines.values()].map(({ id, points, label }): LaidEdge => ({ id, points, ...(label ? { label } : {}) }));
   const text = JSON.stringify(answer ?? null);
   tidyMemory.keep(key, text, text.length);

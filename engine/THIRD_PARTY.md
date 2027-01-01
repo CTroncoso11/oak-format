@@ -20,6 +20,12 @@ and the default C4 colours) in `src/render/shape-geometry.ts`, `src/model/catalo
 comes from its code is under the Apache License 2.0, and what comes from its stencils has the terms of the stencils. The
 shapes are re-implemented as parametric SVG paths; no draw.io code is bundled.
 
+## Rust
+
+The module that puts the lines of a drawing right has a part of the standard library of Rust (https://github.com/rust-lang/rust)
+and of the libraries that come with it. Copyright (c) The Rust Project Contributors. It is under the Apache License 2.0 or the MIT
+licence, and it is used under the first one: the text is in `notices/Apache-2.0.txt`.
+
 ## Eclipse Layout Kernel (ELK)
 
 [elk-rs](https://github.com/openedges/elk-rs) 0.12.7 (npm `@openedges/elk-layout`), ELK rewritten in Rust, orders the

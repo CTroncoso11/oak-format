@@ -25,6 +25,7 @@ import { withDress } from './dress.js';
 import { withPage } from './page-look.js';
 import { withPalette } from './palette.js';
 import { withSharedDefs } from './svg-defs.js';
+import { rustReady } from './tidy-rust.js';
 
 export { commentAnchors, diagramIds, renderShapes, type CommentAnchor } from './overlay.js';
 
@@ -110,6 +111,9 @@ async function renderKind(spec: DiagramSpec): Promise<RenderedDiagram> {
   }
 }
 
+/** The diagrams whose lines get a last look. */
+const HAS_LINES: ReadonlySet<DiagramSpec['type']> = new Set(['flow', 'architecture', 'er', 'class', 'state']);
+
 /** What `renderDiagram` can do in more than one way. */
 export interface RenderOptions {
   editor?: boolean;
@@ -122,6 +126,7 @@ export const withoutEditor = <T extends { svg: string }>(drawn: T): T => ({ ...d
 export async function renderDiagram(spec: DiagramSpec, opts: RenderOptions = {}): Promise<RenderedDiagram> {
   checkOverlay(spec);
   const drawn = withOwnIcons(spec);
+  if (HAS_LINES.has(spec.type)) await rustReady();
   const laid = await drawIn(spec.lang, () => renderKind(beforeDraw(drawn)));
   const kind = opts.editor ? laid : { ...laid, svg: laid.svg.replace(EDITOR_ONLY, '') };
   const placed = withFrames(drawn, withOverlay(drawn, withLinesFrame(kind)));
