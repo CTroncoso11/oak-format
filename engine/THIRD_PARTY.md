@@ -22,68 +22,9 @@ shapes are re-implemented as parametric SVG paths; no draw.io code is bundled.
 
 ## Rust
 
-The module that puts the lines of a drawing right has a part of the standard library of Rust (https://github.com/rust-lang/rust)
+The module that puts the boxes and the lines of a drawing in their places has a part of the standard library of Rust (https://github.com/rust-lang/rust)
 and of the libraries that come with it. Copyright (c) The Rust Project Contributors. It is under the Apache License 2.0 or the MIT
 licence, and it is used under the first one: the text is in `notices/Apache-2.0.txt`.
-
-## Eclipse Layout Kernel (ELK)
-
-[elk-rs](https://github.com/openedges/elk-rs) 0.12.7 (npm `@openedges/elk-layout`), ELK rewritten in Rust, orders the
-diagrams in Node and in the browser. Eclipse Public License 2.0, or GPL-3.0-or-later as secondary licence; it is used under
-the [EPL-2.0](https://www.eclipse.org/legal/epl-2.0). Its source code is in
-https://github.com/openedges/elk-rs/tree/v0.12.7. It comes from the Eclipse Layout Kernel project
-(https://github.com/eclipse-elk/elk); its content is the property of its authors or their employers.
-
-Only its WebAssembly build is used, never its native addons, and its `.wasm` file has no changes.
-
-### Rust libraries inside the WebAssembly of elk-rs
-
-The file names these libraries. All of them are used under the MIT licence:
-
-| Library | Version | Licence | Copyright |
-| --- | --- | --- | --- |
-| [serde_json](https://github.com/serde-rs/json) | 1.0.149 | MIT or Apache-2.0 | Its authors |
-| [itoa](https://github.com/dtolnay/itoa) | 1.0.17 | MIT or Apache-2.0 | Its authors |
-| [smallvec](https://github.com/servo/rust-smallvec) | 1.15.1 | MIT or Apache-2.0 | Copyright (c) 2018 The Servo Project Developers |
-| [wasm-bindgen](https://github.com/wasm-bindgen/wasm-bindgen) | 0.2.113 | MIT or Apache-2.0 | Copyright (c) 2014 Alex Crichton |
-| [hashbrown](https://github.com/rust-lang/hashbrown) | 0.17.1 | MIT or Apache-2.0 | Copyright (c) 2016 Amanieu d'Antras |
-| [dlmalloc](https://github.com/alexcrichton/dlmalloc-rs) | 0.2.13 | MIT or Apache-2.0 | Copyright (c) 2014 Alex Crichton |
-| [Rust standard library](https://github.com/rust-lang/rust) | 1.97.1 | MIT or Apache-2.0 | Copyright (c) The Rust Project Contributors |
-
-The `Cargo.lock` of elk-rs 0.12.7 has more libraries for this build, which can be inside without their name:
-
-- MIT, or MIT with another licence to choose: serde and serde_core 1.0.228, zmij 1.0.19, rustc-hash 2.1.1,
-  once_cell 1.21.3 and pest 2.8.5 (their authors); memchr 2.7.6 and ucd-trie 0.1.7 (Copyright (c) 2015 Andrew Gallant);
-  cfg-if 1.0.4 (Copyright (c) 2014 Alex Crichton); parking_lot 0.12.5, parking_lot_core 0.9.12 and lock_api 0.4.14
-  (Copyright (c) 2016 The Rust Project Developers); scopeguard 1.2.0 (Copyright (c) 2016-2019 Ulrik Sverdrup "bluss" and
-  scopeguard developers).
-- ISC: json5 0.4.1 (Copyright 2018 Callum Oakley).
-
-MIT licence:
-
-> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
-> documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
-> rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
-> persons to whom the Software is furnished to do so, subject to the following conditions:
->
-> The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
-> Software.
->
-> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
-> WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
-> COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
-> OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-ISC licence:
-
-> Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted,
-> provided that the above copyright notice and this permission notice appear in all copies.
->
-> THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL
-> IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
-> INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
-> ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
-> THIS SOFTWARE.
 
 ## Icon libraries of products
 

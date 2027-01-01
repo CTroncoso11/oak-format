@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FAST_LAYOUT_ABOVE, LINEAR_LAYOUT_ABOVE, allPinned, bigGraphOptions, bounds, elkRunCount, layoutGraph, pinned, routeContext, unplaced, type Box, type Layout, type LayoutEdgeIn, type LayoutItem } from './graph.js';
-import { useLayoutWorker } from '../platform/node-elk.js';
+import { FAST_LAYOUT_ABOVE, allPinned, bounds, layoutGraph, layoutRunCount, pinned, routeContext, unplaced, type Box, type Layout, type LayoutEdgeIn, type LayoutItem } from './graph.js';
 import { contains, edgeOf, first, isOrthogonal, last, onBorder, overlappingPairs, overlaps } from './test-helpers.js';
 
 const leaf = (id: string, width = 100, height = 40): LayoutItem => ({ kind: 'leaf', id, width, height });
@@ -35,37 +34,20 @@ describe('bounds', () => {
   });
 });
 
-describe('layout cache and worker', () => {
+describe('layout cache', () => {
   const graph = (n: number, size = 100): LayoutItem[] => Array.from({ length: n }, (_v, i) => leaf(`k${i}`, size + n));
 
   it('does not order a graph with the same structure and sizes again, and hands out independent copies', async () => {
     const items = graph(7);
     const edges = chain(items.map((i) => i.id));
     const first = await layoutGraph(items, edges, 'right');
-    const runs = elkRunCount();
+    const runs = layoutRunCount();
     boxOf(first, 'k0').x = -999;
     const again = await layoutGraph(items, edges, 'right');
-    expect(elkRunCount()).toBe(runs);
+    expect(layoutRunCount()).toBe(runs);
     expect(boxOf(again, 'k0').x).not.toBe(-999);
     await layoutGraph(graph(7, 140), edges, 'right');
-    expect(elkRunCount()).toBe(runs + 1);
-  });
-
-  it('lays out in a worker thread while a server asks for it', async () => {
-    const items = graph(11);
-    const ids = items.map((i) => i.id);
-    const edges = chain(ids);
-    const runs = elkRunCount();
-    const release = useLayoutWorker();
-    try {
-      const layout = await layoutGraph(items, edges, 'down');
-      expect(elkRunCount()).toBe(runs + 1);
-      expect(layout.boxes.size).toBe(11);
-      expectNoOverlap(layout, ids);
-      expectRoutedEdges(layout, edges);
-    } finally {
-      release();
-    }
+    expect(layoutRunCount()).toBe(runs + 1);
   });
 });
 
@@ -116,7 +98,7 @@ describe('layoutGraph', () => {
     expectNoOverlap(wrapped, long);
   });
 
-  it('draws every arrow of a closed loop in rows, also the one that ELK leaves without a line', async () => {
+  it('draws every arrow of a closed loop in rows, also the one that closes it', async () => {
     const loop = Array.from({ length: 20 }, (_, i) => `n${i}`);
     const arrows: LayoutEdgeIn[] = loop.map((from, i) => ({ id: `e${i}`, from, to: loop[(i + 1) % loop.length] ?? '', ...(i % 3 === 0 ? { label: { width: 50, height: 16 } } : {}) }));
     const layout = await layoutGraph(loop.map((id) => leaf(id)), arrows, 'right', 1.6);
@@ -246,11 +228,11 @@ describe('positions for every node', () => {
   const edges = chain(['a', 'b', 'c']);
   const positions = { a: { x: 0, y: 0 }, b: { x: 300, y: 10 }, c: { x: 300, y: 200 }, empty: { x: 600, y: 0 } };
 
-  it('lays out exactly as pinning an ELK layout does, without running ELK', async () => {
-    const fromElk = pinned(items, await layoutGraph(items, edges, 'right'), edges, positions);
+  it('lays out exactly as pinning an ordered graph does, without ordering it', async () => {
+    const fromOrder = pinned(items, await layoutGraph(items, edges, 'right'), edges, positions);
     const fast = await layoutGraph(items, edges, 'right', undefined, positions);
-    expect(fast.boxes).toEqual(fromElk.boxes);
-    expect(fast.edges).toEqual(fromElk.edges);
+    expect(fast.boxes).toEqual(fromOrder.boxes);
+    expect(fast.edges).toEqual(fromOrder.edges);
     expect(unplaced(items).boxes.get('c')).toEqual({ x: 0, y: 0, width: 80, height: 51 });
   });
 
@@ -262,40 +244,31 @@ describe('positions for every node', () => {
 });
 
 describe('very large graphs', () => {
-  it('use the fast ELK placement above FAST_LAYOUT_ABOVE nodes and say so in Spanish', async () => {
+  it('try only one order above FAST_LAYOUT_ABOVE nodes and say so in Spanish', async () => {
     const ids = Array.from({ length: FAST_LAYOUT_ABOVE + 1 }, (_, i) => `n${i}`);
     const big = await layoutGraph(ids.map((id) => leaf(id)), chain(ids.slice(0, 50)), 'right');
     expect(big.warnings).toEqual([expect.stringContaining(`Diagrama grande (${ids.length} nodos)`)]);
     expect((await layoutGraph([leaf('a'), leaf('b')], chain(['a', 'b']), 'right')).warnings).toBeUndefined();
   }, 30_000);
 
-  it('keep the default placement up to LINEAR_LAYOUT_ABOVE nodes, so normal diagrams do not move', () => {
-    expect(bigGraphOptions(LINEAR_LAYOUT_ABOVE)).toBeUndefined();
-    expect(bigGraphOptions(LINEAR_LAYOUT_ABOVE + 1)).toEqual({ 'elk.layered.nodePlacement.strategy': 'LINEAR_SEGMENTS', 'elk.layered.considerModelOrder.strategy': 'NONE' });
-    expect(bigGraphOptions(FAST_LAYOUT_ABOVE)).toMatchObject({ 'elk.layered.nodePlacement.strategy': 'LINEAR_SEGMENTS' });
-    expect(bigGraphOptions(FAST_LAYOUT_ABOVE + 1)).toMatchObject({ 'elk.layered.nodePlacement.strategy': 'BRANDES_KOEPF', 'elk.layered.considerModelOrder.strategy': 'NONE' });
-  });
-
-  it('lay out a 1000-node tree on first open in seconds, without the fast-layout warning', async () => {
+  it('lay out a 1000-node tree on first open in seconds', async () => {
     const ids = Array.from({ length: 1000 }, (_, i) => `tree${i}`);
     const edges: LayoutEdgeIn[] = ids.slice(1).map((to, i) => ({ id: `t${i}`, from: ids[Math.floor(i / 2)] ?? '', to }));
-    const runs = elkRunCount();
+    const runs = layoutRunCount();
     const start = performance.now();
     const layout = await layoutGraph(ids.map((id) => leaf(id, 140, 46)), edges, 'down');
     expect(performance.now() - start).toBeLessThan(10_000);
-    expect(elkRunCount()).toBe(runs + 1);
-    expect(layout.warnings).toBeUndefined();
+    expect(layoutRunCount()).toBe(runs + 1);
     expectNoOverlap(layout, ids);
   }, 60_000);
 
-  it('lay out 400 nodes in four connected groups in seconds, without the fast-layout warning', async () => {
+  it('lay out 400 nodes in four connected groups in seconds', async () => {
     const ids = Array.from({ length: 400 }, (_, i) => `g${i}`);
     const groups: LayoutItem[] = [0, 1, 2, 3].map((g) => ({ kind: 'group', id: `lane${g}`, padTop: 24, children: ids.filter((_, i) => i % 4 === g).map((id) => leaf(id)) }));
     const edges: LayoutEdgeIn[] = ids.flatMap((from, i) => [1, 3].filter((d) => i + d < ids.length).map((d) => ({ id: `x${i}-${d}`, from, to: ids[i + d] ?? '' })));
     const start = performance.now();
     const layout = await layoutGraph(groups, edges, 'down');
     expect(performance.now() - start).toBeLessThan(12_000);
-    expect(layout.warnings).toBeUndefined();
     expectNoOverlap(layout, ids);
   }, 60_000);
 });

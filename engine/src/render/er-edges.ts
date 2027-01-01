@@ -76,7 +76,7 @@ export function relationEdges(list: (EdgePath & RelationStyle & Pick<Edge, 'star
   return prepareEdges(edges).map((e, i) => (list[i]?.backwards ? { ...e, backwards: true } : e));
 }
 
-/** ELK draws self-loops tight against the box, leaving no room for end glyphs. */
+/** The layout draws self-loops tight against the box, leaving no room for end glyphs. */
 function withRoomySelfLoops(layout: Layout, hasFormat: boolean): Layout {
   const loops = new Set(layout.route?.edges.flatMap((e) => (e.from === e.to ? [e.id] : [])));
   if (!layout.route || loops.size === 0) return layout;

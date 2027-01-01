@@ -3,7 +3,6 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { DrawLang } from '../model/kinds.js';
 import { setAmbientLang } from '../words.js';
-import { nodeElk } from './node-elk.js';
 import { nodeIcons } from './node-icons.js';
 import { ROOT } from './root.js';
 import type { Platform, ThemeFiles } from './types.js';
@@ -37,7 +36,6 @@ setAmbientLang(() => current.getStore());
 export const platform: Platform = {
   theme,
   icons: nodeIcons,
-  elk: nodeElk,
   lang: {
     run: (lang, draw) => current.run(lang, draw),
     current: () => current.getStore(),

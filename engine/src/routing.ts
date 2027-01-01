@@ -135,9 +135,9 @@ function lanes(values: number[], must: readonly number[], low: number, high: num
 const ON_BORDER = 4;
 
 /** How long a run goes along a border. */
-function besideOf(p: Point, q: Point, [c, d]: readonly [Point, Point]): number {
+function besideOf(p: Point, q: Point, [c, d]: readonly [Point, Point], room = ON_BORDER): number {
   const isLevel = Math.abs(c.y - d.y) < 1e-6;
-  if (isLevel ? Math.abs(p.y - q.y) > 1e-6 || Math.abs(p.y - c.y) >= ON_BORDER : Math.abs(p.x - q.x) > 1e-6 || Math.abs(p.x - c.x) >= ON_BORDER) return 0;
+  if (isLevel ? Math.abs(p.y - q.y) > 1e-6 || Math.abs(p.y - c.y) >= room : Math.abs(p.x - q.x) > 1e-6 || Math.abs(p.x - c.x) >= room) return 0;
   const [a, b, lo, hi] = isLevel ? [p.x, q.x, c.x, d.x] : [p.y, q.y, c.y, d.y];
   return Math.max(0, Math.min(Math.max(a, b), Math.max(lo, hi)) - Math.max(Math.min(a, b), Math.min(lo, hi)));
 }
@@ -156,6 +156,9 @@ export function meetingsOf(line: readonly Point[], others: readonly (readonly Po
   }
   return { crossings, shared };
 }
+
+/** A line that goes along the border of a zone nearer than this is seen as part of it. */
+export const FRAME_ROOM = 8;
 
 /** Places where a line can go and should not, as the ones beside a box, and what each unit there costs. */
 export interface Tight {
@@ -522,7 +525,7 @@ function laneAt(isRow: boolean, at: number, along: readonly number[], { walls, o
     }
   }
   for (const rail of rails) {
-    if (besideOf(p, q, rail) <= 0) continue;
+    if (besideOf(p, q, rail, FRAME_ROOM) <= 0) continue;
     const [lo, hi] = isRow ? [rail[0].x, rail[1].x] : [rail[0].y, rail[1].y];
     add(Math.min(lo, hi), Math.max(lo, hi), (length) => COST.shared * length);
   }

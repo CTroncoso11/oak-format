@@ -47,7 +47,7 @@
             { "id": "editor", "tech": "react", "stereotype": "React", "title": "Editor page", "lines": ["panels and shortcuts"] },
             { "id": "canvas", "icon": "monitor", "title": "Canvas", "lines": ["draws each frame"] },
             { "id": "export", "icon": "file", "title": "Exporters", "lines": ["SVG, PNG, GIF/MP4/WebM", "in a worker"] },
-            { "id": "elk", "icon": "scale", "title": "ELK in a worker", "lines": ["places the pieces"] }
+            { "id": "layout", "icon": "scale", "title": "Layout in Rust", "lines": ["places the pieces"] }
           ]
         }
       ],
@@ -81,7 +81,7 @@
     { "from": "agent", "to": "mcp", "label": "MCP stdio" },
     { "from": "agent", "to": "cli", "label": "runs" },
     { "from": "importers", "to": "compile", "label": "DSL text" },
-    { "from": "compile", "to": "elk", "label": "places", "kind": "async" },
+    { "from": "compile", "to": "layout", "label": "places", "kind": "async" },
     { "from": "compile", "to": "domain", "label": "commands" },
     { "from": "domain", "to": "session" },
     { "from": "session", "to": "canvas" },

@@ -3,8 +3,9 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { rustSource } from '../test-utils/rust-source.js';
 import type { Box, Point } from './geometry.js';
 import type { LaidEdge, LayoutEdgeIn, RouteContext, TidyRoom } from './route.js';
-import { inRust, rustReady } from './tidy-rust.js';
-import { SOURCE } from './tidy-wasm.js';
+import { rustReady } from './rust-module.js';
+import { inRust } from './tidy-rust.js';
+import { SOURCE } from './rust-wasm.js';
 import { Tidy } from './tidy.js';
 
 /** Another first one looks at other drawings. */
@@ -86,7 +87,7 @@ describe('without the module', () => {
     vi.resetModules();
     const asked = vi.fn(instantiate);
     vi.stubGlobal('WebAssembly', { instantiate: asked });
-    const [{ rustReady: ready }, { tidiedLines }] = await Promise.all([import('./tidy-rust.js'), import('./tidy.js')]);
+    const [{ rustReady: ready }, { tidiedLines }] = await Promise.all([import('./rust-module.js'), import('./tidy.js')]);
     await ready();
     const lines = plain(tidiedLines(...scene(2)));
     await ready();

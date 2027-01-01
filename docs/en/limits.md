@@ -425,7 +425,7 @@ More in [Format 4](format4.md), [Transitions](transitions.md#limits-and-traps), 
 - `gantt`, `chart`, `sequence`, `mindmap`, `gitgraph`, `wireframe`, `sankey` and `topic` take no positions by hand: there `@ x,y` is an error, or part of the text if the text has no quotes.
 - In `gantt`, a `duration` or a `lag` goes up to `9999d` or `9999w`, and a plan ends in the year 9999 at the latest. A scale of days or weeks that would need more than 40,000 columns goes by months.
 - `via` takes 64 points at most, `fontSize` goes from 8 to 48 and `rotate` from -360 to 360.
-- Above 1000 pieces the engine uses a faster and less tidy layout. `render` tells you in `warnings`.
+- Above 200 pieces the engine uses a faster and less tidy layout. `render` tells you in `warnings`.
 - `stringify` writes the text in one fixed form. Your `#` notes and your spaces are lost.
 
 ## Size and speed
@@ -435,20 +435,19 @@ What a page downloads, compressed with gzip:
 | File | Size | When |
 |---|---|---|
 | `oak-format.js` | 85 kB | always |
-| `draw.js` | 514 kB | with the first diagram |
-| `elk.js` and `elk.wasm` | 1854 kB | with the first flow, architecture, ER, class or state diagram: they find the places |
+| `draw.js` | 605 kB | with the first diagram |
 | `play.js` | 9 kB | with the first diagram that has a touch, a scenario or a heat map with moments |
 | `body.js` | 13 kB | with the first diagram that has a body |
 | one file of `icons` | 67 kB at most | when a diagram uses an icon of that file |
 
-Your server must compress `.wasm` files too: without it, `elk.wasm` is 5.8 MB. `elk-node.js` is for Node, and no page downloads it.
+The part that finds the places is WebAssembly and it is inside `draw.js`: your server has no other file to serve.
 
 How long a drawing takes:
 
 | Drawing | Time |
 |---|---|
 | the first one, with the files already on the computer | 0.1 seconds |
-| the next ones, of a usual size | 2 to 9 ms |
-| a flow of 200 pieces | 17 to 21 ms |
+| the next ones, of a usual size | 2 to 39 ms |
+| a flow of 200 pieces | 22 to 27 ms |
 
-These are the numbers of one measurement of this version in Chrome 159 and Node 24, on 31 December 2026, on a computer with an Apple M2 Pro. Yours will give other numbers. They are in [measurements.json](../../docs-data/measurements.json).
+These are the numbers of one measurement of this version in Chrome 159 and Node 24, on 1 January 2027, on a computer with an Apple M2 Pro. Yours will give other numbers. They are in [measurements.json](../../docs-data/measurements.json).

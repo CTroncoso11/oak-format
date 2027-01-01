@@ -14,12 +14,12 @@ import { diagramHeader } from '@engine/page';
 import { readDiagram, readPages, type LookIssue } from '@engine/read-diagram';
 import { heatMoments, heatSpecAt } from '@engine/render/frames';
 import { renderDiagram } from '@engine/render/index';
+import { PlacingError } from '@engine/render/place-rust';
 import { standaloneSvg } from '@engine/standalone-svg';
 import { pageTurnOf } from '@engine/scene/page-turn';
 import { viewBoxOf } from '@engine/svg';
 import { EXPORT_BACKGROUNDS, EXPORT_THEMES, lookClasses, type Look } from '@engine/theme';
 import { isPagesInput, type DiagramSpec, type Page } from '@engine/types';
-import type { ElkNode } from '@openedges/elk-layout';
 import { css } from 'virtual:oak-theme';
 import { ZodError } from 'zod';
 import { Pending } from './pending.ts';
@@ -130,6 +130,8 @@ async function render(reading: Reading, sheet: Sheet, moment?: number): Promise<
   try {
     return { spec: sheet.diagram, rendered: await renderDiagram(atMoment(sheet.diagram, moment)) };
   } catch (error) {
+    // The page does not let WebAssembly run, or its memory ended: nothing is wrong in the text.
+    if (error instanceof PlacingError) throw new Error(error.isLoaded ? error.message : NOT_LOADED);
     if (messageOf(error) === NOT_LOADED) throw error;
     return { problem: problemOfError(reading, error, sheet) };
   }
@@ -234,17 +236,14 @@ export function createDrawer(supply: Supply): (job: Job) => Promise<Answer> {
 const scope = workerScope<ToDraw, FromDraw>(DRAW_WORKER);
 if (scope) {
   const shards = new Pending<IconShard | undefined>();
-  const layouts = new Pending<ElkNode>();
   const ask = (id: number, need: Need): void => scope.postMessage({ type: 'need', id, need });
   const answer = createDrawer({
     icons: (shard) => shards.open((id) => ask(id, { need: 'icons', shard })),
-    layout: (graph) => layouts.open((id) => ask(id, { need: 'layout', graph })),
   });
   scope.onmessage = ({ data }) => {
     const { id } = data;
     if (data.type === 'icons') shards.settle(id, data.shard);
-    else if (data.type === 'layout') layouts.settle(id, data.graph);
-    else if (data.type === 'failed') (data.need === 'icons' ? shards : layouts).fail(id, new Error(data.message));
+    else if (data.type === 'failed') shards.fail(id, new Error(data.message));
     else
       answer(data.job).then(
         (out) => scope.postMessage({ type: 'answer', id, answer: out }),

@@ -1,4 +1,4 @@
-import { drawCode, layoutCode, wasm } from 'virtual:oak-embedded';
+import { drawCode } from 'virtual:oak-embedded';
 import { iconText } from './icon-files.ts';
 import type { Parts } from './parts.ts';
 
@@ -31,10 +31,7 @@ export function forgetAddresses(): void {
 
 export const parts: Parts = {
   drawUrl: () => script(drawCode),
-  layoutUrl: () => script(layoutCode),
-  wasmUrl: () => addressOf(wasm, 'application/wasm'),
   draw: async (): ReturnType<Parts['draw']> => import((await script(drawCode)).href),
-  layout: async (): ReturnType<Parts['layout']> => import((await script(layoutCode)).href),
   play: () => import('./play.ts'),
   body: () => import('./body.ts'),
   /** Read as data and never run. */

@@ -1,7 +1,7 @@
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { ELK, ELK_SOURCE, ENGINE, NO_WASM_BESIDE, ROOT, WASM_BESIDE } from './engine.ts';
+import { ENGINE, ROOT } from './engine.ts';
 import { iconNotices } from './icon-notices.ts';
 
 /** A library whose code is inside the built files. */
@@ -42,24 +42,8 @@ async function libraryNotice({ name, folder, files }: Library): Promise<string> 
   return `### ${name} ${about.version}, in ${[...files].map((built) => `\`${built}\``).join(' and ')}: ${about.license}\n\n${text}\n`;
 }
 
-const ELK_CHANGES = `# What oak-format changes in elk-rs
-
-\`elk.wasm\` is the file of elk-rs without changes, and \`elk-node.js\` has that file compressed. \`elk.js\` has its two JavaScript files
-\`org_eclipse_elk_wasm.js\` and \`wasm-stack-guard.js\`, made smaller by a tool. One line of the first is different, because oak-format
-gives it the \`.wasm\` file. This is the line of elk-rs:
-
-    ${WASM_BESIDE}
-
-And this is the line here:
-
-    ${NO_WASM_BESIDE}
-
-This change is also under the Eclipse Public License 2.0. The source code of elk-rs is at ${ELK_SOURCE}
-`;
-
 const OWN_PARTS = `## Parts of oak-format
 
-- elk-rs (\`@openedges/elk-layout\`), used under EPL-2.0, in \`elk.wasm\`, \`elk-node.js\` and \`elk.js\`. Its source code is available under that licence at ${ELK_SOURCE}. The folder \`elk-rs/\` has its licence, its notice and what oak-format changes in it.
 - draw.io: what comes from its code is under the Apache License 2.0, and its text is in \`notices/Apache-2.0.txt\`. Its stencils, and what comes from them, have the terms above: they may not go in Atlassian products or in their marketplace.
 
 `;
@@ -83,14 +67,12 @@ const forPackage = (notices: string): string =>
 
 /** Writes in `dist` what the licences of other people's work ask for. */
 export async function writeNotices(dist: string, libraries: readonly Library[]): Promise<void> {
-  await Promise.all(['elk-rs', 'notices/icons'].map((folder) => mkdir(join(dist, folder), { recursive: true })));
+  await mkdir(join(dist, 'notices/icons'), { recursive: true });
   const [icons, texts, notices] = await Promise.all([iconNotices(), Promise.all(libraries.map(libraryNotice)), readFile(join(ENGINE, 'THIRD_PARTY.md'), 'utf8')]);
   const engine = forPackage(notices).trim();
   await Promise.all([
     writeFile(join(dist, 'THIRD_PARTY.md'), `${engine}\n\n${OWN_PARTS}## Libraries inside the files\n\n${texts.join('\n')}`),
     copyFile(join(ROOT, 'LICENSE'), join(dist, 'notices/Apache-2.0.txt')),
-    writeFile(join(dist, 'elk-rs/CHANGES.md'), ELK_CHANGES),
-    ...['LICENSE.md', 'NOTICE'].map((file) => copyFile(join(ELK, file), join(dist, 'elk-rs', file))),
     ...[...icons].map(([name, text]) => writeFile(join(dist, 'notices/icons', name), text)),
   ]);
 }

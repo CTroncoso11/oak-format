@@ -1,6 +1,6 @@
 {
   "name": "oak-format",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "author": "Cristian Troncoso (https://openarchkit.dev)",
   "license": "Apache-2.0",
   "description": "Reads the .oak diagram language and shows it in any web page: text in, diagram out.",
@@ -83,16 +83,12 @@
     "postpack": "tsx scripts/pack-docs.ts restore"
   },
   "peerDependencies": {
-    "@openedges/elk-layout": "0.12.7",
     "jsonc-parser": "^3.3.1",
     "react": ">=18",
     "simple-icons": "^16.41.0",
     "zod": "^4.6.7"
   },
   "peerDependenciesMeta": {
-    "@openedges/elk-layout": {
-      "optional": true
-    },
     "jsonc-parser": {
       "optional": true
     },
@@ -107,7 +103,6 @@
     }
   },
   "devDependencies": {
-    "@openedges/elk-layout": "0.12.7",
     "@types/jsdom": "^30.0.0",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",

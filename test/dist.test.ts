@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { JSDOM } from 'jsdom';
 import { describe, expect, test, vi } from 'vitest';
-import { DIST, ELK_NOTICE, OWN_NOTICE } from '../build/bundle.ts';
+import { DIST, OWN_NOTICE } from '../build/bundle.ts';
 import { ROOT } from '../build/engine.ts';
 import { ARCHITECTURE, FLOW, PAGES } from './texts.ts';
 
@@ -21,13 +21,12 @@ describe.skipIf(!existsSync(join(DIST, 'index.js')))('the built files', () => {
   });
 
   test('the page side has neither the drawing engine nor the layout engine nor the validator', () => {
-    for (const file of ['index.js', 'mount.js', 'oak-format.js', 'play.js', 'body.js']) expect(codeOf(file)).not.toMatch(/layered\.|ZodError|oak-shadow/);
-    expect(codeOf('draw.js')).not.toContain('org.eclipse.elk');
+    for (const file of ['index.js', 'mount.js', 'oak-format.js', 'play.js', 'body.js']) expect(codeOf(file)).not.toMatch(/AGFzbQ|ZodError|oak-shadow/);
   });
 
   test('the file for plugins is small enough for an app that copies it between computers, and knows every file of icons', () => {
     const code = codeOf('embedded.js');
-    expect(Buffer.byteLength(code)).toBeLessThan(4_000_000);
+    expect(Buffer.byteLength(code)).toBeLessThan(1_500_000);
     expect(readdirSync(join(DIST, 'icons')).filter((_file, n) => !code.includes(createHash('sha256').update(codeOf(`icons/${n}.js`)).digest('hex')))).toEqual([]);
   });
 
@@ -38,11 +37,11 @@ describe.skipIf(!existsSync(join(DIST, 'index.js')))('the built files', () => {
     expect(imports.filter((from) => from !== 'react' && !existsSync(join(DIST, from.replace(/\.js$/, '.d.ts'))))).toEqual([]);
   });
 
-  test('the notices of the layout engine are there and name no folder of the program it comes from', () => {
-    expect(codeOf('THIRD_PARTY.md')).toContain('github.com/openedges/elk-rs');
+  test('the layout engine is inside the drawing engine, with its notice and with nothing of the one of before', () => {
+    expect(codeOf('draw.js')).toContain('AGFzbQ');
+    expect(codeOf('THIRD_PARTY.md')).toContain('github.com/rust-lang/rust');
     expect(codeOf('THIRD_PARTY.md')).not.toMatch(/node_modules|dist\/web/);
-    expect(codeOf('elk-rs/LICENSE.md')).toContain('Eclipse Public License');
-    expect(codeOf('elk-rs/NOTICE')).toContain('Eclipse Layout Kernel');
+    expect(readdirSync(DIST).filter((file) => /elk|\.wasm$/.test(file))).toEqual([]);
   });
 
   test('each library inside the files has its copyright, and the notices link only to files that are there', () => {
@@ -62,15 +61,11 @@ describe.skipIf(!existsSync(join(DIST, 'index.js')))('the built files', () => {
     for (const file of files) expect(codeOf(file), file).not.toMatch(/`(?:web|src|scripts|assets)\/|\bpicker\b|\b(?:Biblioteca|Licencia|Términos|íconos)\b/);
   });
 
-  test('each file with code of Oak says whose it is and its licence, and the layout engine says its own', () => {
-    const own = readdirSync(DIST).filter((file) => /\.(?:js|d\.ts)$/.test(file) && !['elk.js', 'elk-node.js', 'icons.js', 'embedded.js'].includes(file));
-    expect(own).toEqual(expect.arrayContaining(['index.js', 'mount.js', 'react.js', 'draw.js', 'play.js', 'body.js', 'oak-format.js', 'editor.js', 'index.d.ts', 'react.d.ts', 'editor.d.ts']));
+  test('each file with code of Oak says whose it is and its licence', () => {
+    const own = readdirSync(DIST).filter((file) => /\.(?:js|d\.ts)$/.test(file) && file !== 'icons.js');
+    expect(own).toEqual(expect.arrayContaining(['index.js', 'mount.js', 'react.js', 'draw.js', 'play.js', 'body.js', 'oak-format.js', 'editor.js', 'embedded.js', 'index.d.ts', 'react.d.ts', 'editor.d.ts']));
     for (const file of own) expect(codeOf(file).startsWith(OWN_NOTICE), file).toBe(true);
     expect(OWN_NOTICE).toMatch(/^Copyright \(c\) 2026 .+$/m);
-    for (const file of ['elk.js', 'embedded.js']) expect(codeOf(file).startsWith(ELK_NOTICE), file).toBe(true);
-    expect(ELK_NOTICE).toMatch(/^SPDX-License-Identifier: Apache-2\.0 AND EPL-2\.0$[\s\S]*Source code: https:/m);
-    expect(codeOf('elk-node.js')).toMatch(/^\/\*! elk-rs [\d.]+, EPL-2\.0\. Source code: https:/);
-    expect(codeOf('elk-rs/CHANGES.md')).toContain('org_eclipse_elk_wasm_bg.wasm');
     const root = (file: string): string => readFileSync(join(ROOT, file), 'utf8');
     expect(root('LICENSE')).toMatch(/^\s*Apache License\s+Version 2\.0, January 2004/);
     expect(JSON.parse(root('package.json'))).toMatchObject({ license: 'Apache-2.0', files: expect.arrayContaining(['LICENSE', 'NOTICE']) });
@@ -99,7 +94,7 @@ describe.skipIf(!existsSync(join(DIST, 'index.js')))('the built files', () => {
 
   test('the entry for editors is one file, without Node, without the network and without the layout engine', () => {
     const code = codeOf('editor.js');
-    expect(code).not.toMatch(/\bimport\s*[({"'*]|\bfrom\s*["'](?:node:|[.@\w])|\brequire\(|\bfetch\(|XMLHttpRequest|new Worker|org\.eclipse\.elk|oak-shadow/);
+    expect(code).not.toMatch(/\bimport\s*[({"'*]|\bfrom\s*["'](?:node:|[.@\w])|\brequire\(|\bfetch\(|XMLHttpRequest|new Worker|AGFzbQ|oak-shadow/);
     expect(Buffer.byteLength(code)).toBeLessThan(1_200_000);
   });
 

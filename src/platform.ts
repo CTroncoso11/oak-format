@@ -10,7 +10,7 @@ const nothing = (): never => {
   throw new Error('Not available in oak-format.');
 };
 
-let supply: Supply = { icons: nothing, layout: nothing };
+let supply: Supply = { icons: nothing };
 let lang: DrawLang | undefined;
 setAmbientLang(() => lang);
 
@@ -26,7 +26,6 @@ const svgTheme = { css: scopedCss(css), defs };
 export const platform: Platform = {
   theme: () => svgTheme,
   icons,
-  elk: (graph) => supply.layout(graph),
   lang: {
     run(next, draw) {
       lang = next;

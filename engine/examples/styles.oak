@@ -27,4 +27,4 @@ checkout -> orders : saves
 orders -> courier : ships
 orders -> reports : nightly copy [class: retiring]
 
-shape key rect "The critical path" [width: 152, height: 34, class: critical, fontSize: 12] @ 296,118
+shape key rect "The critical path" [width: 152, height: 34, class: critical, fontSize: 12] @ 10,118

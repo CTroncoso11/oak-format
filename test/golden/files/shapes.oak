@@ -43,14 +43,14 @@ refresh -> commit
 commit -> acklote
 acklote -> end2
 
-shape rev rect [width: 416, height: 116, color: amber, group: review] @ 608,266
-shape rev-note text "Check with the DBA: do we need an index before the history goes live?" [width: 420, color: amber, group: review] @ 612,387
-shape valid-mark ellipse [width: 148, height: 108, color: green] @ 434,97
-shape note text "Note: each message is acked only after the COMMIT of its batch." [width: 250, color: gray, fill] @ 1010,18
-shape a-note arrow [color: red] @ 1150,62 -> 1096,134
-shape phase2 rect "Phase 2: audit of changes" [width: 220, height: 56, color: blue, fill] @ 600,456
-shape a-phase2 arrow "later" [color: blue] @ 482,484 -> 600,484
+shape rev rect [width: 136, height: 76, color: amber, group: review] @ 18,434
+shape rev-note text "Check with the DBA: do we need an index before the history goes live?" [width: 420, color: amber, group: review] @ 26,526
+shape valid-mark ellipse [width: 148, height: 108, color: green] @ 444,29
+shape note text "Note: each message is acked only after the COMMIT of its batch." [width: 250, color: gray, fill] @ 1104,18
+shape a-note arrow [color: red] @ 1150,62 -> 1074,76
+shape phase2 rect "Phase 2: audit of changes" [width: 220, height: 56, color: blue, fill] @ 840,444
+shape a-phase2 arrow "later" [color: blue] @ 764,472 -> 840,472
 
-comment c1 "Does the history go in this phase or in the next one?" [on: history, by: Ana, at: 2026-12-14T10:00:00Z] @ 1080,240
+comment c1 "Does the history go in this phase or in the next one?" [on: history, by: Ana, at: 2026-12-14T10:00:00Z] @ 150,420
   reply "In the next one, with the index ready." [by: Luis, at: 2026-12-14T11:30:00Z]
 comment c2 "The retry case is missing." [by: Ana, resolved] @ 40,20

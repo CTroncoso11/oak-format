@@ -24,7 +24,7 @@ zone app "Editor · React + Vite (src/)" [kind: gcp]
     editor "Editor page" [tech: react, stereotype: React, lines: ["panels and shortcuts"]]
     canvas "Canvas" [lines: ["draws each frame"], icon: monitor]
     export "Exporters" [lines: ["SVG, PNG, GIF/MP4/WebM", "in a worker"], icon: file]
-    elk "ELK in a worker" [lines: ["places the pieces"], icon: scale]
+    layout "Layout in Rust" [lines: ["places the pieces"], icon: scale]
 zone pkg "npm packages · packages/" [kind: store]
   mcp "MCP server" [tech: nodejs, stereotype: "Node · MCP", lines: ["one tool per command", "works on files too"]]
   bridge "Live bridge" [lines: ["only on this computer"], icon: network]
@@ -40,7 +40,7 @@ dev -> editor : draws and writes
 agent -> mcp : MCP stdio
 agent -> cli : runs
 importers -> compile : DSL text
-compile -> elk : places [kind: async]
+compile -> layout : places [kind: async]
 compile -> domain : commands
 domain -> session
 session -> canvas

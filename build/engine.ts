@@ -1,7 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { brotliCompressSync, constants } from 'node:zlib';
 import type { Plugin } from 'rolldown';
 import { tsImport } from 'tsx/esm/api';
 import type { IconShard } from '../engine/src/model/icons/shards.ts';
@@ -27,8 +26,6 @@ export function packageOf(name: string): string {
 }
 
 const PLATFORM = join(ENGINE, 'src/platform/index.ts');
-export const ELK = packageOf('@openedges/elk-layout');
-export const ELK_WASM = join(ELK, 'dist/wasm/org_eclipse_elk_wasm_bg.wasm');
 const ALIAS = '@engine/';
 const VIRTUAL = /^virtual:oak-/;
 const ICON_SHARD = /^virtual:oak-icons\/(\d+)$/;
@@ -52,35 +49,6 @@ function themeCss(): string {
 }
 
 const themeDefs = (): string => readFileSync(join(ENGINE, 'assets/defs.svg'), 'utf8').replace(/>\s+</g, '><').trim();
-
-export const WASM_BESIDE = "module_or_path = new URL('org_eclipse_elk_wasm_bg.wasm', import.meta.url);";
-export const NO_WASM_BESIDE = "throw new Error('No WebAssembly file.');";
-
-const { version }: { version: string } = JSON.parse(readFileSync(join(ELK, 'package.json'), 'utf8'));
-export const ELK_SOURCE = `https://github.com/openedges/elk-rs/tree/v${version}`;
-export const ELK_CREDIT = `elk-rs ${version}, EPL-2.0. Source code: ${ELK_SOURCE}`;
-
-/** The code that joins ELK's WebAssembly to JavaScript, without the address of a file that this package does not have: a bundler would look for it. */
-function elkGlue(): string {
-  const code = readFileSync(join(ELK, 'dist/wasm/org_eclipse_elk_wasm.js'), 'utf8');
-  if (!code.includes(WASM_BESIDE)) throw new Error('The WebAssembly code of @openedges/elk-layout has changed: see elkGlue.');
-  return code.replace(WASM_BESIDE, NO_WASM_BESIDE);
-}
-
-/** Below 2 MiB: tools that prepare a site for use without a connection refuse a script bigger than that. */
-export const elkNodeModule = (): string =>
-  `/*! ${ELK_CREDIT} */
-export default ${JSON.stringify(brotliCompressSync(readFileSync(ELK_WASM), { params: { [constants.BROTLI_PARAM_QUALITY]: 9, [constants.BROTLI_PARAM_LGWIN]: 24 } }).toString('base64'))};\n`;
-
-const elkModule = (): string =>
-  `import * as glue from 'virtual:oak-elk-glue';
-const module = { exports: {} };
-(function (module) {
-${readFileSync(join(ELK, 'js/wasm-stack-guard.js'), 'utf8')}
-})(module);
-export const start = glue.default;
-export const rust = module.exports(glue);
-export const whenReady = module.exports.whenReady;`;
 
 let icons: Promise<IconShard[]> | undefined;
 
@@ -128,7 +96,6 @@ export function engine(platform: 'platform.ts' | 'editor-platform.ts' = 'platfor
         const path = id.startsWith(ALIAS) ? join(ENGINE, 'src', id.slice(ALIAS.length)) : id.startsWith('.') && from ? resolve(dirname(from), id) : undefined;
         if (path === undefined) return null;
         if (path === join(ROOT, 'src/icons.js')) return '\0virtual:oak-icons';
-        if (path === join(ROOT, 'src/elk-node.js')) return '\0virtual:oak-elk-node';
         const file = sourceFile(path);
         if (file === PLATFORM) return join(ROOT, 'src', platform);
         return existsSync(file) && /\.[cm]?[jt]s$/.test(file) ? file : null;
@@ -136,9 +103,6 @@ export function engine(platform: 'platform.ts' | 'editor-platform.ts' = 'platfor
     },
     async load(id) {
       if (id === '\0virtual:oak-theme') return `export const css = ${JSON.stringify(themeCss())};\nexport const defs = ${JSON.stringify(themeDefs())};`;
-      if (id === '\0virtual:oak-elk') return elkModule();
-      if (id === '\0virtual:oak-elk-glue') return elkGlue();
-      if (id === '\0virtual:oak-elk-node') return elkNodeModule();
       if (id === '\0virtual:oak-icon-names') return iconNames();
       if (id === '\0virtual:oak-icons') return iconTable((await engineIcons()).length, (n) => `virtual:oak-icons/${n}`);
       const [, number] = ICON_SHARD.exec(id.slice(1)) ?? [];

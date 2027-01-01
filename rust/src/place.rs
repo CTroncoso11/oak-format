@@ -5,8 +5,8 @@
 //! Here `u` goes from one layer to the next one and `v` along a layer: x and y in a drawing that goes right, y and x in one that goes down.
 use crate::geometry::*;
 use crate::search::Room;
-use crate::simplex::{ranks, Arc};
-use crate::tidy::{Edge, Faults, Node, Style, Tidy};
+use crate::simplex::{ranks, settled, Arc, Pull};
+use crate::tidy::{Dock, Edge, Faults, Node, Style, Tidy};
 
 const NONE: usize = usize::MAX;
 const MARGIN: f64 = 10.0;
@@ -25,18 +25,45 @@ const LOOP: f64 = 16.0;
 const LOOP_STEP: f64 = 14.0;
 const PIVOTS: usize = 4_000;
 const MANY: usize = 250;
+/// With more boxes than this only one order is drawn, to be quick.
+const BIG: usize = 200;
+/// The order of the runs between two layers is looked at when they are no more than these.
+const MANY_RUNS: usize = 80;
+/// With more pieces than this their places are only near the best ones, and this is how many times they move.
+const HUGE: usize = 4_000;
+const SETTLING: usize = 60;
+/// A step of a line that is no longer than this goes away when a box can move, in a drawing with no more lines than these.
+const LONG_STEP: f64 = 90.0;
+const MOST_ALIGNED: usize = 60;
+/// The rows stay when they are this much nearer to the shape that was asked for.
+const FOLDED: f64 = 0.7;
+/// A drawing is folded when it is this much longer than it should.
+const TOO_LONG: f64 = 1.5;
+/// Between two rows of a folded drawing, and at their sides, go the lines from one to the next.
+const ROW_GAP: f64 = 64.0;
 /// The shape that a drawing of parts that nothing joins goes for.
 const ASPECT: f64 = 1.6;
 
-pub struct Leaf { pub w: f64, pub h: f64, pub zone: usize, pub centered: bool }
+pub struct Leaf {
+    pub w: f64, pub h: f64, pub zone: usize, pub centered: bool,
+    /// A line leaves it for what is before (under zero) or after the whole drawing along `v`, and that side of it should be free.
+    pub pull: i32,
+}
 pub struct Zone { pub parent: usize, pub top: f64, pub bottom: f64, pub wide: f64 }
-pub struct Link { pub from: usize, pub to: usize, pub label: Option<(f64, f64)>, pub loop_room: f64 }
+/// An end is the number of a leaf, or how many leaves there are and the number of a zone.
+pub struct Link {
+    pub from: usize, pub to: usize, pub label: Option<(f64, f64)>, pub loop_room: f64,
+    /// Where its two ends have to be on their boxes: the side (left, right, top or bottom) and how far along it.
+    pub ports: [Option<(usize, f64)>; 2],
+}
 pub struct Graph {
     pub down: bool, pub leaves: Vec<Leaf>, pub zones: Vec<Zone>, pub links: Vec<Link>,
     /// What the loops over the corner of a box take at its right and over it.
     pub corner: Option<(f64, f64)>,
     /// The zones are lanes: each one goes from the first layer to the last one, and they keep their order.
     pub lanes: bool,
+    /// How many times as wide as high the drawing should be: a long one is folded into rows.
+    pub aspect: Option<f64>,
 }
 #[derive(Clone, Default)]
 pub struct Drawing { pub w: f64, pub h: f64, pub leaves: Vec<B>, pub zones: Vec<B>, pub lines: Vec<(Vec<P>, Option<B>)> }
@@ -46,8 +73,8 @@ pub struct Drawing { pub w: f64, pub h: f64, pub leaves: Vec<B>, pub zones: Vec<
 pub struct Effort { pub starts: usize, pub sweeps: usize, pub routed: usize, pub tidied: usize }
 
 #[derive(Clone, Copy, PartialEq)]
-enum Kind { Leaf(usize), Label(usize), Bend, Filler }
-/// What takes a place in a layer. `v` is its size there, with the room around the box, and `port` is where a line goes through it.
+enum Kind { Leaf(usize), Label(usize), Bend, Filler, Gate }
+/// What takes a place in a layer. A gate is the end of a line on the border of a zone. `v` is its size there, with the room around the box, and `port` is where a line goes through it.
 #[derive(Clone)]
 struct Item { kind: Kind, zone: usize, layer: usize, u: f64, v: f64, port: f64 }
 
@@ -59,6 +86,13 @@ impl Random {
 /* ---------- What the graph is ---------- */
 
 impl Graph {
+    /// The zone of an end, when it is one.
+    fn end_zone(&self, end: usize) -> Option<usize> { end.checked_sub(self.leaves.len()) }
+    fn zone_of(&self, end: usize) -> usize { self.end_zone(end).unwrap_or_else(|| self.leaves[end].zone) }
+    /// The box that stands for an end when the lines that go back are chosen.
+    fn box_of(&self, end: usize) -> usize { self.end_zone(end).map_or(end, |z| (0..self.leaves.len()).find(|v| self.has(z, self.leaves[*v].zone)).unwrap_or(0)) }
+    /// What the loops of a zone take before it.
+    fn rim(&self, z: usize) -> f64 { self.loops_depth(self.leaves.len() + z) }
     fn is_loop(&self, e: usize) -> bool { self.links[e].from == self.links[e].to }
     fn chain(&self, zone: usize) -> impl Iterator<Item = usize> + '_ { std::iter::successors((zone != NONE).then_some(zone), |z| Some(self.zones[*z].parent).filter(|p| *p != NONE)) }
     fn has(&self, zone: usize, other: usize) -> bool { zone == NONE || self.chain(other).any(|z| z == zone) }
@@ -71,11 +105,13 @@ impl Graph {
 
     /// The room that the loops of a leaf take: before and after it along `u`, and then along `v`.
     fn rooms(&self, leaf: usize) -> [f64; 4] {
-        let loops: Vec<&Link> = self.links.iter().filter(|l| l.from == leaf && l.to == leaf).collect();
-        if loops.is_empty() { return [0.0; 4]; }
+        if !self.links.iter().any(|l| l.from == leaf && l.to == leaf) { return [0.0; 4]; }
         if let Some((right, up)) = self.corner { return if self.down { [up, 0.0, 0.0, right] } else { [0.0, right, up, 0.0] }; }
-        let deep = loops.iter().enumerate().map(|(i, l)| self.loop_depth(i, l) + l.label.map_or(0.0, |s| self.uv(s.0, s.1).1 + LABEL_GAP)).fold(0.0, f64::max);
-        [0.0, 0.0, deep, 0.0]
+        [0.0, 0.0, self.loops_depth(leaf), 0.0]
+    }
+    fn loops_depth(&self, end: usize) -> f64 {
+        let loops = self.links.iter().filter(|l| l.from == end && l.to == end);
+        loops.enumerate().map(|(i, l)| self.loop_depth(i, l) + l.label.map_or(0.0, |s| self.uv(s.0, s.1).1 + LABEL_GAP)).fold(0.0, f64::max)
     }
     fn loop_depth(&self, nth: usize, l: &Link) -> f64 { LOOP.max(l.loop_room) + nth as f64 * LOOP_STEP }
     fn uv(&self, x: f64, y: f64) -> (f64, f64) { if self.down { (y, x) } else { (x, y) } }
@@ -83,9 +119,10 @@ impl Graph {
     /// The ends of each link so that no way closes a loop: three ways to choose which ones go back.
     fn directions(&self) -> Vec<Vec<bool>> {
         let n = self.leaves.len();
+        let ends: Vec<(usize, usize)> = self.links.iter().map(|l| (self.box_of(l.from), self.box_of(l.to))).collect();
         let mut next: Vec<Vec<usize>> = vec![Vec::new(); n];
         let mut into = vec![0; n];
-        for (e, l) in self.links.iter().enumerate() { if !self.is_loop(e) { next[l.from].push(e); into[l.to] += 1; } }
+        for (e, (a, b)) in ends.iter().enumerate() { if a != b { next[*a].push(e); into[*b] += 1; } }
         // The ones that a walk from the first boxes finds going back.
         let mut walked = vec![false; self.links.len()];
         let mut state = vec![0u8; n];
@@ -96,7 +133,7 @@ impl Graph {
             while let Some((v, i)) = stack.pop() {
                 let Some(&e) = next[v].get(i) else { state[v] = 2; continue };
                 stack.push((v, i + 1));
-                let to = self.links[e].to;
+                let to = ends[e].1;
                 if state[to] == 1 { walked[e] = true; } else if state[to] == 0 { state[to] = 1; stack.push((to, 0)); }
             }
         }
@@ -110,18 +147,18 @@ impl Graph {
             };
             taken[v] = true;
             if first { left.push(v) } else { right.push(v) }
-            for l in &self.links { if l.from == v && l.to != v { ins[l.to] -= 1; } if l.to == v && l.from != v { outs[l.from] -= 1; } }
+            for &(a, b) in &ends { if a == v && b != v { ins[b] -= 1; } if b == v && a != v { outs[a] -= 1; } }
         }
         let mut at = vec![0; n];
         for (i, v) in left.into_iter().chain(right.into_iter().rev()).enumerate() { at[v] = i; }
-        let greedy: Vec<bool> = self.links.iter().map(|l| at[l.to] < at[l.from]).collect();
+        let greedy: Vec<bool> = ends.iter().map(|(a, b)| at[*b] < at[*a]).collect();
         // The ones that go against the order of the text, when they close a loop.
         let reaches = |from: usize, to: usize| {
             let (mut seen, mut stack) = (vec![false; n], vec![from]);
-            while let Some(v) = stack.pop() { if v == to { return true; } if !std::mem::replace(&mut seen[v], true) { stack.extend(next[v].iter().map(|e| self.links[*e].to)); } }
+            while let Some(v) = stack.pop() { if v == to { return true; } if !std::mem::replace(&mut seen[v], true) { stack.extend(next[v].iter().map(|e| ends[*e].1)); } }
             false
         };
-        let written: Vec<bool> = self.links.iter().map(|l| l.to < l.from && reaches(l.to, l.from)).collect();
+        let written: Vec<bool> = ends.iter().map(|&(a, b)| b < a && reaches(b, a)).collect();
         let mut all = vec![walked];
         for one in [greedy, written] { if !all.contains(&one) { all.push(one); } }
         all
@@ -148,14 +185,21 @@ impl<'a> Layered<'a> {
     fn new(g: &'a Graph, back: &'a [bool], tight: bool, stay: bool, level: bool) -> Option<Layered<'a>> {
         let (n, z) = (g.leaves.len(), g.zones.len());
         let mut count = n;
-        let is_level = |l: &Link| level && g.leaves[l.from].zone != g.leaves[l.to].zone;
+        let is_level = |l: &Link| level && g.zone_of(l.from) != g.zone_of(l.to);
         let labels: Vec<usize> = g.links.iter().enumerate().map(|(e, l)| if l.label.is_some() && !g.is_loop(e) && !is_level(l) { count += 1; count - 1 } else { NONE }).collect();
+        // Each end of a line on a zone has its own gate there.
+        let mut gates = vec![[NONE; 2]; g.links.len()];
+        for (e, l) in g.links.iter().enumerate() {
+            if g.is_loop(e) { continue; }
+            for (k, end) in [l.from, l.to].into_iter().enumerate() { if g.end_zone(end).is_some() { gates[e][k] = count; count += 1; } }
+        }
+        let item = |e: usize, k: usize| if gates[e][k] == NONE { if k == 0 { g.links[e].from } else { g.links[e].to } } else { gates[e][k] };
         let first = count;
         let root = first + 2 * z;
         let mut arcs = Vec::new();
         for (e, l) in g.links.iter().enumerate() {
             if g.is_loop(e) { continue; }
-            let (a, b) = if back[e] { (l.to, l.from) } else { (l.from, l.to) };
+            let (a, b) = if back[e] { (item(e, 1), item(e, 0)) } else { (item(e, 0), item(e, 1)) };
             if is_level(l) { arcs.push(Arc { from: a, to: b, long: 0, weight: 2 }); } else if labels[e] == NONE { arcs.push(Arc { from: a, to: b, long: 1, weight: 2 }); } else {
                 arcs.extend([Arc { from: a, to: labels[e], long: 1, weight: 2 }, Arc { from: labels[e], to: b, long: 1, weight: 2 }]);
             }
@@ -168,7 +212,23 @@ impl<'a> Layered<'a> {
             arcs.push(Arc { from: first + 2 * i, to: first + 2 * i + 1, long: 0, weight: if tight { 3 } else { 0 } });
             if zone.parent != NONE { arcs.extend([Arc { from: first + 2 * zone.parent, to: first + 2 * i, long: 0, weight: 0 }, Arc { from: first + 2 * i + 1, to: first + 2 * zone.parent + 1, long: 0, weight: 0 }]); }
         }
-        let rank = ranks(root + 1, &arcs, PIVOTS)?;
+        // A line that comes to a zone finds it at its first layer, and one that leaves it goes out from the last one; the other way around when the
+        // other end is inside. When that closes a loop, the gates go anywhere in their zones.
+        let mut strict = Vec::new();
+        for (e, l) in g.links.iter().enumerate() {
+            for (k, end) in [l.from, l.to].into_iter().enumerate() {
+                let (gate, Some(z)) = (gates[e][k], g.end_zone(end)) else { continue };
+                if gate == NONE { continue; }
+                arcs.extend([Arc { from: first + 2 * z, to: gate, long: 0, weight: 0 }, Arc { from: gate, to: first + 2 * z + 1, long: 0, weight: 0 }]);
+                let is_last = (k == 0) != back[e];
+                let is_inner = g.has(z, g.zone_of(if k == 0 { l.to } else { l.from }));
+                for v in (0..n).filter(|v| g.has(z, g.leaves[*v].zone)) {
+                    strict.push(if is_last != is_inner { Arc { from: v, to: gate, long: 0, weight: 0 } } else { Arc { from: gate, to: v, long: 0, weight: 0 } });
+                }
+            }
+        }
+        let held: Vec<Arc> = arcs.iter().chain(&strict).copied().collect();
+        let rank = ranks(root + 1, &held, PIVOTS).or_else(|| ranks(root + 1, &arcs, PIVOTS))?;
         let mut used: Vec<i32> = rank[..first].to_vec();
         used.sort();
         used.dedup();
@@ -183,14 +243,19 @@ impl<'a> Layered<'a> {
             let (u, v) = g.uv(w, h);
             items.push(Item { kind: Kind::Label(e), zone: NONE, layer: layer(labels[e]), u: u + 2.0 * LABEL_GAP, v: v + LABEL_GAP, port: if g.down { 0.0 } else { v + LABEL_GAP } });
         }
+        for (e, l) in g.links.iter().enumerate() {
+            for (k, end) in [l.from, l.to].into_iter().enumerate() {
+                if let (true, Some(zone)) = (gates[e][k] != NONE, g.end_zone(end)) { items.push(Item { kind: Kind::Gate, zone, layer: layer(gates[e][k]), u: 0.0, v: 0.0, port: 0.0 }); }
+            }
+        }
         let mut range = vec![(usize::MAX, 0); z];
-        for v in 0..n { for zone in g.chain(g.leaves[v].zone) { let r: &mut (usize, usize) = &mut range[zone]; *r = (r.0.min(items[v].layer), r.1.max(items[v].layer)); } }
+        for v in (0..n).chain(gates.iter().flatten().copied().filter(|v| *v != NONE)) { for zone in g.chain(items[v].zone) { let r: &mut (usize, usize) = &mut range[zone]; *r = (r.0.min(items[v].layer), r.1.max(items[v].layer)); } }
         if g.lanes { range.fill((0, used.len() - 1)); }
         let mut ways = vec![Vec::new(); g.links.len()];
-        for (e, l) in g.links.iter().enumerate() {
+        for e in 0..g.links.len() {
             if g.is_loop(e) { continue; }
-            let (a, b) = if back[e] { (l.to, l.from) } else { (l.from, l.to) };
-            let (za, zb) = (g.leaves[a].zone, g.leaves[b].zone);
+            let (a, b) = if back[e] { (item(e, 1), item(e, 0)) } else { (item(e, 0), item(e, 1)) };
+            let (za, zb) = (items[a].zone, items[b].zone);
             let common = g.common(za, zb);
             let zone_at = |at: usize| {
                 let own = |zone: usize| g.chain(zone).take_while(|z| *z != common).find(|z| range[*z].0 <= at && at <= range[*z].1);
@@ -388,7 +453,7 @@ impl Layered<'_> {
             arcs.push(Arc { from: top(i), to: bottom(i), long: if g.down { whole(zone.wide) } else { 0 }, weight: 1 });
             if zone.parent != NONE {
                 let (before, after) = g.beside(zone.parent);
-                arcs.extend([Arc { from: top(zone.parent), to: top(i), long: whole(before), weight: 0 }, Arc { from: bottom(i), to: bottom(zone.parent), long: whole(after), weight: 0 }]);
+                arcs.extend([Arc { from: top(zone.parent), to: top(i), long: whole(before + g.rim(i)), weight: 0 }, Arc { from: bottom(i), to: bottom(zone.parent), long: whole(after), weight: 0 }]);
             }
         }
         for layer in order {
@@ -409,9 +474,10 @@ impl Layered<'_> {
                 let to = if zb == NONE { v } else { top(zb) };
                 let line = |z: usize, k: Kind| z == NONE && !matches!(k, Kind::Leaf(_));
                 let gap = if line(za, other.kind) || line(zb, item.kind) { LINE_GAP } else { NODE_GAP };
-                arcs.push(Arc { from, to, long: whole(long + gap), weight: 0 });
+                arcs.push(Arc { from, to, long: whole(long + gap + if zb == NONE { 0.0 } else { g.rim(zb) }), weight: 0 });
             }
         }
+        let (is_huge, mut pulls) = (n > HUGE, Vec::new());
         for (i, h) in hops.iter().enumerate() {
             let is_leaf = |v: usize| matches!(self.items[v].kind, Kind::Leaf(_));
             let weight = match (is_leaf(h.a), is_leaf(h.b)) {
@@ -421,9 +487,12 @@ impl Layered<'_> {
                 _ => 3,
             };
             let apart = (h.at[1] - h.at[0]) as i32;
+            if is_huge { pulls.push(Pull { a: h.a, b: h.b, apart: -apart, weight }); continue; }
             arcs.extend([Arc { from: root + 1 + i, to: h.a, long: apart.max(0), weight }, Arc { from: root + 1 + i, to: h.b, long: apart.max(0) - apart, weight }]);
         }
-        let rank = ranks(root + 1 + hops.len(), &arcs, PIVOTS)?;
+        let rank = if is_huge {
+            settled(root + 1, &arcs, &pulls, |v| if v < n || v == root { 0 } else if (v - n) % 2 == 0 { 1 } else { -1 }, SETTLING)?
+        } else { ranks(root + 1 + hops.len(), &arcs, PIVOTS)? };
         Some((rank[..n].iter().map(|r| *r as f64).collect(), (0..z).map(|i| (rank[top(i)] as f64, rank[bottom(i)] as f64)).collect()))
     }
 
@@ -440,10 +509,17 @@ impl Layered<'_> {
                 list.sort_by_key(|i| (place[if end == 0 { hops[*i].b } else { hops[*i].a }], *i));
                 let room = self.g.rooms(leaf);
                 let size = item.v - room[2] - room[3];
-                for (k, i) in list.iter().enumerate() { hops[*i].at[end] = room[2] + round(size * (k + 1) as f64 / (list.len() + 1) as f64); }
+                for (k, i) in list.iter().enumerate() { hops[*i].at[end] = room[2] + round(self.port(hops[*i].link, end).unwrap_or(size * (k + 1) as f64 / (list.len() + 1) as f64)); }
             }
         }
         hops
+    }
+
+    /// How far along its box a line has to end, when it is at a port of the side that looks at the other layer.
+    fn port(&self, link: usize, end: usize) -> Option<f64> {
+        let (side, along) = self.g.links[link].ports[if self.back[link] { 1 - end } else { end }]?;
+        let facing = match (self.g.down, end) { (false, 0) => 1, (false, _) => 0, (true, 0) => 3, _ => 2 };
+        (side == facing).then_some(along)
     }
 
     /// Moves the ends along their boxes when that makes a line straight.
@@ -457,9 +533,12 @@ impl Layered<'_> {
             let (low, high) = (room[2], item.v - room[3]);
             let corner = TRACK.min((high - low) / 4.0);
             for (end, list) in sides[v].iter_mut().enumerate() {
+                // One that is alone stays in the middle.
+                if list.len() == 1 { continue; }
                 list.sort_by(|a, b| hops[*a].at[end].total_cmp(&hops[*b].at[end]));
                 for k in 0..list.len() {
                     let h = &hops[list[k]];
+                    if self.port(h.link, end).is_some() { continue; }
                     let other = if end == 0 { h.b } else { h.a };
                     let want = at[other] + h.at[1 - end] - at[v];
                     let before = if k == 0 { low + corner } else { hops[list[k - 1]].at[end] + LINE_GAP };
@@ -475,6 +554,18 @@ impl Layered<'_> {
         let ends = |h: &Hop| (at[h.a] + h.at[0], at[h.b] + h.at[1]);
         let runs: Vec<(usize, f64, f64)> = list.iter().map(|i| { let (a, b) = ends(&hops[*i]); (*i, a, b) }).filter(|r| (r.1 - r.2).abs() > 0.5).collect();
         let n = runs.len();
+        if n > MANY_RUNS {
+            // The first track that is free where the run starts: as many as the runs that are side by side.
+            let mut all: Vec<(f64, f64, usize)> = runs.iter().map(|r| (r.1.min(r.2), r.1.max(r.2) + LINE_GAP, r.0)).collect();
+            all.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.2.cmp(&b.2)));
+            let mut ends: Vec<f64> = Vec::new();
+            for (low, high, hop) in all {
+                let track = ends.iter().position(|end| *end <= low).unwrap_or_else(|| { ends.push(0.0); ends.len() - 1 });
+                ends[track] = high;
+                hops[hop].track = (track + 1) as f64;
+            }
+            return ends.len();
+        }
         let meets = |s: &(usize, f64, f64), t: &(usize, f64, f64)| s.1.min(s.2) < t.1.max(t.2) + LINE_GAP && t.1.min(t.2) < s.1.max(s.2) + LINE_GAP;
         let within = |v: f64, r: &(usize, f64, f64)| v > r.1.min(r.2) && v < r.1.max(r.2);
         // What it costs that `s` has its track before the one of `t`.
@@ -558,35 +649,37 @@ impl Layered<'_> {
             let line = &mut lines[h.link].0;
             if line.is_empty() { line.push(point(side(h.a, true), va)); }
             if h.track > 0.0 { line.extend([point(h.track, va), point(h.track, vb)]); }
-            if let Kind::Leaf(_) = self.items[h.b].kind { line.push(point(side(h.b, false), vb)); }
+            if let Kind::Leaf(_) | Kind::Gate = self.items[h.b].kind { line.push(point(side(h.b, false), vb)); }
         }
+        let zones: Vec<B> = (0..g.zones.len()).map(|z| boxed(zones_u[z].0, zones_v[z].0, zones_u[z].1 - zones_u[z].0, zones_v[z].1 - zones_v[z].0)).collect();
         for (e, l) in g.links.iter().enumerate() {
             if g.is_loop(e) { continue; }
-            if self.ways[e].is_empty() { lines[e].0 = between_lanes(&leaves[l.from], &leaves[l.to]); } else {
+            if self.ways[e].is_empty() { if let (Some(a), Some(b)) = (leaves.get(l.from), leaves.get(l.to)) { lines[e].0 = between_lanes(a, b, &[]); } } else {
                 lines[e].0 = simplified(&lines[e].0);
                 if self.back[e] { lines[e].0.reverse(); }
+                for (start, end, other) in [(true, l.from, l.to), (false, l.to, l.from)] {
+                    let Some(z) = g.end_zone(end) else { continue };
+                    let is_inner = g.has(z, g.zone_of(other));
+                    to_border(&mut lines[e].0, start, &zones[z], if is_inner { Some((g.down, start == self.back[e])) } else { None });
+                }
             }
             let Some((w, h)) = l.label else { continue };
             let Some(v) = self.items.iter().position(|i| i.kind == Kind::Label(e)) else {
-                // A first place beside its longest run: `Tidy` looks for a better one when something is there.
-                let Some(run) = lines[e].0.windows(2).max_by(|a, b| apart(a[0], a[1]).total_cmp(&apart(b[0], b[1]))) else { continue };
-                let c = mix(run[0], run[1], 0.5);
-                lines[e].1 = Some(if run[0].x == run[1].x { B { x: c.x + LABEL_GAP, y: round(c.y - h / 2.0), w, h } } else { B { x: round(c.x - w / 2.0), y: c.y - LABEL_GAP - h, w, h } });
+                lines[e].1 = Some(beside(&lines[e].0, (w, h)));
                 continue;
             };
             let p = point(middle(v) + LABEL_GAP, at[v] + if g.down { LABEL_GAP } else { 0.0 });
             lines[e].1 = Some(B { x: p.x, y: p.y, w, h });
         }
-        self.loops(&leaves, &mut lines);
-        let zones = (0..g.zones.len()).map(|z| boxed(zones_u[z].0, zones_v[z].0, zones_u[z].1 - zones_u[z].0, zones_v[z].1 - zones_v[z].0)).collect();
+        self.loops(leaves.iter().chain(&zones), &mut lines);
         let mut out = Drawing { w: 0.0, h: 0.0, leaves, zones, lines };
         out.frame(if g.down { 0.0 } else { deep });
         Some(out)
     }
 
-    fn loops(&self, leaves: &[B], lines: &mut [(Vec<P>, Option<B>)]) {
+    fn loops<'b>(&self, boxes: impl Iterator<Item = &'b B>, lines: &mut [(Vec<P>, Option<B>)]) {
         let g = self.g;
-        for (v, b) in leaves.iter().enumerate() {
+        for (v, b) in boxes.enumerate() {
             for (nth, (e, l)) in g.links.iter().enumerate().filter(|(_, l)| l.from == v && l.to == v).enumerate() {
                 if g.corner.is_some() {
                     let far = LOOP + nth as f64 * LOOP_STEP;
@@ -608,10 +701,34 @@ impl Layered<'_> {
     }
 }
 
+/// Ends a line on the border of a zone: where it comes in, or at the far side when it is from inside (`inner`: whether it goes down, and far).
+fn to_border(line: &mut Vec<P>, start: bool, zone: &B, inner: Option<(bool, bool)>) {
+    if line.len() < 2 { return; }
+    if start { line.reverse(); }
+    if let Some((down, far)) = inner {
+        let last = line.len() - 1;
+        let edge = match (down, far) { (false, true) => zone.right(), (false, false) => zone.x, (true, true) => zone.bottom(), (true, false) => zone.y };
+        if down { line[last].y = edge; } else { line[last].x = edge; }
+    } else {
+        let inside = |p: P| p.x > zone.x && p.x < zone.right() && p.y > zone.y && p.y < zone.bottom();
+        for i in 1..line.len() {
+            let (a, b) = (line[i - 1], line[i]);
+            if inside(a) || !run_inside(a, b, zone) { continue; }
+            let clip = |v: f64, from: f64, lo: f64, hi: f64| if from <= lo { lo } else if from >= hi { hi } else { v };
+            line[i] = if a.y == b.y { P { x: clip(b.x, a.x, zone.x, zone.right()), y: a.y } } else { P { x: a.x, y: clip(b.y, a.y, zone.y, zone.bottom()) } };
+            line.truncate(i + 1);
+            break;
+        }
+    }
+    if start { line.reverse(); }
+}
+
 /// The line of two boxes in the same layer of a drawing with lanes, which go one over the other.
-fn between_lanes(a: &B, b: &B) -> Vec<P> {
+fn between_lanes(a: &B, b: &B, tops: &[f64]) -> Vec<P> {
     let (up, low) = if a.y < b.y { (a, b) } else { (b, a) };
     let (x0, x1, middle) = (round(up.center().x), round(low.center().x), round((up.bottom() + low.y) / 2.0));
+    // One to the first row of its lane goes under the title, in the room that there is for it.
+    let middle = tops.iter().find(|t| low.y >= **t && low.y < **t + TRACK_ROOM).map_or(middle, |t| t - LINE_GAP);
     let mut line = simplified(&[P { x: x0, y: up.bottom() }, P { x: x0, y: middle }, P { x: x1, y: middle }, P { x: x1, y: low.y }]);
     if a.y >= b.y { line.reverse(); }
     line
@@ -635,9 +752,25 @@ impl Drawing {
 
 /* ---------- The choice ---------- */
 
+/// The port where a line ends, when it got there: it cannot go to another place of its box.
+fn dock_of(l: &Link, end: usize, leaves: &[B], line: &[P]) -> Option<Dock> {
+    let n = [l.from, l.to][end];
+    let ((side, along), b) = (l.ports[end]?, leaves.get(n)?);
+    let p = *if end == 0 { line.first() } else { line.last() }?;
+    let at = match side { 0 => P { x: b.x, y: b.y + along }, 1 => P { x: b.right(), y: b.y + along }, 2 => P { x: b.x + along, y: b.y }, _ => P { x: b.x + along, y: b.bottom() } };
+    ((p.x - at.x).abs() <= 1.0 && (p.y - at.y).abs() <= 1.0).then_some(Dock { side, p, port: (4 * n + side) as f64 * 1e5 + round(along) })
+}
+
 fn tidy_of(g: &Graph, d: &Drawing, room: Room) -> Tidy {
-    let nodes = g.leaves.iter().zip(&d.leaves).map(|(l, b)| Node { body: *b, room: *b, centered: l.centered, turn: None, outline: None }).collect();
-    let edges = g.links.iter().map(|l| Edge { from: l.from, to: l.to, fixed: false, style: Style::Ortho, side: 0.0, label_at: false, clear: false, exit_at: false, enter_at: false, size: l.label, docks: [None, None] }).collect();
+    let mut nodes: Vec<Node> = g.leaves.iter().zip(&d.leaves).map(|(l, b)| Node { body: *b, room: *b, centered: l.centered, turn: None, outline: None }).collect();
+    // The head of a zone that has lines of its own is a box for the others.
+    for (z, b) in d.zones.iter().enumerate() {
+        let end = g.leaves.len() + z;
+        let has_lines = g.links.iter().any(|l| l.from == end || l.to == end);
+        let body = if has_lines { B { h: (g.zones[z].top - 8.0).max(0.0), ..*b } } else { B { x: -1e6, y: -1e6, w: 0.0, h: 0.0 } };
+        nodes.push(Node { body, room: body, centered: false, turn: None, outline: None });
+    }
+    let edges = g.links.iter().enumerate().map(|(e, l)| Edge { from: l.from, to: l.to, fixed: false, style: Style::Ortho, side: 0.0, label_at: false, clear: false, exit_at: false, enter_at: false, size: l.label, docks: [0, 1].map(|end| dock_of(l, end, &d.leaves, &d.lines[e].0)) }).collect();
     let titles = g.zones.iter().zip(&d.zones).map(|(z, b)| B { x: b.x + 8.0, y: b.y + 6.0, w: (z.wide - 16.0).max(0.0), h: (z.top - 16.0).max(0.0) }).collect();
     Tidy::new(nodes, edges, d.zones.clone(), titles, d.lines.clone(), room)
 }
@@ -647,14 +780,93 @@ fn cost(f: &Faults, d: &Drawing) -> f64 {
     3_000.0 * (f[0] + f[1]) + 250.0 * f[2] + 120.0 * f[3] + f[4] + 1.0 * (d.w + d.h)
 }
 
+/// How many boxes are in the way of the ones that should have a side free.
+fn shut(g: &Graph, d: &Drawing) -> f64 {
+    let mut count = 0;
+    for (v, leaf) in g.leaves.iter().enumerate() {
+        if leaf.pull == 0 { continue; }
+        let (b, c) = (&d.leaves[v], d.leaves[v].center());
+        count += d.leaves.iter().enumerate().filter(|(o, other)| *o != v && if g.down {
+            other.y < c.y && other.bottom() > c.y && (other.x > b.x) == (leaf.pull > 0)
+        } else { other.x < c.x && other.right() > c.x && (other.y > b.y) == (leaf.pull > 0) }).count();
+    }
+    count as f64
+}
+
+/// Moves a box a little when that takes a step out of one of its lines and leaves nothing worse.
+fn aligned(g: &Graph, mut d: Drawing, room: &mut Room) -> Drawing {
+    if g.links.len() > MOST_ALIGNED { return d; }
+    let mut tidy = tidy_of(g, &d, std::mem::take(room));
+    let mut now = cost(&tidy.sum(), &d);
+    *room = tidy.into_room();
+    for e in 0..g.links.len() {
+        let link = &g.links[e];
+        let p = &d.lines[e].0;
+        if p.len() != 4 || g.is_loop(e) { continue; }
+        let is_flat = p[0].y == p[1].y;
+        let by = if is_flat { p[3].y - p[0].y } else { p[3].x - p[0].x };
+        if by.abs() > LONG_STEP || (p[3].y == p[2].y) != is_flat { continue; }
+        let mut best: Option<(f64, Drawing)> = None;
+        for (v, by) in [(link.to, -by), (link.from, by)] {
+            if v >= g.leaves.len() { continue; }
+            let Some(next) = slid(g, &d, v, is_flat, by) else { continue };
+            let mut tidy = tidy_of(g, &next, std::mem::take(room));
+            let found = cost(&tidy.sum(), &next);
+            *room = tidy.into_room();
+            if found < best.as_ref().map_or(now, |b| b.0) - 1.0 { best = Some((found, next)); }
+        }
+        if let Some((found, next)) = best { (now, d) = (found, next); }
+    }
+    d
+}
+
+/// The drawing with a box in another place, up or down when `flat`, and its lines after it. Nothing when it does not fit there.
+fn slid(g: &Graph, d: &Drawing, v: usize, flat: bool, by: f64) -> Option<Drawing> {
+    let mut out = d.clone();
+    let shift = |p: &mut P| if flat { p.y += by } else { p.x += by };
+    let b = &mut out.leaves[v];
+    if flat { b.y += by } else { b.x += by }
+    let b = *b;
+    let zone = g.leaves[v].zone;
+    if zone != NONE {
+        let (z, r, room) = (&g.zones[zone], &d.zones[zone], g.rooms(v));
+        let over = if g.down { 0.0 } else { room[2] };
+        if b.x < r.x + PAD || b.y < r.y + z.top + over || b.right() > r.right() - PAD || b.bottom() > r.bottom() - z.bottom { return None; }
+    }
+    let wide = b.grown(INNER_NODE_GAP - 1.0);
+    if d.leaves.iter().enumerate().any(|(o, other)| o != v && wide.overlaps(other)) { return None; }
+    if d.zones.iter().enumerate().any(|(z, other)| !g.has(z, zone) && wide.overlaps(other)) { return None; }
+    for (e, l) in g.links.iter().enumerate() {
+        if l.from != v && l.to != v { continue; }
+        let (line, label) = &mut out.lines[e];
+        if l.from == l.to { for p in line.iter_mut() { shift(p); } if let Some(b) = label { if flat { b.y += by } else { b.x += by } } continue; }
+        if l.to == v { line.reverse(); }
+        let runs_along = |a: P, b: P| if flat { a.x == b.x } else { a.y == b.y };
+        if line.len() == 2 && !runs_along(line[0], line[1]) {
+            // A straight line gets a step in its middle.
+            let c = mix(line[0], line[1], 0.5);
+            let c = P { x: round(c.x), y: round(c.y) };
+            line.splice(1..1, [c, c]);
+        }
+        if !runs_along(line[0], line[1]) { shift(&mut line[1]); }
+        shift(&mut line[0]);
+        *line = simplified(line);
+        if l.to == v { line.reverse(); }
+        if let Some(b) = label { *label = Some(beside(line, (b.w, b.h))); }
+    }
+    Some(out)
+}
+
 fn whole(g: &Graph, effort: Effort, room: &mut Room) -> Option<Drawing> {
-    let directions = g.directions();
-    let has_zones = !g.zones.is_empty();
+    let (mut directions, mut effort) = (g.directions(), effort);
+    let is_big = g.leaves.len() > BIG;
+    if is_big { directions.truncate(1); effort = Effort { starts: 0, sweeps: effort.sweeps.min(8), routed: 1, tidied: 0 }; }
+    let has_zones = !g.zones.is_empty() && !is_big;
     let mut kinds: Vec<Layered> = Vec::new();
     for back in &directions { for tight in if has_zones && !g.lanes { &[true, false][..] } else { &[false] } { for stay in if has_zones { &[false, true][..] } else { &[false] } { kinds.extend(Layered::new(g, back, *tight, *stay, false)); } } }
     // The same with the boxes of two lanes one over the other.
     let steps = kinds.len();
-    if g.lanes { for back in &directions { kinds.extend(Layered::new(g, back, false, false, true)); } }
+    if g.lanes && !is_big { for back in &directions { kinds.extend(Layered::new(g, back, false, false, true)); } }
     let mut random = Random(2463);
     let mut found: Vec<(usize, usize, Order)> = Vec::new();
     for (k, layered) in kinds.iter().enumerate() {
@@ -667,6 +879,10 @@ fn whole(g: &Graph, effort: Effort, room: &mut Room) -> Option<Drawing> {
             if !found.iter().any(|f| f.1 == k && f.2 == order) { found.push((crossings, k, order)); }
         }
     }
+    // With a side that should be free, each order is also good the other way around.
+    if g.zones.is_empty() && g.leaves.iter().any(|l| l.pull != 0) {
+        for (c, k, order) in found.clone() { found.push((c, k, order.into_iter().map(|layer| layer.into_iter().rev().collect()).collect())); }
+    }
     // The best of each kind first, and then the next ones.
     found.sort_by_key(|f| f.0);
     let mut seen = vec![0; kinds.len()];
@@ -674,19 +890,27 @@ fn whole(g: &Graph, effort: Effort, room: &mut Room) -> Option<Drawing> {
     ranked.sort_by_key(|r| (r.0, r.1));
     let mut drawn: Vec<(f64, bool, Drawing)> = Vec::new();
     // The places of a big tangle take long, and its orders are much alike.
-    let most = if kinds.iter().any(|k| k.items.len() > MANY) { effort.routed.div_ceil(2) } else { effort.routed };
+    let pulled = if g.leaves.iter().any(|l| l.pull != 0) { 2 } else { 1 };
+    let most = pulled * if kinds.iter().any(|k| k.items.len() > MANY) { effort.routed.div_ceil(2) } else { effort.routed };
     let (over, ahead): (Vec<_>, Vec<_>) = ranked.into_iter().partition(|r| r.2 >= steps);
     for (_, _, k, order) in ahead.into_iter().take(most).chain(over.into_iter().take(most)) {
         let Some(d) = kinds[k].draw(&order) else { continue };
         let mut tidy = tidy_of(g, &d, std::mem::take(room));
-        drawn.push((cost(&tidy.sum(), &d), k >= steps, d));
+        drawn.push((cost(&tidy.sum(), &d) + 400.0 * shut(g, &d), k >= steps, d));
         *room = tidy.into_room();
     }
     drawn.sort_by(|a, b| a.0.total_cmp(&b.0));
     // The short lines between two lanes are only a first try, so the two ways are compared with the real ones.
     let (over, ahead): (Vec<_>, Vec<_>) = drawn.into_iter().partition(|d| d.1);
     let most = if over.is_empty() { effort.tidied } else { effort.tidied.max(1) };
-    if most == 0 { return ahead.into_iter().next().map(|d| d.2); }
+    if most == 0 {
+        let mut d = ahead.into_iter().next()?.2;
+        if g.links.len() > MOST_ALIGNED { return Some(d); }
+        put_right(g, &mut d, room);
+        d = aligned(g, d, room);
+        d.frame(0.0);
+        return Some(d);
+    }
     let mut best: Option<(f64, Drawing)> = None;
     for (_, _, mut d) in ahead.into_iter().take(most).chain(over.into_iter().take(most)) {
         let mut tidy = tidy_of(g, &d, std::mem::take(room));
@@ -696,13 +920,144 @@ fn whole(g: &Graph, effort: Effort, room: &mut Room) -> Option<Drawing> {
         *room = tidy.into_room();
         if best.as_ref().is_none_or(|b| now < b.0) { best = Some((now, d)); }
     }
-    best.map(|(_, mut d)| { d.frame(0.0); d })
+    best.map(|(_, d)| { let mut d = aligned(g, d, room); d.frame(0.0); d })
+}
+
+/// The drawing of a graph without zones, in rows when it is much longer than it should be.
+fn folded(g: &Graph, effort: Effort, room: &mut Room) -> Option<Drawing> {
+    let d = whole(g, effort, room)?;
+    let Some(aspect) = g.aspect else { return Some(d) };
+    let (long, short, wanted) = if g.down { (d.h, d.w, 1.0 / aspect) } else { (d.w, d.h, aspect) };
+    if long <= short * wanted * TOO_LONG { return Some(d); }
+    let span = |b: &B| if g.down { (b.y, b.bottom()) } else { (b.x, b.right()) };
+    // The layers that can be seen, as the boxes that share some of their way.
+    let mut boxes: Vec<usize> = (0..g.leaves.len()).collect();
+    boxes.sort_by(|a, b| span(&d.leaves[*a]).0.total_cmp(&span(&d.leaves[*b]).0));
+    let mut layers: Vec<(f64, Vec<usize>)> = Vec::new();
+    for v in boxes {
+        let (from, to) = span(&d.leaves[v]);
+        match layers.last_mut() { Some(l) if from < l.0 => { l.0 = l.0.max(to); l.1.push(v); } _ => layers.push((to, vec![v])) }
+    }
+    let count = (long / ((short + ROW_GAP) * wanted)).sqrt().ceil().max(2.0) as usize;
+    if layers.len() < 2 { return Some(d); }
+    let each = long / count.min(layers.len()) as f64;
+    let mut row = vec![0; g.leaves.len()];
+    let mut rows = 0;
+    for (end, list) in &layers {
+        let at = ((end - MARGIN - 1.0) / each) as usize;
+        rows = if at > rows { rows + 1 } else { rows };
+        for v in list { row[*v] = rows; }
+    }
+    let mut out = Drawing { leaves: vec![B { x: 0.0, y: 0.0, w: 0.0, h: 0.0 }; g.leaves.len()], lines: vec![(Vec::new(), None); g.links.len()], ..Drawing::default() };
+    let (mut at, mut ends) = (0.0, Vec::new());
+    for r in 0..=rows {
+        let own: Vec<usize> = (0..g.leaves.len()).filter(|v| row[*v] == r).collect();
+        let links: Vec<usize> = (0..g.links.len()).filter(|e| row[g.links[*e].from] == r && row[g.links[*e].to] == r).collect();
+        let mut one = place(&part_of(g, &own, &links, None), effort, room)?;
+        if g.down { one.moved(at, 0.0); at += one.w - 2.0 * MARGIN + ROW_GAP; } else { one.moved(0.0, at); at += one.h - 2.0 * MARGIN + ROW_GAP; }
+        ends.push(at - ROW_GAP / 2.0 + MARGIN);
+        for (v, b) in own.into_iter().zip(one.leaves) { out.leaves[v] = b; }
+        for (e, l) in links.into_iter().zip(one.lines) { out.lines[e] = l; }
+    }
+    let mut crossed = vec![0.0; rows + 1];
+    for (e, l) in g.links.iter().enumerate() {
+        if !out.lines[e].0.is_empty() { continue; }
+        let (a, b) = (out.leaves[l.from], out.leaves[l.to]);
+        // Out of its box to the next layer, along the room before the row where it goes, and in from the layer before. One that goes back
+        // gets there beside all the rows.
+        let is_back = row[l.to] < row[l.from];
+        let before = row[l.to];
+        let middle = if before == 0 { MARGIN - TRACK_ROOM } else { ends[before - 1] - ROW_GAP / 4.0 } + (crossed[before] % 4.0) * TRACK * if before == 0 { -1.0 } else { 0.75 };
+        crossed[before] += 1.0;
+        let far = if is_back { out.leaves.iter().map(|b| if g.down { b.bottom() } else { b.right() }).fold(0.0, f64::max) + TRACK_ROOM + crossed[before] * TRACK } else if g.down { a.bottom() + TRACK_ROOM } else { a.right() + TRACK_ROOM };
+        let line = if g.down {
+            vec![P { x: a.center().x, y: a.bottom() }, P { x: a.center().x, y: far }, P { x: middle, y: far }, P { x: middle, y: b.y - TRACK_ROOM }, P { x: b.center().x, y: b.y - TRACK_ROOM }, P { x: b.center().x, y: b.y }]
+        } else {
+            vec![P { x: a.right(), y: a.center().y }, P { x: far, y: a.center().y }, P { x: far, y: middle }, P { x: b.x - TRACK_ROOM, y: middle }, P { x: b.x - TRACK_ROOM, y: b.center().y }, P { x: b.x, y: b.center().y }]
+        };
+        let line = simplified(&line.into_iter().map(|p| P { x: round(p.x), y: round(p.y) }).collect::<Vec<_>>());
+        let label = l.label.map(|size| beside(&line, size));
+        out.lines[e] = (line, label);
+    }
+    put_right(g, &mut out, room);
+    // Two or three boxes one under another are as far from that shape as in a row, and harder to read.
+    let off = |d: &Drawing| (d.w / d.h / aspect).ln().abs();
+    Some(if off(&out) < FOLDED * off(&d) { out } else { d })
+}
+
+/// The lanes of a drawing that goes right, each one in rows by itself, and one under the other.
+fn stacked(g: &Graph, effort: Effort, room: &mut Room) -> Option<Drawing> {
+    let full = |z: usize| (0..g.leaves.len()).any(|v| g.leaves[v].zone == z);
+    let aspect = g.aspect? * (0..g.zones.len()).filter(|z| full(*z)).count() as f64;
+    let mut out = Drawing { leaves: vec![B { x: 0.0, y: 0.0, w: 0.0, h: 0.0 }; g.leaves.len()], lines: vec![(Vec::new(), None); g.links.len()], ..Drawing::default() };
+    let (mut y, mut wide, mut tops) = (0.0, 0f64, Vec::new());
+    for (z, zone) in g.zones.iter().enumerate() {
+        let from_above = g.links.iter().any(|l| { let (a, b) = (g.zone_of(l.from), g.zone_of(l.to)); (a == z && b < z) || (b == z && a < z) });
+        let top = zone.top + if from_above { TRACK_ROOM } else { 0.0 };
+        if from_above { tops.push(y + top); }
+        let own: Vec<usize> = (0..g.leaves.len()).filter(|v| g.leaves[*v].zone == z).collect();
+        let links: Vec<usize> = (0..g.links.len()).filter(|e| g.zone_of(g.links[*e].from) == z && g.zone_of(g.links[*e].to) == z).collect();
+        let (mut w, mut h) = (0.0, 0.0);
+        if !own.is_empty() {
+            let mut part = part_of(g, &own, &links, Some(aspect));
+            for (leaf, v) in part.leaves.iter_mut().zip(&own) {
+                let lanes = g.links.iter().filter_map(|l| if l.from == *v { Some(g.zone_of(l.to)) } else if l.to == *v { Some(g.zone_of(l.from)) } else { None });
+                leaf.pull = lanes.map(|other| (other > z) as i32 - (other < z) as i32).sum::<i32>().signum();
+            }
+            let mut one = place(&part, effort, room)?;
+            one.moved(PAD - MARGIN, y + top - MARGIN);
+            (w, h) = (one.w - 2.0 * MARGIN, one.h - 2.0 * MARGIN);
+            for (v, b) in own.into_iter().zip(one.leaves) { out.leaves[v] = b; }
+            for (e, l) in links.into_iter().zip(one.lines) { out.lines[e] = l; }
+        }
+        out.zones.push(B { x: 0.0, y, w: 0.0, h: top + h + zone.bottom });
+        wide = wide.max(w + 2.0 * PAD).max(zone.wide);
+        y += top + h + zone.bottom + NODE_GAP;
+    }
+    for zone in &mut out.zones { zone.w = wide; }
+    for (e, l) in g.links.iter().enumerate() {
+        if g.zone_of(l.from) == g.zone_of(l.to) { continue; }
+        out.lines[e].0 = between_lanes(out.leaves.get(l.from)?, out.leaves.get(l.to)?, &tops);
+        out.lines[e].1 = l.label.map(|size| beside(&out.lines[e].0, size));
+    }
+    put_right(g, &mut out, room);
+    Some(out)
+}
+
+/// The last look at a drawing that was joined from parts.
+fn put_right(g: &Graph, out: &mut Drawing, room: &mut Room) {
+    let mut tidy = tidy_of(g, out, std::mem::take(room));
+    if let Some(lines) = tidy.run(false) { out.lines = lines.iter().map(|l| (l.way.p.clone(), l.label)).collect(); }
+    *room = tidy.into_room();
+    out.frame(0.0);
+}
+
+/// A first place for a text beside the longest run of its line: `Tidy` looks for a better one when something is there.
+fn beside(line: &[P], (w, h): (f64, f64)) -> B {
+    let run = line.windows(2).max_by(|a, b| apart(a[0], a[1]).total_cmp(&apart(b[0], b[1]))).unwrap_or(line);
+    let c = mix(run[0], run[run.len() - 1], 0.5);
+    if run[0].x == run[run.len() - 1].x { B { x: c.x + LABEL_GAP, y: round(c.y - h / 2.0), w, h } } else { B { x: round(c.x - w / 2.0), y: c.y - LABEL_GAP - h, w, h } }
+}
+
+/// Some of the boxes of a graph without zones, and some of its links.
+fn part_of(g: &Graph, own: &[usize], links: &[usize], aspect: Option<f64>) -> Graph {
+    let at = |v: usize| own.iter().position(|o| *o == v).unwrap_or(0);
+    Graph {
+        down: g.down, zones: Vec::new(), corner: g.corner, lanes: false, aspect,
+        leaves: own.iter().map(|v| { let l = &g.leaves[*v]; Leaf { w: l.w, h: l.h, zone: NONE, centered: l.centered, pull: l.pull } }).collect(),
+        links: links.iter().map(|e| { let l = &g.links[*e]; Link { from: at(l.from), to: at(l.to), label: l.label, loop_room: l.loop_room, ports: l.ports } }).collect(),
+    }
 }
 
 /// The boxes of the graph in their places, with their lines.
 pub fn place(g: &Graph, effort: Effort, room: &mut Room) -> Option<Drawing> {
     let n = g.leaves.len();
-    if !g.zones.is_empty() { return whole(g, effort, room); }
+    if n == 0 { return None; }
+    if !g.zones.is_empty() {
+        let d = whole(g, effort, room)?;
+        let is_long = g.lanes && !g.down && g.aspect.is_some_and(|aspect| d.w > d.h * aspect * TOO_LONG);
+        return if is_long { stacked(g, effort, room).or(Some(d)) } else { Some(d) };
+    }
     // The parts that no line joins go apart, in rows.
     let mut part: Vec<usize> = (0..n).collect();
     fn head(part: &mut [usize], mut v: usize) -> usize { while part[v] != v { part[v] = part[part[v]]; v = part[v]; } v }
@@ -711,21 +1066,16 @@ pub fn place(g: &Graph, effort: Effort, room: &mut Room) -> Option<Drawing> {
     let mut roots = heads.clone();
     roots.sort();
     roots.dedup();
-    if roots.len() == 1 { return whole(g, effort, room); }
+    if roots.len() == 1 { return folded(g, effort, room); }
     let mut parts = Vec::new();
     for root in roots {
         let own: Vec<usize> = (0..n).filter(|v| heads[*v] == root).collect();
         let links: Vec<usize> = (0..g.links.len()).filter(|e| heads[g.links[*e].from] == root).collect();
-        let at = |v: usize| own.iter().position(|o| *o == v).unwrap_or(0);
-        let one = Graph {
-            down: g.down, zones: Vec::new(), corner: g.corner, lanes: false,
-            leaves: own.iter().map(|v| { let l = &g.leaves[*v]; Leaf { w: l.w, h: l.h, zone: NONE, centered: l.centered } }).collect(),
-            links: links.iter().map(|e| { let l = &g.links[*e]; Link { from: at(l.from), to: at(l.to), label: l.label, loop_room: l.loop_room } }).collect(),
-        };
-        parts.push((whole(&one, effort, room)?, own, links));
+        let one = part_of(g, &own, &links, g.aspect);
+        parts.push((folded(&one, effort, room)?, own, links));
     }
     let area: f64 = parts.iter().map(|(d, ..)| (d.w + NODE_GAP) * (d.h + NODE_GAP)).sum();
-    let wide = (area * ASPECT).sqrt().max(parts.iter().map(|(d, ..)| d.w).fold(0.0, f64::max));
+    let wide = (area * g.aspect.unwrap_or(ASPECT)).sqrt().max(parts.iter().map(|(d, ..)| d.w).fold(0.0, f64::max));
     let mut out = Drawing { leaves: vec![B { x: 0.0, y: 0.0, w: 0.0, h: 0.0 }; n], lines: vec![(Vec::new(), None); g.links.len()], ..Drawing::default() };
     let (mut x, mut y, mut row) = (0.0, 0.0, 0f64);
     for (mut d, own, links) in parts {
@@ -749,12 +1099,12 @@ mod tests {
     fn graph(n: usize, extra: usize, zones: usize, down: bool, labels: bool, seed: u32) -> Graph {
         let mut r = Random(seed);
         let mut links: Vec<Link> = Vec::new();
-        for v in 1..n { links.push(Link { from: (v - 1).saturating_sub(r.below(3)), to: v, label: None, loop_room: 0.0 }); }
-        for _ in 0..extra { links.push(Link { from: r.below(n), to: r.below(n), label: None, loop_room: 0.0 }); }
+        for v in 1..n { links.push(Link { from: (v - 1).saturating_sub(r.below(3)), to: v, label: None, loop_room: 0.0, ports: [None; 2] }); }
+        for _ in 0..extra { links.push(Link { from: r.below(n), to: r.below(n), label: None, loop_room: 0.0, ports: [None; 2] }); }
         if labels { for l in &mut links { if r.below(3) == 0 { l.label = Some((90.0, 14.0)); } } }
         Graph {
-            down, corner: None, lanes: false, links,
-            leaves: (0..n).map(|v| Leaf { w: 80.0 + 10.0 * r.below(9) as f64, h: 36.0 + 8.0 * r.below(9) as f64, zone: if zones == 0 || v % 7 == 0 { NONE } else { v % zones }, centered: false }).collect(),
+            down, corner: None, lanes: false, aspect: None, links,
+            leaves: (0..n).map(|v| Leaf { w: 80.0 + 10.0 * r.below(9) as f64, h: 36.0 + 8.0 * r.below(9) as f64, zone: if zones == 0 || v % 7 == 0 { NONE } else { v % zones }, centered: false, pull: 0 }).collect(),
             zones: (0..zones).map(|z| Zone { parent: if z > 1 && z % 2 == 0 { z - 2 } else { NONE }, top: 34.0, bottom: 16.0, wide: 120.0 }).collect(),
         }
     }
@@ -803,7 +1153,7 @@ mod tests {
     #[test]
     #[ignore]
     fn time() {
-        for (n, extra, zones, down) in [(40, 48, 0, false), (40, 48, 0, true), (40, 48, 3, false), (25, 15, 0, false)] {
+        for (n, extra, zones, down) in [(500, 400, 0, false), (500, 300, 12, false), (40, 48, 0, false), (40, 48, 0, true), (40, 48, 3, false), (25, 15, 0, false)] {
             for labels in [false, true] {
                 let g = graph(n, extra, zones, down, labels, 5);
                 let back = g.directions();

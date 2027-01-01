@@ -81,9 +81,11 @@ fn add(lane: &mut [f64], along: &[f64], from: f64, to: f64, price: impl Fn(f64) 
     }
 }
 
+/// A line that goes along the border of a zone nearer than this is seen as part of it.
+pub const FRAME_ROOM: f64 = 8.0;
 fn beside(p: P, q: P, c: P, d: P) -> f64 {
     let level = (c.y - d.y).abs() < 1e-6;
-    if if level { (p.y - q.y).abs() > 1e-6 || (p.y - c.y).abs() >= 4.0 } else { (p.x - q.x).abs() > 1e-6 || (p.x - c.x).abs() >= 4.0 } { return 0.0; }
+    if if level { (p.y - q.y).abs() > 1e-6 || (p.y - c.y).abs() >= FRAME_ROOM } else { (p.x - q.x).abs() > 1e-6 || (p.x - c.x).abs() >= FRAME_ROOM } { return 0.0; }
     let (a, b, lo, hi) = if level { (p.x, q.x, c.x, d.x) } else { (p.y, q.y, c.y, d.y) };
     0f64.max(a.max(b).min(lo.max(hi)) - a.min(b).max(lo.min(hi)))
 }

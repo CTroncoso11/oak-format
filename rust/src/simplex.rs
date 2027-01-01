@@ -166,10 +166,64 @@ pub fn ranks(n: usize, arcs: &[Arc], most: usize) -> Option<Vec<i32>> {
     Some(s.rank.iter().map(|r| r - least).collect())
 }
 
+/// What pulls two nodes: `b` wants to be `apart` after `a`.
+pub struct Pull { pub a: usize, pub b: usize, pub apart: i32, pub weight: i32 }
+
+/// Ranks that keep every arc and are near the best ones, for a graph so big that `ranks` would take seconds: each node goes again and
+/// again to the middle of the ones that pull it, as far as the arcs let it. One that nothing pulls goes to the side that it is asked to.
+pub fn settled(n: usize, arcs: &[Arc], pulls: &[Pull], side: impl Fn(usize) -> i32, turns: usize) -> Option<Vec<i32>> {
+    let (mut out, mut into, mut near, mut left) = (vec![Vec::new(); n], vec![Vec::new(); n], vec![Vec::new(); n], vec![0; n]);
+    for a in arcs { out[a.from].push((a.to, a.long)); into[a.to].push((a.from, a.long)); left[a.to] += 1; }
+    for p in pulls { near[p.a].push((p.b, -p.apart, p.weight)); near[p.b].push((p.a, p.apart, p.weight)); }
+    let mut order: Vec<usize> = (0..n).filter(|v| left[*v] == 0).collect();
+    let mut rank = vec![0; n];
+    let mut at = 0;
+    while let Some(&v) = order.get(at) {
+        at += 1;
+        for &(to, long) in &out[v] { rank[to] = rank[to].max(rank[v] + long); left[to] -= 1; if left[to] == 0 { order.push(to); } }
+    }
+    if order.len() < n { return None; }
+    let mut wants: Vec<(i32, i32)> = Vec::new();
+    for turn in 0..turns {
+        // The last ones first and then the other way around, so that the ones in front have left their place.
+        let mut is_still = true;
+        for i in 0..n {
+            let v = order[if turn % 2 == 0 { n - 1 - i } else { i }];
+            let low = into[v].iter().map(|(from, long)| rank[*from] + long).max();
+            let high = out[v].iter().map(|(to, long)| rank[*to] - long).min();
+            let want = if near[v].is_empty() {
+                match side(v) { 0 => continue, s if s < 0 => low, _ => high }.unwrap_or(rank[v])
+            } else {
+                wants.clear();
+                wants.extend(near[v].iter().map(|(other, by, weight)| (rank[*other] + by, *weight)));
+                wants.sort_unstable();
+                let (all, mut sum) = (wants.iter().map(|w| w.1).sum::<i32>(), 0);
+                wants.iter().find(|w| { sum += w.1; 2 * sum >= all }).map_or(rank[v], |w| w.0)
+            };
+            let next = want.min(high.unwrap_or(i32::MAX)).max(low.unwrap_or(i32::MIN));
+            is_still &= next == rank[v];
+            rank[v] = next;
+        }
+        if is_still { break; }
+    }
+    let least = *rank.iter().min()?;
+    Some(rank.iter().map(|r| r - least).collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     fn cost(arcs: &[Arc], r: &[i32]) -> i32 { arcs.iter().map(|a| a.weight * (r[a.to] - r[a.from])).sum() }
+
+    #[test]
+    fn keeps_every_arc_and_goes_to_the_middle() {
+        let arcs = [Arc { from: 0, to: 1, long: 5, weight: 0 }, Arc { from: 1, to: 2, long: 5, weight: 0 }];
+        // Two rows: the one that is alone goes in front of the last of the others.
+        let rank = settled(4, &arcs, &[Pull { a: 2, b: 3, apart: 1, weight: 1 }], |_| 0, 10).unwrap();
+        assert!(rank[1] - rank[0] >= 5 && rank[2] - rank[1] >= 5);
+        assert_eq!(rank[3], rank[2] + 1);
+        assert!(settled(2, &[Arc { from: 0, to: 1, long: 1, weight: 0 }, Arc { from: 1, to: 0, long: 1, weight: 0 }], &[], |_| 0, 1).is_none());
+    }
 
     #[test]
     fn has_the_least_cost_of_all_the_ranks() {

@@ -66,7 +66,7 @@ pub extern "C" fn tidy() -> usize {
     })
 }
 
-/// Puts the boxes and the lines of a graph, which comes as `graphNumbers` of engine/src/render/place-rust.ts writes it. The answer has the size
+/// Puts the boxes and the lines of a graph, which comes as `placed` of engine/src/render/place-rust.ts writes it. The answer has the size
 /// of the drawing, the places of the boxes, the zones, and the lines as in `tidy`. None when it cannot.
 #[no_mangle]
 pub extern "C" fn place() -> usize {
@@ -74,14 +74,15 @@ pub extern "C" fn place() -> usize {
         let mut r = Reader { data: &s.buffer, at: 0 };
         let (down, lanes) = (r.is(), r.is());
         let corner = r.maybe(|r| (r.n(), r.n()));
+        let aspect = r.maybe(Reader::n);
         // A zone is one more than its number, so that zero is none.
         let zone = |r: &mut Reader| r.count().wrapping_sub(1);
-        let leaves = r.many(|r| Leaf { w: r.n(), h: r.n(), zone: zone(r), centered: r.is() });
+        let leaves = r.many(|r| Leaf { w: r.n(), h: r.n(), zone: zone(r), centered: false, pull: 0 });
         let zones = r.many(|r| Zone { parent: zone(r), top: r.n(), bottom: r.n(), wide: r.n() });
-        let links = r.many(|r| Link { from: r.count(), to: r.count(), label: r.maybe(|r| (r.n(), r.n())), loop_room: r.n() });
-        let effort = Effort { starts: r.count(), sweeps: r.count(), routed: r.count(), tidied: r.count() };
+        let links = r.many(|r| Link { from: r.count(), to: r.count(), label: r.maybe(|r| (r.n(), r.n())), loop_room: r.n(), ports: [r.maybe(|r| (r.count(), r.n())), r.maybe(|r| (r.count(), r.n()))] });
+        let effort = Effort { starts: r.count(), sweeps: r.count(), routed: r.count(), tidied: 0 };
         let mut room = s.room.take().unwrap_or_default();
-        let found = place::place(&Graph { down, leaves, zones, links, corner, lanes }, effort, &mut room);
+        let found = place::place(&Graph { down, leaves, zones, links, corner, lanes, aspect }, effort, &mut room);
         s.room = Some(room);
         s.buffer.clear();
         let Some(d) = found else { return 0 };

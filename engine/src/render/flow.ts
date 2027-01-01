@@ -32,131 +32,8 @@ function guard(e: Edge, nodes: Map<string, FlowNode>): string | undefined {
   return /^\[.*\]$/.test(condition) ? e.label : `[${condition}]${tail}`;
 }
 
-const LANE_GAP = 26;
 const LANE_HEAD = 30;
 const LANE_INSET = 6;
-
-interface LaneLayout {
-  layout: Layout;
-  laneBoxes: Map<string, Box>;
-}
-
-function shift(b: Box, dx: number, dy: number): Box {
-  return { ...b, x: b.x + dx, y: b.y + dy };
-}
-
-function blocked(x: number, y1: number, y2: number, obstacles: Box[]): boolean {
-  const top = Math.min(y1, y2);
-  const bottom = Math.max(y1, y2);
-  return obstacles.some((o) => x > o.x - 6 && x < o.x + o.width + 6 && bottom > o.y && top < o.y + o.height);
-}
-
-function freeColumn(b: Box, y1: number, y2: number, obstacles: Box[]): number | undefined {
-  const cx = b.x + b.width / 2;
-  return [cx, b.x + b.width - 14, b.x + 14].find((x) => !blocked(x, y1, y2, obstacles));
-}
-
-function sideColumn(b: Box, y1: number, y2: number, obstacles: Box[]): number {
-  for (let dx = 14; dx < 300; dx += 8) if (!blocked(b.x + b.width + dx, y1, y2, obstacles)) return b.x + b.width + dx;
-  for (let dx = 14; dx < 300; dx += 8) if (!blocked(b.x - dx, y1, y2, obstacles)) return b.x - dx;
-  return b.x + b.width + 14;
-}
-
-/** `over`: what the title of the lane of the start takes over it. */
-function crossRoute(s: Box, t: Box, sLane: Box, tLane: Box, sObs: Box[], tObs: Box[], over: number): Point[] {
-  const down = tLane.y > sLane.y;
-  const midY = down ? sLane.y + sLane.height + LANE_GAP / 2 : sLane.y - over - LANE_GAP / 2;
-  const sEdgeY = down ? s.y + s.height : s.y;
-  const tEdgeY = down ? t.y : t.y + t.height;
-  const pts: Point[] = [];
-
-  const sx = freeColumn(s, sEdgeY, midY, sObs);
-  if (sx !== undefined) {
-    pts.push({ x: sx, y: sEdgeY }, { x: sx, y: midY });
-  } else {
-    const col = sideColumn(s, s.y + s.height / 2, midY, sObs);
-    const exitX = col > s.x ? s.x + s.width : s.x;
-    pts.push({ x: exitX, y: s.y + s.height / 2 }, { x: col, y: s.y + s.height / 2 }, { x: col, y: midY });
-  }
-
-  const tx = freeColumn(t, midY, tEdgeY, tObs);
-  if (tx !== undefined) {
-    pts.push({ x: tx, y: midY }, { x: tx, y: tEdgeY });
-  } else {
-    const col = sideColumn(t, midY, t.y + t.height / 2, tObs);
-    const entryX = col > t.x ? t.x + t.width : t.x;
-    pts.push({ x: col, y: midY }, { x: col, y: t.y + t.height / 2 }, { x: entryX, y: t.y + t.height / 2 });
-  }
-  return pts;
-}
-
-async function stackedLanes(
-  lanes: FlowLane[],
-  edges: PreparedEdge[],
-  leaf: (id: string) => LayoutItem,
-  aspect: number | undefined,
-  turns: Turns,
-  looks: PieceLooks | undefined,
-): Promise<LaneLayout> {
-  const over = (id: string): number => titleOver(lookAt(looks, id));
-  const laneOf = new Map<string, string>();
-  for (const lane of lanes) for (const id of lane.nodes) laneOf.set(id, lane.id);
-
-  const parts = await Promise.all(
-    lanes.map(async (lane) => {
-      const own = edges.filter((e) => laneOf.get(e.from) === lane.id && laneOf.get(e.to) === lane.id);
-      const layout = await layoutGraph(lane.nodes.map(leaf), edgeInputs(own), 'right', aspect ? aspect * lanes.length : undefined);
-      return { lane, layout };
-    }),
-  );
-
-  const width = Math.max(...parts.map((p) => p.layout.width)) + LANE_INSET * 2;
-  const boxes = new Map<string, Box>();
-  const laid = new Map<string, LaidEdge>();
-  const laneBoxes = new Map<string, Box>();
-  let y = 0;
-  for (const { lane, layout } of parts) {
-    y += lane.title ? over(lane.id) : 0;
-    const head = hasTitleInside(lane, looks) ? LANE_HEAD : 4;
-    const laneBox: Box = { x: 0, y, width, height: layout.height + head + LANE_INSET };
-    laneBoxes.set(lane.id, laneBox);
-    const dx = LANE_INSET;
-    const dy = y + head;
-    for (const [id, b] of layout.boxes) boxes.set(id, shift(b, dx, dy));
-    for (const [id, e] of layout.edges) {
-      laid.set(id, { id, points: e.points.map((p) => ({ x: p.x + dx, y: p.y + dy })), label: e.label ? shift(e.label, dx, dy) : undefined });
-    }
-    y += laneBox.height + LANE_GAP;
-  }
-
-  const rooms = footprints(boxes, turns);
-  const crossing = new Map<string, FreeLine & { e: PreparedEdge; ends: [TurnedEnd, TurnedEnd]; sLane: Box }>();
-  for (const e of edges) {
-    const sl = laneOf.get(e.from);
-    const tl = laneOf.get(e.to);
-    if (!sl || !tl || sl === tl) continue;
-    const s = boxes.get(e.from);
-    const t = boxes.get(e.to);
-    const sLane = laneBoxes.get(sl);
-    const tLane = laneBoxes.get(tl);
-    if (!s || !t || !sLane || !tLane) continue;
-    const obstacles = (lane: string, self: string): Box[] =>
-      [...laneOf.entries()].filter(([id, l]) => l === lane && id !== self).flatMap(([id]) => rooms.get(id) ?? []);
-    const [from, to] = [{ box: s, turn: turnIn(turns, e.from) }, { box: t, turn: turnIn(turns, e.to) }];
-    const points = crossRoute(footprint(s, from.turn), footprint(t, to.turn), sLane, tLane, obstacles(sl, e.from), obstacles(tl, e.to), over(sl));
-    crossing.set(e.id, { from: e.from, to: e.to, points, e, ends: [from, to], sLane });
-  }
-  const reached = reachFigures(crossing, boxes, turns);
-  for (const [id, { e, ends, sLane, points: free }] of crossing) {
-    const points = landEnds(reached.get(id) ?? free, ...ends);
-    const knee = points.find((p, i) => i > 0 && (points[i - 1]?.x ?? p.x) === p.x && Math.abs(p.y - (sLane.y + sLane.height + LANE_GAP / 2)) < 1) ?? points[1];
-    const size = labelSize(e);
-    const label = knee && size ? { x: knee.x + 6, y: knee.y - 8 - (e.lines.length - 1) * 12, ...size } : undefined;
-    laid.set(id, { id, points, label });
-  }
-
-  return { layout: { x: 0, y: 0, width, height: Math.max(0, y - LANE_GAP), boxes, edges: laid }, laneBoxes };
-}
 
 const hasTitleInside = (lane: FlowLane, looks: PieceLooks | undefined): boolean => Boolean(lane.title) && !isTitleOut(lookAt(looks, lane.id));
 
@@ -252,14 +129,14 @@ export async function renderFlow(spec: FlowSpec): Promise<RenderedDiagram> {
   if (allPinned(leaves, spec.positions)) layout = unplaced(leaves);
   else if (lanesIn.length > 0 && horizontal) {
     const all: FlowLane[] = loose.length > 0 ? [{ id: '__loose', title: '', nodes: loose }, ...lanesIn] : lanesIn;
-    if ((globalThis as { BOXES?: string }).BOXES === 'rust' && !spec.aspect && !lanesIn.some((lane) => isTitleOut(lookAt(looks, lane.id)))) {
-      const items = all.map((lane): LayoutItem => ({ kind: 'group', id: `lane__${lane.id}`, padTop: lane.title ? LANE_HEAD : LANE_INSET, children: lane.nodes.map(measuredLeaf) }));
-      layout = await layoutGraph(items, edgeInputs(edges), 'right', undefined, undefined, undefined, true);
-      for (const lane of all) {
-        const b = layout.boxes.get(`lane__${lane.id}`);
-        if (b) laneBoxes.set(lane.id, b);
-      }
-    } else ({ layout, laneBoxes } = await stackedLanes(all, edges, measuredLeaf, spec.aspect, turns, looks));
+    const over = (lane: FlowLane): number => (lane.title ? titleOver(lookAt(looks, lane.id)) : 0);
+    // A title over its lane takes its room from the lanes, which start under it.
+    const items = all.map((lane): LayoutItem => ({ kind: 'group', id: `lane__${lane.id}`, padTop: over(lane) + (hasTitleInside(lane, looks) ? LANE_HEAD : LANE_INSET), children: lane.nodes.map(measuredLeaf) }));
+    layout = await layoutGraph(items, edgeInputs(edges), 'right', spec.aspect, undefined, undefined, true);
+    for (const lane of all) {
+      const b = layout.boxes.get(`lane__${lane.id}`);
+      if (b) laneBoxes.set(lane.id, { ...b, y: b.y + over(lane), height: b.height - over(lane) });
+    }
     layout = withManualPaths(layout, ids, edges, laneTitles(lanesIn, laneBoxes, looks), centered, turns);
   } else {
     const items: LayoutItem[] = [

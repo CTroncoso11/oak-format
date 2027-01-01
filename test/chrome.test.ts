@@ -325,7 +325,6 @@ describe.skipIf(!hasPlaywright || !existsSync(join(DIST, 'index.js')))('in Chrom
   });
 
   describe('the layout engine', () => {
-    const WASM = '/dist/elk.wasm';
     const BRANDS = 'architecture\na "A" [icon: "si:react"]\nb "B" [icon: "si:nestjs"]\na -> b\n';
     /** The file for plugins, which takes the icons of this build and not the published ones. */
     const embedded = (answer = 'get(file)'): string => `import('/dist/embedded.js').then((oak) => {
@@ -333,8 +332,6 @@ describe.skipIf(!hasPlaywright || !existsSync(join(DIST, 'index.js')))('in Chrom
       oak.loadIconsWith(async (file) => ${answer});
       return oak;
     })`;
-    /** This type finds its places without the layout engine. */
-    const MINDMAP = 'mindmap\nroot Idea\n  One\n';
     const MODULE = `import('/dist/index.js')`;
     const script = (origin: string): string => `new Promise((done, failed) => {
       const tag = Object.assign(document.createElement('script'), { src: '${origin}/dist/oak-format.js', onload: () => done(window.oak), onerror: failed });
@@ -344,30 +341,26 @@ describe.skipIf(!hasPlaywright || !existsSync(join(DIST, 'index.js')))('in Chrom
     /** Gives the SVG, or the message of the error. */
     const drawn = (library: string, text: string): string => `(window.library ??= ${library}).then(({ render }) => render(${JSON.stringify(text)})).then(({ svg }) => svg, (error) => error.message)`;
     const WORKERS = `window.names = []; window.Worker = class extends Worker { constructor(url, options) { super(url, options); this.addEventListener('message', () => names.push(options.name), { once: true }); } };`;
-    const timesAsked = (): number => chrome.requests.filter((url) => url === WASM).length;
 
     test.each<[string, keyof typeof PAGES, () => string, string[]]>([
-      ['a module, in its worker', '/empty', () => MODULE, ['oak-draw', 'oak-layout']],
-      ['a script of another origin, in its worker', '/empty', () => script(chrome.otherOrigin), ['oak-draw', 'oak-layout']],
+      ['a module, in its worker', '/empty', () => MODULE, ['oak-draw']],
+      ['a script of another origin, in its worker', '/empty', () => script(chrome.otherOrigin), ['oak-draw']],
       ['a module where no worker starts', '/no-workers', () => MODULE, []],
       ['a script of another origin where no worker starts', '/no-workers', () => script(chrome.otherOrigin), []],
       ['a strict policy that allows WebAssembly', '/strict-with-wasm', () => MODULE, []],
-    ])('%s: it loads with the first diagram that needs it and draws as in Node', async (_name, path, library, workers) => {
+    ])('%s: it comes with the drawing engine and draws as in Node', async (_name, path, library, workers) => {
       const { svg } = await render(FLOW, { lang: 'en' });
       await inTab(path, async (tab) => {
-        const before = timesAsked();
+        const before = chrome.requests.length;
         await tab.evaluate(WORKERS);
-        expect(await tab.evaluate(drawn(library(), MINDMAP))).toContain('<svg');
-        expect(timesAsked() - before).toBe(0);
         expect(await tab.evaluate(drawn(library(), FLOW))).toBe(svg);
-        await tab.evaluate(drawn(library(), ARCHITECTURE));
-        expect(timesAsked() - before).toBe(1);
+        expect(chrome.requests.slice(before).filter((url) => url.endsWith('.wasm'))).toEqual([]);
         expect(await tab.evaluate('names')).toEqual(workers);
       });
     });
 
     test.each<[keyof typeof PAGES, string[]]>([
-      ['/empty', ['oak-draw', 'oak-layout']],
+      ['/empty', ['oak-draw']],
       ['/no-workers', []],
     ])('%s: the file for plugins carries every part but the icons, and draws again after it is closed', async (path, workers) => {
       const [flow, withIcons] = await Promise.all([FLOW, BRANDS].map((text) => render(text, { lang: 'en' })));
@@ -396,18 +389,6 @@ describe.skipIf(!hasPlaywright || !existsSync(join(DIST, 'index.js')))('in Chrom
         expect(await tab.evaluate(result)).toEqual([false, [TEXTS.en.noIcons]]);
         await tab.evaluate('window.isBack = true');
         expect(await tab.evaluate(result)).toEqual([true, []]);
-      });
-    });
-
-    test.each(['/empty', '/no-workers'] as const)('%s: says that its file did not load, and draws once the file is there', async (path) => {
-      await inTab(path, async (tab) => {
-        chrome.missing.add(WASM);
-        try {
-          expect(await tab.evaluate(drawn(MODULE, FLOW))).toBe(TEXTS.en.notLoaded);
-        } finally {
-          chrome.missing.delete(WASM);
-        }
-        expect(await tab.evaluate(drawn(MODULE, FLOW))).toContain('<svg');
       });
     });
 

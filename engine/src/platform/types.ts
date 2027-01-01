@@ -1,4 +1,3 @@
-import type { ElkNode } from '@openedges/elk-layout';
 import type { ResolvedIcon } from '../icons.js';
 import type { DrawLang } from '../model/kinds.js';
 
@@ -18,8 +17,6 @@ export interface PlatformIcons {
 export interface Platform {
   theme(): ThemeFiles;
   icons: PlatformIcons;
-  /** Orders one graph with ELK; the layout cache lives in the caller. */
-  elk(graph: ElkNode): Promise<ElkNode>;
   lang: {
     /** Runs a renderer with the language its own words are written in. */
     run<T>(lang: DrawLang, draw: () => T): T;

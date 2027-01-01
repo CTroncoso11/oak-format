@@ -4,7 +4,7 @@ import { tidiedLines } from './tidy.js';
 import { clearOfLoops, routeFromContext, type LaidEdge, type LayoutEdgeIn, type RouteContext } from './route.js';
 import { footprint, footprints, innerReach, landEnds, targetOf, turnIn, type Turn } from './turn.js';
 
-/* The loops of er and class. The ones of the router and of ELK are tight against the box and leave no room for the marks. */
+/* The loops of er and class. The ones of the router are tight against the box and leave no room for the marks. */
 
 const LOOP = 26;
 const LOOP_STEP = 14;

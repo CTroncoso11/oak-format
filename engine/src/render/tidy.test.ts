@@ -144,6 +144,12 @@ describe('what is put right does not get worse', () => {
     expect(line?.points).toHaveLength(2);
   });
 
+  it('puts a line that is alone on a side in the middle of it', () => {
+    const leaves = { a: box(0, 0, 100, 100), b: box(300, 40, 100, 100) };
+    const line = tidy(leaves, [{ id: 'e0', from: 'a', to: 'b' }], { e0: [at(100, 70), at(300, 70)] }).get('e0');
+    expect([line?.points[0], line?.points.at(-1)]).toEqual([at(100, 50), at(300, 90)]);
+  });
+
   it('takes a step out of a line that is almost straight, without a way around', () => {
     const leaves = { dot: box(0, 0, 12, 12), choice: box(100, -8, 24, 24) };
     const line = tidy(leaves, [{ id: 'e0', from: 'dot', to: 'choice' }], { e0: [at(12, 6), at(50, 6), at(50, 4), at(100, 4)] }, ['dot', 'choice']).get('e0');

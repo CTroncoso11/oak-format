@@ -25,7 +25,7 @@ import { withDress } from './dress.js';
 import { withPage } from './page-look.js';
 import { withPalette } from './palette.js';
 import { withSharedDefs } from './svg-defs.js';
-import { rustReady } from './tidy-rust.js';
+import { rustReady } from './rust-module.js';
 
 export { commentAnchors, diagramIds, renderShapes, type CommentAnchor } from './overlay.js';
 

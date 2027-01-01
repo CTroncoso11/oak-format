@@ -4,11 +4,9 @@ import type { PlayedTimeline } from '@engine/motion/types';
 import type { CaseResult, PlayableCase } from '@engine/player/programs';
 import type { SceneStart } from '@engine/scene/index';
 import type { PageTurn } from '@engine/scene/page-turn';
-import type { ElkNode } from '@openedges/elk-layout';
 import type { OakLang, OakMotion, OakProblem, RenderOptions, RenderResult } from './types.ts';
 
 export const DRAW_WORKER = 'oak-draw';
-export const LAYOUT_WORKER = 'oak-layout';
 
 /** `preset` is missing when the file decides how it moves. */
 export interface Motion {
@@ -89,19 +87,20 @@ export interface Drawing extends RenderResult {
 /** `problems` are the reasons why there is no drawing; a check without problems gives an empty list. */
 export type Answer = { drawing: Drawing } | { problems: OakProblem[] };
 
-/** What drawing needs and does not carry with it: both parts are big and most diagrams do not use them. */
+/** What drawing needs and does not carry with it: it is big, and most diagrams use little of it. */
 export interface Supply {
   /** Undefined where a drawing may go on without them. */
   icons(shard: number): Promise<IconShard | undefined>;
-  layout(graph: ElkNode): Promise<ElkNode>;
 }
 
-export type Need = { need: 'icons'; shard: number } | { need: 'layout'; graph: ElkNode };
+export interface Need {
+  need: 'icons';
+  shard: number;
+}
 
 export type ToDraw =
   | { type: 'job'; id: number; job: Job }
   | { type: 'icons'; id: number; shard: IconShard | undefined }
-  | { type: 'layout'; id: number; graph: ElkNode }
   | { type: 'failed'; need: Need['need']; id: number; message: string };
 
 export type FromDraw =
@@ -109,15 +108,6 @@ export type FromDraw =
   | { type: 'need'; id: number; need: Need }
   | { type: 'answer'; id: number; answer: Answer }
   | { type: 'failed'; id: number; message: string };
-
-export interface ToLayout {
-  id: number;
-  /** Address of `elk.wasm`: a bundler can move it away from the file of the worker, and only the page knows where. */
-  wasm: string;
-  graph: ElkNode;
-}
-
-export type FromLayout = { type: 'ready' } | { type: 'answer'; id: number; graph: ElkNode } | { type: 'failed'; id: number; message: string };
 
 interface WorkerScope<In, Out> {
   name: string;

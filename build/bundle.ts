@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join, normalize } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { rolldown, type InputOptions, type OutputOptions, type RolldownOutput } from 'rolldown';
-import { ELK_CREDIT, ELK_WASM, ROOT, elkNodeModule, engine, iconShards, iconTable } from './engine.ts';
+import { ROOT, engine, iconShards, iconTable } from './engine.ts';
 import { librariesIn, writeNotices } from './notices.ts';
 
 export const DIST = join(ROOT, 'dist');
@@ -17,11 +17,7 @@ ${COPYRIGHT}
 SPDX-License-Identifier: Apache-2.0
 The parts made by other people keep their own licence: see THIRD_PARTY.md */`;
 
-/** `elk.js` has the two JavaScript files of elk-rs inside. */
-export const ELK_NOTICE = `${OWN_NOTICE.replace('Apache-2.0', 'Apache-2.0 AND EPL-2.0').replace(/ \*\/$/, '')}
-It has code of ${ELK_CREDIT} */`;
-
-const LAZY = /^\.\/(?:draw|elk|elk-node|icons|play|body)\.js$/;
+const LAZY = /^\.\/(?:draw|icons|play|body)\.js$/;
 const OWN_CODE = join(ROOT, 'src');
 
 /** Files of the package that the others load by name, never inside them. The engine has files with some of these names. */
@@ -65,9 +61,8 @@ const embeddedFiles = {
     if (id !== '\0virtual:oak-embedded') return null;
     const { version }: { version: string } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
     const hashes = (await iconShards()).map((code) => createHash('sha256').update(code).digest('hex'));
-    const files = { drawCode: 'draw.js', layoutCode: 'elk.js', wasm: 'elk.wasm' };
     return [
-      ...Object.entries(files).map(([name, file]) => `export const ${name} = ${JSON.stringify(pack(readFileSync(join(DIST, file))))};`),
+      `export const drawCode = ${JSON.stringify(pack(readFileSync(join(DIST, 'draw.js'))))};`,
       `export const iconFolder = ${JSON.stringify(`https://cdn.jsdelivr.net/npm/oak-format@${version}/dist/icons/`)};`,
       `export const iconHashes = ${JSON.stringify(hashes)};`,
     ].join('\n');
@@ -99,15 +94,12 @@ export async function buildAll(): Promise<Built[]> {
       bundle('page', { input: { index: source('index.ts'), react: source('react.tsx') }, external: (id, importer) => isLazy(id, importer) || /^react(?:\/|$)/.test(id), plugins: [engine()] }, { format: 'es' }),
       bundle('draw', { input: { draw: source('draw.ts') }, plugins: [engine()] }, { format: 'es' }),
       bundle('parts', { input: { play: source('play.ts'), body: source('body.ts') }, plugins: [engine()] }, { format: 'es' }),
-      bundle('elk', { input: { elk: source('elk.ts') }, external: isLazy, plugins: [engine()] }, { format: 'es', postBanner: ELK_NOTICE }),
       bundle('editor', { input: { editor: source('editor.ts') }, plugins: [engine('editor-platform.ts')] }, { format: 'es', codeSplitting: false }),
       bundle('script', { input: { 'oak-format': source('script.ts') }, plugins: [instead('parts-script.ts'), engine(), asciiOnly] }, { format: 'iife', name: 'oak' }),
     ]),
-    copyFile(ELK_WASM, join(DIST, 'elk.wasm')),
-    writeFile(join(DIST, 'elk-node.js'), elkNodeModule()),
     writeIcons(),
   ]);
-  const embedded = await bundle('embedded', { input: { embedded: source('embedded.ts') }, plugins: [embeddedFiles, instead('parts-embedded.ts'), engine()] }, { format: 'es', codeSplitting: false, postBanner: ELK_NOTICE });
+  const embedded = await bundle('embedded', { input: { embedded: source('embedded.ts') }, plugins: [embeddedFiles, instead('parts-embedded.ts'), engine()] }, { format: 'es', codeSplitting: false });
   built.push(embedded);
   const chunks = built.flatMap(({ output }) => output).filter((file) => file.type === 'chunk');
   const importers = chunks.flatMap(({ modules }) => Object.keys(modules).filter((id) => IMPORTERS.test(id)));

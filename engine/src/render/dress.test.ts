@@ -130,8 +130,11 @@ it.each([
 });
 
 it('the shadow of a lane is whole at the border of the drawing', async () => {
-  const widthOf = async (shadow: string): Promise<number> => Number(/viewBox="[-\d.]+ [-\d.]+ ([\d.]+)/.exec(await drawn(`flow right format 5\nstyle zone [radius: 30${shadow}]\nlane a "A"\n  b "B"\n`))?.[1]);
-  expect(await widthOf(', shadow: hard')).toBeGreaterThanOrEqual((await widthOf('')) + 5);
+  const svg = await drawn('flow right format 5\nstyle zone [radius: 30, shadow: hard]\nlane a "A"\n  b "B"\n');
+  const [, left = 0, width = 0] = /viewBox="([-\d.]+) [-\d.]+ ([\d.]+)/.exec(svg)?.map(Number) ?? [];
+  const [, x = 0, laneWidth = 0] = /class="oak-lane"[^>]*data-x="([-\d.]+)"[^>]*data-w="([\d.]+)"/.exec(svg)?.map(Number) ?? [];
+  expect(laneWidth).toBeGreaterThan(0);
+  expect(left + width - (x + laneWidth)).toBeGreaterThanOrEqual(5);
 });
 
 it('the shadow of a block of a sequence is not seen through it', async () => {

@@ -21,7 +21,6 @@ function hasIcon(name: string): boolean {
 export const platform: Platform = {
   theme: nothing,
   icons: { resolve: (name) => (hasIcon(name) ? { kind: 'local', id: 'i-box' } : undefined), symbol: () => undefined },
-  elk: nothing,
   lang: { run: (_lang, draw) => draw(), current: () => undefined },
   files: { read: nothing, resolve: nothing },
 };

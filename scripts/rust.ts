@@ -13,7 +13,7 @@ const { status } = spawnSync('cargo', ['build', '--release', '--locked', '--targ
 if (status !== 0) throw new Error(`Rust did not build. It needs cargo and \`rustup target add ${TARGET}\`.`);
 
 const wasm = readFileSync(join(FOLDER, 'target', TARGET, 'release/oak_layout.wasm'));
-writeFileSync(join(ENGINE, 'src/render/tidy-wasm.ts'), `/* Made by \`npm run rust\` from rust/: do not write here. */
+writeFileSync(join(ENGINE, 'src/render/rust-wasm.ts'), `/* Made by \`npm run rust\` from rust/: do not write here. */
 
 /** The mark of the code that it was built from. */
 export const SOURCE = '${rustSource(FOLDER)}';

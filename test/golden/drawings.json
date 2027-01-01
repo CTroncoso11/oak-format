@@ -1,42 +1,42 @@
 {
   "arch.oak": {
-    "light": "3ed3ff3152acc622d2dcd7ce6e51e49fc8fbdc25b29c54f892b91730f7d5d4a0",
-    "dark": "3ebc4a8af1c248f5d30ea51f1c6a3a2912b0567d8cfc681e2f07a594ce4bb6c2",
-    "animated": "95b65a45f3cb4857e26de1d4dff5f809dbc2d7810075d9052a62e55d2761c762"
+    "light": "f47a9530bec6419fb9de18cbcfe9c02a0688021a8d4a57b30483bae50b700da1",
+    "dark": "875126fe40e6a614a0191720a6ed1ac05446ca154e3023b689162b2eea460ebd",
+    "animated": "f530627581aa3e98034f12195e9fc52b4a1bdc4e9961e69183de041f70eab8c3"
   },
   "aws.oak": {
-    "light": "d5abe1b0338979204de54ec33e2c6aa0594bb748f79b46b4e1dd9295b88de28b",
-    "dark": "061b2f818d07c2a2075b55d5a594003a93bbe522cc0645af8fa4b1379778f7bd",
-    "animated": "7c16e963b25b922d01050139267a2452f626448382b85408fb7fb545bb8a3fe5"
+    "light": "97a2663c9bd14d51021b4fe6b30e9d075e8b376c8220871a10bfd8cbfd7f255d",
+    "dark": "a296360e99cfe16865dc77dd0674890cf26cfd5fbb4b7cece8e26ab2c7a6a495",
+    "animated": "f38d248b78c0f8a1f1c63d3d736f699550588fc031dd070dacb8fdd5afcb2450"
   },
   "chart.oak": {
     "light": "da55bda33493353f9726e8f9c5a99227c0b73b3d5caa160d899104c7294b69bb",
     "dark": "b36c8f3778034ee17a48cff14c6501a7bba9a8159a6a91562a164ac25d21bbf8"
   },
   "class.oak": {
-    "light": "62606d141e5c851041ed2ada87443cdac397ea8626ee6b550d9f943920299a93",
-    "dark": "4ed47700c784a66945e1f178afc657c5a308acef55de38c3864a5119c9d18376",
-    "animated": "620296f8b5c15a280dee88d3c464b5fdc772dde5ef7ff82c074362d9cff7737b"
+    "light": "b2ec1c40d78dc2b113060cd809f469e2bec7f134762213df9f5642a9dacc843e",
+    "dark": "4c93f49a3ee3e0ad695b33a5f425d8863d3465c536f0a7e5612bfec152b64480",
+    "animated": "5b1491a6603f61a6e43ecf9152622c435497c340dab3b54678e2efd2adbc97e4"
   },
   "compra-con-datos.oak": {
-    "light": "b912359b1604f05e3edda374775eab5064a3516153d0b86b024972aaffd9b84e",
-    "dark": "21f64a026c61239aca89c0ac69ff29afee9569dacfcc4783d623ec907cc7daa9",
-    "animated": "c17d4bc254fdb8ac60079ab226b9cb905f5ad820f2fbf28c3673864b76b02a9c"
+    "light": "c5d21bacb9b26392f6130426bb9e6a078f29793d6e3335430938b73fd26805a2",
+    "dark": "dc54d6e81bf1f891c38e955893c2b15b2332b21f59de903a0ba04f8803cfb1c7",
+    "animated": "b246f723c7e294268f50825ee00afb774624f0dd2667c314b1debeb0b272aac0"
   },
   "compra-con-escenarios.oak": {
-    "light": "913799af2d8067915e80ba63da56b3be73e1fdec1c6fcf0e318a53f6485bc675",
-    "dark": "78a6e35c7cd36e2549edd3e9d4279c9c1d7633b6c6ad8044e3d10e50d60c5bbe",
-    "animated": "96d2133146de3cf0b1b3859c2c34998c19879b31de58c796beb5938ed794f280"
+    "light": "9e9e14acb39dedadccc6e9e63f54c75cc0ebe5a74233b52f4d704046aadcfacb",
+    "dark": "ff6b2916b928119ef58894c36e746210e0e292cc0d7d528fb9dd4db5b4bf86ad",
+    "animated": "5d0f650f5d5268af270689682a4142b2adeffb71ddc9f71ff46fa6e20562b62f"
   },
   "compra-interactiva.oak": {
-    "light": "0f85e25c8e291f0ec1e1eb8cb17e9962ff495aa078576cb6b5d097d2186d2880",
-    "dark": "109d7ee840b2d1c4eafae07d8baf93897dd3c94a4347cf39f3ccb3a54f09d158",
-    "animated": "d741e2503ffcaf4086b34ce512c8ee6c4a99686b2e9c45e3351979c35a27cd64"
+    "light": "b110da0885cbac90e6f002864b27f261ffa39065b114b81e76fe3ce9d68938d1",
+    "dark": "59646cd3e7e2af296d95047262e26929185d637a7d838af02690dae125cbcf6a",
+    "animated": "ece4036c99b110ed5b9624fe366bf5c543db49034860f85f3ee438cf38a57f21"
   },
   "despliegue-sin-corte.oak": {
-    "light": "ae3834baa27fd7f151a50e7e88bfbe62156638d169e3359cc7c2bc52aed58d7b",
-    "dark": "b6200cd6c0d20a73bbce6c0d3550cef45c4bb03da429f4299ab3d62d73599595",
-    "animated": "5713f2bed500c62310a0668d866edba1ec387433e6e2cad0e020719be1857563"
+    "light": "5869aa489904d8f45a5eb01a351ca38e6ccfc8a4ca1feb53db5cfda163cab9ac",
+    "dark": "670e1db481b2fc8240efda1b21a235edad396cf42ebfeff2e6df7277e13e19d2",
+    "animated": "fb6197ce2c3bf97cd1b6d5d84d22eb83923b83ddfdbd08cc12f7ca00309fd679"
   },
   "docs-README-113.oak": {
     "light": "f5b5841afb07065f50068d181b3174e6c22e610b70a1d85afde02e6c47e3df61",
@@ -44,9 +44,9 @@
     "animated": "1c9ee5fe149359583ef460b6d3a30d8b29fd5c9dfb13536f027757165090a270"
   },
   "docs-README-13.oak": {
-    "light": "f02fdc792b4e868c7b52358effe03f84fcde28757e4e5dc6116d32bb1b142e03",
-    "dark": "9d9f37bde5f46fa2f01f123a469e4da1926e2b4812cf77809466c36e5ddff044",
-    "animated": "528a7c2029a490ea8ac15c068e651c5dd399de533442e91eb5544ba0f1c1315a"
+    "light": "c5b0d02fc6493013d61ef9106e57d83e8f0ea096c2bd70bf545994935fa4cbc2",
+    "dark": "9a591292ed6f737b521a01bd1ff15850a66b150034aa60d859d09d5155d14339",
+    "animated": "cf83e9bfc97a2bceb0007a8f0ea8d4d0c2baf29fc679d6f8aa66e36932fc384c"
   },
   "docs-README-131.oak": {
     "light": "f5b5841afb07065f50068d181b3174e6c22e610b70a1d85afde02e6c47e3df61",
@@ -54,9 +54,9 @@
     "animated": "1c9ee5fe149359583ef460b6d3a30d8b29fd5c9dfb13536f027757165090a270"
   },
   "docs-README-34.oak": {
-    "light": "b702f9cde8ed9060973487a5de9b5d4c618b63291c45d88b4e10c81d639107a4",
-    "dark": "86fedcb144011dec87b09116b249fa1d57d93cc3dce7aaab5b578b93d04f8078",
-    "animated": "6763a4de9c570c5ffc11c99fa2f50bcab57a67295280c52a1865b0b23644ae03"
+    "light": "8bad847b5891222c5b2a29331477b1dad209d0b522a0fde7b168e206b48e83fe",
+    "dark": "655abcca7458186d868dda95f40b73653ef57a9bbb2c9928d1ff77ae0663892d",
+    "animated": "d13a10408eb314e0f9fccaf6dfe4525e95dc737beccfc34a243e239853655900"
   },
   "endpoints.oak": {
     "light": "2c6823d8236eb39a3eb84c3d06066a320f00e128f7bea4ddc83eee52c4ad7c15",
@@ -64,14 +64,14 @@
     "animated": "ce2700d1784f89acb8bfc776f26bb93e753e6e30985bbb9cf4e23e35ac388e59"
   },
   "er.oak": {
-    "light": "c133ff670fd8fcac02d047faeddf697dd9b426597ba56ef4776f0a0690bd0470",
-    "dark": "d54482e208d8843b7b934c5ce76b7c91e48bac45af30aa870cc6fb1783e35d2f",
-    "animated": "d9aa7a07f051931a1b8aad14f84eb8c7bdc3595355c95559901eb1a8cac7fd0a"
+    "light": "f0948662096d60ecb982bc9f3d1de7c869e20a6f605e0dda6b21defcb993c13c",
+    "dark": "d6e0ef60c7c05d91dd0361039e3f7f908002ed122dbe2e1af67d0e35937ddfc3",
+    "animated": "62e9c436f5ff57bed1f8734a157b18619aa8bb905352432a784b495a19c06f1c"
   },
   "fixture-architecture.oak": {
-    "light": "f58663ba0d88fccfd605b3f28917974a6556b946ad8b1f4f8cb2d694d1d431f1",
-    "dark": "09b574a26af340461a76eadb294924e8c6554187c1f3ed78967b803ddf102e16",
-    "animated": "383da6d424a2004d2193d407c1416ff29dfe15ea38208939eb391a8d7befe934"
+    "light": "44e320aaffbb6b9ea3270d3a0e30e2dbc0c4cc7244bdae1d5af4e17f3e9a1e71",
+    "dark": "7ba15a26da59c79448c085efbb16a5f98e9597d0e173485fe11c78516d3a013b",
+    "animated": "cf86ec07db8a7cc90b4cb5f444c4c06f11dc96d1c0d03001f61b0c7008395793"
   },
   "fixture-chart-pie.oak": {
     "light": "b578d72d68ec94adf4cf3ed4155c94945de53f3322343d8abfef8609184fdf7b",
@@ -82,19 +82,19 @@
     "dark": "9b815689ba937b5a3cee6182d1887e34f47030070e6db4dc5e0b4b0184d90503"
   },
   "fixture-class.oak": {
-    "light": "d2903edb2478ac26927faf919a04574892664f86443ee5081f4211f9a63db9ca",
-    "dark": "25d8b7d93633a9aa807fa9ff605f9512bbda339364897a5adda06c9aa84eb55f",
-    "animated": "479e9229a81e32288c61cdfdda70c9f992b3f7c43140483aefbc14dcadbac26d"
+    "light": "2be31e211ca7a2952d5036a8c74df790523576ee4fa6dc653a7a220ca397a47c",
+    "dark": "ad6c823a025281ac434f0c10e50ae5a3d50f948a80c766f8cb14abdbf7f842cd",
+    "animated": "33905733815741a5722a79bd55e5db80987c5f81ba933d4126d077f2b33fb5b5"
   },
   "fixture-er.oak": {
-    "light": "22748e4be3b8f4085ead3dc4b7cf675a133fd2dcae22b3683fc37247ae52c95d",
-    "dark": "ae889bfe432f8ece316911e059eea842cd0752b485723e611ae3d91f1111ec7d",
-    "animated": "3af630478444ab6d801ed24654a1d835e91c2e2d40ac30b356a154d542787f2e"
+    "light": "8af0c0434598a5a2724084af6cac664fffc474ddb70f5cff73d0274e1f567d10",
+    "dark": "34111e9ba0561922dd91130ffbf0caba5a994db833cd2c072bf2a1f908242505",
+    "animated": "4e98ac69c85d870d4d7a94d025e733bf366d02a8d99f9eab7ba0f526edec81c0"
   },
   "fixture-flow.oak": {
-    "light": "01b62b73e5f2e40c490562f2061bb1c2d8da78641f0dfcd6cbce22fd9b9204d1",
-    "dark": "8f95478b645f1ea8bc6fc234bbb8a9e02f17a76f01083b39b5758f5829c8cbe3",
-    "animated": "1f0123f24a108e8316253b9d449001d511998076b8d3eeb1c19038ca6f5389df"
+    "light": "2cddfef537dfa2cebb789c6d6df5af30514e6467dd778647e2b163ecc3e5aa8d",
+    "dark": "601527679887145992d375c5a968f4be1cf56facb2f384580a7ee3dd7706b1ad",
+    "animated": "1fa4ff4c3158d2876767d4c00c57985faf1f959cec872d7463299897dc18839c"
   },
   "fixture-gantt-features.oak": {
     "light": "b2329c50c260e5e22a9b37ea37d5d135cd3685aa91037c8e934ed425c339b9a1",
@@ -118,9 +118,9 @@
     "dark": "9b33105aa4391ebb7c012395fce703e43a57cdac5bb65abeb6f9b38e9ba5aadf"
   },
   "fixture-state.oak": {
-    "light": "cdc26f8d7573c66361ff5575d7d2d5e70ae99e6f63b439552623cc98e03da987",
-    "dark": "71e9dd4f1e1dda4d88080fa9424eb1b99cd59f3b621823a77a2598d2a817fe2b",
-    "animated": "e2a02a7ddfc203e200c4597fc2ac1861e7a43d98ecf7bc919412d905ae96f299"
+    "light": "4308a751125afed2266c3d9257a3f3c3300324e4dbce2d5cf3faa938c678cf5c",
+    "dark": "9532d1db2e307352e73dc60857116dd75e89babcb28c8a4dc6de2d8f95fbd12b",
+    "animated": "ec2bf1821faf65c108b3c4940be57eab5f4c052aedc34f06d406b42293c85345"
   },
   "fixture-topic.oak": {
     "light": "80bb9948ff60213859fa112cf6ff4a18eacc718f82278cada3ebbbe3c3d35645",
@@ -132,9 +132,9 @@
     "dark": "bec0ae22e83014c6a9c438a25a3d2c206ad0f9527cd8df303af9f6365ca14e7d"
   },
   "flow.oak": {
-    "light": "2d82459870bcd86e9ddc6d0373b4a960d2a69e00c2f94edd60adb0f376832930",
-    "dark": "34740366ef6b70a7b73bc892900fb9b2c6a2ff2d87474e63ea4ff77fec943572",
-    "animated": "2913e17471f36024a86ef4dbbd4c1280dfec6dcd0c42ae7a1538456a2b924bea"
+    "light": "510d8cb62bb6dcbad566eac7d242188ab29c399123071b61d084dec6d370abd2",
+    "dark": "d96b629f15f72b5f4dafe4d92016d26e2fe8a4746c270d243f1c974ef496165b",
+    "animated": "0c0fcdecc1468d5b95718c4c651439b2648bf1938e112e9626e5615e1b09b8fa"
   },
   "gallery-black-friday.oak": {
     "light": "a2935a2dec9b9b164806ae62aee0a04032b969b765958ccc585f36442b555fb3",
@@ -142,14 +142,14 @@
     "animated": "504e0ba56eecc8a7b2e9db86d3e8d0e2cc2dc8634270625189a19a73002ae301"
   },
   "gallery-checkout.oak": {
-    "light": "8c1fd9618cbe7061a6084572d3c65e1a49495454968ed7922cddf71bc180c2a7",
-    "dark": "db8ea382e664cb432bd77069f142544649e92f0af2381d68d8a2ece4fff83785",
-    "animated": "836a2971c31d403960bc77f681f1124bfa07293133cce93251b4b72217a77749"
+    "light": "d2c0a20e15a2f220b3130135d8ee2bdea4528307aef926bd1b43b721426c337e",
+    "dark": "e5aeb5181f11c80e976a6388c6ef2a3c2db2e763bade9e29012bd475e97b5e23",
+    "animated": "d46cbe6f91e7fcbfc1e006da9ed505a1cf463f0762a18f789d1afa326ce6bf6e"
   },
   "gallery-deploy.oak": {
-    "light": "4baaf65c450e7589d122c45a43e0317e78d4e15ba163a3bd6e6b705a61137a20",
-    "dark": "fe3b7d80fa6ea53e93fc29e197a4f2b2149ee5ccc6c7b5ab68a6092ada978afb",
-    "animated": "8331a76d51e0a12193f83a4197c2daf91185e922fbe7320b46b090a0fa178bfd"
+    "light": "be8f6047063ef3aecf527372fae65610d4f6e888c457db6ddaa7ac7c4146e888",
+    "dark": "0cdc62791e5d4e955e63939913113e655edb8429f74f2710a344dfff77cdee87",
+    "animated": "6d81dd8bdd1029f8a9819d1dd2d4208f42e6d42b294592bd39b3e0c53f852203"
   },
   "gallery-events.oak": {
     "light": "93ab7a6b064c059c92d6e4442675e3d6b6109bab84f4021aa35787da55a664d6",
@@ -157,9 +157,9 @@
     "animated": "fbcc478683a68f2b5934f25f225be5e4a8c36cfebbb76f970160d89e0f5f4051"
   },
   "gallery-live-order.oak": {
-    "light": "d12370a0648699bec1ceb5a6d1a0f3f371a463181890e8180ba3a21859a09521",
-    "dark": "ec3071865de07a45d96ff35d11b16325e9f854f9fb592e80794bbd2e49ce647d",
-    "animated": "fb8d13fbde439db8ba7c3c070b182ee0af37aa396cd647295c98830aa4b4f245"
+    "light": "77968903ab2be19921d7dc40d1b26c57c7321255a04b55dc13d8eb16135eaca5",
+    "dark": "215d728ebe4eb28da3336dd2e97aa500f4ab281442d06ce517daca3b3896ff91",
+    "animated": "defe5e6c7ef9f7b7262ec419f4fb9b567b0b83097ff591be9e08c1915068adf8"
   },
   "gallery-money.oak": {
     "light": "62f99b508fadcc10ad2003bf12634b841310afc6b86706ac3e1817d61e622169",
@@ -177,9 +177,9 @@
     "animated": "5fae48c14dede2bc150759781c88118cf1c7a7fb8b6000cc43a14240b130029e"
   },
   "gallery-slow.oak": {
-    "light": "094b8178c677b3dc7871f4228027e59e3584ef5fa94b938b3e4c34b8566acce9",
-    "dark": "bfbe2128b9bfc25f71bb1021fb94cd5d655da2bbcef3cde696a526545597e504",
-    "animated": "7fbea55beb3f254bc6d9ac16aeaea415d6d5eb0179167ef42b574be384991e9a"
+    "light": "acd3cef7d85ffdcd204c1f5efa388586589db39774f2e613535266b01b95b70f",
+    "dark": "68592337c6f8285dc401a9814b3f41727be694399e7d20045f5c877598647c38",
+    "animated": "baef7e3755569ee8fc998d0d54404f499723bab837afb84daf5fc61ac76f404a"
   },
   "gantt.oak": {
     "light": "53e1379d507d99f971757e38b9a884e2e273d723d99b91e729e5ef357021b979",
@@ -199,9 +199,9 @@
     "dark": "e92d07f0ceb25f6088aa4393f82a8fe5cf02c55cc67d318798f4b8cbd09c039b"
   },
   "how-it-works.oak": {
-    "light": "ac52c7fba0dfb1b43be5c8dae125d2f50eebb1e32fa4db9145c6eccd8949a368",
-    "dark": "11188f042c994981977d6a7ff9c07be25b5372701a36bd8fff052b548b326466",
-    "animated": "7d6b90103cbcfd2e6c92a6ad7af0f5d4bf8e438320491fed563f4cd5e8d2de85"
+    "light": "82723a1271e4bc94a41553c0e101629b8c84f6c4b93e1c9ae288fbfb94c34f63",
+    "dark": "61616d34d691a799cee199ae1dfd079b0cd793a1531a2d0529dac70c531224ae",
+    "animated": "30e6578104554437c295d55e45668218fda17159be0b781ce499b22deee311be"
   },
   "incidente-con-alarma.oak": {
     "light": "c982a6fa14665d1ea56d0754157d275f384bb2beef6945220b4504bafe00dbe9",
@@ -209,23 +209,23 @@
     "animated": "96ff49344ed0b00bde971e5065baa5e40648cb4c52911e48a542a1d03571b8cc"
   },
   "mapa-de-calor.oak": {
-    "light": "c4dc24fddeba2df2ddd14b4ace76c6eca4805ea47ecabad9822ef3b349329e27",
-    "dark": "2a924f550fdebcdbf75b484ba7907ae02cdad692e7da4b526d8c10c10820f1e5",
-    "animated": "3bfeb2645dfc5e5bc819667a7cfb715bc022fc6735f5412c8f65229a8e58396f"
+    "light": "8973122b1b883cfaf22f51e57a3a570c246cbde7251a2d7f3b951acab8f479d3",
+    "dark": "0dfbade91cc85bf370487f36f5a53da4d2dc8722556495a19a42c99b52e4693f",
+    "animated": "a10bcfec7b6290a35b28e6fefb2afe3eaab6e01c1fef611eccbfec17975349f9"
   },
   "medidores.oak": {
-    "light": "4e2d7f650080a764843b05246652a7a8e3d6ef617297c64d8df7d3ac5460b97c",
-    "dark": "80f7e90bbbda04b09e97f59a0f8a1f5c031b902c6ff3241ffe7a825ba525c109",
-    "animated": "67d8d4bd6bb4e286c56dbfc202603fc70395e530eff76c2dad9061570aeeb53b"
+    "light": "12482a304a2a16e8e4a36322738e842e175c0d5be4b6ae067a2cccfa984f4314",
+    "dark": "251f1c77893edec1d10bda1dd1ee0be316da424e1e4d592168f0098cb739be87",
+    "animated": "e978b163797248cd18323464ccf1e2fa6a8c2b1848636f721fec576fc180fb50"
   },
   "mindmap.oak": {
     "light": "a486456646457afd66a1a8720f75d411ae82cdce94c9901bf45a4b5135cea5b0",
     "dark": "fad9d041e09913f5abb5fb5026afcb7c399b0a0445980740ebcdce2deb562b7c"
   },
   "order-in-motion.oak": {
-    "light": "739dd7dd29a0470e31d93e720912bdbd4a0326b24b1c38b51b4927a4ddf660f5",
-    "dark": "602ec84e210783492a0c8544d6201484ec0b95d4bfbe0e64da3b1c46f2ecab73",
-    "animated": "ba1c2fc5f1e5cc3e5e241dbb9c23be96e6c6b96cdade5d3d5cbc9c3ef53384c0"
+    "light": "95da0e52e5235e52f6060ab73b407ab32922c4ac1eaef2fcddd5d0a7bebfec3d",
+    "dark": "a799d5ee69514279adaa22445399ff8494921d30310a25c9b8a91677faa8fbab",
+    "animated": "b6d4e3e819ccad423608a6e5090db9d3b67f371a3960a36462987f41a22c29e0"
   },
   "pedido-con-paquetes.oak": {
     "light": "1c2cf020f100b543d3ea819649c986037eeccf2e7f2843816b25113e9b3aded3",
@@ -233,9 +233,9 @@
     "animated": "a4ef0221e04274f5b4327fdf48ab1e50ac32897c951df954411c281c3bd98d0e"
   },
   "repository-map.oak": {
-    "light": "9b94d1ace2fdbd097acb9fc0dca9861cf72a0d6626eb8fcb907734ebd6f5d845",
-    "dark": "54459b98525d96cfae3ab0adc2373b3e8e7b461295c9cacad710531f8ca479b6",
-    "animated": "33686910f4713bedfe82edd13f15a5eaf6236fa4e6d084bd9a24cf5d0fdb8c78"
+    "light": "d05efe8943b1535b08d9a591f02ebcbb54c3f5e12cc4eff3ffb41dc073af8162",
+    "dark": "abc0f0547780481a31cf347cb35e721bfe71e5975c1aea2ea66a75da83d13443",
+    "animated": "8eaf443120ef7bb4ddf66fc4ec66be86e1614535beb76b55138d0f6035a127ea"
   },
   "rgg.oak": {
     "light": "8bee1267da97096392cc1df37f8d99d7953ec1941d47a40f9aa978149eaabb69",
@@ -256,19 +256,19 @@
     "dark": "c63b1ea6ac96fb1d9dfdbef129cd6d0febc42a56275e54b88ca3740d23498a42"
   },
   "shapes.oak": {
-    "light": "0bdf154b6af99c038e863124b5bb90063e0cc399fb17d0750c28391a548a5839",
-    "dark": "8ab17bd4c5e7394a2d09fb71d51634e73da6906b640628be0eece9e3bf229520",
-    "animated": "951ef499d97492ab5e1ff628ffa7cac025ad2b4e2daefba93ea735f0a28ed695"
+    "light": "0f08a446d392596041e8708a71b0236119cfbbff32d8aaf183746178f888e65d",
+    "dark": "2444aa88991f762251bf587f3f303df0c3f8ade55cbe7303bc42763541203478",
+    "animated": "e4b4e12fe2b9ff0e8ee28feca7e974616a45cbcd0997ed6fc6ae1300632281f9"
   },
   "state.oak": {
-    "light": "92b49d700181f4bbcc7d8f36be5dfd0946269120907cc0d250e7805d3216e5b2",
-    "dark": "298cb7720d0c6d84dc024892010bfd528004a5794e33000544f4b51330e17d4d",
-    "animated": "3f20cd8d08dd25d5811c7406c8b1023e467fc290e83990ad033bde301f515639"
+    "light": "0b035dd135784c7c6acc639d04bed61cb3bbcb6aa3dbe72b92744712f40a2655",
+    "dark": "574fa3aad45a735adcaff22f989d6467f1da8c90f1504b119f5e7bb433593706",
+    "animated": "95ba5276a6e05dd2c27af5d3da268afef8f0b128e4cc6285d5c7d54e396d22c6"
   },
   "styles.oak": {
-    "light": "ca576ffe0c2e1da4bb5e32b354ac78b82ee6a2fcab77017770d0c8886205f7ca",
-    "dark": "da02db22b2b29e745c8224920538a5798c5fb847dcde1add3a8f4aea4dd5b5c3",
-    "animated": "eaa566d2cc1b8946361f4549408dbf1e8d05f3f78110ee3911cb8fc982abb4be"
+    "light": "0f7fe39c68d1c55b2510bcd87895765c6a4ca63eba317eeb176a5bf925e8270f",
+    "dark": "c02bf808ac57ebdebf88319b3082497da7cf95ffacea7f4063caa5a8a05647c2",
+    "animated": "2f3085326cfb5249eec9a2a24a571ca787f408538e9ca448818e077bbdc2cb73"
   },
   "tabla-en-vivo.oak": {
     "light": "c2ab2f6e1c0bc5f8907bb79a8a131671639a44751e5796553b43ce4c47f5034b",
@@ -276,9 +276,9 @@
     "animated": "69e50327e1e2177ed9f5bbd0b405e21ef57067ffbf22b0398a7b38f61497c0fd"
   },
   "tiempos.oak": {
-    "light": "b289401e9d5dc5bef8126052a6ae68449b43ce0d42ea4f8ad2ef2dc2cdd294ff",
-    "dark": "f2c843849476a7f6a8f79e07cea1381f7eebf81aac09c1eb68f0236de93d61f2",
-    "animated": "cf48c8ceebea7e8ba23d5689ed6567c22dd910d8789132171e0b7c622d1d7f32"
+    "light": "b695adac2fc9252fb04a5a0d3310e8a4c55443fb663fe97274f0116f8d6f5b6e",
+    "dark": "960d22a920244c13827495dfeec591cdec974ff5d15f2e4d1cce50374ab4997f",
+    "animated": "fd825b44be158d242172ccb3eefd4394bcb24009bd2ed8c4306b09097d1f1402"
   },
   "topic-pedidos.oak": {
     "light": "c32f7ae2beb8f830d04b48812d7efae3a3f44095ba0a8132e36bdaa5cad0badc",
