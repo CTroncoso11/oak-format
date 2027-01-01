@@ -27,7 +27,8 @@ type Docks = readonly [from: Dock | undefined, to: Dock | undefined];
 /** What is wrong with a line, from what matters most: a line or a text over something, lines that nobody can tell apart, crossings, small faults, and its cost. */
 type Faults = readonly [over: number, mixed: number, crossings: number, small: number, cost: number];
 
-const BEND = 20;
+/** A line pays this much of way for each turn: a straight one is easier to follow. */
+const BEND = 50;
 /** Two ends on a side of a box need this from one to the other, to see both heads. */
 const PORT = 14;
 /** What an end keeps from the corners of a box, when it is not a small one. */
@@ -67,6 +68,8 @@ const SMALL = 120;
 const CROSSING = 360;
 /** What each unit of a way beside or over another line costs: nobody can tell them apart there. */
 const BESIDE_COST = 30;
+/** And what each unit costs so near a box that the line looks like its border. */
+const TIGHT_COST = 4;
 /** On a small figure, this far off the middle of a side is not seen: it saves a step in a line that is almost straight. */
 const ALMOST = 4;
 
@@ -489,12 +492,13 @@ export class Tidy {
       const c = center(box);
       return list.map(([side, point]) => ({ point, normal: NORMAL[side], stub, extra: dock ? 0 : OFF_MIDDLE * Math.min(Math.abs(point.x - c.x), Math.abs(point.y - c.y)) }));
     };
+    const tight = { boxes: [...boxes, s, t].map((b) => grown(b, CLEARANCE)), cost: TIGHT_COST };
     for (const [clear, stub, isStrict] of [[CLEARANCE, STUB, true], [CLEARANCE, STUB, false], [4, MICRO, false]] as const) {
       if (this.isSpent()) break;
       if (!isStrict && clear === CLEARANCE && texts.length === 0) continue;
       this.tries++;
       const under = best.faults[0] + best.faults[1] === 0 ? priceOf(best.faults) : Infinity;
-      const found = findRoutes({ froms: endsWith(froms, s, docks[0], stub), tos: endsWith(tos, t, docks[1], stub), own: [s, t].map((b) => grown(b, Math.min(stub, OWN_ROOM))), obstacles: [...boxes.map((b) => grown(b, clear)), ...ports, ...(isStrict ? texts : [])], others: lines, gap: BESIDE, rails, near: isStrict ? [] : texts, work: this.work, under, crossing: CROSSING, shared: BESIDE_COST, most: MOST_WAYS });
+      const found = findRoutes({ froms: endsWith(froms, s, docks[0], stub), tos: endsWith(tos, t, docks[1], stub), own: [s, t].map((b) => grown(b, Math.min(stub, OWN_ROOM))), obstacles: [...boxes.map((b) => grown(b, clear)), ...ports, ...(isStrict ? texts : [])], others: lines, gap: BESIDE, rails, near: isStrict ? [] : texts, work: this.work, under, crossing: CROSSING, shared: BESIDE_COST, bend: BEND, tight, most: MOST_WAYS });
       for (const { points: way } of found) {
         const [a, b] = [this.bodies.get(edge.from), this.bodies.get(edge.to)];
         const landed = a && b ? this.landed(edge, landEnds(way, { box: a, turn: docks[0] ? undefined : this.turn(edge.from) }, { box: b, turn: docks[1] ? undefined : this.turn(edge.to) })) : way;

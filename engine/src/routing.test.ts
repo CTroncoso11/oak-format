@@ -259,6 +259,14 @@ describe('findRoutes', () => {
     expect(findRoutes({ froms: [end(0, 50, 1, 0)], tos, obstacles: [{ x: 5, y: 40, width: 30, height: 20 }], others: [], gap: 10, most: 3 })).toEqual([]);
   });
 
+  it('takes a longer way to keep off a place beside a box', () => {
+    const [from, to] = [froms.slice(0, 1), tos.slice(0, 1)];
+    const room = { x: 60, y: 45, width: 80, height: 10 };
+    expect(findRoutes({ froms: from, tos: to, obstacles: [], others: [], gap: 10, most: 1 })[0]?.points).toHaveLength(2);
+    const [way] = findRoutes({ froms: from, tos: to, obstacles: [], own: [{ x: 60, y: 46, width: 80, height: 0 }, { x: 60, y: 30, width: 1, height: 1 }], others: [], gap: 10, most: 1, tight: { boxes: [room], cost: 40 } });
+    expect(way?.points.length).toBeGreaterThan(2);
+  });
+
   it('ends when a place is not a number, is not finite or has no way out', () => {
     const wrong = [end(Number.NaN, 50, 1, 0), end(0, Infinity, 1, 0), end(0, 50, 0, 0), end(0, 50, 1, 0, Number.NaN)];
     for (const one of wrong) {

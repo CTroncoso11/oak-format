@@ -155,6 +155,12 @@ export function meetingsOf(line: readonly Point[], others: readonly (readonly Po
   return { crossings, shared };
 }
 
+/** Places where a line can go and should not, as the ones beside a box, and what each unit there costs. */
+export interface Tight {
+  boxes: readonly Box[];
+  cost: number;
+}
+
 interface Scene {
   walls: readonly Box[];
   others: readonly (readonly Point[])[];
@@ -163,6 +169,7 @@ interface Scene {
   crossing: number;
   /** What each unit beside or over another line costs; without it, only what is over it, at `COST.shared`. */
   shared?: number | undefined;
+  tight?: Tight | undefined;
 }
 
 interface Grid {
@@ -338,6 +345,9 @@ export interface ManyTask extends Omit<RouteTask, 'from' | 'to' | 'via'> {
   shared?: number;
   /** What a crossing costs; `COST.crossing` when it is not set. */
   crossing?: number;
+  /** What a turn costs; `COST.bend` when it is not set. */
+  bend?: number;
+  tight?: Tight;
   /** How many ways are wanted, each one to another end. */
   most: number;
 }
@@ -351,7 +361,7 @@ export interface ManyRoute {
 }
 
 /** The cheapest ways from any of some ends to any of others, in one search. */
-export function findRoutes({ froms, tos, obstacles, others: drawn, gap, near = [], rails = [], own = [], work, under = Infinity, crossing = COST.crossing, most, shared, limit = LIMIT }: ManyTask): ManyRoute[] {
+export function findRoutes({ froms, tos, obstacles, others: drawn, gap, near = [], rails = [], own = [], work, under = Infinity, crossing = COST.crossing, most, shared, tight, limit = LIMIT, bend = COST.bend }: ManyTask): ManyRoute[] {
   const others = drawn.map((line) => simplified(line));
   const out = ({ point, normal, stub }: RouteEnd): Point => ({ x: point.x + normal.x * stub, y: point.y + normal.y * stub });
   const open = (ends: readonly ManyEnd[]): { end: ManyEnd; at: Point; n: number }[] => ends.map((end, n) => ({ end, at: out(end), n })).filter(({ end, at }) => !obstacles.some((o) => inside(o, end.point, at)));
@@ -359,7 +369,7 @@ export function findRoutes({ froms, tos, obstacles, others: drawn, gap, near = [
   if (starts.length === 0 || goals.length === 0) return [];
   const must = [...starts, ...goals].map(({ at }) => at);
   const middle = (key: Axis): number => (Math.min(...must.map((p) => p[key])) + Math.max(...must.map((p) => p[key]))) / 2;
-  const { X, Y, laneOf } = gridOf(must, [middle('x'), middle('y')], { walls: [...obstacles, ...own], others, near, rails, gap, crossing, shared });
+  const { X, Y, laneOf } = gridOf(must, [middle('x'), middle('y')], { walls: [...obstacles, ...own], others, near, rails, gap, crossing, shared, tight });
   const [w, h] = [X.length, Y.length];
   const total = w * h * 4;
   const { best, back } = roomFor(total);
@@ -389,7 +399,7 @@ export function findRoutes({ froms, tos, obstacles, others: drawn, gap, near = [
       const dy = y - g.y;
       const sx = dx > 0.02 ? 2 : dx < -0.02 ? 0 : 1;
       const sy = dy > 0.02 ? 2 : dy < -0.02 ? 0 : 1;
-      least = Math.min(least, Math.abs(dx) + Math.abs(dy) + COST.bend * (g.turns[(sy * 3 + sx) * 4 + way] as number) + g.extra);
+      least = Math.min(least, Math.abs(dx) + Math.abs(dy) + bend * (g.turns[(sy * 3 + sx) * 4 + way] as number) + g.extra);
     }
     return (guesses[key] = least);
   };
@@ -439,7 +449,7 @@ export function findRoutes({ froms, tos, obstacles, others: drawn, gap, near = [
       const g = ends[e] as (typeof ends)[number];
       if (g.cell !== cell) continue;
       if (way === g.last) heap.push(spent + g.extra, total + e);
-      else if (way !== (g.last + 2) % 4) reach(cell * 4 + g.last, spent + COST.bend, value);
+      else if (way !== (g.last + 2) % 4) reach(cell * 4 + g.last, spent + bend, value);
     }
     for (let next = 0; next < 4; next++) {
       if (next === (way + 2) % 4) continue;
@@ -449,7 +459,7 @@ export function findRoutes({ froms, tos, obstacles, others: drawn, gap, near = [
       const nj = isRow ? j : j + by;
       if (ni < 0 || nj < 0 || ni >= w || nj >= h) continue;
       const step = laneOf(isRow, isRow ? j : i)[Math.min(isRow ? i : j, isRow ? ni : nj)] as number;
-      if (step !== Infinity) reach((nj * w + ni) * 4 + next, spent + (next === way ? 0 : COST.bend) + step, value);
+      if (step !== Infinity) reach((nj * w + ni) * 4 + next, spent + (next === way ? 0 : bend) + step, value);
     }
   }
   return found;
@@ -459,7 +469,7 @@ export function findRoutes({ froms, tos, obstacles, others: drawn, gap, near = [
 type Lane = Float64Array;
 
 /** What a lane costs: `along` are the places of the grid on it. */
-function laneAt(isRow: boolean, at: number, along: readonly number[], { walls, others, near, rails, crossing, shared }: Scene): Lane {
+function laneAt(isRow: boolean, at: number, along: readonly number[], { walls, others, near, rails, crossing, shared, tight }: Scene): Lane {
   const lane = new Float64Array(Math.max(0, along.length - 1));
   for (let n = 0; n < lane.length; n++) lane[n] = (along[n + 1] as number) - (along[n] as number);
   /** Adds to each step that has a part between these two places. */
@@ -471,14 +481,15 @@ function laneAt(isRow: boolean, at: number, along: readonly number[], { walls, o
       lane[n] = (lane[n] as number) + price(Math.min(hi, to) - Math.max(lo, from));
     }
   };
-  const over = (boxes: readonly Box[], price: number): void => {
+  const over = (boxes: readonly Box[], price: (length: number) => number): void => {
     for (const b of boxes) {
       const [lo, hi, start, end] = isRow ? [b.y, bottom(b), b.x, right(b)] : [b.x, right(b), b.y, bottom(b)];
-      if (at > lo + 1e-6 && at < hi - 1e-6) add(start, end, () => price);
+      if (at > lo + 1e-6 && at < hi - 1e-6) add(start, end, price);
     }
   };
-  over(walls, Infinity);
-  over(near, COST.near);
+  over(walls, () => Infinity);
+  over(near, () => COST.near);
+  if (tight) over(tight.boxes, (length) => tight.cost * length);
   const p = isRow ? { x: along[0] as number, y: at } : { x: at, y: along[0] as number };
   const q = isRow ? { x: along.at(-1) as number, y: at } : { x: at, y: along.at(-1) as number };
   for (const line of others) {
