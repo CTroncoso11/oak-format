@@ -2,6 +2,12 @@
 
 All notable changes to oak-format.
 
+## [Unreleased]
+
+### Fixed
+
+- **Sankey, with the pointer over it.** The moving lines of the bands now show when you point at them in an animated SVG, and in `pulse` they do not all start at the same time.
+
 ## [0.13.1] - 2027-01-01
 
 ### Fixed

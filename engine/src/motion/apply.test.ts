@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseOak } from '../dsl/index.js';
 import { readDiagram } from '../read-diagram.js';
@@ -6,6 +7,7 @@ import { applyMotion, motionTimeline, playedMotion, timelineDurationMs } from '.
 import { CHAIN, fixtureSvg } from './fixtures/svg.js';
 import { motionGraph } from './graph.js';
 import { motionOptionsOf } from './options.js';
+import { MOTION_PRESETS } from './types.js';
 
 const marches = (svg: string): number => (svg.match(/class="oak-march"/g) ?? []).length;
 
@@ -55,6 +57,31 @@ describe('applyMotion', () => {
     const defs = '<defs><symbol id="i"><defs><linearGradient id="g"/></defs><g><path d="M0 0"/></g></symbol></defs>';
     const out = applyMotion(CHAIN.replace(/(<svg[^>]*>)/, `$1<defs/>${defs}`), { preset: 'walkthrough' });
     expect(out).toContain(`<defs/>${defs}<g class="oak-cam"><g class="oak-edge"`);
+  });
+
+  it('leaves whole every icon of AWS in each preset', async () => {
+    const icons: unknown = JSON.parse(readFileSync(new URL('../../assets/vendor-icons.json', import.meta.url), 'utf8'));
+    const names = Object.keys(icons ?? {}).filter((name) => name.startsWith('aws-')).map((name) => name.replace('-', '.'));
+    const { svg } = await renderDiagram(readDiagram({ type: 'architecture', nodes: names.map((tech, i) => ({ id: `n${i}`, tech })), edges: [{ from: 'n0', to: 'n1' }] }).spec);
+    const symbols = svg.match(/<symbol\b[^]*?<\/symbol>/g) ?? [];
+    expect(symbols.filter((symbol) => symbol.includes('<defs>')).length).toBeGreaterThan(30);
+    for (const preset of MOTION_PRESETS) {
+      const out = applyMotion(svg, { preset });
+      expect(symbols.filter((symbol) => !out.includes(symbol)), preset).toEqual([]);
+    }
+  });
+
+  it('walkthrough leaves the background still, with groups inside groups', () => {
+    const back = '<g class="oak-page-back" aria-hidden="true"><defs><pattern id="p"><g><g><path d="M0 0"/></g></g></pattern></defs><g><g><rect/></g></g></g>';
+    const out = applyMotion(CHAIN.replace(/(<svg[^>]*>)/, `$1${back}`), { preset: 'walkthrough' });
+    expect(out).toContain(`${back}<g class="oak-cam">`);
+  });
+
+  it('puts what moves over a connection as its last child, also when its line is in a group, as in a sankey', async () => {
+    const { svg } = await renderDiagram(readDiagram({ type: 'sankey', links: [{ from: 'a', to: 'b', value: 2 }, { from: 'a', to: 'c', value: 1 }] }).spec);
+    const out = applyMotion(svg, { preset: 'pulse' });
+    expect(out.match(/<\/g><path class="oak-march" d="[^"]+"\/><\/g>/g)).toHaveLength(2);
+    expect(marches(out)).toBe(2);
   });
 
   it('writes the text of each step in a band under the drawing, shown while the step lasts', () => {

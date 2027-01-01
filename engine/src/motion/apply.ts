@@ -3,7 +3,7 @@ import { backLoopMs, backMotionCss, backMovesOf } from './back.js';
 import { withCaptions } from './captions.js';
 import { builtLine, hoverFocusCss, timelineCss } from './css.js';
 import { motionGraph } from './graph.js';
-import { attrsOf, classList } from './markup.js';
+import { attrsOf, classList, elementEnd } from './markup.js';
 import { freeLoopMs, movingLayer, flowPaceCss, ownMotionCss, ownMotionOf, pulsePaceCss } from './own.js';
 import { scopedCss, scopedNames } from './scope.js';
 import { buildTimeline } from './timeline.js';
@@ -22,25 +22,30 @@ export interface MotionOptions {
   scope?: string;
 }
 
-const EDGE_GROUP = /<g\b[^>]*\sclass="(?:[^"]*\s)?oak-edge(?:\s[^"]*)?"[^>]*>[\s\S]*?<\/g>/g;
-const LEADING = /^\s*(?:<metadata\b[\s\S]*?<\/metadata>|<style\b[\s\S]*?<\/style>|<rect\b[^>]*\sclass="oak-bg"[^>]*\/>)/;
-/** The background of a `style page`, whose pattern is a group inside it. It stays still, and it is under the texts of the steps too. */
-const PAGE_BACK = /^\s*<g class="oak-page-back"[^>]*>(?:<g\b[^>]*>(?:(?!<\/?g\b)[^])*<\/g>|(?!<\/?g\b)[^])*<\/g>/;
-const DEFS_TAG = /<(\/?)defs\b[^>]*?(\/?)>/g;
+const EDGE_OPEN = /<g\b[^>]*\sclass="(?:[^"]*\s)?oak-edge(?:\s[^"]*)?"[^>]*>/g;
+/** What goes before the drawing and stays still: its data, its rules, its definitions and its background. */
+const LEADING = /^\s*<(?:(metadata|style|defs)\b|(g) class="oak-page-back"|(rect)\b[^>]*\sclass="oak-bg")/;
 
-/** The `<defs>` that `svg` starts with, up to its own end: the icon of a brand brings another one inside. */
-function leadingDefs(svg: string): string | undefined {
-  if (!/^\s*<defs\b/.test(svg)) return undefined;
-  let depth = 0;
-  for (const { 0: tag, 1: close, 2: alone, index } of svg.matchAll(DEFS_TAG)) {
-    if (close) depth--;
-    else if (!alone) depth++;
-    if (depth === 0) return svg.slice(0, index + tag.length);
-  }
-  return undefined;
+function leadingOf(svg: string): string | undefined {
+  const [found, block, group, rect] = LEADING.exec(svg) ?? [];
+  const name = block ?? group ?? rect;
+  const end = found === undefined || name === undefined ? undefined : elementEnd(svg, name);
+  return end === undefined ? undefined : svg.slice(0, end);
 }
 
-const leadingOf = (svg: string): string | undefined => leadingDefs(svg) ?? (LEADING.exec(svg) ?? PAGE_BACK.exec(svg))?.[0];
+/** The drawing with each whole group of a connection changed; a group may have others inside. */
+function mapEdges(svg: string, write: (group: string) => string): string {
+  let out = '';
+  let at = 0;
+  for (const { index } of svg.matchAll(EDGE_OPEN)) {
+    const end = index < at ? undefined : elementEnd(svg, 'g', index);
+    if (end === undefined) continue;
+    out += svg.slice(at, index) + write(svg.slice(index, end));
+    at = end;
+  }
+  return out + svg.slice(at);
+}
+
 const DASHED_KIND = new Set(['e-ret', 'e-prop', 'cls-dash', 'er-nonid']);
 
 export const presetOf = (opts: MotionOptions): MotionPreset | undefined => opts.preset ?? presetIn(opts.spec);
@@ -171,7 +176,7 @@ export function playedMotion(svg: string, opts: MotionOptions): { svg: string; t
   const back = backMovesOf(svg);
   const totalMs = timeline?.totalMs ?? scene?.totalMs ?? (back.length > 0 ? backLoopMs(back, graph.moving ? freeLoopMs(graph.moving) : 0) : undefined);
   const { busy, dashed, carried } = linesOf(scene);
-  let out = svg.replace(EDGE_GROUP, (g) => {
+  let out = mapEdges(svg, (g) => {
     const index = scene ? indexOf(g) : -1;
     return withOverlay(busy.has(index) ? withOwnMark(g) : g, march, preset === 'build' && !dashed.has(index));
   });

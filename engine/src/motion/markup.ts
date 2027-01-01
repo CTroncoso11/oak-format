@@ -53,6 +53,19 @@ export function* tags(markup: string): Generator<Tag> {
   }
 }
 
+/** Where the element `name` that opens at or after `from` ends: at its own close tag, not at the one of another with the same name inside it. */
+export function elementEnd(markup: string, name: string, from = 0): number | undefined {
+  const tag = new RegExp(`<(/?)${name}\\b[^>]*?(/?)>`, 'g');
+  tag.lastIndex = from;
+  let depth = 0;
+  for (let found = tag.exec(markup); found; found = tag.exec(markup)) {
+    if (found[1]) depth--;
+    else if (!found[2]) depth++;
+    if (depth <= 0) return tag.lastIndex;
+  }
+  return undefined;
+}
+
 /** A CSS string body that is also safe inside an XML `<style>`. */
 export function cssString(s: string): string {
   return s.replace(/["\\<>&\n\r\f]/g, (c) => (c === '"' || c === '\\' ? `\\${c}` : `\\${c.charCodeAt(0).toString(16)} `));
