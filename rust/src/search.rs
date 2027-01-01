@@ -181,6 +181,11 @@ pub struct Room {
     heap: Queue, best: Vec<f64>, back: Vec<i32>, guesses: Vec<f64>, rows: Vec<f64>, columns: Vec<f64>, turns: Vec<[u8; 36]>,
 }
 
+impl Room {
+    /// Another drawing starts: who writes two drawings can make two searches with the same key, so what one found is not for the next one.
+    pub fn forget(&mut self) { self.known.clear(); }
+}
+
 struct Goal { n: usize, last: usize, x: f64, y: f64, cell: usize, extra: f64 }
 
 pub struct Task<'a> {

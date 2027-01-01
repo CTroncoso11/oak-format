@@ -51,6 +51,10 @@ const MOST_TWICE: usize = 60;
 const MOST_WORK: u32 = 200_000;
 /// The work of a first try that leaves room for a second one, to take crossings away.
 const LITTLE_WORK: u32 = 30_000;
+/// The points of other lines that one pass can look at, in all: the other limits count searches, and here each look has its own size.
+const MOST_SEEN: usize = 20_000_000;
+/// A drawing with more points than this stays as it is: each line is compared with all the others, so twice the points take four times as long.
+pub const MOST_POINTS: usize = 20_000;
 const MOST_PAIRS: usize = 1_000_000;
 /// A small fault is worth this much of way, so that nothing goes all around a drawing to save a short run.
 const SMALL: f64 = 120.0;
@@ -199,7 +203,7 @@ fn meetings(one: &Way, two: &Way, together: bool) -> (f64, f64) {
                 }
                 _ => continue,
             };
-            if !seen.iter().any(|p| apart(*p, at) < 0.01) { seen.push(at); crossings += 1.0; }
+            if !seen.iter().rev().take(64).any(|p| apart(*p, at) < 0.01) { seen.push(at); crossings += 1.0; }
         }
     }
     (crossings, if along >= SHARED - 1e-6 { 1.0 } else { 0.0 })
@@ -374,6 +378,9 @@ pub struct Tidy {
     ways: u32,
     tries: u32,
     looks: usize,
+    /// The points of all the lines, and how many were looked at.
+    points: usize,
+    seen: std::cell::Cell<usize>,
     work: u32,
     room: Room,
     /// For the tests: nothing is left out because it is far.
@@ -385,7 +392,7 @@ impl Tidy {
     pub fn new(nodes: Vec<Node>, edges: Vec<Edge>, frames: Vec<B>, titles: Vec<B>, laid: Vec<(Vec<P>, Option<B>)>, room: Room) -> Tidy {
         let mut at = vec![Vec::new(); nodes.len()];
         for (e, edge) in edges.iter().enumerate() { for (i, n) in [edge.from, edge.to].into_iter().enumerate() { if n < at.len() && (i == 0 || n != edge.from) { at[n].push(e); } } }
-        let mut tidy = Tidy { nodes, edges, frames, titles, lines: Vec::new(), spans: Vec::new(), at, centering: false, known: vec![None; laid.len()], pairs: HashMap::default(), ways: 0, tries: 0, looks: 0, work: 0, room, #[cfg(test)] sees_all: false };
+        let mut tidy = Tidy { nodes, edges, frames, titles, lines: Vec::new(), spans: Vec::new(), at, centering: false, known: vec![None; laid.len()], pairs: HashMap::default(), ways: 0, tries: 0, looks: 0, points: laid.iter().map(|l| l.0.len()).sum(), seen: Default::default(), work: 0, room, #[cfg(test)] sees_all: false };
         for (e, (p, label)) in laid.into_iter().enumerate() { let way = tidy.way(p); tidy.lines.push(Line { e, way, label }); }
         tidy.spans = tidy.lines.iter().map(Line::span).collect();
         tidy
@@ -401,7 +408,8 @@ impl Tidy {
         if self.sees_all { return true; }
         a.overlaps(b)
     }
-    fn is_spent(&self) -> bool { self.tries >= MOST_TRIES || self.work >= MOST_WORK }
+    fn is_full(&self) -> bool { self.seen.get() >= MOST_SEEN }
+    fn is_spent(&self) -> bool { self.is_full() || self.tries >= MOST_TRIES || self.work >= MOST_WORK }
     /// Puts a line in the drawing, without a look at the others, and gives the one that was there.
     fn set(&mut self, line: Line) -> Line {
         self.spans[line.e] = line.span();
@@ -444,6 +452,7 @@ impl Tidy {
 
     /// What is wrong with a text in this place.
     fn text_faults(&self, e: usize, points: &[P], label: &B) -> [f64; 3] {
+        self.seen.set(self.seen.get() + self.points + points.len());
         let edge = &self.edges[e];
         let ink = label.inner(2.0, 2.0);
         let [mut over, mut mixed, mut small] = [0.0; 3];
@@ -502,6 +511,7 @@ impl Tidy {
     }
 
     fn faults(&mut self, line: &Line) -> Faults {
+        self.seen.set(self.seen.get() + self.points + line.way.p.len());
         let points = &line.way.p;
         let room = line.way.around;
         let [mut over, mut mixed, mut crossings, mut small] = [0.0; 4];
@@ -516,6 +526,7 @@ impl Tidy {
         for t in &self.titles { if passes(points, t) { mixed += 1.0; } }
         for f in &self.frames { if runs_on(points, f) { small += 1.0; } }
         let wide = room.grown(LINE_REACH.max(TEXT_REACH) + side);
+        let mut fair = [None; 2];
         for o in 0..self.lines.len() {
             if o == line.e { continue; }
             let (edge, other) = (&self.edges[line.e], &self.edges[o]);
@@ -528,7 +539,7 @@ impl Tidy {
                 let two = self.lines[o].way.clone();
                 let met = self.met(&line.way, &two, together);
                 crossings += met.0;
-                if !together { mixed += met.1 + self.crowded(line, o); }
+                if !together { mixed += met.1 + self.crowded(line, o, &mut fair); }
             }
         }
         if !fixed {
@@ -580,7 +591,7 @@ impl Tidy {
     }
 
     /// How many ends of two lines are in the same side of a box, without room for both heads.
-    fn crowded(&self, one: &Line, o: usize) -> f64 {
+    fn crowded(&self, one: &Line, o: usize, fair: &mut [Option<f64>; 2]) -> f64 {
         let (a, b, two) = (&self.edges[one.e], &self.edges[o], &self.lines[o]);
         if a.from != b.from && a.from != b.to && a.to != b.from && a.to != b.to { return 0.0; }
         let mut count = 0.0;
@@ -592,7 +603,7 @@ impl Tidy {
                 if gap >= PORT - 2.0 + a.side + b.side { continue; }
                 // Both sides of a thin bar are near and are not the same place.
                 let side = way_out(&one.way.p, start);
-                if side == way_out(&two.way.p, begin) && gap < self.fair_gap(node, side) { count += 1.0; }
+                if side == way_out(&two.way.p, begin) && gap < *fair[usize::from(!start)].get_or_insert_with(|| self.fair_gap(node, side)) { count += 1.0; }
             }
         }
         count
@@ -622,7 +633,7 @@ impl Tidy {
             let faults = [over, mixed, 0.0, small, nth, 0.0];
             nth += 1.0;
             if best.as_ref().is_none_or(|b| less(&faults, &b.1)) { best = Some((label, faults)); }
-            over + mixed + small == 0.0
+            over + mixed + small == 0.0 || self.is_full()
         });
         best.map(|b| b.0)
     }
@@ -695,6 +706,8 @@ impl Tidy {
 
     /// Keeps in `best` the line by this way, when it leaves less wrong.
     fn judge(&mut self, line: &Line, points: Vec<P>, had: Option<B>, best: &mut (Line, Faults)) {
+        // All the points of a way can be one, when its two ends are at the same place.
+        if points.len() < 2 { return; }
         let mut next = Line { e: line.e, way: self.way(points), label: None };
         // A text only adds faults: without a better way there is no need to look for its place.
         if !less(&self.faults(&next), &best.1) { return; }
@@ -756,6 +769,8 @@ impl Tidy {
             if self.is_spent() { break; }
             if !strict && clear == CLEARANCE && texts.is_empty() { continue; }
             self.tries += 1;
+            // A search looks at all the other lines for each line of its grid.
+            self.seen.set(self.seen.get() + 10 * self.points);
             let under = if best.1[0] + best.1[1] == 0.0 { price(&best.1) + if best.1[2] == 0.0 { SMALL * best.1[5] } else { 0.0 } } else { INF };
             let mut obstacles: Vec<B> = boxes.iter().map(|b| b.grown(clear)).chain(ports.iter().copied()).collect();
             if strict { obstacles.extend(&texts); }
@@ -764,6 +779,7 @@ impl Tidy {
                 near: if strict { &[] } else { &texts }, rails: &rails, others: &lines, tight: &tight, tight_cost: TIGHT_COST, gap: BESIDE, under, crossing: CROSSING, shared: BESIDE_COST, bend: BEND, most: MOST_WAYS,
             };
             for way in find(&mut self.room, &task, &mut self.work) {
+                if way.len() < 2 { continue; }
                 let (a, b) = (&self.nodes[from], &self.nodes[to]);
                 let way = land_ends(way, (&a.body, a.turn.as_ref().filter(|_| docks[0].is_none())), (&b.body, b.turn.as_ref().filter(|_| docks[1].is_none())));
                 let way = self.landed(&self.edges[line.e], way);
@@ -816,13 +832,13 @@ impl Tidy {
 
     /// The line put right without a search, by moving its runs a little, or the same one.
     fn eased(&mut self, line: &Line) -> Line {
-        if self.looks >= MOST_LOOKS { return line.clone(); }
+        if self.looks >= MOST_LOOKS || self.is_full() { return line.clone(); }
         let mut best = (line.clone(), self.faults(line));
         for _ in 0..MOST_MOVES {
             if best.1[0] + best.1[1] + best.1[3] + best.1[5] == 0.0 { break; }
             let now = best.0.clone();
             for points in self.shifted(&now) {
-                if self.looks >= MOST_LOOKS { break; }
+                if self.looks >= MOST_LOOKS || self.is_full() { break; }
                 self.looks += self.lines.len();
                 self.judge(line, points, now.label, &mut best);
             }
@@ -852,6 +868,7 @@ impl Tidy {
 
     /// The lines put right, starting by the long ones and by the short ones: the drawing with less wrong of the two. Nothing when they all stay.
     pub fn run(&mut self, is_landed: bool) -> Option<Vec<Line>> {
+        if self.points > MOST_POINTS { return is_landed.then(|| self.lines.clone()); }
         let before = self.lines.clone();
         let start = self.sum();
         let first = self.attempt(&before, false);
@@ -885,6 +902,7 @@ impl Tidy {
         self.spans = self.lines.iter().map(Line::span).collect();
         self.known.fill(None);
         (self.tries, self.looks, self.work) = (0, 0, 0);
+        self.seen.set(0);
         let changed = self.improve(up);
         (self.lines.clone(), changed, self.sum())
     }
@@ -908,6 +926,7 @@ impl Tidy {
             let mut is_better = false;
             // A text is the cheapest thing to move.
             for e in 0..self.lines.len() {
+                if self.is_full() { break; }
                 let line = self.lines[e].clone();
                 let Some(label) = line.label.filter(|_| !self.edges[e].label_at) else { continue };
                 if !self.text_faults(e, &line.way.p, &label).iter().any(|v| *v > 0.0) { continue; }
@@ -921,7 +940,7 @@ impl Tidy {
             }
             dirty.sort_by(|a, b| if up { a.1.total_cmp(&b.1) } else { b.1.total_cmp(&a.1) });
             for (e, _) in dirty {
-                if settled[e].is_some() { continue; }
+                if settled[e].is_some() || self.is_full() { continue; }
                 let line = self.lines[e].clone();
                 let is_dirty = self.is_dirty(e);
                 if !is_dirty && !self.is_wide(&line) && !self.is_beside(&line, &moved) { continue; }
@@ -1040,6 +1059,26 @@ mod tests {
         let line = |y: f64| vec![p(100.0, y), p(250.0, y), p(250.0, y + 300.0), p(400.0, y + 300.0)];
         let out = moved(tidy(&boxes, &[(0, 1), (2, 3)], &[line(30.0), line(130.0)]));
         assert!(out[0].len() == 4 && out[1].len() == 4 && (out[0][1].x - out[1][1].x).abs() >= 6.0);
+    }
+
+    #[test]
+    fn a_line_between_two_boxes_one_over_the_other_ends() {
+        let mut t = tidy(&[b(330.0, 250.0, 100.0, 60.0), b(380.0, 250.0, 1.0, 60.0)], &[(0, 1)], &[vec![p(430.0, 280.0), p(380.0, 280.0)]]);
+        t.run(false);
+        let line = t.lines[0].clone();
+        let mut best = (line.clone(), t.faults(&line));
+        t.judge(&line, vec![p(1.0, 1.0)], None, &mut best);
+        assert!(best.0.way.p.len() > 1);
+    }
+
+    /// Many lines between the same two boxes: each one is near all the others, so the work has to have a limit.
+    #[test]
+    fn a_bundle_of_lines_does_not_take_forever() {
+        let began = std::time::Instant::now();
+        let n = 400;
+        let mut t = tidy(&[b(0.0, 0.0, 100.0, 60.0), b(400.0, 300.0, 100.0, 60.0)], &vec![(0, 1); n], &vec![vec![p(100.0, 30.0), p(250.0, 30.0), p(250.0, 330.0), p(400.0, 330.0)]; n]);
+        t.run(false);
+        assert!(began.elapsed().as_secs() < 10);
     }
 
     #[test]

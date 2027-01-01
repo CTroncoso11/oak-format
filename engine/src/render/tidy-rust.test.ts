@@ -296,7 +296,7 @@ describe('without the module', () => {
   });
 
   /** A module of another WebAssembly, and how many times it was asked for. */
-  const withModule = async (instantiate: () => Promise<unknown>): Promise<{ tidy: typeof tidiedLines; ready: typeof rustReady; asked: () => number }> => {
+  const withModule = async (instantiate: (bytes: unknown) => Promise<unknown>): Promise<{ tidy: typeof tidiedLines; ready: typeof rustReady; asked: () => number }> => {
     vi.resetModules();
     const asked = vi.fn(instantiate);
     vi.stubGlobal('WebAssembly', { instantiate: asked });
@@ -325,7 +325,7 @@ describe('without the module', () => {
   });
 
   it('gets the module for the next time, and does not keep what was not put right', async () => {
-    const { tidy, ready, asked } = await withModule((...args: unknown[]) => Reflect.apply(instantiate, WebAssembly, args) as Promise<unknown>);
+    const { tidy, ready, asked } = await withModule((bytes) => instantiate.call(WebAssembly, bytes as BufferSource));
     expect(tidy(route, laid, room)).toBe(laid);
     expect(asked()).toBe(1);
     await ready();
@@ -340,5 +340,24 @@ describe('without the module', () => {
     expect(tidy(route, laid, room)).toBe(laid);
     await ready();
     expect(asked()).toBe(2);
+  });
+
+  it('has another module at once when one stops, and tells only the last problem', async () => {
+    let stops = true;
+    const real = globalThis.WebAssembly;
+    const { tidy, ready } = await withModule(async (bytes: unknown) => {
+      const { instance, module } = (await real.instantiate(bytes as BufferSource)) as WebAssembly.WebAssemblyInstantiatedSource;
+      const stop = (): number => {
+        if (!stops) return (instance.exports['tidy'] as () => number)();
+        stops = false;
+        throw new Error('unreachable');
+      };
+      return { module, instance: { exports: { ...instance.exports, tidy: stop } } };
+    });
+    vi.stubGlobal('WebAssembly', { instantiate: WebAssembly.instantiate, Instance: real.Instance });
+    await ready();
+    expect(tidy(route, laid, room)).toBe(laid);
+    // Without waiting: it is another drawing that was already being made.
+    expect(plain(tidy(route, laid, room))).toEqual(plain(tidiedLines(route, laid, room)));
   });
 });

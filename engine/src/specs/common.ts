@@ -123,7 +123,11 @@ export const RelationLookShape = {
   ...CargoShape,
 };
 
-export const PathPointSchema = z.object({ x: z.number(), y: z.number() });
+/** A place farther than this is an error of who wrote it: with much larger numbers the boxes lose their sizes. */
+const FARTHEST = 10_000_000;
+const PlaceSchema = z.number().min(-FARTHEST).max(FARTHEST);
+
+export const PathPointSchema = z.object({ x: PlaceSchema, y: PlaceSchema });
 export type PathPoint = z.infer<typeof PathPointSchema>;
 
 /** The place of a label along its line. */
@@ -229,8 +233,8 @@ export const ShapeSchema = z
   .object({
     id: Id,
     kind: ShapeKindSchema,
-    x: z.number(),
-    y: z.number(),
+    x: PlaceSchema,
+    y: PlaceSchema,
     width: z.number().positive().optional(),
     height: z.number().positive().optional(),
     x2: z.number().optional(),
@@ -353,7 +357,7 @@ export const Base = z
   .superRefine(checkShapeIds);
 
 /** Manual box corner per id; `locked` keeps the box where it is when it is dragged, aligned or distributed. */
-export const PositionSchema = z.object({ x: z.number(), y: z.number(), locked: z.boolean().optional() });
+export const PositionSchema = z.object({ x: PlaceSchema, y: PlaceSchema, locked: z.boolean().optional() });
 export type Position = z.infer<typeof PositionSchema>;
 export const PositionsSchema = z.record(z.string(), PositionSchema);
 export type Positions = z.infer<typeof PositionsSchema>;

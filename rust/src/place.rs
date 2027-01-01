@@ -6,9 +6,11 @@
 use crate::geometry::*;
 use crate::search::Room;
 use crate::simplex::{ranks, settled, Arc, Pull};
-use crate::tidy::{cost_of, Dock, Edge, Faults, Node, Style, Tidy};
+use crate::tidy::{cost_of, MOST_POINTS, Dock, Edge, Faults, Node, Style, Tidy};
 
 const NONE: usize = usize::MAX;
+/// A long line has an item in each layer: more than these in all take more memory than a page can give.
+const MOST_ITEMS: usize = 500_000;
 const MARGIN: f64 = 10.0;
 const PAD: f64 = 16.0;
 const LAYER_GAP: f64 = 56.0;
@@ -317,6 +319,7 @@ impl<'a> Layered<'a> {
             way.push(b);
             ways[e] = way;
         }
+        if items.len() > MOST_ITEMS { return None; }
         // A zone holds its place also in the layers where it has nothing.
         let mut held = vec![vec![false; used.len()]; z];
         for item in &items { for zone in g.chain(item.zone) { held[zone][item.layer] = true; } }
@@ -1052,7 +1055,8 @@ fn whole(g: &Graph, effort: Effort, room: &mut Room) -> Option<Drawing> {
     for (_, _, k, order) in ahead.into_iter().take(most).chain(over.into_iter().take(most)) {
         let Some(d) = kinds[k].draw(&order) else { continue };
         let mut tidy = tidy_of(g, &d, std::mem::take(room));
-        let faults = tidy.sum();
+        // Only to choose between them, and in a huge one that takes minutes.
+        let faults = if d.lines.iter().map(|l| l.0.len()).sum::<usize>() > MOST_POINTS { [0.0, 0.0, Layered::crossings_of(&kinds[k], &order, &kinds[k].places(&order)) as f64, 0.0, plain(&d), 0.0] } else { tidy.sum() };
         least = least.min(faults[2]);
         drawn.push((cost(&faults, &d) + 1_000.0 * shut(g, &d) + unlike(g, &faults, &d), k >= steps, d));
         *room = tidy.into_room();
@@ -1104,10 +1108,12 @@ fn folded(g: &Graph, effort: Effort, room: &mut Room) -> Option<Drawing> {
     if layers.len() < 2 { return Some(d); }
     let each = long / count.min(layers.len()) as f64;
     let mut row = vec![0; g.leaves.len()];
-    let mut rows = 0;
+    let (mut rows, mut is_first) = (0, true);
     for (end, list) in &layers {
         let at = ((end - MARGIN - 1.0) / each) as usize;
-        rows = if at > rows { rows + 1 } else { rows };
+        // The first layer can be longer than a row, and the first row is never empty.
+        rows = if at > rows && !is_first { rows + 1 } else { rows };
+        is_first = false;
         for v in list { row[*v] = rows; }
     }
     let mut out = Drawing { leaves: vec![B { x: 0.0, y: 0.0, w: 0.0, h: 0.0 }; g.leaves.len()], lines: vec![(Vec::new(), None); g.links.len()], ..Drawing::default() };
@@ -1294,6 +1300,16 @@ mod tests {
             }
             let again = place(&g, QUICK, &mut Room::default()).unwrap();
             assert!(d.leaves.iter().zip(&again.leaves).all(|(a, b)| a.x == b.x && a.y == b.y));
+        }
+    }
+
+    #[test]
+    fn folds_a_drawing_whose_first_box_is_longer_than_a_row() {
+        for down in [false, true] {
+            let mut g = graph(4, 0, 0, down, false, 3);
+            g.aspect = Some(1.0);
+            (g.leaves[0].w, g.leaves[0].h) = (300.0, 300.0);
+            assert!(place(&g, QUICK, &mut Room::default()).is_some());
         }
     }
 

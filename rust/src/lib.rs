@@ -55,7 +55,10 @@ pub extern "C" fn tidy() -> usize {
         let (edges, laid) = r.many(|r| (r.edge(), (r.many(Reader::p), r.maybe(Reader::b)))).into_iter().unzip();
         let mut tidy = Tidy::new(nodes, edges, frames, titles, laid, s.room.take().unwrap_or_default());
         let lines = tidy.run(is_landed);
-        s.room = Some(tidy.into_room());
+        let mut room = tidy.into_room();
+        // The searches of `place` were for this same drawing, and the next one starts without them.
+        room.forget();
+        s.room = Some(room);
         s.buffer.clear();
         for line in lines.iter().flatten() {
             let label = line.label.unwrap_or(B { x: f64::NAN, y: 0.0, w: 0.0, h: 0.0 });
@@ -82,6 +85,7 @@ pub extern "C" fn place() -> usize {
         let links = r.many(|r| Link { from: r.count(), to: r.count(), label: r.maybe(|r| (r.n(), r.n())), loop_room: r.n(), ports: [r.maybe(|r| (r.count(), r.n())), r.maybe(|r| (r.count(), r.n()))] });
         let effort = Effort { starts: r.count(), sweeps: r.count(), routed: r.count(), tidied: 0 };
         let mut room = s.room.take().unwrap_or_default();
+        room.forget();
         let found = place::place(&Graph { down, leaves, zones, links, corner, lanes, aspect }, effort, &mut room);
         s.room = Some(room);
         s.buffer.clear();
