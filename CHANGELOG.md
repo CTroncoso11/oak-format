@@ -2,6 +2,12 @@
 
 All notable changes to oak-format.
 
+## [Unreleased]
+
+### Fixed
+
+- **The card of a packet.** When it has no room beside its packet, it can go a little farther, over or under it, to leave the boxes free. If the free place is too far, it still covers a part of a box.
+
 ## [0.13.2] - 2027-01-01
 
 ### Fixed

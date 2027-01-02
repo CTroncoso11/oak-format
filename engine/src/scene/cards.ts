@@ -16,6 +16,11 @@ const LETTERS_MAX = 30;
 const GAP = 16;
 /** To cover a box is worse than to go out of the drawing, whose frame grows. */
 const COVERED = 3;
+/** A card that would cover a box may go this much farther, over or under its packet, to leave it free with some air. */
+const FAR_MAX = 80;
+const AIR = 8;
+/** To go farther costs less than to cover a box, and more than nothing: a card belongs beside its packet. */
+const FAR = 0.5;
 const NO_MARKS: PacketState['marks'] = new Map();
 const JSON_TYPE = 'application/json';
 const AUTHORIZED = /token|authorization/i;
@@ -61,15 +66,37 @@ export function cardLook({ packet, marks }: PacketState, gone: readonly PacketFi
   };
 }
 
-function sizeOf({ title, lines }: CardLook): { width: number; height: number } {
+function sizeOf({ title, lines }: CardLook): Size {
   const widths = lines.map(({ kind, text }) => (kind === 'field' ? CARD.sign : 0) + measure(text, kind === 'header' ? CARD.small : CARD.text));
   return { width: Math.ceil(Math.max(measure(title, CARD.text), ...widths) + CARD.pad * 2), height: CARD.head + (lines.length > 0 ? lines.length * CARD.line + CARD.pad : 0) };
 }
 
 const shared = (a: MotionBox, b: MotionBox): number => Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
 
+interface Size {
+  width: number;
+  height: number;
+}
+
+const cardAt = ({ x, y }: ScenePoint, side: ScenePoint, { width, height }: Size): MotionBox => ({ x: x + side.x, y: y + side.y, width, height });
+
+/** The same side, as far over (-1) or under (1) the packet as the card needs to leave every box free; undefined when that is too far. */
+function farther(side: ScenePoint, way: -1 | 1, size: Size, places: readonly ScenePoint[], boxes: readonly MotionBox[]): ScenePoint | undefined {
+  let { y } = side;
+  while (Math.abs(y - side.y) <= FAR_MAX) {
+    const free = places.flatMap((place) => {
+      const card = cardAt(place, { x: side.x, y }, size);
+      return boxes.filter((box) => shared(card, box) > 0).map((box) => (way < 0 ? box.y - AIR - size.height : box.y + box.height + AIR) - place.y);
+    });
+    if (free.length === 0) return { x: side.x, y };
+    y = way < 0 ? Math.min(...free) : Math.max(...free);
+  }
+  return undefined;
+}
+
 /** The side of the packet where the card covers the least and stays in what is seen, for all these places of the packet. */
-function sideOf({ width, height }: { width: number; height: number }, half: ScenePoint, places: readonly ScenePoint[], frame: MotionBox, boxes: readonly MotionBox[]): ScenePoint {
+function sideOf(size: Size, half: ScenePoint, places: readonly ScenePoint[], frame: MotionBox, boxes: readonly MotionBox[]): ScenePoint {
+  const { width, height } = size;
   const [sideways, down] = [half.x + GAP, half.y + GAP];
   const sides: ScenePoint[] = [
     { x: sideways, y: -height / 2 },
@@ -82,11 +109,16 @@ function sideOf({ width, height }: { width: number; height: number }, half: Scen
     { x: -sideways - width, y: -down - height },
   ];
   const cost = (side: ScenePoint): number =>
-    places.reduce((sum, { x, y }) => {
-      const card = { x: x + side.x, y: y + side.y, width, height };
+    places.reduce((sum, place) => {
+      const card = cardAt(place, side, size);
       return sum + (width * height - shared(card, frame)) + boxes.reduce((covered, box) => covered + shared(card, box), 0) * COVERED;
     }, 0);
-  return sides.reduce((best, side) => (cost(side) < cost(best) - 1 ? side : best));
+  const near = sides.map((side) => ({ side, cost: cost(side) }));
+  const far = sides.slice(2).flatMap((from) => {
+    const side = farther(from, from.y < 0 ? -1 : 1, size, places, boxes);
+    return side ? [{ side, cost: cost(side) + Math.abs(side.y - from.y) * width * places.length * FAR }] : [];
+  });
+  return [...near, ...far].reduce((best, one) => (one.cost < best.cost - 1 ? one : best)).side;
 }
 
 /** What the cards of the packets may cover, and what they should not. */
