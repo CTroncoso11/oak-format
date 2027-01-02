@@ -2,7 +2,7 @@
 
 All notable changes to oak-format.
 
-## [Unreleased]
+## [0.13.3] - 2027-01-02
 
 ### Fixed
 
@@ -137,6 +137,7 @@ We added one box in the middle of 100 diagrams and looked at the others.
 - Each time is the median of 5 to 9 diagrams. Each memory number is from one run.
 - Your diagrams and your computer will give other numbers.
 
+[0.13.3]: https://github.com/CTroncoso11/oak-format/releases/tag/0.13.3
 [0.13.2]: https://github.com/CTroncoso11/oak-format/releases/tag/0.13.2
 [0.13.1]: https://github.com/CTroncoso11/oak-format/releases/tag/0.13.1
 [0.13.0]: https://github.com/CTroncoso11/oak-format/releases/tag/0.13.0
